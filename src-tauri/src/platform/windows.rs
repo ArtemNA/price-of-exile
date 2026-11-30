@@ -444,3 +444,28 @@ pub fn hide(raw: RawHwnd) {
         let _ = ShowWindow(hwnd(raw), SW_HIDE);
     }
 }
+
+/// Asks WebView2 to keep a small working set (MemoryUsageTargetLevel = Low): the browser processes
+/// trim memory they do not use right now. Measured on v0.1.32: 156 -> 53 MB private working set
+/// between checks, a check's page side +1.2-1.6 ms. Runtimes older than ICoreWebView2_19 keep the default.
+pub fn low_memory_target(window: &tauri::WebviewWindow) {
+    use webview2_com::Microsoft::Web::WebView2::Win32::{
+        COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_LOW, ICoreWebView2_19,
+    };
+    use windows::core::Interface;
+
+    let label = window.label().to_string();
+    let scheduled = window.with_webview(move |webview| unsafe {
+        let result = webview
+            .controller()
+            .CoreWebView2()
+            .and_then(|core| core.cast::<ICoreWebView2_19>())
+            .and_then(|core| core.SetMemoryUsageTargetLevel(COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_LOW));
+        if let Err(e) = result {
+            log::warn!("WebView2 low memory target for {label}: {e}");
+        }
+    });
+    if let Err(e) = scheduled {
+        log::warn!("WebView2 low memory target for {}: {e}", window.label());
+    }
+}

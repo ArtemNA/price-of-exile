@@ -373,6 +373,10 @@ pub fn run() {
             tray::init(&handle)?;
             toast::init(&handle)?;
             card::init(&handle)?;
+            // Every window that exists now (main, popup, toast, card); the browser sets its own.
+            for window in handle.webview_windows().values() {
+                platform::low_memory_target(window);
+            }
             // The settings window starts hidden (the app lives in the tray); the page shows it on
             // the first start. Dev builds show it right away.
             if cfg!(debug_assertions) {
