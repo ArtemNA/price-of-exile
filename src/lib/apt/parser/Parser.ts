@@ -138,6 +138,9 @@ export function parseClipboard (clipboard: string): Result<ParsedItem, string> {
 }
 
 function itemTextToSections (text: string) {
+  const ZWSP = '​' // gem icons representation in copied text
+  text = text.replaceAll(ZWSP, '')
+
   const lines = text.split(/\r?\n/)
   if (lines[lines.length - 1] === '') {
     lines.pop()

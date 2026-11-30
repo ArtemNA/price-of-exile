@@ -583,6 +583,9 @@
               @if (active()!.filters.quality || item().category === 'Gem') {
                 <th><div class="px-2">{{ 'trade_result.quality' | t }}</div></th>
               }
+              @if (item().info.refName === "Facetor's Lens") {
+                <th><div class="px-2">{{ 'trade_result.stored_experience' | t }}</div></th>
+              }
               <th class="w-full"><div class="pr-2 pl-4"><span class="ml-1" style="padding-left: 0.375rem">{{ 'trade_result.listed' | t }}</span></div></th>
             </tr>
           </thead>
@@ -623,6 +626,9 @@
                   }
                   @if (active()!.filters.quality || item().category === 'Gem') {
                     <td class="px-2 text-right whitespace-nowrap text-[#63b3ed]">{{ row.quality }}</td>
+                  }
+                  @if (item().info.refName === "Facetor's Lens") {
+                    <td class="px-2 text-right" data-test="listing-experience">{{ row.storedExperience }}</td>
                   }
                   <td class="pr-2 pl-4 whitespace-nowrap">
                     <div class="inline-flex items-center">

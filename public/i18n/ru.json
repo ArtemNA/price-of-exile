@@ -316,6 +316,7 @@
       "item_level": "iLvl",
       "gem_level": "Уровень",
       "quality": "Качество",
+      "stored_experience": "Опыт",
       "base_item": "Базовый предмет",
       "graph_7d": "За 7 дней",
       "getting_price": "Получение цены {0}",

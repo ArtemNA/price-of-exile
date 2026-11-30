@@ -640,8 +640,12 @@ export abstract class PriceCheckPanel {
     return this.sacrificeCount() != null && row.sacrificeCount === this.sacrificeCount();
   }
 
+  /** Facetor's Lens: listings show their stored experience in millions (APT 3942f3d). */
+  protected readonly isFacetorsLens = computed(() => this.item().info.refName === "Facetor's Lens");
+
   protected detailHeader(rows: GroupedResult[]): string {
     if (this.sacrificeCount() != null) return tr('Sacrifice');
+    if (this.isFacetorsLens()) return tr('Experience');
     if (rows.some((r) => r.stackSize != null)) return tr('Stack');
     if (rows.some((r) => r.level != null)) return tr('Lvl / Q');
     return 'iLvl';
@@ -649,6 +653,7 @@ export abstract class PriceCheckPanel {
 
   protected detail(row: GroupedResult): string {
     if (this.sacrificeCount() != null) return row.sacrificeCount != null ? `x${row.sacrificeCount}` : '';
+    if (this.isFacetorsLens()) return row.storedExperience != null ? `${row.storedExperience}M` : '';
     if (row.stackSize != null) return String(row.stackSize);
     if (row.level != null) return [row.level, row.quality].filter(Boolean).join(' / ');
     return row.itemLevel ?? '';
