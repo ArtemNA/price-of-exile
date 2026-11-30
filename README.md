@@ -28,7 +28,7 @@ The message in the screen corner when the overlay starts:
 
 ![Start message](docs/readme/start-message.png)
 
-Three themes ship with the app (Settings → Overlay → Theme): **Graphite**, the default since 0.1.21, with Awakened PoE Trade's layout on neutral graphite with ice-blue tiers and the game's font; **Awakened PoE Trade**, the same layout in APT's colours; and the earlier two-column **Price of Exile** look. How to make your own: [THEMING.md](THEMING.md).
+Two themes ship with the app (Settings → Overlay → Theme): **Graphite**, the default since 0.1.21, with Awakened PoE Trade's layout on neutral graphite with ice-blue tiers and the game's font; and **Awakened PoE Trade**, the same layout in APT's colours. How to make your own: [THEMING.md](THEMING.md).
 
 This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 22.2.0.
 

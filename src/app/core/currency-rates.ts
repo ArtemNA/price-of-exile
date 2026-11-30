@@ -4,7 +4,7 @@
 
 import { computed, signal } from '@angular/core';
 import { ITEMS_ITERATOR } from '@/assets/data';
-import { DIVINE_FRACTIONS, POE_NINJA_BULK_TYPES, POE_NINJA_OVERVIEWS, POE_NINJA_REFRESH_MS } from '../constants';
+import { POE_NINJA_BULK_TYPES, POE_NINJA_OVERVIEWS, POE_NINJA_REFRESH_MS } from '../constants';
 import { poeFetch } from './http';
 import { settings } from './settings';
 import { NinjaOverviews, PriceDb, priceDbFromNinja } from './ninja-prices';
@@ -24,9 +24,11 @@ export function chaosRatesFromNinja(data: NinjaOverviews): ChaosRates {
   return rates;
 }
 
-/** "0.1 div = 34 c" rows for the title bar tooltip. */
-export function divineFractions(divineChaos: number): Array<{ divine: number; chaos: number }> {
-  return DIVINE_FRACTIONS.map((divine) => ({ divine, chaos: Math.round(divine * divineChaos) }));
+/** Mirror of Kalandra in divines, for the title bar; undefined when either rate is missing. */
+export function mirrorInDivines(rates: ChaosRates): number | undefined {
+  const mirror = rates.get('Mirror of Kalandra');
+  const divine = rates.get('Divine Orb');
+  return mirror != null && divine ? mirror / divine : undefined;
 }
 
 /** Per game language: the names differ, the English `refName` (poe.ninja's) does not. */
@@ -74,6 +76,7 @@ export const currencyRates = {
   updatedAt: updatedAt.asReadonly(),
   error: error.asReadonly(),
   divine: computed(() => rates().get('Divine Orb')),
+  mirrorDivine: computed(() => mirrorInDivines(rates())),
 };
 
 async function load(leagueId: string): Promise<void> {

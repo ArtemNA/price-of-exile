@@ -12,8 +12,7 @@
     "watch": "ng build --watch --configuration development",
     "pretest": "npm run data:index",
     "test": "vitest run",
-    "dev": "tauri dev --config src-tauri/tauri.dev.conf.json",
-    "build:apt-default": "ng build -c production,apt-default"
+    "dev": "tauri dev --config src-tauri/tauri.dev.conf.json"
   },
   "private": true,
   "packageManager": "npm@11.19.0",

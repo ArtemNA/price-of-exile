@@ -4,8 +4,8 @@ The look of Awakened PoE Trade for Price of Exile: APT's colours and fonts in ev
 price check layout (one column as tall as the game, next to the game's inventory or stash panel)
 over our own price check logic (`AptPriceCheck extends PriceCheckPanel`).
 
-Built into the app (`src/app/addons.ts`, `angular.json` styles) and offered in Settings → Overlay → Theme.
-`npm run build:apt-default` builds the front end with it as the default theme for a fresh install.
+Part of every build (`src/app/themes.ts`, `angular.json` styles): both themes the app offers, Graphite
+(the default) and Awakened PoE Trade, are this layout in two palettes.
 How themes work and how to make one: [THEMING.md](../../THEMING.md).
 
 Files: `theme.ts` (registration), `theme.css` (palette over our tokens, fonts, global styles),

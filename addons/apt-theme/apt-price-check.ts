@@ -71,7 +71,11 @@ export function modTextParts(text: string, roll: number | undefined): TextPart[]
   selector: 'app-apt-price-check',
   imports: [NgTemplateOutlet, TranslatePipe, TrPipe, NumInput, Currency, AptIcon, AptTitleBar],
   templateUrl: './apt-price-check.html',
-  host: { class: 'apt-price-check relative flex min-h-0 flex-1 flex-row', '(mousedown)': 'backdropDown($event)' },
+  host: {
+    class: 'apt-price-check relative flex min-h-0 flex-1 flex-row',
+    '(mousedown)': 'backdropDown($event)',
+    '(document:mousedown)': 'closeFilterPopovers($event)',
+  },
 })
 export class AptPriceCheck extends PriceCheckPanel {
   /** Related items stand beside the column (the window grows by their panel), as in APT. */
@@ -84,6 +88,13 @@ export class AptPriceCheck extends PriceCheckPanel {
    * A click on the transparent part beside the column is a click into the game: it closes.
    * That includes the spacer left of a centred column, which did not close it (owner, 22.11.2026).
    */
+  /** Price of Exile: a click anywhere but the online or currency popover closes them, as tippy does (owner, 30.11.2026). */
+  protected closeFilterPopovers(event: MouseEvent): void {
+    if ((event.target as HTMLElement).closest?.('.apt-filter-popover')) return;
+    this.onlineOpen.set(false);
+    this.currencyOpen.set(false);
+  }
+
   protected backdropDown(event: MouseEvent): void {
     const target = event.target as HTMLElement;
     if (target === event.currentTarget || target.hasAttribute('data-apt-backdrop')) void host.hidePopup();
@@ -104,6 +115,8 @@ export class AptPriceCheck extends PriceCheckPanel {
   protected readonly statsFolded = signal(false);
   protected readonly showRateLimits = signal(false);
   protected readonly onlineOpen = signal(false);
+  /** Price of Exile: the price currency popover, a button of its own next to the online one (owner, 30.11.2026). */
+  protected readonly currencyOpen = signal(false);
 
   constructor() {
     super();
@@ -114,6 +127,7 @@ export class AptPriceCheck extends PriceCheckPanel {
         this.statsFolded.set(false);
         this.showHidden.set(false);
         this.onlineOpen.set(false);
+        this.currencyOpen.set(false);
       });
     });
   }
@@ -514,9 +528,35 @@ export class AptPriceCheck extends PriceCheckPanel {
     return t('Online');
   });
 
+  /** The price currency button: "≈ chaos" for any (the site's "Chaos Orb Equivalent"), else the currencies' icons. */
+  protected readonly currencyIcons = computed(() => {
+    const currency = this.active()?.filters.trade.currency ?? null;
+    return currency == null ? null : currency === 'chaos_divine' ? ['chaos', 'divine'] : [currency];
+  });
+
+  protected readonly currencyTitle = computed(() => {
+    const currency = this.active()?.filters.trade.currency ?? null;
+    return (this.currencyOptions.find((option) => option.value === currency) ?? this.currencyOptions[0]).key;
+  });
+
+  protected readonly currencyWarning = computed(() => {
+    const currency = this.active()?.filters.trade.currency;
+    return Boolean(currency && currency !== 'chaos_divine');
+  });
+
+  protected toggleOnline(): void {
+    this.currencyOpen.set(false);
+    this.onlineOpen.update((open) => !open);
+  }
+
+  protected toggleCurrency(): void {
+    this.onlineOpen.set(false);
+    this.currencyOpen.update((open) => !open);
+  }
+
   protected readonly onlineWarning = computed(() => {
     const trade = this.active()?.filters.trade;
-    return Boolean(trade && ((trade.listed && ['1day', '3days', '1week'].includes(trade.listed)) || (trade.currency && trade.currency !== 'chaos_divine')));
+    return Boolean(trade && trade.listed && ['1day', '3days', '1week'].includes(trade.listed));
   });
 
   protected readonly listedOptions: Array<{ value: string | null; key: string }> = [
@@ -534,6 +574,9 @@ export class AptPriceCheck extends PriceCheckPanel {
     { value: 'chaos', key: 'online_filter.currency_only_chaos' },
     { value: 'divine', key: 'online_filter.currency_only_div' },
     { value: 'chaos_divine', key: 'online_filter.currency_chaos_div' },
+    // Price of Exile: the trade site sorts mixed currencies by its own rates, which can put mirror
+    // listings before cheaper divine ones (owner, 30.11.2026); this keeps only mirror prices.
+    { value: 'mirror', key: 'online_filter.currency_only_mirror' },
   ];
 
   protected setOffline(): void {

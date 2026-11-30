@@ -1,7 +1,8 @@
 # Theming Price of Exile
 
-Price of Exile ships with two themes: its own and **Awakened PoE Trade** (`addons/apt-theme`), picked in
-Settings → Overlay → Theme. This page is for anyone who wants to make another one.
+Price of Exile ships with two themes, **Graphite** (the default) and **Awakened PoE Trade**: one layout
+(`addons/apt-theme`) in two palettes, picked in Settings → Overlay → Theme. Our older two-column look was
+dropped in 0.1.32. This page is for anyone who wants to make another one.
 
 ## How a theme works
 
@@ -12,12 +13,13 @@ Settings → Overlay → Theme. This page is for anyone who wants to make anothe
 - **The theme is an attribute on `<html>`.** Each window sets `data-theme="<theme id>"`, so a theme's CSS is
   scoped with `html[data-theme='<id>'] { --color-panel: …; }` and can add any rule it needs under the same
   selector (rounded corners, cursors, …).
-- **A theme can bring its own price check.** The price check logic is `PriceCheckPanel`
-  (`src/app/price-check/price-check-panel.ts`): parsing, filters, presets, trade search, bulk, poe.ninja,
-  related items. A theme may subclass it with its own template (and styles); every signal and method of
-  the base class is there for the template. The APT theme does this (`AptPriceCheck`).
-- **Window size and placement.** A theme may set the price check window width and make it as tall as the
-  game (`priceCheckSize`). The popup position setting (centre / opposite the cursor) still applies; the
+- **A theme brings its price check view.** The price check logic is `PriceCheckPanel`
+  (`src/app/price-check/price-check-panel.ts`, a base class without a template): parsing, filters,
+  presets, trade search, bulk, poe.ninja, related items. A theme subclasses it with its own template (and
+  styles); every signal and method of the base class is there for the template. Graphite and APT share
+  `AptPriceCheck`. A theme also brings its unidentified unique picker (`unidentifiedPicker`).
+- **Window size and placement.** A theme sets the price check window width (`priceCheckSize`); the window
+  is as tall as the game. The popup position setting (centre / opposite the cursor) still applies; the
   side the popup ended up on is in `popupSide()` (`'left'`, `'right'`, `'centre'`), and
   `themeWindowWidth()` can ask for a wider window (the APT theme puts related items beside its column, over
   the transparent rest of the window).
@@ -47,22 +49,19 @@ Settings → Overlay → Theme. This page is for anyone who wants to make anothe
    export const MY_THEME: Theme = {
      id: 'my-theme', // the data-theme value
      label: 'My theme', // shown in Settings → Overlay → Theme
-     // priceCheck: MyPriceCheck,                          // optional own price check view
-     // priceCheckSize: { width: 460, fullHeight: true },  // optional window size
+     priceCheck: AptPriceCheck, // or your own view
+     unidentifiedPicker: AptUnidentifiedPicker,
+     priceCheckSize: { width: 460 },
    };
    ```
-4. **Add it to the app:** append the theme to `ADDON_THEMES` in `src/app/addons.ts` and the CSS file to
-   `styles` in `angular.json` (after `src/styles.css`).
+4. **Add it to the app:** append the theme to `THEMES` in `src/app/themes.ts` and the CSS file to
+   `styles` in `angular.json` (after `src/styles.css`). `DEFAULT_THEME` there is the theme a fresh install
+   starts with.
 5. **Own price check (optional):** `class MyPriceCheck extends PriceCheckPanel` with
-   `@Component({ templateUrl: './my-price-check.html', imports: [...] })`. Start from
-   `src/app/price-check/price-check-panel.html` or `addons/apt-theme/apt-price-check.html`. Keep the
-   element with `#filtersScroll` if you want the window to fit its height to the filters (our theme), or
-   use `priceCheckSize.fullHeight`.
+   `@Component({ templateUrl: './my-price-check.html', imports: [...] })`, starting from
+   `addons/apt-theme/apt-price-check.html`.
 6. **Texts:** use `{{ 'English text' | tr }}` for new texts and add their translations to
    `public/i18n/uk.json` and `ru.json` (`ui` section); missing ones stay English.
-
-The `apt-default` build configuration (`npm run build:apt-default`) shows how to make a theme the default
-for a fresh install: it replaces `src/app/addons.ts` with a file that sets `DEFAULT_THEME_ID`.
 
 ## Testing
 

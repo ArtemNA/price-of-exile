@@ -62,6 +62,29 @@
     0 4px 80px -8px rgba(36, 40, 47, 0.25),
     0 4px 4px -2px rgba(91, 94, 105, 0.15);
 }
+/* Price of Exile: "≈" of "any currency" (the site's chaos equivalent); APT's Fontin draws no such glyph. */
+.apt-price-check .apt-approx {
+  font-family: ui-sans-serif, system-ui, 'Segoe UI', Arial, sans-serif;
+  font-size: 15px;
+  line-height: 1;
+  transform: translateY(-1px);
+}
+/* The currency button sits in a row of Fontin text, whose capitals ride low in their line: measured on
+   the owner's screenshot (30.11.2026) the icon was 3 px and the chevron 1 px above the capitals' middle. */
+.apt-price-check .apt-on-caps-icon {
+  transform: translateY(3px);
+}
+.apt-price-check .apt-on-caps-chevron {
+  transform: translateY(1px);
+}
+
+/* Price of Exile: the filter popovers are dark to the edge; tippy's white showed at the rounded corners (owner, 30.11.2026). */
+.apt-tippy.apt-tippy-dark {
+  background: var(--apt-800);
+}
+.apt-tippy-dark .apt-tippy-arrow {
+  border-bottom-color: var(--apt-800);
+}
 .apt-tippy-arrow {
   position: absolute;
   top: -7px;
@@ -531,6 +554,11 @@
   filter: grayscale(1);
 }
 
+/* Price of Exile: a label's box is trimmed to its capitals, so flex centring puts them in the middle of the
+   radio or toggle beside it; Fontin SmallCaps sat ~2 px above it (owner's screenshot, 30.11.2026). */
+.apt-price-check .apt-cap-centre {
+  text-box: trim-both cap alphabetic;
+}
 .apt-price-check .apt-radio {
   display: inline-block;
   width: 0.875rem;

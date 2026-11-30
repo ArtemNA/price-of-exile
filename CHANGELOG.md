@@ -2,6 +2,13 @@
 
 Each release takes its "What's new" from the section of its tag.
 
+## v0.1.32
+
+- Price check: a button of its own next to "Merchant Only" picks the price currency: any (shown as "≈ chaos", the trade site's chaos equivalent), chaos, divine, both, or the new Mirror of Kalandra. The trade site sorts mixed currencies by its own rates and can put 1-mirror listings before cheaper divine ones; picking divine skips them. The button is there before the first search too, and turns orange when a single currency is picked.
+- The title bar shows the divine rate with the divine icon (was "⇄") and the mirror rate in divines with the mirror icon; a click shows the details.
+- The "Merchant Only" and currency popovers close on a click elsewhere, have no white edges at their corners, and their labels sit in the middle of their radios and toggles.
+- The earlier two-column "Price of Exile" look is gone: Graphite (the default) and Awakened PoE Trade remain. Whoever had it picked gets Graphite.
+
 ## v0.1.31
 
 Replaces v0.1.29 and v0.1.30: their map rolling regex let some deadly maps through and dimmed some clean ones.

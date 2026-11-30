@@ -236,7 +236,8 @@
       "currency_any": "Будь-яка валюта",
       "currency_only_chaos": "Сфера хаосу",
       "currency_only_div": "Божественна сфера",
-      "currency_chaos_div": "Обидві сфери"
+      "currency_chaos_div": "Обидві сфери",
+      "currency_only_mirror": "Дзеркало Каландри"
     },
     "widget": {
       "title": "заголовок віджета",

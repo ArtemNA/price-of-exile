@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest';
-import { chaosRatesFromNinja, currencyName, divineFractions, toChaos } from '../src/app/core/currency-rates';
+import { chaosRatesFromNinja, currencyName, mirrorInDivines, toChaos } from '../src/app/core/currency-rates';
 import { formatChaos, limiterUsage, summarizeListings } from '../src/app/price-check/listing-summary';
 import type { GroupedResult } from '../src/app/price-check/trade-search';
 import { RateLimiter } from '../src/lib/apt/web/price-check/trade/RateLimiter';
@@ -14,6 +14,7 @@ const NINJA = {
       type: 'Currency',
       lines: [
         { name: 'Divine Orb', chaos: 342.6 },
+        { name: 'Mirror of Kalandra', chaos: 411120 },
         { name: 'Chromatic Orb', chaos: 3.82 },
         { name: 'Vaal Orb', chaos: 0.2435 },
       ],
@@ -28,12 +29,10 @@ describe('currency rates', () => {
     expect(rates.get('Chaos Orb')).toBe(1);
   });
 
-  it('builds the divine → chaos tooltip rows', () => {
-    const rows = divineFractions(342.6);
-    expect(rows).toHaveLength(10);
-    expect(rows[0]).toEqual({ divine: 0.1, chaos: 34 });
-    expect(rows[4]).toEqual({ divine: 0.5, chaos: 171 });
-    expect(rows[9]).toEqual({ divine: 1, chaos: 343 });
+  it('gives the mirror in divines for the title bar, nothing without both rates', () => {
+    expect(mirrorInDivines(rates)).toBeCloseTo(1200, 6);
+    expect(mirrorInDivines(new Map([['Divine Orb', 342.6]]))).toBeUndefined();
+    expect(mirrorInDivines(new Map([['Mirror of Kalandra', 411120]]))).toBeUndefined();
   });
 
   it('maps trade currency ids to item names through game data', () => {

@@ -164,6 +164,9 @@
             <button class="apt-btn" style="min-width: 5rem" (click)="runSearch()">{{ 'Search' | tr }}</button>
           </div>
           @if (activeTab() !== 'bulk') {
+            <!-- Price of Exile: the online / price currency filter before searching too -->
+            <ng-container *ngTemplateOutlet="onlineFilter" />
+            <div class="flex-1"></div>
             <ng-container *ngTemplateOutlet="tradeLinks" />
           }
         </div>
@@ -457,12 +460,12 @@
 <!-- OnlineFilter.vue: the button and its popover -->
 <ng-template #onlineFilter>
   @if (active(); as preset) {
-    <span class="relative">
-      <button class="mr-1 truncate rounded px-2" [class]="onlineWarning() ? 'text-[#ed8936]' : 'text-(--apt-500)'" (click)="onlineOpen.set(!onlineOpen())">
+    <span class="apt-filter-popover relative">
+      <button class="mr-1 truncate rounded px-2" [class]="onlineWarning() ? 'text-[#ed8936]' : 'text-(--apt-500)'" (click)="toggleOnline()">
         <apt-icon name="history" /> {{ onlineLabel() }}
       </button>
       @if (onlineOpen()) {
-        <div class="apt-tippy absolute top-full left-0 z-30 mt-2 p-0!">
+        <div class="apt-tippy apt-tippy-dark absolute top-full left-0 z-30 mt-2 p-0!">
           <div class="apt-tippy-arrow left-6"></div>
           <div class="flex gap-x-8 rounded bg-(--apt-800) p-2 text-(--apt-400)">
             <div class="flex flex-col gap-y-1">
@@ -483,18 +486,37 @@
                   <ng-container *ngTemplateOutlet="flag; context: { on: preset.filters.trade.merchantOnly, label: 'online_filter.merchant_toggle', act: 'merchant' }" />
                 }
               </div>
-              @if (activeTab() !== 'bulk') {
-                @for (option of currencyOptions; track option.key; let first = $first) {
-                  <div [class.mt-3]="first">
-                    <ng-container *ngTemplateOutlet="radio; context: { on: preset.filters.trade.currency === option.value, label: option.key, act: 'currency', value: option.value }" />
-                  </div>
-                }
-              }
             </div>
           </div>
         </div>
       }
     </span>
+    @if (activeTab() !== 'bulk') {
+      <!-- Price of Exile: the price currency as a button of its own (APT keeps it in the popover above; owner, 30.11.2026) -->
+      <span class="apt-filter-popover relative">
+        <button class="mr-1 flex items-center gap-x-0.5 rounded px-1.5 whitespace-nowrap" [class]="currencyWarning() ? 'text-[#ed8936]' : 'text-(--apt-500)'"
+          [title]="currencyTitle() | t" (click)="toggleCurrency()">
+          @if (currencyIcons(); as tags) {
+            @for (tag of tags; track tag) {
+              <app-currency class="apt-on-caps-icon" [tag]="tag" [size]="16" />
+            }
+          } @else {
+            <span class="apt-approx" [title]="'online_filter.currency_any' | t">≈</span><app-currency class="apt-on-caps-icon" tag="chaos" [size]="16" />
+          }
+          <apt-icon name="chevron-down" class="apt-on-caps-chevron pl-0.5 text-[0.625rem]" />
+        </button>
+        @if (currencyOpen()) {
+          <div class="apt-tippy apt-tippy-dark absolute top-full left-0 z-30 mt-2 p-0!">
+            <div class="apt-tippy-arrow left-4"></div>
+            <div class="flex flex-col gap-y-1 rounded bg-(--apt-800) p-2 text-(--apt-400)">
+              @for (option of currencyOptions; track option.key) {
+                <ng-container *ngTemplateOutlet="radio; context: { on: preset.filters.trade.currency === option.value, label: option.key, act: 'currency', value: option.value }" />
+              }
+            </div>
+          </div>
+        }
+      </span>
+    }
   }
 </ng-template>
 
@@ -502,13 +524,13 @@
   <button class="flex items-center whitespace-nowrap" style="height: 1.375rem"
     (click)="act === 'offline' ? setOffline() : act === 'merchant' ? toggleMerchantOnly() : toggleHideBait()">
     <apt-icon [name]="on ? 'toggle-on' : 'toggle-off'" class="pr-1" [class]="on ? 'text-(--apt-300)' : 'text-(--apt-600)'" />
-    {{ useTr ? (label | tr) : (label | t) }}
+    <span class="apt-cap-centre">{{ useTr ? (label | tr) : (label | t) }}</span>
   </button>
 </ng-template>
 
 <ng-template #radio let-on="on" let-label="label" let-act="act" let-value="value">
-  <button class="flex items-center gap-x-1 whitespace-nowrap" (click)="act === 'listed' ? setListed(value) : setCurrency(value)">
-    <span class="apt-radio" [class.apt-radio-on]="on"></span>{{ label | t }}
+  <button class="flex h-5 items-center gap-x-1 whitespace-nowrap" (click)="act === 'listed' ? setListed(value) : setCurrency(value)">
+    <span class="apt-radio" [class.apt-radio-on]="on"></span><span class="apt-cap-centre">{{ label | t }}</span>
   </button>
 </ng-template>
 
@@ -534,9 +556,8 @@
             <span class="text-(--apt-600)">...</span>
           }
         </div>
-        @if (search.searchResult()) {
-          <ng-container *ngTemplateOutlet="onlineFilter" />
-        }
+        <!-- Price of Exile: always, so the price currency can be picked before the first search (APT: after a result) -->
+        <ng-container *ngTemplateOutlet="onlineFilter" />
         <div class="flex-1"></div>
         @if (search.searchResult()) {
           <ng-container *ngTemplateOutlet="tradeLinks" />

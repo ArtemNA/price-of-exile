@@ -1,6 +1,5 @@
-import { NgTemplateOutlet } from '@angular/common';
 import { listingCardHover } from './listing-card-hover';
-import { Component, computed, DestroyRef, effect, ElementRef, inject, input, signal, untracked, viewChild } from '@angular/core';
+import { computed, Directive, effect, input, signal, untracked } from '@angular/core';
 import { openUrl } from '@tauri-apps/plugin-opener';
 import { ItemCategory, type ParsedItem } from '@/parser';
 import type { FilterNumeric, FilterOrGroup, FilterTag, StatFilter } from '../../lib/apt/web/price-check/filters/interfaces';
@@ -18,9 +17,6 @@ import {
   MODS_PRESET_ID,
   MODS_PRESET_LABEL,
   PRICE_CHECK_FULL_HEIGHT,
-  PRICE_CHECK_MAX_HEIGHT,
-  PRICE_CHECK_MIN_HEIGHT,
-  PRICE_CHECK_WIDTH,
   RARITY_COLORS,
 } from '../constants';
 import { currencyRates, toChaos } from '../core/currency-rates';
@@ -35,7 +31,7 @@ import {
   sparkline,
   ultimatumItems,
 } from '../core/ninja-prices';
-import { t, tr, TranslatePipe, TrPipe } from '../core/i18n';
+import { t, tr } from '../core/i18n';
 import { settings, updateSettings } from '../core/settings';
 import { host, type PopupSide } from '../host';
 import type { ItemView } from '../popup-window/item-view';
@@ -52,9 +48,7 @@ import {
 } from './bulk-search';
 import { ItemFilterChip, itemFilterChips } from './item-filter-chips';
 import { formatChaos, limiterUsage, summarizeListings } from './listing-summary';
-import { ItemCheckPanel } from '../item-check/item-check-panel';
 import { themeById } from '../themes';
-import { Currency } from '../shared/currency';
 import {
   baseSwitch,
   corruptedState,
@@ -73,7 +67,6 @@ import {
   statLine,
   statTier,
 } from './filter-view';
-import { NumInput } from './num-input';
 import { activePreset, createItemPresets, Presets, shouldSearchImmediately } from './price-check';
 import { GroupedResult, TradeSearch, tradeSiteUrl } from './trade-search';
 
@@ -93,16 +86,14 @@ const TABS = [
 ] as const;
 
 /**
- * The price check window body: filters on the left, trade listings on the right, status bar.
+ * The price check logic: filters, trade and bulk searches, prices. Each theme's view extends it with
+ * its own template (addons/apt-theme `AptPriceCheck`); ours was dropped with the old theme in 0.1.32.
  * APT filter objects are mutable by design: edits change them in place and bump `revision`.
  */
-@Component({
-  selector: 'app-price-check',
-  imports: [NgTemplateOutlet, TranslatePipe, TrPipe, NumInput, ItemCheckPanel, Currency],
-  templateUrl: './price-check-panel.html',
+@Directive({
   host: { class: 'flex min-h-0 flex-1 flex-col' },
 })
-export class PriceCheckPanel {
+export abstract class PriceCheckPanel {
   readonly item = input.required<ParsedItem>();
   readonly view = input.required<ItemView>();
 
@@ -448,14 +439,12 @@ export class PriceCheckPanel {
     return [tr(trade.offline ? 'online & offline' : 'online'), tr(trade.merchantOnly ? 'instant buyout' : 'any listing')].join(' · ');
   });
 
-  private readonly filtersScroll = viewChild<ElementRef<HTMLElement>>('filtersScroll');
-
   constructor() {
     effect(() => {
       const item = this.item();
       untracked(() => this.start(item));
     });
-    this.fitHeightToFilters();
+    this.fitToGame();
   }
 
   /** The side of the game the popup is on, for a theme laying things out beside its column. */
@@ -466,53 +455,12 @@ export class PriceCheckPanel {
     return width;
   }
 
-  /**
-   * The window is as tall as the filters need (within PRICE_CHECK_MIN/MAX_HEIGHT and the game),
-   * so items with many mods do not scroll. Watches the filter list for any change.
-   */
-  private fitHeightToFilters(): void {
-    // A theme with a window as tall as the game (APT) does not fit to the filters.
+  /** The window is as tall as the game (both themes use APT's layout); a new item fits it again. */
+  private fitToGame(): void {
     const size = themeById(settings().theme).priceCheckSize;
-    if (size?.fullHeight) {
-      effect(() => {
-        this.item();
-        void host.fitPopup('price-check', this.themeWindowWidth(size.width), PRICE_CHECK_FULL_HEIGHT).then((side) => this.popupSide.set(side));
-      });
-      return;
-    }
-    const width = size?.width ?? PRICE_CHECK_WIDTH;
-    let frame = 0;
-    let lastHeight = 0;
-    const fit = () => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => {
-        const scroller = this.filtersScroll()?.nativeElement;
-        if (!scroller) return;
-        const content = Array.from(scroller.children).reduce((sum, child) => {
-          const style = getComputedStyle(child);
-          return sum + child.getBoundingClientRect().height + parseFloat(style.marginTop) + parseFloat(style.marginBottom);
-        }, 0);
-        const wanted = window.innerHeight - scroller.clientHeight + Math.ceil(content);
-        const height = Math.min(PRICE_CHECK_MAX_HEIGHT, Math.max(PRICE_CHECK_MIN_HEIGHT, wanted));
-        if (height === lastHeight) return;
-        lastHeight = height;
-        void host.fitPopup('price-check', width, height);
-      });
-    };
-    const observer = new MutationObserver(fit);
     effect(() => {
-      observer.disconnect();
-      this.item(); // a new item: fit again even if the list looks the same
-      lastHeight = 0;
-      const scroller = this.filtersScroll()?.nativeElement;
-      if (scroller) {
-        observer.observe(scroller, { childList: true, subtree: true, attributes: true, characterData: true });
-        fit();
-      }
-    });
-    inject(DestroyRef).onDestroy(() => {
-      observer.disconnect();
-      cancelAnimationFrame(frame);
+      this.item();
+      void host.fitPopup('price-check', this.themeWindowWidth(size.width), PRICE_CHECK_FULL_HEIGHT).then((side) => this.popupSide.set(side));
     });
   }
 

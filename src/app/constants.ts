@@ -86,10 +86,6 @@ export const CLOUDFLARE_CHECK_ERROR = 'pathofexile.com asks to confirm you are h
 export const MODS_PRESET_ID = 'mods';
 export const MODS_PRESET_LABEL = 'Mods';
 
-/** Price check window (logical px): its height follows the filters, between these two. */
-export const PRICE_CHECK_WIDTH = 960;
-export const PRICE_CHECK_MIN_HEIGHT = 590;
-export const PRICE_CHECK_MAX_HEIGHT = 900;
 /** Asked by a theme whose price check is as tall as the game: the host clamps it to the game. */
 export const PRICE_CHECK_FULL_HEIGHT = 100_000;
 
@@ -229,8 +225,6 @@ export const NINJA_DIVINE_ROUNDING = 0.06;
 /** Bulk offers below this share of the poe.ninja price are treated as bait (FINDINGS F-26). */
 export const BULK_BAIT_RATIO = 0.5;
 
-/** Rows of the divine → chaos tooltip in the window title bar. */
-export const DIVINE_FRACTIONS = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1];
 
 /** Name plate colors per item rarity (PoE conventions). Keyed by ParsedItem rarity or category. */
 export const RARITY_COLORS: Record<string, { text: string; plate: string; rule: string }> = {

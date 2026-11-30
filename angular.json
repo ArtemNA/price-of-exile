@@ -80,14 +80,6 @@
               "optimization": false,
               "extractLicenses": false,
               "sourceMap": true
-            },
-            "apt-default": {
-              "fileReplacements": [
-                {
-                  "replace": "src/app/addons.ts",
-                  "with": "addons/apt-theme/addons.default.ts"
-                }
-              ]
             }
           },
           "defaultConfiguration": "production"
@@ -100,9 +92,6 @@
             },
             "development": {
               "buildTarget": "price-of-exile:build:development"
-            },
-            "apt-default": {
-              "buildTarget": "price-of-exile:build:development,apt-default"
             }
           },
           "defaultConfiguration": "development"

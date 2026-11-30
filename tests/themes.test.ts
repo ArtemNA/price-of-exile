@@ -12,11 +12,12 @@ describe('themes', () => {
     expect(theme.priceCheck).toBeDefined();
   });
 
-  it('lists the default and APT first, the older two-column look last', () => {
-    expect(THEMES.map((t) => t.id)).toEqual(['graphite', 'apt', 'price-of-exile']);
+  it('offers only Graphite and APT, the default first', () => {
+    expect(THEMES.map((t) => t.id)).toEqual(['graphite', 'apt']);
   });
 
-  it('sends the dropped Vaal theme to the default', () => {
+  it('sends the dropped themes (Vaal, our older two-column look) to the default', () => {
     expect(themeById('vaal').id).toBe('graphite');
+    expect(themeById('price-of-exile').id).toBe('graphite');
   });
 });
