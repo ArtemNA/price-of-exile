@@ -2,6 +2,14 @@
 
 Each release takes its "What's new" from the section of its tag.
 
+## v0.1.34
+
+- Game data from Awakened PoE Trade 3.30.103: Doryani's Delusion with its fixed life, three new "Socketed Gems are Supported by" mods, more trade ids for some mods, Facetor's Lens with its icon, the new Exalted Orbs with their Russian names.
+- Facetor's Lens: listings show their stored experience (in millions).
+- Shields: "increased Chance to Block" counts into the Block filter instead of a separate mod line.
+- Chronicle of Atzoatl of area level 84 and above searches from 84.
+- Fix: with the game in Russian, rare-only suffixes were read as prefixes.
+
 ## v0.1.33
 
 - Less memory: the app asks its WebView2 windows (settings, price check, toast, listing card, built-in browser) to keep a small working set. Measured: about 156 → 53 MB of private memory between checks, a check a millisecond or two slower. WebView2 runtimes too old for this keep working as before.
