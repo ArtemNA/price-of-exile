@@ -2,6 +2,11 @@
 
 Each release takes its "What's new" from the section of its tag.
 
+## v0.1.33
+
+- Less memory: the app asks its WebView2 windows (settings, price check, toast, listing card, built-in browser) to keep a small working set. Measured: about 156 → 53 MB of private memory between checks, a check a millisecond or two slower. WebView2 runtimes too old for this keep working as before.
+- Fix: in the price check settings, the "Show the item when pointing at a listing" list opened again after a click beside it instead of closing.
+
 ## v0.1.32
 
 - Price check: a button of its own next to "Merchant Only" picks the price currency: any (shown as "≈ chaos", the trade site's chaos equivalent), chaos, divine, both, or the new Mirror of Kalandra. The trade site sorts mixed currencies by its own rates and can put 1-mirror listings before cheaper divine ones; picking divine skips them. The button is there before the first search too, and turns orange when a single currency is picked.
