@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.0.9
 
 - Items and mods of the 2026-12-11 game update that the trade site lists are recognised: about 390 new or renamed bases, gems, currencies (bulk prices by their trade tag), runes and uniques, and about 470 new mods, in English and Russian. Culling Strike Threshold, Invocated Spells and Overkill damage search the new trade stats the game moved them to.
 - Traps (a new item class) are recognised and searched in the trade site's Trap category; new targes and crest shields search as shields, as the trade site lists them. In Russian, items and gems renamed by the update that kept their Russian name (such as Эспадон, Фламберг, Призрачный лучник) are searched under their new name. Anointments, "Has # Charm Slot" and "#% increased Critical Hit Chance" search every trade stat the trade site lists for that text.
