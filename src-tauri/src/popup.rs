@@ -30,6 +30,13 @@ pub fn init(app: &AppHandle) -> tauri::Result<()> {
     });
 
     let handle = app.clone();
+    platform::watch_escape_pass(move || {
+        log::info!("[focus] Esc pressed, hiding the price reader");
+        let inner = handle.clone();
+        let _ = handle.run_on_main_thread(move || crate::reader::hide(&inner));
+    });
+
+    let handle = app.clone();
     platform::watch_moves(move || {
         // The game moved or changed size under the popup: it would hang in the wrong place.
         let state = handle.state::<AppState>();

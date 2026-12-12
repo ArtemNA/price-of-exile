@@ -111,6 +111,10 @@ pub const READER_WINDOW: &str = "reader";
 pub const READER_REGION: [f64; 4] = [0.03, 0.09, 0.56, 0.70];
 pub const READER_SCALE: u32 = 3;
 pub const READER_LABEL_WIDTH_LOGICAL: f64 = 190.0;
+/// While prices show, the panel's area is looked at this often; darker than this share of its
+/// brightness when read (the light parchment gone), twice in a row, it closed and the prices hide.
+pub const READER_WATCH_PERIOD: Duration = Duration::from_millis(400);
+pub const READER_CLOSED_RATIO: f64 = 0.6;
 
 /// Window labels, as declared in `tauri.conf.json`.
 pub const MAIN_WINDOW: &str = "main";

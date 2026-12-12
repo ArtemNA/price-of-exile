@@ -21,7 +21,8 @@ use windows::Storage::{FileAccessMode, StorageFile};
 use windows::core::HSTRING;
 
 use crate::constants::{
-    POPUP_WINDOW, READER_LABEL_WIDTH_LOGICAL, READER_REGION, READER_SCALE, READER_WINDOW as LABEL,
+    POPUP_WINDOW, READER_CLOSED_RATIO, READER_LABEL_WIDTH_LOGICAL, READER_REGION, READER_SCALE,
+    READER_WATCH_PERIOD, READER_WINDOW as LABEL,
 };
 use crate::log_to_ui;
 use crate::platform::{self, Rect};
@@ -80,6 +81,8 @@ struct Inner {
     active: bool,
     /// The last labels sent, for a window whose page loads after them.
     last: Option<serde_json::Value>,
+    /// How bright the panel was when read (0..255): a much darker area means it closed.
+    baseline: Option<f64>,
     /// Test instance: the picture the next read takes instead of the screen (it stands for the
     /// game window's client area).
     test_image: Option<PathBuf>,
@@ -92,6 +95,7 @@ static INNER: Mutex<Inner> = Mutex::new(Inner {
     shown: false,
     active: false,
     last: None,
+    baseline: None,
     test_image: None,
 });
 
@@ -121,9 +125,14 @@ pub fn region_rect(game: Rect, region: [f64; 4]) -> Rect {
     }
 }
 
-/// The hotkey: read the panel and show the prices, or hide them if they are shown.
+/// The hotkey: read the panel and show the prices, or hide them if they are shown or still coming
+/// (a press while poe.ninja prices load hid nothing and read the panel again).
 pub fn toggle(app: &AppHandle) {
-    if INNER.lock().unwrap().shown {
+    let on = {
+        let inner = INNER.lock().unwrap();
+        inner.shown || inner.active
+    };
+    if on {
         hide(app);
         return;
     }
@@ -157,6 +166,7 @@ fn read(app: &AppHandle) -> Result<(), String> {
         Some(path) => ocr_file(&path, &lang, region, area)?,
         None => {
             let pixels = platform::capture(area).ok_or("could not take a picture of the screen")?;
+            INNER.lock().unwrap().baseline = Some(brightness(&pixels));
             ocr_pixels(&pixels, area, &lang)?
         }
     };
@@ -405,26 +415,79 @@ pub fn show_labels(app: &AppHandle, labels: Vec<Label>) -> Result<(), String> {
     };
     // The page places the labels by their screen top: give it the window's top too.
     let payload = serde_json::json!({ "labels": labels, "top": rect.y, "scale": scale });
-    INNER.lock().unwrap().last = Some(payload.clone());
+    // Under the lock, with `hide` taking it too: prices still loading came in right after a hide
+    // and showed the window again, so the hotkey seemed not to close it.
+    let mut inner = INNER.lock().unwrap();
+    if !inner.active {
+        return Ok(());
+    }
+    inner.last = Some(payload.clone());
     window
         .emit_to(LABEL, READER_LABELS_EVENT, payload)
         .map_err(|e| e.to_string())?;
     platform::show_no_activate(hwnd, rect);
-    INNER.lock().unwrap().shown = true;
+    if !inner.shown {
+        inner.shown = true;
+        // Esc closes the game's panel: it hides the prices too (the key still reaches the game).
+        platform::set_escape_pass_enabled(true);
+        if let Some(baseline) = inner.baseline {
+            watch_panel(app.clone(), area, baseline);
+        }
+    }
     Ok(())
+}
+
+/// Mean brightness of a picture (BGRA), from every 7th pixel: enough to tell the light parchment
+/// of the panel from the game under it.
+pub fn brightness(pixels: &[u8]) -> f64 {
+    let (mut sum, mut count) = (0u64, 0u64);
+    for px in pixels.as_chunks::<4>().0.iter().step_by(7) {
+        sum += (u64::from(px[0]) * 114 + u64::from(px[1]) * 587 + u64::from(px[2]) * 299) / 1000;
+        count += 1;
+    }
+    if count == 0 { 0.0 } else { sum as f64 / count as f64 }
+}
+
+/// Whether the panel looks closed: this much darker than when it was read, twice in a row.
+pub fn panel_closed(baseline: f64, now: f64) -> bool {
+    now < baseline * READER_CLOSED_RATIO
+}
+
+/// While the prices show: a look at the panel's area every READER_WATCH_PERIOD (one BitBlt, no
+/// OCR); once it is much darker twice in a row, the panel closed and the prices hide.
+fn watch_panel(app: AppHandle, area: Rect, baseline: f64) {
+    std::thread::spawn(move || {
+        let mut dark = 0;
+        loop {
+            std::thread::sleep(READER_WATCH_PERIOD);
+            if !INNER.lock().unwrap().shown {
+                return;
+            }
+            let Some(pixels) = platform::capture(area) else {
+                continue;
+            };
+            dark = if panel_closed(baseline, brightness(&pixels)) { dark + 1 } else { 0 };
+            if dark >= 2 {
+                log_to_ui(&app, "Price reader: the panel closed, hiding the prices".into());
+                hide(&app);
+                return;
+            }
+        }
+    });
 }
 
 pub fn hide(app: &AppHandle) {
     let was = {
         let mut inner = INNER.lock().unwrap();
         inner.active = false;
+        platform::set_escape_pass_enabled(false);
+        if let Some(window) = app.get_webview_window(LABEL)
+            && let Ok(hwnd) = window.hwnd()
+        {
+            platform::hide(hwnd.0 as platform::RawHwnd);
+        }
         std::mem::replace(&mut inner.shown, false)
     };
-    if let Some(window) = app.get_webview_window(LABEL)
-        && let Ok(hwnd) = window.hwnd()
-    {
-        platform::hide(hwnd.0 as platform::RawHwnd);
-    }
     if was {
         log_to_ui(app, "Price reader: hidden".into());
     }
@@ -442,6 +505,10 @@ pub fn shown() -> bool {
 /// Built on the first prices, kept (hidden) after that: transparent, no frame, never takes the
 /// focus, click-through.
 fn window(app: &AppHandle) -> Result<WebviewWindow, String> {
+    // One at a time: the page's labels come in bursts (prices loading), and two calls each building
+    // a window left one nobody hid, so the prices never went away.
+    static BUILDING: Mutex<()> = Mutex::new(());
+    let _one = BUILDING.lock().unwrap();
     if let Some(window) = app.get_webview_window(LABEL) {
         return Ok(window);
     }
@@ -513,6 +580,16 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn a_much_darker_area_means_the_panel_closed() {
+        let parchment = [180u8, 190, 205, 255].repeat(100);
+        let game = [40u8, 45, 50, 255].repeat(100);
+        let (open, closed) = (brightness(&parchment), brightness(&game));
+        assert!((open - 194.0).abs() < 2.0, "{open}");
+        assert!(!panel_closed(open, open * 0.9));
+        assert!(panel_closed(open, closed));
     }
 
     #[test]

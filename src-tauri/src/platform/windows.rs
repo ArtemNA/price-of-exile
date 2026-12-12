@@ -227,7 +227,30 @@ pub fn exclusive_fullscreen() -> bool {
 static ESCAPE_CB: OnceLock<Box<dyn Fn() + Send + Sync>> = OnceLock::new();
 static ESCAPE_ENABLED: AtomicBool = AtomicBool::new(false);
 
+/// Esc for the price reader: it hides the prices and still reaches the game (it closes the panel).
+static ESCAPE_PASS_CB: OnceLock<Box<dyn Fn() + Send + Sync>> = OnceLock::new();
+static ESCAPE_PASS_ENABLED: AtomicBool = AtomicBool::new(false);
+
+/// `cb` runs on Esc while `set_escape_pass_enabled(true)`, before the key goes on to the game.
+/// Uses the hook `watch_escape` installs. `cb` must return quickly.
+pub fn watch_escape_pass(cb: impl Fn() + Send + Sync + 'static) {
+    let _ = ESCAPE_PASS_CB.set(Box::new(cb));
+}
+
+pub fn set_escape_pass_enabled(enabled: bool) {
+    ESCAPE_PASS_ENABLED.store(enabled, Ordering::SeqCst);
+}
+
 unsafe extern "system" fn on_keyboard(code: i32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
+    if code == HC_ACTION as i32 && ESCAPE_PASS_ENABLED.load(Ordering::SeqCst) {
+        let kb = unsafe { &*(lparam.0 as *const KBDLLHOOKSTRUCT) };
+        if kb.vkCode == VK_ESCAPE.0 as u32
+            && wparam.0 as u32 == WM_KEYDOWN
+            && let Some(cb) = ESCAPE_PASS_CB.get()
+        {
+            cb();
+        }
+    }
     if code == HC_ACTION as i32 && ESCAPE_ENABLED.load(Ordering::SeqCst) {
         let kb = unsafe { &*(lparam.0 as *const KBDLLHOOKSTRUCT) };
         if kb.vkCode == VK_ESCAPE.0 as u32 && wparam.0 as u32 == WM_KEYDOWN {

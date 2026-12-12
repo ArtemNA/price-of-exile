@@ -850,6 +850,8 @@ if ([X.H]::RegisterHotKey([IntPtr]::Zero, 1, $MODS, $F20)) { Start-Sleep -Second
   $rd = ReaderWin
   Check 'reader: OCR reads the panel picture' ($null -ne $read) "$($read.Line)"
   Check 'reader: the four rows matched to items' ($rows.Line -match "3x Gemcutter's Prism \| 2x Orb of Augmentation \| 1x Lesser Jeweller's Orb \| 1x Uncut Spirit Gem$") "$($rows.Line)"
+  $readerWins = @(Windows | Where-Object { $_.Title -like 'Price of Exile 2*price reader' }).Count
+  Check 'reader: one prices window, however many label updates came' ($readerWins -eq 1) "windows: $readerWins"
   Check 'reader: prices shown right of the panel, click-through' ($rd.Visible -and (ClickThrough $rd.Hwnd) -and (WinRect $rd.Hwnd).L -ge $gr.L + [int](0.5 * $ph)) "window $((WinRect $rd.Hwnd).L)..$((WinRect $rd.Hwnd).R)"
   if ($rd) {
     $n = LogCount

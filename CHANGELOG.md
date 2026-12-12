@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Expedition price reader: Alt+X again now hides the prices (a burst of price updates could build a second window nobody hid); a press while prices still load hides them instead of reading again; Esc hides them too (and still closes the panel in the game); they hide by themselves once the panel closes (its area gets much darker, looked at every 0.4 s while shown). A hotkey pressed while the game is not in front is now logged.
+
 ## v0.0.9
 
 - Items and mods of the 2026-12-11 game update that the trade site lists are recognised: about 390 new or renamed bases, gems, currencies (bulk prices by their trade tag), runes and uniques, and about 470 new mods, in English and Russian. Culling Strike Threshold, Invocated Spells and Overkill damage search the new trade stats the game moved them to.

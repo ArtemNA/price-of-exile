@@ -218,6 +218,14 @@ pub fn on_hotkey(app: &AppHandle, shortcut: &Shortcut) {
         .game_hwnd()
         .is_some_and(|game| platform::current_foreground().hwnd == game);
     if !game_in_front && !matches!(binding, Binding::Item(HotkeyAction::Browser)) {
+        // Said, so a press that did nothing can be told apart from one never received.
+        log_to_ui(
+            app,
+            format!(
+                "Hotkey {shortcut} ignored: the game is not in front ({:?} is)",
+                platform::current_foreground().title
+            ),
+        );
         return;
     }
     let app = app.clone();
