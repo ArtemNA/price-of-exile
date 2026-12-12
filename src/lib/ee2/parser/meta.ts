@@ -65,6 +65,8 @@ export enum ItemCategory {
   Talisman = "Talisman",
   Augment = "Augment",
   Wombgift = "BrequelFruit",
+  // [port] PoE2 0.5 traps: item class "TrapTool" in the game data, trade category weapon.trap
+  Trap = "TrapTool",
 }
 
 export const WEAPON_ONE_HANDED_MELEE = new Set([

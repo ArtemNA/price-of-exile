@@ -84,6 +84,7 @@ export const CATEGORY_TO_TRADE_ID = new Map([
   [ItemCategory.MapFragment, "map.fragment"],
   [ItemCategory.Talisman, "weapon.talisman"],
   [ItemCategory.Waystone, "map.waystone"],
+  [ItemCategory.Trap, "weapon.trap"], // [port] PoE2 0.5 traps
 ]);
 
 const TOTAL_MODS_TEXT = {

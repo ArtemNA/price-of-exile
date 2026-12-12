@@ -1,11 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- Items and mods of the 2026-12-11 game update that the trade site lists are recognised: about 390 new or renamed bases, gems, currencies (bulk prices by their trade tag), runes and uniques, and about 470 new mods, in English and Russian. Culling Strike Threshold, Invocated Spells and Overkill damage search the new trade stats the game moved them to.
+- Traps (a new item class) are recognised and searched in the trade site's Trap category; new targes and crest shields search as shields, as the trade site lists them. In Russian, items and gems renamed by the update that kept their Russian name (such as Эспадон, Фламберг, Призрачный лучник) are searched under their new name. Anointments, "Has # Charm Slot" and "#% increased Critical Hit Chance" search every trade stat the trade site lists for that text.
+
 ## v0.0.8
 
 - Expedition price reader: Alt+X (Settings → Hotkeys) over the "Runeshape Combinations" panel reads its rows with the OCR built into Windows and shows each row's poe.ninja price beside it (the stack and each one), in a click-through column right of the panel; Alt+X again, or leaving the game, hides it. One picture per press, nothing runs in the background. English first; a Russian game needs Windows' Russian OCR language. The game in exclusive fullscreen cannot be read.
 - Expedition rune overlay: Alt+R (Settings → Hotkeys) shows the order to take the remnant runes in (Opulent, Power, Death, Bond, Rebirth, Time) with when in the chain to take each (Opulent's hatched end: only when it does not carry over) and which to skip (Oath and any other rune), in a small see-through window over the game. Clicks pass through it; it shows only while the game is in front and hides while the price check covers it. It stands at the game's right edge; Settings → Overlay moves it (drag it, then Done), puts it back and sets how see-through it is. Rune names follow the game language.
 - Mods whose wording the 2026-12-11 game update changed are read again (50 in English, 25 in Russian, such as "Hits with this Weapon Penetrate #% Fire Resistance", "#% chance to inflict Bleeding on Hit", "#% increased Pin Duration"); they search the same trade stats as before.
-- Items and mods of the 2026-12-11 game update that the trade site lists are recognised: about 390 new or renamed bases, gems, currencies (bulk prices by their trade tag), runes and uniques, and about 470 new mods, in English and Russian. Culling Strike Threshold, Invocated Spells and Overkill damage search the new trade stats the game moved them to.
 
 ## v0.0.7
 

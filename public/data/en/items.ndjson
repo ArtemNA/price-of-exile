@@ -4455,3 +4455,33 @@
 {"name": "Vow of Naoma", "refName": "Vow of Naoma", "namespace": "UNIQUE", "unique": {"base": "Runemastered Wayfarer Jacket"}, "icon": "%NOT_FOUND%", "tags": ["dex_int_armour", "maraketh_basetype", "runeforged"], "w": 2, "h": 3}
 {"name": "Windripper", "refName": "Windripper", "namespace": "UNIQUE", "unique": {"base": "Greatbow"}, "icon": "%NOT_FOUND%", "tags": ["oriath_basetype"], "w": 2, "h": 4}
 {"name": "Zerphi's Serape", "refName": "Zerphi's Serape", "namespace": "UNIQUE", "unique": {"base": "Reckoner Jacket"}, "icon": "%NOT_FOUND%", "tags": ["dex_int_armour", "thebeast_basetype"], "w": 2, "h": 3}
+{"name": "Amphora Trap", "refName": "Amphora Trap", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["maraketh_basetype"], "craftable": {"category": "TrapTool"}, "w": 2, "h": 2}
+{"name": "Arsonist's Trap", "refName": "Arsonist's Trap", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["maraketh_basetype"], "craftable": {"category": "TrapTool"}, "w": 2, "h": 2}
+{"name": "Aureate Targe", "refName": "Aureate Targe", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["str_dex_armour", "str_dex_shield", "oriath_basetype"], "craftable": {"category": "Shield"}, "w": 2, "h": 3, "armour": {"ar": [99, 99], "ev": [90, 90]}}
+{"name": "Basket Trap", "refName": "Basket Trap", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["ezomyte_basetype"], "craftable": {"category": "TrapTool"}, "w": 2, "h": 2}
+{"name": "Bladed Trap", "refName": "Bladed Trap", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["maraketh_basetype"], "craftable": {"category": "TrapTool"}, "w": 2, "h": 2}
+{"name": "Brazier Trap", "refName": "Brazier Trap", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["maraketh_basetype"], "craftable": {"category": "TrapTool"}, "w": 2, "h": 2}
+{"name": "Clamping Trap", "refName": "Clamping Trap", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["ezomyte_basetype"], "craftable": {"category": "TrapTool"}, "w": 2, "h": 2}
+{"name": "Clay Trap", "refName": "Clay Trap", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["ezomyte_basetype"], "craftable": {"category": "TrapTool"}, "w": 2, "h": 2}
+{"name": "Clockwork Trap", "refName": "Clockwork Trap", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["oriath_basetype"], "craftable": {"category": "TrapTool"}, "w": 2, "h": 2}
+{"name": "Conduit Trap", "refName": "Conduit Trap", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["vaal_basetype"], "craftable": {"category": "TrapTool"}, "w": 2, "h": 2}
+{"name": "Deified Crest Shield", "refName": "Deified Crest Shield", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["str_int_armour", "str_int_shield", "thebeast_basetype"], "craftable": {"category": "Shield"}, "w": 2, "h": 3, "armour": {"ar": [105, 105], "es": [29, 29]}}
+{"name": "Empyreal Crest Shield", "refName": "Empyreal Crest Shield", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["str_int_armour", "str_int_shield", "oriath_basetype"], "craftable": {"category": "Shield"}, "w": 2, "h": 3, "armour": {"ar": [99, 99], "es": [28, 28]}}
+{"name": "Grand Targe", "refName": "Grand Targe", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["str_dex_armour", "str_dex_shield", "thebeast_basetype"], "craftable": {"category": "Shield"}, "w": 2, "h": 3, "armour": {"ar": [105, 105], "ev": [96, 96]}}
+{"name": "Heavy Trap", "refName": "Heavy Trap", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["karui_basetype"], "craftable": {"category": "TrapTool"}, "w": 2, "h": 2}
+{"name": "Hook Trap", "refName": "Hook Trap", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["karui_basetype"], "craftable": {"category": "TrapTool"}, "w": 2, "h": 2}
+{"name": "Jaw Trap", "refName": "Jaw Trap", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["ezomyte_basetype"], "craftable": {"category": "TrapTool"}, "w": 2, "h": 2}
+{"name": "Lead Trap", "refName": "Lead Trap", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["karui_basetype"], "craftable": {"category": "TrapTool"}, "w": 2, "h": 2}
+{"name": "Lethal Trap", "refName": "Lethal Trap", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["maraketh_basetype"], "craftable": {"category": "TrapTool"}, "w": 2, "h": 2}
+{"name": "Masterwork Trap", "refName": "Masterwork Trap", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["thebeast_basetype"], "craftable": {"category": "TrapTool"}, "w": 2, "h": 2}
+{"name": "Mechanised Trap", "refName": "Mechanised Trap", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["oriath_basetype"], "craftable": {"category": "TrapTool"}, "w": 2, "h": 2}
+{"name": "Medallion Trap", "refName": "Medallion Trap", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["oriath_basetype"], "craftable": {"category": "TrapTool"}, "w": 2, "h": 2}
+{"name": "Mosaic Targe", "refName": "Mosaic Targe", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["str_dex_armour", "str_dex_shield", "oriath_basetype"], "craftable": {"category": "Shield"}, "w": 2, "h": 3, "armour": {"ar": [94, 94], "ev": [85, 85]}}
+{"name": "Prospero's Coin", "refName": "Prospero's Coin", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "AssassinCoin"}, "w": 1, "h": 1}
+{"name": "Refined Trap", "refName": "Refined Trap", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["thebeast_basetype"], "craftable": {"category": "TrapTool"}, "w": 2, "h": 2}
+{"name": "Snare Trap", "refName": "Snare Trap", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["karui_basetype"], "craftable": {"category": "TrapTool"}, "w": 2, "h": 2}
+{"name": "Spike Trap", "refName": "Spike Trap", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["vaal_basetype"], "craftable": {"category": "TrapTool"}, "w": 2, "h": 2}
+{"name": "Stoic Crest Shield", "refName": "Stoic Crest Shield", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["str_int_armour", "str_int_shield", "oriath_basetype"], "craftable": {"category": "Shield"}, "w": 2, "h": 3, "armour": {"ar": [94, 94], "es": [27, 27]}}
+{"name": "Urn Trap", "refName": "Urn Trap", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["maraketh_basetype"], "craftable": {"category": "TrapTool"}, "w": 2, "h": 2}
+{"name": "Voltaic Trap", "refName": "Voltaic Trap", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["vaal_basetype"], "craftable": {"category": "TrapTool"}, "w": 2, "h": 2}
+{"name": "Aegis Aurora", "refName": "Aegis Aurora", "namespace": "UNIQUE", "unique": {"base": "Deified Crest Shield"}, "icon": "%NOT_FOUND%", "tags": ["str_int_armour", "str_int_shield", "thebeast_basetype"], "w": 2, "h": 3}
