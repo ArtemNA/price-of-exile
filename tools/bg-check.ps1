@@ -737,14 +737,19 @@ if ([X.H]::RegisterHotKey([IntPtr]::Zero, 1, $MODS, $F20)) { Start-Sleep -Second
   # user sees at each moment is the page's last frame at the window's current place, clipped to the
   # window (a frame laid out for the old size stands at the new place until the page draws again).
   # EE2 layout: before the click one state; after it exactly one more, with the column where it was.
-  function Flash([string]$Name, [string]$Item, [string]$Click) {
+  # $Action: the pointer command that opens the thing ('click', or 'hover' for the listed item's
+  # card); $Sels: the boxes followed (the column first, then what opens); $Before: after the popup
+  # shows, before the frames are recorded (a search for the listings).
+  function Flash([string]$Name, [string]$Item, [string]$Click, [string]$Action = 'click', [string]$Sels = '', [scriptblock]$Before = $null) {
     Popup $Item
+    if ($Before) { & $Before }
     $w = Windows | Where-Object { $_.Title -like 'Price of Exile 2*popup' } | Select-Object -First 1
     $wr = New-Object BgCheck.Win+RECT; [void][BgCheck.Win]::GetWindowRect($w.Hwnd, [ref]$wr)
-    $sels = if ($ee2Layout) { '.ee2-column;.ee2-editor.ee2-tippy' } else { 'body;[data-test=filters]' }
+    # (PowerShell names ignore case: not $sels, that is the parameter.)
+    $tracked = if ($Sels) { $Sels } elseif ($ee2Layout) { '.ee2-column;.ee2-editor.ee2-tippy' } else { 'body;[data-test=filters]' }
     $n = LogCount
-    Send @("track popup 900 $sels"); Start-Sleep -Milliseconds 150
-    Send @("click popup $Click")
+    Send @("track popup 900 $tracked"); Start-Sleep -Milliseconds 150
+    Send @("$Action popup $Click")
     $line = (WaitLog '\[test\] track: ' 4000 $n).Line
     if (-not $line) { Check "${Name}: frames recorded" $false; return }
     $events = @(NewLog | Select-Object -Skip $n | ForEach-Object {
@@ -783,8 +788,10 @@ if ([X.H]::RegisterHotKey([IntPtr]::Zero, 1, $MODS, $F20)) { Start-Sleep -Second
       $ok = @($corners | Select-Object -Unique).Count -eq 1 -and @($panelCorners | Select-Object -Unique).Count -eq 1 -and -not $flicker
     }
     $what = if ($ee2Layout) { 'one step from closed to open' } else { 'grows downwards, no scrollbar flash' }
+    if ($Sels -and $ee2Layout) { $what = 'one step from no card to the card, the column still (a still pointer stays on the eye)' }
     Check "${Name}: $what (states $($states.Count), window moves $moves)" $ok $story
-    PopupShot "$shotPrefix-editor-open-$($Name -replace '\W+', '-')"
+    $shot = if ($Sels) { 'card-hover' } else { 'editor-open' }
+    PopupShot "$shotPrefix-$shot-$($Name -replace '\W+', '-')"
   }
   $editorButton = if ($ee2Layout) { '[data-test=editor-button]' } else { '[data-test=editor-toggle]' }
   Flash 'sockets editor, centred' $bow $editorButton
@@ -795,6 +802,44 @@ if ([X.H]::RegisterHotKey([IntPtr]::Zero, 1, $MODS, $F20)) { Start-Sleep -Second
     Send @("cursor $([int](($wr.L + 3 * $wr.R) / 4)) $([int](($wr.T + $wr.B) / 2))")
     Flash 'sockets editor, on the right' $bow $editorButton
     Send @('click main [data-test=position-center]'); Start-Sleep -Milliseconds 500
+  }
+
+  # 13b. Pointing at a listing's eye goes straight to the card, the column where it was (owner,
+  # 0.1.0: "the preview jumps right and left as the pointer moves along the row by the eye"). The
+  # window grew for the card as it showed (844 -> 1500 px centred) and the host moved it before the
+  # page drew the new width: the column stood 328 px aside for a few frames, and a still pointer
+  # was off the eye there, so the card went, the window shrank, the eye came back, and so on.
+  # Same frames-and-moves timeline as 13, in every popup position.
+  if ($ee2Layout) {
+    # Section 6 left the card on "Shift + hover": back to the default, the eye.
+    if ($main) {
+      Send @('click main [data-test=section-price-check]'); Start-Sleep -Milliseconds 600
+      Send @('click main [data-test=listing-card-eye]'); Start-Sleep -Milliseconds 1000
+    }
+    # The saved answers before the popup (a unique searches as it opens), then a search; the app's
+    # own rate limiter holds a search within a few seconds of the last one.
+    $cardAnswers = {
+      $n = LogCount
+      Send @("trade $(Join-Path $root 'tests\fixtures\trade2-search-listing-card.json') $(Join-Path $root 'tests\fixtures\trade2-fetch-listing-card.json')"); [void](WaitLog 'trade answers from files' 3000 $n)
+    }
+    $cardSearch = { Send @('click popup [data-test=search]'); Start-Sleep -Milliseconds 2500 }
+    $cardItemFile = if ($CardItem) { $CardItem } else { $itemFile }
+    $cardSels = '.ee2-column;[data-test=listing-card]'
+    Start-Sleep -Milliseconds 4000; & $cardAnswers
+    Flash 'card on hover, centred' $cardItemFile '[data-test=listing-eye]' 'hover' $cardSels $cardSearch
+    Send @('unhover popup [data-test=listing-eye]'); Start-Sleep -Milliseconds 400
+    if ($main) {
+      Send @('click main [data-test=section-overlay]'); Start-Sleep -Milliseconds 500
+      Send @('click main [data-test=position-opposite-cursor]'); Start-Sleep -Milliseconds 800
+      $wr = New-Object BgCheck.Win+RECT; [void][BgCheck.Win]::GetWindowRect($gameWin.Hwnd, [ref]$wr)
+      foreach ($quarter in @(@('on the right', 3), @('on the left', 1))) {
+        Send @("cursor $([int](($quarter[1] * $wr.R + (4 - $quarter[1]) * $wr.L) / 4)) $([int](($wr.T + $wr.B) / 2))")
+        Start-Sleep -Milliseconds 4000; & $cardAnswers
+        Flash "card on hover, $($quarter[0])" $cardItemFile '[data-test=listing-eye]' 'hover' $cardSels $cardSearch
+        Send @('unhover popup [data-test=listing-eye]'); Start-Sleep -Milliseconds 400
+      }
+      Send @('click main [data-test=position-center]'); Start-Sleep -Milliseconds 500
+    }
   }
 
   # 14. The rune overlay: the hotkey turns it on (the window is built then) and off (destroyed); it

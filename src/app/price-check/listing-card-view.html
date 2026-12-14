@@ -5,7 +5,8 @@
 <div class="card" data-test="listing-card">
   @if (view.icon; as icon) {
     <div class="art" [style.width.px]="icon.w * 48">
-      <img [src]="icon.url" alt="" />
+      <!-- Its height before the picture arrives, so the card does not grow and move as it draws. -->
+      <img [src]="icon.url" alt="" [style.aspect-ratio]="icon.w + ' / ' + icon.h" />
       @if (view.sockets.length) {
         <div class="sockets" [style.grid-template-columns]="'repeat(' + socketColumns() + ', 2rem)'">
           @for (socket of view.sockets; track $index) {

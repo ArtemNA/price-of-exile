@@ -31,15 +31,9 @@ import type { BulkHave } from '../../src/app/price-check/bulk-search';
 import { Currency } from '../../src/app/shared/currency';
 import { Ee2Icon } from './ee2-icon';
 import { Ee2TitleBar } from './ee2-title-bar';
+import { ee2WindowWidth } from './ee2-window-width';
+import { settings } from '../../src/app/core/settings';
 
-/** EE2's related items panel beside the column: max-width 24 rem. */
-const EE2_RELATED_WIDTH = 384;
-/** Without related items the window still reaches beside the column for the "Rate limiting" tab (mx-6 px-4). */
-const EE2_RATE_TAB_WIDTH = 192;
-/** The item editor's popover beside the column: w-96 and its gap to the column. */
-const EE2_EDITOR_WIDTH = 400;
-/** A listed item's card beside the column while it shows: art and text as wide as most items need. */
-const EE2_CARD_WIDTH = 520;
 
 /** One part of a mod text: the rolled number is drawn in Exo 2 white (EE2 `ItemModifierText`). */
 export interface TextPart {
@@ -120,16 +114,14 @@ export class Ee2PriceCheck extends PriceCheckPanel {
    * column itself stays in the centre of the game.
    */
   protected override themeWindowWidth(width: number): number {
-    // The rate limiting panel, once opened, needs about as much room as the related items.
-    // The editor's room is there from the start for an item that has one: widening the window as
-    // it opens moved the window before the page drew it there, and the column jumped aside for a
-    // few frames (FINDINGS F-49).
-    const beside = Math.max(
-      this.relatedBeside() || this.showRateLimits() ? EE2_RELATED_WIDTH : EE2_RATE_TAB_WIDTH,
-      this.editorKind() ? EE2_EDITOR_WIDTH : 0,
-      this.cardItem() ? EE2_CARD_WIDTH : 0,
-    );
-    return this.popupSide() === 'center' ? width + 2 * beside : width + beside;
+    // The rate limiting panel, once opened, needs about as much room as the related items. The
+    // editor's and the card's room is there from the start, never only while they show
+    // (`ee2WindowWidth`, FINDINGS F-49, F-58).
+    return ee2WindowWidth(width, this.popupSide(), {
+      wide: this.relatedBeside() || this.showRateLimits(),
+      editor: !!this.editorKind(),
+      listingCard: settings().priceCheck.listingCard,
+    });
   }
 
   protected readonly tableRows = TABLE_ROWS;
