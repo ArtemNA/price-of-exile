@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.0.11
 
 - Price check: the buyout currency is a button of its own next to the online filter (any, Exalted, Chaos, Divine, Exalted or Divine), shown before the first search too and highlighted when it differs from the default. Listings priced in another currency (such as an Orb of Chance) are marked with ⚠ and a tooltip: the trade site ranks them by its own rate, so with "any currency" they come first and only look cheap.
 
