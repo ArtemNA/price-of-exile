@@ -21,8 +21,9 @@ use windows::Storage::{FileAccessMode, StorageFile};
 use windows::core::HSTRING;
 
 use crate::constants::{
-    POPUP_WINDOW, READER_CLOSED_RATIO, READER_LABEL_WIDTH_LOGICAL, READER_REGION, READER_SCALE,
-    READER_WATCH_PERIOD, READER_WINDOW as LABEL,
+    POPUP_WINDOW, READER_CLOSED_RATIO, READER_LABEL_WIDTH_LOGICAL, READER_LIVE_PERIOD,
+    READER_MIN_BRIGHTNESS, READER_REGION, READER_SCALE, READER_STILL_DIFF, READER_WATCH_PERIOD,
+    READER_WINDOW as LABEL,
 };
 use crate::log_to_ui;
 use crate::platform::{self, Rect};
@@ -84,8 +85,12 @@ struct Inner {
     /// How bright the panel was when read (0..255): a much darker area means it closed.
     baseline: Option<f64>,
     /// Test instance: the picture the next read takes instead of the screen (it stands for the
-    /// game window's client area).
+    /// game window's client area); "none": no panel.
     test_image: Option<PathBuf>,
+    /// Watch mode: the panel's area is looked at all the time and read again when it changes.
+    watching: bool,
+    /// Bumped on every switch of watch mode: an old loop sees it and stops.
+    watch_run: u64,
 }
 
 static INNER: Mutex<Inner> = Mutex::new(Inner {
@@ -97,6 +102,8 @@ static INNER: Mutex<Inner> = Mutex::new(Inner {
     last: None,
     baseline: None,
     test_image: None,
+    watching: false,
+    watch_run: 0,
 });
 
 /// The game language and the panel's place from the settings (None: the default place).
@@ -141,13 +148,17 @@ pub fn toggle(app: &AppHandle) {
     }
 }
 
-fn read(app: &AppHandle) -> Result<(), String> {
-    // WinRT on this (hotkey) thread; an already set mode is fine.
+fn winrt() {
+    // WinRT on this thread; an already set mode is fine.
     unsafe {
         let _ = windows::Win32::System::WinRT::RoInitialize(
             windows::Win32::System::WinRT::RO_INIT_MULTITHREADED,
         );
     }
+}
+
+fn read(app: &AppHandle) -> Result<(), String> {
+    winrt();
     let state = app.state::<AppState>();
     let game_hwnd = state.game_hwnd().ok_or("the game is not in front")?;
     let game = platform::client_rect(game_hwnd).ok_or("no game window")?;
@@ -413,8 +424,10 @@ pub fn show_labels(app: &AppHandle, labels: Vec<Label>) -> Result<(), String> {
         width: (READER_LABEL_WIDTH_LOGICAL * scale).round() as i32,
         height: area.height,
     };
-    // The page places the labels by their screen top: give it the window's top too.
-    let payload = serde_json::json!({ "labels": labels, "top": rect.y, "scale": scale });
+    // The page places the labels by their screen top: give it the window's top too. `watching`:
+    // the page shows the watch mode badge.
+    let watching = INNER.lock().unwrap().watching;
+    let payload = serde_json::json!({ "labels": labels, "top": rect.y, "scale": scale, "watching": watching });
     // Under the lock, with `hide` taking it too: prices still loading came in right after a hide
     // and showed the window again, so the hotkey seemed not to close it.
     let mut inner = INNER.lock().unwrap();
@@ -430,7 +443,8 @@ pub fn show_labels(app: &AppHandle, labels: Vec<Label>) -> Result<(), String> {
         inner.shown = true;
         // Esc closes the game's panel: it hides the prices too (the key still reaches the game).
         platform::set_escape_pass_enabled(true);
-        if let Some(baseline) = inner.baseline {
+        // In watch mode the watch loop tells an open panel from a closed one.
+        if let Some(baseline) = inner.baseline.filter(|_| !inner.watching) {
             watch_panel(app.clone(), area, baseline);
         }
     }
@@ -474,6 +488,158 @@ fn watch_panel(app: AppHandle, area: Rect, baseline: f64) {
             }
         }
     });
+}
+
+/// A small picture of the area for telling frames apart: grey, every 8th pixel of every 8th row.
+pub fn frame_sample(pixels: &[u8], width: i32) -> Vec<u8> {
+    let w = width.max(1) as usize;
+    let rows = pixels.len() / 4 / w;
+    let mut out = Vec::with_capacity((rows / 8 + 1) * (w / 8 + 1));
+    for y in (0..rows).step_by(8) {
+        for x in (0..w).step_by(8) {
+            let px = &pixels[(y * w + x) * 4..(y * w + x) * 4 + 3];
+            out.push(((u32::from(px[0]) * 114 + u32::from(px[1]) * 587 + u32::from(px[2]) * 299) / 1000) as u8);
+        }
+    }
+    out
+}
+
+/// Mean difference of two samples (0..255); another size counts as all different. A few levels
+/// of the game moving at the area's edges stay below READER_STILL_DIFF.
+pub fn frame_diff(a: &[u8], b: &[u8]) -> f64 {
+    if a.len() != b.len() || a.is_empty() {
+        return 255.0;
+    }
+    a.iter().zip(b).map(|(x, y)| f64::from(x.abs_diff(*y))).sum::<f64>() / a.len() as f64
+}
+
+/// Watch mode on or off (its hotkey). On: the panel's area is looked at every READER_LIVE_PERIOD
+/// while the game is in front, read again (OCR) once it changed and holds still, and the prices
+/// follow (open, scroll, close); the prices window shows a badge the whole time.
+pub fn toggle_watch(app: &AppHandle) {
+    let (on, run) = {
+        let mut inner = INNER.lock().unwrap();
+        inner.watching = !inner.watching;
+        inner.watch_run += 1;
+        inner.baseline = None;
+        (inner.watching, inner.watch_run)
+    };
+    log_to_ui(app, format!("Price reader: watch mode {}", if on { "on" } else { "off" }));
+    if on {
+        let app = app.clone();
+        std::thread::spawn(move || watch_loop(app, run));
+    } else {
+        hide(app);
+    }
+}
+
+/// One look at the panel's area: a sample to compare frames, whether it may hold a panel at all
+/// (the parchment is light; a dark area is no panel and needs no OCR), and how to read it.
+struct Frame {
+    sample: Vec<u8>,
+    light: bool,
+    pixels: Option<Vec<u8>>,
+    file: Option<PathBuf>,
+}
+
+fn look(area: Rect, test_image: Option<PathBuf>) -> Option<Frame> {
+    match test_image {
+        Some(path) => {
+            // Test instance: the picture file stands for the screen; its name and time tell frames apart.
+            let none = path.as_os_str() == "none";
+            let stamp = std::fs::metadata(&path)
+                .and_then(|m| m.modified())
+                .map(|t| format!("{t:?}"))
+                .unwrap_or_default();
+            let key = format!("{}|{stamp}", path.display());
+            let mut hash = 0xcbf29ce484222325u64;
+            for b in key.bytes() {
+                hash = (hash ^ u64::from(b)).wrapping_mul(0x100000001b3);
+            }
+            Some(Frame {
+                sample: hash.to_le_bytes().repeat(8),
+                light: !none,
+                pixels: None,
+                file: (!none).then_some(path),
+            })
+        }
+        None => {
+            let pixels = platform::capture(area)?;
+            Some(Frame {
+                sample: frame_sample(&pixels, area.width),
+                light: brightness(&pixels) >= READER_MIN_BRIGHTNESS,
+                pixels: Some(pixels),
+                file: None,
+            })
+        }
+    }
+}
+
+fn watch_loop(app: AppHandle, run: u64) {
+    winrt();
+    let mut previous: Option<Vec<u8>> = None;
+    let mut read: Option<Vec<u8>> = None;
+    loop {
+        std::thread::sleep(READER_LIVE_PERIOD);
+        let (lang, region, test_image) = {
+            let inner = INNER.lock().unwrap();
+            if !inner.watching || inner.watch_run != run {
+                return;
+            }
+            (inner.lang.clone(), inner.region, inner.test_image.clone())
+        };
+        let state = app.state::<AppState>();
+        let Some(game) = state.game_hwnd().and_then(platform::client_rect) else {
+            // The game away: `on_foreground` hid the window; read anew on return.
+            previous = None;
+            read = None;
+            continue;
+        };
+        let area = region_rect(game, region);
+        if area.width < 16 || area.height < 16 {
+            continue;
+        }
+        {
+            let mut inner = INNER.lock().unwrap();
+            inner.area = Some(area);
+            inner.active = true;
+        }
+        let Some(frame) = look(area, test_image) else {
+            continue;
+        };
+        let still = previous.as_deref().is_some_and(|p| frame_diff(p, &frame.sample) < READER_STILL_DIFF);
+        previous = Some(frame.sample.clone());
+        if !frame.light {
+            // No panel: no prices, the badge stays.
+            if read.take().is_some() || !shown() {
+                let _ = show_labels(&app, Vec::new());
+            }
+            continue;
+        }
+        let new = read.as_deref().is_none_or(|r| frame_diff(r, &frame.sample) >= READER_STILL_DIFF);
+        if !still || !new {
+            if !shown() {
+                let _ = show_labels(&app, Vec::new());
+            }
+            continue;
+        }
+        // Changed since the last read and held still for one look (a scroll has stopped): read it.
+        read = Some(frame.sample);
+        let started = std::time::Instant::now();
+        let lines = match (frame.pixels, frame.file) {
+            (Some(pixels), _) => ocr_pixels(&pixels, area, &lang),
+            (None, Some(path)) => ocr_file(&path, &lang, region, area),
+            _ => continue,
+        };
+        match lines {
+            Ok(lines) => {
+                let elapsed_ms = started.elapsed().as_millis();
+                log_to_ui(&app, format!("Price reader (watching): {} lines read in {elapsed_ms} ms", lines.len()));
+                let _ = app.emit_to(POPUP_WINDOW, READER_LINES_EVENT, LinesPayload { lines, area, elapsed_ms });
+            }
+            Err(e) => log_to_ui(&app, format!("Price reader: {e}")),
+        }
+    }
 }
 
 pub fn hide(app: &AppHandle) {
@@ -590,6 +756,24 @@ mod tests {
         assert!((open - 194.0).abs() < 2.0, "{open}");
         assert!(!panel_closed(open, open * 0.9));
         assert!(panel_closed(open, closed));
+    }
+
+    #[test]
+    fn frames_differ_by_their_content_not_by_noise() {
+        let panel = [190u8, 190, 190, 255].repeat(64 * 64);
+        let mut noisy = panel.clone();
+        // The game moving in a corner (8×8 pixels): a few pixels change a lot.
+        for y in 0..8 {
+            for px in noisy[y * 64 * 4..(y * 64 + 8) * 4].chunks_mut(4) {
+                px[..3].copy_from_slice(&[20, 20, 20]);
+            }
+        }
+        let scrolled = [120u8, 120, 120, 255].repeat(64 * 64);
+        let (a, b, c) = (frame_sample(&panel, 64), frame_sample(&noisy, 64), frame_sample(&scrolled, 64));
+        assert_eq!(a.len(), 64);
+        assert!(frame_diff(&a, &b) < READER_STILL_DIFF, "{}", frame_diff(&a, &b));
+        assert!(frame_diff(&a, &c) >= READER_STILL_DIFF);
+        assert_eq!(frame_diff(&a, &a[..10]), 255.0);
     }
 
     #[test]

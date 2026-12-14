@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Expedition price reader, watch mode: Alt+Shift+X turns it on or off. While on, the reader looks at the panel's area about three times a second (no OCR, about 6 ms each) and reads it again only once it changed and holds still: the prices follow the panel opening, scrolling and closing by themselves. A green "Watching · Alt+Shift+X" badge stands above the prices the whole time it is on (while the game is in front). Off by default; Alt+X stays the one-time read.
 - Prices of every Flux (Chilling, Crackling, Blazing, Void, Perfect, Thaumaturgic) are found again, in the price check and the Expedition price reader: poe.ninja lists them under Expedition. So are the four Crests and Liquid Verisium (under Verisium; Liquid Verisium was looked for among Delirium items).
 
 ## v0.0.11

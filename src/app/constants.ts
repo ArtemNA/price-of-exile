@@ -488,7 +488,7 @@ export const DEV_IDENTIFIER_SUFFIX = '.dev';
 export const DEFAULT_GAME_TITLE = 'Path of Exile 2';
 
 /** What a hotkey does: open a check of the hovered item, or act on it without the popup. */
-export const HOTKEY_ACTIONS = ['price-check', 'item-check', 'wiki', 'poedb', 'craft-of-exile', 'stash-search', 'stash-panel', 'browser', 'settings', 'runes', 'price-reader'] as const;
+export const HOTKEY_ACTIONS = ['price-check', 'item-check', 'wiki', 'poedb', 'craft-of-exile', 'stash-search', 'stash-panel', 'browser', 'settings', 'runes', 'price-reader', 'price-reader-watch'] as const;
 export type HotkeyAction = (typeof HOTKEY_ACTIONS)[number];
 
 /** Hotkeys in `tauri-plugin-global-shortcut` format (modifiers + `KeyboardEvent.code`); null = none. */
@@ -512,6 +512,8 @@ export const DEFAULT_HOTKEYS: Record<HotkeyAction, string | null> = {
   runes: 'Alt+KeyR',
   /** Prices beside the rows of the Expedition "Runeshape Combinations" panel (OCR), and hide them. */
   'price-reader': 'Alt+KeyX',
+  /** The price reader's watch mode on and off: it follows the panel (open, scroll, close). */
+  'price-reader-watch': 'Alt+Shift+KeyX',
 };
 
 /** Host event to the popup page: the price reader's lines (`reader.rs`). */

@@ -827,6 +827,10 @@
     "skip": "не брати",
     "{0} and any other rune": "{0} та будь-яка інша руна",
     "Expedition price reader": "Ціни експедиції (OCR)",
-    "Prices beside the rows of the Runeshape Combinations panel; again to hide them": "Ціни біля рядків панелі «Рунотворчі комбінації»; ще раз — сховати"
+    "Prices beside the rows of the Runeshape Combinations panel; again to hide them": "Ціни біля рядків панелі «Рунотворчі комбінації»; ще раз — сховати",
+    "Price reader: watch mode": "Ціни: режим стеження",
+    "Follows the panel all the time (open, scroll, close); a green badge shows it is on": "Постійно стежить за панеллю (відкриття, прокрутка, закриття); зелена плашка показує, що режим увімкнено",
+    "Watching · {0} to stop": "Стежу · {0} — вимкнути",
+    "Watching · {0}": "Стежу · {0}"
   }
 }
