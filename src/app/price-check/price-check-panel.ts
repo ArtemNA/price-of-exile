@@ -26,7 +26,7 @@ import {
   RARITY_COLORS,
   SMALL_CURRENCIES,
 } from '../constants';
-import { currencyRates, requestNinjaPrices, toDivine } from '../core/currency-rates';
+import { currencyName, currencyRates, requestNinjaPrices, toDivine } from '../core/currency-rates';
 import { applyEdits, editorKind, editorPriceIds, extractionValue, type ItemEdits, NO_EDITS } from './item-editor';
 import { ItemEditorView } from './item-editor-view';
 import { cardPlace, cardShown, type CardPlace } from './listing-card';
@@ -63,7 +63,7 @@ import {
   stackWorth,
 } from './bulk-search';
 import { ItemFilterChip, itemFilterChips } from './item-filter-chips';
-import { formatChaos, limiterUsage, NO_PRICE, summarizeListings } from './listing-summary';
+import { formatChaos, isForeignPrice, limiterUsage, NO_PRICE, summarizeListings } from './listing-summary';
 import { ItemCheckPanel } from '../item-check/item-check-panel';
 import { Currency } from '../shared/currency';
 import {
@@ -601,6 +601,14 @@ export class PriceCheckPanel {
   protected readonly tradeApi = computed(() => (this.activeTab() === 'bulk' ? 'bulk' : 'trade'));
   protected readonly listingOptions = computed(() => listingTypes(this.tradeApi()));
   protected readonly currencyOptions = DEFAULT_CURRENCY_OPTIONS;
+  /**
+   * The buyout currency differs from the one the settings start a search with ("Any currency" unless
+   * changed there): the currency button is highlighted, as a narrowed filter.
+   */
+  protected readonly currencyWarning = computed(() => {
+    const trade = this.active()?.filters.trade;
+    return Boolean(trade && (trade.currency ?? null) !== (settings().priceCheck.defaultCurrency ?? null));
+  });
 
   private readonly filtersScroll = viewChild<ElementRef<HTMLElement>>('filtersScroll');
 
@@ -897,6 +905,17 @@ export class PriceCheckPanel {
   }
 
   // Listings
+
+  /** Priced in neither exalted, chaos nor divine orbs ("1 chance"): marked, as the site ranks it by its own rate. */
+  protected foreignPrice(row: GroupedResult): boolean {
+    return isForeignPrice(row.priceCurrency);
+  }
+
+  /** The mark's tooltip: which currency, and why the listing may only look cheap. */
+  protected foreignPriceTitle(row: GroupedResult): string {
+    const name = currencyName(row.priceCurrency) ?? row.priceCurrency;
+    return tr('Priced in {0}, not in Exalted, Chaos or Divine Orbs: the trade site ranks it by its own rate, so it may only look cheap.', name);
+  }
 
   protected dot(row: GroupedResult): string {
     return CURRENCY_COLORS[row.priceCurrency] ?? CURRENCY_COLOR_OTHER;

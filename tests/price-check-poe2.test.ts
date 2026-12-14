@@ -8,9 +8,10 @@ import { parseClipboard, type ParsedItem } from '@/parser';
 import { createTradeRequest as createBulkRequest } from '../src/lib/ee2/web/price-check/trade/pathofexile-bulk';
 import { apiToSatisfySearch } from '../src/lib/ee2/web/price-check/trade/common';
 import { createTradeRequest } from '../src/lib/ee2/web/price-check/trade/pathofexile-trade';
-import { LISTING_TYPES } from '../src/app/constants';
+import { ANY_CURRENCY_EQUIVALENT, DEFAULT_CURRENCY_OPTIONS, LISTING_TYPES, STANDARD_PRICE_CURRENCIES } from '../src/app/constants';
 import { setHttpFetch } from '../src/app/core/http';
 import { requestFilters, signedPseudo } from '../src/app/price-check/filter-view';
+import { isForeignPrice, NO_PRICE } from '../src/app/price-check/listing-summary';
 import { itemFilterChips } from '../src/app/price-check/item-filter-chips';
 import { activePreset, createItemPresets } from '../src/app/price-check/price-check';
 import { TradeSearch } from '../src/app/price-check/trade-search';
@@ -137,13 +138,30 @@ describe('listing types and buyout currency in the trade2 request', () => {
     }
   });
 
-  it('sends the buyout currency as the price option', () => {
+  it('sends each buyout currency choice as the price option, any currency as none', () => {
     const preset = presetOf(items.RARE_RING);
-    expect(query(preset).filters.trade_filters.filters.price).toBeUndefined();
-    for (const currency of ['exalted', 'chaos', 'divine', 'exalted_divine']) {
-      preset.filters.trade.currency = currency;
-      expect(query(preset).filters.trade_filters.filters.price).toEqual({ option: currency });
+    expect(DEFAULT_CURRENCY_OPTIONS.map((option) => option.value)).toEqual([null, 'exalted', 'chaos', 'divine', 'exalted_divine']);
+    for (const { value } of DEFAULT_CURRENCY_OPTIONS) {
+      preset.filters.trade.currency = value ?? undefined;
+      const price = query(preset).filters.trade_filters?.filters.price;
+      if (value == null) expect(price).toBeUndefined();
+      else expect(price).toEqual({ option: value });
     }
+  });
+
+  it('offers only price options the trade site lists (its filters data of 12.12.2026)', () => {
+    const site = JSON.parse(readFileSync(new URL('./fixtures/trade2-filters-price-option.json', import.meta.url), 'utf-8')) as Record<'en' | 'ru', Array<{ id: string | null; text: string }>>;
+    for (const lang of ['en', 'ru'] as const) {
+      const ids = site[lang].map((option) => option.id);
+      for (const { value } of DEFAULT_CURRENCY_OPTIONS) expect(ids, `${lang}: ${value}`).toContain(value);
+      // The listings' own currencies are ones the site can filter by, so a choice can narrow to them.
+      for (const currency of STANDARD_PRICE_CURRENCIES) expect(ids).toContain(currency);
+      // Orbs of Chance are listed prices, not a price option: the site cannot narrow a search to them.
+      expect(ids).not.toContain('chance');
+    }
+    // "Any currency" is the site's "Exalted Orb Equivalent", which the button shows as "≈ exalted".
+    expect(site.en.find((option) => option.id === null)?.text).toBe('Exalted Orb Equivalent');
+    expect(ANY_CURRENCY_EQUIVALENT).toBe('exalted');
   });
 
   it('gives the bulk exchange "online in league", and online instead of instant buyout', () => {
@@ -191,6 +209,48 @@ describe('listing types and buyout currency in the trade2 request', () => {
     expect(trade.searchResult()?.total).toBe(search.total);
     // The live listings were priced in Orbs of Augmentation (trade id "aug").
     expect(trade.rows().map((row) => `${row.priceAmount} ${row.priceCurrency}`)).toEqual(['1 aug']);
+  });
+});
+
+describe('listings priced in other currencies', () => {
+  it('marks prices in neither exalted, chaos nor divine orbs, and not listings without a price', () => {
+    for (const currency of ['chance', 'aug', 'transmute', 'regal', 'alch', 'vaal', 'annul', 'mirror', 'G. exalted', 'P. chaos']) {
+      expect(isForeignPrice(currency), currency).toBe(true);
+    }
+    for (const currency of ['exalted', 'chaos', 'divine', NO_PRICE]) expect(isForeignPrice(currency), currency).toBe(false);
+  });
+
+  it('marks the "1 chance" listing an any-currency search puts first', async () => {
+    const fixture = (name: string) => readFileSync(new URL(`./fixtures/${name}`, import.meta.url), 'utf-8');
+    const search = JSON.parse(fixture('trade2-search-prismatic-ring.json')) as { id: string; result: string[]; total: number };
+    const fetched = JSON.parse(fixture('trade2-fetch-prismatic-ring.json')) as { result: Array<{ id: string; listing: { price: { amount: number; currency: string } } }> };
+    // The live answer's two listings, repriced as the bait and an honest one: the site ranks the chance first.
+    fetched.result[0].listing.price = { ...fetched.result[0].listing.price, amount: 1, currency: 'chance' };
+    fetched.result[1].listing.price = { ...fetched.result[1].listing.price, amount: 30, currency: 'exalted' };
+    // Another seller's (one seller's listings make one row).
+    (fetched.result[1].listing as unknown as { account: { name: string } }).account.name = 'AnotherSeller#0000';
+    // Ids of their own: the search above cached the same listings by id.
+    const ids = search.result.slice(0, 2).map((id) => `chance-${id}`);
+    fetched.result.forEach((result, i) => (result.id = ids[i] ?? result.id));
+    const bodies: unknown[] = [];
+    setHttpFetch(async (input, init) => {
+      if (String(input).includes('/api/trade2/search/')) {
+        bodies.push(JSON.parse(String(init?.body)));
+        return Response.json({ ...search, id: 'chance', result: ids });
+      }
+      return Response.json(fetched);
+    });
+    const preset = presetOf(items.RARE_RING);
+    preset.filters.trade.currency = undefined;
+    const trade = new TradeSearch();
+    await trade.search(preset.filters, preset.stats, preset.item);
+
+    expect(trade.error()).toBeNull();
+    expect((bodies[0] as { query: { filters: { trade_filters?: { filters: object } } } }).query.filters.trade_filters?.filters ?? {}).not.toHaveProperty('price');
+    expect(trade.rows().map((row) => [`${row.priceAmount} ${row.priceCurrency}`, isForeignPrice(row.priceCurrency)])).toEqual([
+      ['1 chance', true],
+      ['30 exalted', false],
+    ]);
   });
 });
 

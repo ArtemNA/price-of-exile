@@ -439,6 +439,7 @@
     "Ascendancy points": "Очки Ascendancy",
     "Buyout": "Викуп",
     "Buyout currency": "Валюта викупу",
+    "Priced in {0}, not in Exalted, Chaos or Divine Orbs: the trade site ranks it by its own rate, so it may only look cheap.": "Ціна у валюті «{0}», а не в Exalted, Chaos чи Divine: сайт трейду ставить її за власним курсом, тож лот може лише здаватися дешевим.",
     "Chaos DPS": "DPS хаосу",
     "Chaos Orb": "Chaos Orb",
     "Desecrated": "Desecrated",

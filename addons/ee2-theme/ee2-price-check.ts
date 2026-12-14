@@ -17,7 +17,7 @@ import {
 import { percentRoll, roundRoll } from '../../src/lib/ee2/web/price-check/filters/util';
 import { RATE_LIMIT_RULES, RATE_LIMIT_RULES_REVISION } from '../../src/lib/ee2/web/price-check/trade/common';
 import { CATEGORY_TO_TRADE_ID } from '../../src/lib/ee2/web/price-check/trade/pathofexile-trade';
-import { MODS_PRESET_ID } from '../../src/app/constants';
+import { ANY_CURRENCY_EQUIVALENT, MODS_PRESET_ID } from '../../src/app/constants';
 import { currencyRates, requestNinjaPrices } from '../../src/app/core/currency-rates';
 import { autoCurrency } from '../../src/app/core/ninja-prices';
 import { displayRounding, usePoeninja } from '../../src/app/ee2-shims/prices';
@@ -137,6 +137,8 @@ export class Ee2PriceCheck extends PriceCheckPanel {
   protected readonly statsFolded = signal(false);
   protected readonly showRateLimits = signal(false);
   protected readonly onlineOpen = signal(false);
+  /** The buyout currency's popover: a button of its own next to the online one (EE2 keeps it in the online popover). */
+  protected readonly currencyOpen = signal(false);
   protected readonly editorOpen = signal(false);
   /** Where the editor's popover starts: level with its button, measured from the window's top. */
   protected readonly editorTop = signal(0);
@@ -173,6 +175,7 @@ export class Ee2PriceCheck extends PriceCheckPanel {
         this.statsFolded.set(false);
         this.showHidden.set(false);
         this.onlineOpen.set(false);
+        this.currencyOpen.set(false);
         this.editorOpen.set(false);
       });
     });
@@ -687,11 +690,36 @@ export class Ee2PriceCheck extends PriceCheckPanel {
     return type === 'securable' ? tr('Instant') : type === 'any' ? tr('Offline') : tr('Online');
   });
 
-  /** Orange when the listings are narrowed by time or currency. */
+  /** Orange when the listings are narrowed by time (the currency has its own button, `currencyWarning`). */
   protected readonly onlineWarning = computed(() => {
     const trade = this.active()?.filters.trade;
-    return Boolean(trade && ((trade.listed && ['1day', '3days', '1week'].includes(trade.listed)) || trade.currency));
+    return Boolean(trade && trade.listed && ['1day', '3days', '1week'].includes(trade.listed));
   });
+
+  /** The currency button: the chosen currencies' icons; null for any currency ("≈" and the site's equivalent). */
+  protected readonly currencyIcons = computed(() => {
+    const currency = this.active()?.filters.trade.currency ?? null;
+    return currency == null ? null : currency === 'exalted_divine' ? ['exalted', 'divine'] : [currency];
+  });
+
+  protected readonly anyCurrencyEquivalent = ANY_CURRENCY_EQUIVALENT;
+
+  /** The currency button's tooltip: "Buyout currency: Divine Orb". */
+  protected readonly currencyTitle = computed(() => {
+    const currency = this.active()?.filters.trade.currency ?? null;
+    const option = this.currencyOptions.find((o) => o.value === currency);
+    return `${tr('Buyout currency')}: ${option ? tr(option.label) : currency}`;
+  });
+
+  protected toggleOnline(): void {
+    this.currencyOpen.set(false);
+    this.onlineOpen.update((open) => !open);
+  }
+
+  protected toggleCurrency(): void {
+    this.onlineOpen.set(false);
+    this.currencyOpen.update((open) => !open);
+  }
 
   protected readonly tradeListingTypes: Array<{ value: ItemFilters['trade']['listingType']; label: string; ee2Key?: string }> = [
     { value: 'available', label: 'Instant or Online' },
@@ -716,18 +744,11 @@ export class Ee2PriceCheck extends PriceCheckPanel {
     { value: '2months', key: 'online_filter.listed_2months' },
   ];
 
-  protected readonly ee2CurrencyOptions: Array<{ value: string | null; key: string }> = [
-    { value: null, key: 'online_filter.currency_any' },
-    { value: 'exalted', key: 'online_filter.currency_only_exalted' },
-    { value: 'chaos', key: 'online_filter.currency_only_chaos' },
-    { value: 'divine', key: 'online_filter.currency_only_div' },
-    { value: 'exalted_divine', key: 'online_filter.currency_exalted_div' },
-  ];
-
-  /** A click anywhere but the online filter closes its popover, as tippy does. */
+  /** A click anywhere but the online or currency filter closes its popover, as tippy does. */
   protected closeOnline(event: MouseEvent): void {
     const target = event.target as Element | null;
     if (this.onlineOpen() && !target?.closest?.('.ee2-online')) this.onlineOpen.set(false);
+    if (this.currencyOpen() && !target?.closest?.('.ee2-currency')) this.currencyOpen.set(false);
     if (this.editorOpen() && !target?.closest?.('.ee2-editor')) this.editorOpen.set(false);
   }
 

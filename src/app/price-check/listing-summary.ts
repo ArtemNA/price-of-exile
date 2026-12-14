@@ -1,4 +1,5 @@
 import type { RateLimiter } from '../../lib/ee2/web/price-check/trade/RateLimiter';
+import { STANDARD_PRICE_CURRENCIES } from '../constants';
 import { formatAmount } from '../core/ninja-prices';
 import type { GroupedResult } from './trade-search';
 
@@ -7,6 +8,15 @@ export const formatChaos = formatAmount;
 
 /** EE2's `priceCurrency` of a listing without a price (Online and Any listings have them). */
 export const NO_PRICE = 'no price';
+
+/**
+ * A listing priced in a currency other than exalted, chaos or divine orbs ("1 chance"). The trade
+ * site ranks such prices by its own rate, so with "any currency" they come first and look cheap:
+ * the listings mark them. A listing without a price is not one.
+ */
+export function isForeignPrice(priceCurrency: string): boolean {
+  return priceCurrency !== NO_PRICE && !STANDARD_PRICE_CURRENCIES.includes(priceCurrency);
+}
 
 /** Divine value of a listing price; undefined for a currency poe.ninja has no price for. */
 export type ToDivine = (amount: number, currency: string) => number | undefined;

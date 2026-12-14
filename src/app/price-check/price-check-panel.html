@@ -354,6 +354,8 @@
             <span class="size-[9px] flex-none rounded-full" [style.background]="dot(row)"></span>
             @if (row.priceCurrency === noPrice) {
               <span class="text-muted">{{ 'No price' | tr }}</span>
+            } @else if (foreignPrice(row)) {
+              <span class="flex cursor-help items-center gap-1 text-warn" data-test="foreign-price" [title]="foreignPriceTitle(row)">⚠ {{ row.priceAmount }} <app-currency [tag]="row.priceCurrency" /></span>
             } @else {
               {{ row.priceAmount }} <app-currency [tag]="row.priceCurrency" />
             }

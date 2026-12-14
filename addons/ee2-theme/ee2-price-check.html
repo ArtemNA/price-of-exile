@@ -193,11 +193,14 @@
           <ng-container *ngTemplateOutlet="tradeResults" />
         }
       } @else {
-        <div class="flex items-center justify-between">
+        <div class="flex items-center">
           <div class="flex w-40">
             <button class="ee2-btn" style="min-width: 5rem" data-test="search" (click)="runSearch()">{{ 'Search' | tr }}</button>
           </div>
           @if (activeTab() !== 'bulk') {
+            <!-- Price of Exile 2: the online and currency filters before searching too (EE2: after a result) -->
+            <ng-container *ngTemplateOutlet="onlineFilter; context: { api: 'trade' }" />
+            <div class="flex-1"></div>
             <ng-container *ngTemplateOutlet="tradeLinks" />
           }
         </div>
@@ -495,7 +498,7 @@
 <ng-template #onlineFilter let-api="api">
   @if (active(); as preset) {
     <span class="ee2-online relative">
-      <button class="mr-1 truncate rounded px-2" [class]="onlineWarning() ? 'text-[#ed8936]' : 'text-(--ee2-500)'" (click)="onlineOpen.set(!onlineOpen())">
+      <button class="mr-1 truncate rounded px-2" [class]="onlineWarning() ? 'text-[#ed8936]' : 'text-(--ee2-500)'" (click)="toggleOnline()">
         <ee2-icon name="history" /> {{ onlineLabel() }}
       </button>
       @if (onlineOpen()) {
@@ -514,22 +517,42 @@
                 }
               }
             </div>
-            @if (api !== 'bulk') {
-              <div class="flex flex-col gap-y-1">
-                @for (option of ee2CurrencyOptions; track option.key) {
-                  <ng-container *ngTemplateOutlet="radio; context: { on: (preset.filters.trade.currency ?? null) === option.value, text: (option.key | t), act: 'currency', value: option.value }" />
-                }
-              </div>
-            }
           </div>
         </div>
       }
     </span>
+    @if (api !== 'bulk') {
+      <!-- Price of Exile 2: the buyout currency as a button of its own (EE2 keeps it in the popover above):
+           sellers price in odd currencies so that "any currency" ranks them first -->
+      <span class="ee2-currency relative">
+        <button class="mr-1 flex items-center gap-x-0.5 rounded px-1.5 whitespace-nowrap" data-test="currency-button"
+          [class]="currencyWarning() ? 'text-[#ed8936]' : 'text-(--ee2-500)'" [title]="currencyTitle()" (click)="toggleCurrency()">
+          @if (currencyIcons(); as tags) {
+            @for (tag of tags; track tag) {
+              <app-currency [tag]="tag" [size]="16" />
+            }
+          } @else {
+            <span class="ee2-sans">≈</span><app-currency [tag]="anyCurrencyEquivalent" [size]="16" />
+          }
+          <ee2-icon name="chevron-down" class="pl-0.5 text-[0.625rem]" />
+        </button>
+        @if (currencyOpen()) {
+          <div class="ee2-tippy absolute top-full left-0 z-30 mt-2 p-0!" data-test="currency-popover">
+            <div class="ee2-tippy-arrow left-4"></div>
+            <div class="flex flex-col gap-y-1 rounded bg-(--ee2-800) p-2 text-(--ee2-400)">
+              @for (option of currencyOptions; track option.value) {
+                <ng-container *ngTemplateOutlet="radio; context: { on: (preset.filters.trade.currency ?? null) === option.value, text: (option.label | tr), act: 'currency', value: option.value, test: 'currency-' + (option.value ?? 'any') }" />
+              }
+            </div>
+          </div>
+        }
+      </span>
+    }
   }
 </ng-template>
 
-<ng-template #radio let-on="on" let-text="text" let-act="act" let-value="value">
-  <button class="flex items-center gap-x-1 whitespace-nowrap"
+<ng-template #radio let-on="on" let-text="text" let-act="act" let-value="value" let-test="test">
+  <button class="flex items-center gap-x-1 whitespace-nowrap" [attr.data-test]="test"
     (click)="act === 'type' ? setListingType(value) : act === 'listed' ? setListed(value) : setCurrency(value)">
     <span class="ee2-radio" [class.ee2-radio-on]="on"></span>{{ text }}
   </button>
@@ -550,9 +573,8 @@
             <span class="text-(--ee2-600)">...</span>
           }
         </div>
-        @if (search.searchResult()) {
-          <ng-container *ngTemplateOutlet="onlineFilter; context: { api: 'trade' }" />
-        }
+        <!-- Price of Exile 2: always, so the filters stay at hand while a search runs (EE2: after a result) -->
+        <ng-container *ngTemplateOutlet="onlineFilter; context: { api: 'trade' }" />
         <div class="flex-1"></div>
         @if (search.searchResult()) {
           <ng-container *ngTemplateOutlet="tradeLinks" />
@@ -598,7 +620,12 @@
                     </td>
                   }
                   <td class="px-2 whitespace-nowrap">
-                    <span>{{ listingPrice(row) }}</span>
+                    @if (foreignPrice(row)) {
+                      <!-- Price of Exile 2: neither exalted, chaos nor divine; the site ranks it by its own rate -->
+                      <span class="ee2-foreign-price" data-test="foreign-price" [title]="foreignPriceTitle(row)"><ee2-icon name="warning" class="mr-1" />{{ listingPrice(row) }}</span>
+                    } @else {
+                      <span>{{ listingPrice(row) }}</span>
+                    }
                     @if (row.listedTimes > 2) {
                       <span class="-mr-2 rounded bg-(--ee2-400) px-1 text-(--ee2-800)"><span class="ee2-sans">×</span> {{ row.listedTimes }}</span>
                     } @else if (!row.hasNote) {

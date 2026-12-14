@@ -27,6 +27,13 @@
   color: #e4c29a;
 }
 
+/* Price of Exile 2: a listing priced in neither exalted, chaos nor divine orbs ("1 chance"); the trade
+   site ranks it by its own rate, so it may only look cheap. EE2's orange of a narrowed filter. */
+.ee2-price-check .ee2-foreign-price {
+  color: #ed8936;
+  cursor: help;
+}
+
 /* Title bar (AppTitlebar.vue) */
 .ee2-titlebar {
   display: flex;

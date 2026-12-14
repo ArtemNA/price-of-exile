@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Price check: the buyout currency is a button of its own next to the online filter (any, Exalted, Chaos, Divine, Exalted or Divine), shown before the first search too and highlighted when it differs from the default. Listings priced in another currency (such as an Orb of Chance) are marked with ⚠ and a tooltip: the trade site ranks them by its own rate, so with "any currency" they come first and only look cheap.
+
 ## v0.0.10
 
 - Expedition price reader: Alt+X again now hides the prices (a burst of price updates could build a second window nobody hid); a press while prices still load hides them instead of reading again; Esc hides them too (and still closes the panel in the game); they hide by themselves once the panel closes (its area gets much darker, looked at every 0.4 s while shown). A hotkey pressed while the game is not in front is now logged.

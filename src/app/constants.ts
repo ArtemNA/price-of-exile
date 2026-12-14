@@ -237,6 +237,17 @@ export const DEFAULT_CURRENCY_OPTIONS: Array<{ value: string | null; label: stri
   { value: 'divine', label: 'Divine Orb' },
   { value: 'exalted_divine', label: 'Exalted or Divine' },
 ];
+/**
+ * "Any currency" is the trade site's "Exalted Orb Equivalent": it ranks every price by its own rate
+ * into exalted orbs. The currency button shows "≈" and this currency's icon for it.
+ */
+export const ANY_CURRENCY_EQUIVALENT = 'exalted';
+/**
+ * The currencies prices are normally set in (trade ids). A listing priced in anything else (an Orb
+ * of Chance, an Orb of Augmentation, "G. exalted"…) is marked in the listings: sellers use such
+ * currencies so that the site's rate puts them on top of an "any currency" search as cheap ones.
+ */
+export const STANDARD_PRICE_CURRENCIES: readonly string[] = ['exalted', 'chaos', 'divine'];
 
 /** Trade listings (APT `TradeListing.vue`). */
 export const TRADE_LISTING = {

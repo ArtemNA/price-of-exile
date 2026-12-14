@@ -396,6 +396,53 @@ if ([X.H]::RegisterHotKey([IntPtr]::Zero, 1, $MODS, $F20)) { Start-Sleep -Second
   $gone = CardText 'unhover'
   Check 'card (Shift): gone when the pointer leaves the row' ($gone -eq 'no such element') "$gone"
 
+  # 6b. The buyout currency as a button of its own next to the online filter (EE2 layout; ours has its
+  # own row of currencies), before the first search too, and the mark on listings priced in neither
+  # exalted, chaos nor divine orbs ("1 chance"), from saved answers whose listings are repriced so.
+  if ($ee2Layout) {
+    function PopupText([string]$Selector) {
+      $n = LogCount
+      Send @("text popup $Selector")
+      $line = (WaitLog ('\[test\] text ' + [regex]::Escape($Selector) + ': ') 3000 $n).Line
+      if ($line) { $line.Substring($line.IndexOf("$($Selector): ") + $Selector.Length + 2) }
+    }
+    function QueryAfter([int]$From) {
+      $line = (WaitLog '\[test\] search query ' 4000 $From).Line
+      if ($line) { $line -replace '^.*\[test\] search query ', '' }
+    }
+    $search = Join-Path $root 'tests\fixtures\trade2-search-foreign-currency.json'
+    $fetch = Join-Path $root 'tests\fixtures\trade2-fetch-foreign-currency.json'
+    $n = LogCount
+    Send @("trade $search $fetch"); [void](WaitLog 'trade answers from files' 3000 $n)
+    Popup $itemFile
+    $searchButton = PopupText '[data-test=search]'
+    $currencyButton = PopupText '[data-test=currency-button]'
+    Check 'currency: the button is there before the first search' ($searchButton -and $searchButton -ne 'no such element' -and $currencyButton -and $currencyButton -ne 'no such element') "search '$searchButton', currency '$currencyButton'"
+    PopupShot "$shotPrefix-currency-before-search"
+    Send @('click popup [data-test=currency-button]'); Start-Sleep -Milliseconds 600
+    $options = PopupText '[data-test=currency-popover] button'
+    Check 'currency: the popover lists 5 choices' ($options -and @($options -split ' \| ').Count -eq 5) "$options"
+    PopupShot "$shotPrefix-currency-open"
+    $n = LogCount
+    Send @('click popup [data-test=currency-divine]')
+    $query = QueryAfter $n
+    Check 'currency: Divine Orb searches with price.option "divine"' ($query -match '"price":\{"option":"divine"\}') "$query"
+    Start-Sleep -Milliseconds 1500
+    PopupShot "$shotPrefix-currency-divine"
+    # The app's own rate limiter holds a second search this soon ("Retry after 3 seconds"): wait it out.
+    Start-Sleep -Milliseconds 6000
+    $n = LogCount
+    Send @('click popup [data-test=currency-any]')
+    $query = QueryAfter $n
+    Check 'currency: any currency searches with no price option' ($query -and $query -notmatch '"price":\{"option"') "$query"
+    Send @('click popup [data-test=currency-button]'); Start-Sleep -Milliseconds 2000
+    $marked = PopupText '[data-test=foreign-price]'
+    Check 'listings: "1 chance" and "1 G. exalted" marked, the others not' ($marked -and @($marked -split ' \| ').Count -eq 2 -and $marked -match '1 chance' -and $marked -match 'G\. exalted') "$marked"
+    $currencyButton = PopupText '[data-test=currency-button]'
+    Check 'currency: the button stays with the results' ($currencyButton -and $currencyButton -ne 'no such element') "$currencyButton"
+    PopupShot "$shotPrefix-currency-foreign-listing"
+  }
+
   # 7. Import from Exiled Exchange 2: the button reads EE2's settings file and shows what it found
   # (counts only in the log); Replace is not pressed, so nothing of the user's EE2 setup is taken.
   $ee2Config = Join-Path $env:APPDATA 'exiled-exchange-2\apt-data\config.json'
