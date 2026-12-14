@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.1.1
+
+- Price check: the listed item's card no longer jumps aside as the pointer moves by the eye icon (Graphite and EE2 themes): the window keeps the card's room from the start instead of widening, and moving, as the card shows.
+
 ## v0.1.0
 
 - Expedition price reader, watch mode: Alt+Shift+X turns it on or off. While on, the reader looks at the panel's area about three times a second (no OCR, about 6 ms each) and reads it again only once it changed and holds still: the prices follow the panel opening, scrolling and closing by themselves. A green "Watching · Alt+Shift+X" badge stands above the prices the whole time it is on (while the game is in front). Off by default; Alt+X stays the one-time read.
