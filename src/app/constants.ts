@@ -341,9 +341,12 @@ export const POE_NINJA_ITEM_ROUTES: ReadonlyArray<{ category?: string; name?: Re
   { name: /Essence of /, types: ['Essences'] },
   { name: /Catalyst$|^Breach Splinter$/, types: ['Breach'] },
   { name: /Splinter$/, types: ['Fragments', 'Currency'] },
+  // Before "Liquid": Liquid Verisium is Verisium's, not Delirium's. Every Flux (Thaumaturgic too) is
+  // in Expedition, the Crests in Verisium (poe.ninja 2026-12-14, tests/ninja-routes.test.ts).
+  { name: /Flux\b/, types: ['Expedition', 'Currency'] },
+  { name: /Verisium|Starlit Ore|Alloy$|Crest of the /, types: ['Verisium', 'Currency'] },
   { name: /\bLiquid\b/, types: ['Delirium'] },
   { name: /(Collarbone|Jawbone|Rib|Cranium|Vertebrae)$/, types: ['Abyss'] },
-  { name: /Verisium|Starlit Ore|Alloy$|Flux\b/, types: ['Verisium', 'Currency'] },
   { types: ['Currency'] },
 ];
 /** Lineage support gems: the only gems (namespace GEM) poe.ninja prices; they have a trade tag. */
