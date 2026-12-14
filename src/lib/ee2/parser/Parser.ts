@@ -186,7 +186,12 @@ const parsers: Array<ParserFn | { virtual: VirtualParserFn }> = [
   { virtual: calcBasePercentile },
 ];
 
-export function parseClipboard(clipboard: string): Result<ParsedItem, string> {
+// [port] Zero-width characters the game puts in some mod texts (PoE2 0.5: a U+200B before
+// "Expedition" in "Quantity of Expedition Logbooks…" on tablets); the stat data has none.
+const ZERO_WIDTH = /[​‌‍⁠﻿]/g;
+
+export function parseClipboard(text: string): Result<ParsedItem, string> {
+  const clipboard = text.replace(ZERO_WIDTH, "");
   try {
     performance.mark("parse-start");
     let sections = itemTextToSections(clipboard);

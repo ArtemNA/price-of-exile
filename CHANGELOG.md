@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Prices of every Flux (Chilling, Crackling, Blazing, Void, Perfect, Thaumaturgic) are found again, in the price check and the Expedition price reader: poe.ninja lists them under Expedition. So are the four Crests and Liquid Verisium (under Verisium; Liquid Verisium was looked for among Delirium items).
+- Tablets: "increased Quantity of Expedition Logbooks dropped by Runic Monsters" is recognized and searchable again. The game copies it with an invisible zero-width space, which made it "not recognized"; such characters are now ignored in any copied item.
 
 ## v0.0.11
 
