@@ -70,6 +70,7 @@ const HOTKEYS: Array<{ action: HotkeyAction; label: string; hint: string }> = [
   { action: 'settings', label: 'Open settings', hint: 'This window, from the game' },
   { action: 'runes', label: 'Rune overlay', hint: 'Expedition rune order over the game, on and off' },
   { action: 'price-reader', label: 'Expedition price reader', hint: 'Prices beside the rows of the Runeshape Combinations panel; again to hide them' },
+  { action: 'price-reader-watch', label: 'Price reader: watch mode', hint: 'Follows the panel all the time (open, scroll, close); a green badge shows it is on' },
 ];
 
 /** How the copy keys' source reads after the keys ("Ctrl + Alt + C — from the game's settings"). */

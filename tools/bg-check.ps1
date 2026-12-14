@@ -69,7 +69,7 @@ $trigger = Join-Path $work 'trigger.txt'
 $itemFile = Join-Path $root 'scripts\fake-game-item.txt'
 $game = 'PoE Fake Game'
 # Ctrl+Alt+Shift + F20/F21/F22: keys no user presses, so the test instance may register them.
-$keys = @{ price = 'Ctrl+Alt+Shift+F20'; item = 'Ctrl+Alt+Shift+F21'; settings = 'Ctrl+Alt+Shift+F22'; runes = 'Ctrl+Alt+Shift+F23'; reader = 'Ctrl+Alt+Shift+F24' }
+$keys = @{ price = 'Ctrl+Alt+Shift+F20'; item = 'Ctrl+Alt+Shift+F21'; settings = 'Ctrl+Alt+Shift+F22'; runes = 'Ctrl+Alt+Shift+F23'; reader = 'Ctrl+Alt+Shift+F24'; watch = 'Ctrl+Alt+Shift+F19' }
 $F20 = 0x83; $MODS = 0x4007 # MOD_NOREPEAT | ALT | CTRL | SHIFT
 
 $results = New-Object System.Collections.Generic.List[object]
@@ -176,7 +176,7 @@ try {
   # registered (not F13-F24).
   $json = if ($backup) { $backup | ConvertFrom-Json } else { [pscustomobject]@{ settings = [pscustomobject]@{} } }
   $hk = [ordered]@{ 'price-check' = $keys.price; 'item-check' = $keys.item; wiki = $null; poedb = $null; 'craft-of-exile' = $null
-    'stash-search' = $null; 'stash-panel' = $null; browser = $null; settings = $keys.settings; runes = $keys.runes; 'price-reader' = $keys.reader }
+    'stash-search' = $null; 'stash-panel' = $null; browser = $null; settings = $keys.settings; runes = $keys.runes; 'price-reader' = $keys.reader; 'price-reader-watch' = $keys.watch }
   $json.settings | Add-Member -Force -NotePropertyName hotkeys -NotePropertyValue ([pscustomobject]$hk)
   if ($Theme) { $json.settings | Add-Member -Force -NotePropertyName theme -NotePropertyValue $Theme } else { $json.settings.PSObject.Properties.Remove('theme') }
   if ($Position) { $json.settings | Add-Member -Force -NotePropertyName popupPosition -NotePropertyValue $Position }
@@ -912,6 +912,41 @@ if ([X.H]::RegisterHotKey([IntPtr]::Zero, 1, $MODS, $F20)) { Start-Sleep -Second
     Start-Sleep -Milliseconds 400
     Check 'reader: the hotkey again hides the prices' ($null -ne $hid -and -not [BgCheck.Win]::IsWindowVisible($rd.Hwnd))
   }
+
+  # 16. Watch mode: on, the prices window shows its badge with no panel; the panel appearing is read
+  # by itself, closing it clears the prices (the badge stays); the game away hides it all, back
+  # shows it; off hides it. The picture file stands for the screen.
+  function LabelCount { $n = LogCount; Send @('text reader [data-test=reader-label]'); $l = (WaitLog '\[test\] text \[data-test=reader-label\]: ' 3000 $n).Line; if ($l -match 'no such element') { 0 } else { @(($l -split ': ', 2)[1] -split ' \| ').Count } }
+  function Badge { $n = LogCount; Send @('text reader [data-test=reader-watching]'); (WaitLog '\[test\] text \[data-test=reader-watching\]: ' 3000 $n).Line }
+  Send @("front $game", 'popup-hide', 'reader-image none'); Start-Sleep -Milliseconds 400
+  $n = LogCount
+  Send @("hotkey $($keys.watch)")
+  $on = WaitLog 'watch mode on' 3000 $n
+  Start-Sleep -Milliseconds 2500
+  $rd = ReaderWin
+  $badge = Badge
+  Check 'watch: badge shown with no panel, no prices' ($null -ne $on -and $rd.Visible -and $badge -notmatch 'no such element' -and (LabelCount) -eq 0) "$badge"
+  $n = LogCount; Send @('fits reader [data-test=reader-watching]'); $fit = (WaitLog '\[test\] fits \[data-test=reader-watching\]: ' 3000 $n).Line
+  Check 'watch: the badge fits in the window' ($fit -match ': ok') "$fit"
+  if ($rd) { $p = Shot $rd.Hwnd "$shotPrefix-reader-watching"; Write-Host "  $p" }
+  $n = LogCount
+  Send @("reader-image $panel")
+  $auto = WaitLog 'Price reader \(watching\): \d+ lines read' 4000 $n
+  Start-Sleep -Milliseconds 2000
+  Check 'watch: the panel appearing is read by itself, prices shown' ($null -ne $auto -and (LabelCount) -eq 4) "$($auto.Line) after $($auto.Ms) ms"
+  $reads = @(NewLog | Select-Object -Skip $n | Where-Object { $_ -match 'Price reader \(watching\)' }).Count
+  Check 'watch: a still panel is read once, not on every look' ($reads -eq 1) "reads: $reads"
+  Send @('reader-image none'); Start-Sleep -Milliseconds 1500
+  Check 'watch: the panel closed, prices gone, badge stays' ((LabelCount) -eq 0 -and (Badge) -notmatch 'no such element')
+  Send @('front none'); Start-Sleep -Milliseconds 700
+  $away = -not [BgCheck.Win]::IsWindowVisible($rd.Hwnd)
+  Send @("front $game"); Start-Sleep -Milliseconds 1500
+  Check 'watch: hidden with the game away, back with it' ($away -and [BgCheck.Win]::IsWindowVisible($rd.Hwnd)) "hidden away: $away"
+  $n = LogCount
+  Send @("hotkey $($keys.watch)")
+  $off = WaitLog 'watch mode off' 3000 $n
+  Start-Sleep -Milliseconds 800
+  Check 'watch: off hides the window' ($null -ne $off -and -not [BgCheck.Win]::IsWindowVisible($rd.Hwnd))
 
   # The user may switch windows meanwhile: what matters is that none of ours came to the front.
   $front = [BgCheck.Win]::GetForegroundWindow(); $frontPid = 0; [void][BgCheck.Win]::GetWindowThreadProcessId($front, [ref]$frontPid)

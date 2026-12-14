@@ -39,7 +39,7 @@
 //!   ninja-league <window> <league>  that page takes poe.ninja prices of this league (a league the
 //!                               game's list no longer has), for screenshots with prices
 //!   reader-image <path>         the price reader reads this picture (standing for the game window's
-//!                               client area) instead of the screen
+//!                               client area) instead of the screen; `none`: no panel there
 //!   backdrop <window> <file>    the page draws this picture (a `data:` URL in the file) under itself,
 //!                               where a real game would show through its transparent parts (screenshots)
 //! Each command is logged as "[test] <command>".

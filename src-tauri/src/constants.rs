@@ -115,6 +115,12 @@ pub const READER_LABEL_WIDTH_LOGICAL: f64 = 190.0;
 /// brightness when read (the light parchment gone), twice in a row, it closed and the prices hide.
 pub const READER_WATCH_PERIOD: Duration = Duration::from_millis(400);
 pub const READER_CLOSED_RATIO: f64 = 0.6;
+/// Watch mode: how often the panel's area is looked at (one BitBlt of it: ~6 ms measured on a
+/// 570×660 area); frames whose mean difference is below READER_STILL_DIFF (0..255) count as the
+/// same; an area darker than READER_MIN_BRIGHTNESS holds no panel (the parchment is light).
+pub const READER_LIVE_PERIOD: Duration = Duration::from_millis(300);
+pub const READER_STILL_DIFF: f64 = 4.0;
+pub const READER_MIN_BRIGHTNESS: f64 = 70.0;
 
 /// Window labels, as declared in `tauri.conf.json`.
 pub const MAIN_WINDOW: &str = "main";

@@ -41,6 +41,8 @@ pub enum HotkeyAction {
     Runes,
     /// Read the prices of the Expedition "Runeshape Combinations" panel (OCR), or hide them.
     PriceReader,
+    /// The price reader's watch mode on or off: it follows the panel (open, scroll, close).
+    PriceReaderWatch,
 }
 
 impl HotkeyAction {
@@ -235,6 +237,7 @@ pub fn on_hotkey(app: &AppHandle, shortcut: &Shortcut) {
         Binding::Item(HotkeyAction::Settings) => tray::show_settings(&app),
         Binding::Item(HotkeyAction::Runes) => runes::toggle(&app),
         Binding::Item(HotkeyAction::PriceReader) => reader::toggle(&app),
+        Binding::Item(HotkeyAction::PriceReaderWatch) => reader::toggle_watch(&app),
         Binding::Item(HotkeyAction::Browser) => {
             let game = app.state::<AppState>().game_hwnd();
             if let Err(e) = browser::toggle(&app, game) {
