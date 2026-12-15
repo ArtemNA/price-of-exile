@@ -4476,3 +4476,4 @@
 {"name": "Эспадон", "refName": "Arming Longsword", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["karui_basetype"], "craftable": {"category": "Two Hand Sword"}, "w": 2, "h": 4}
 {"name": "Фламберг", "refName": "Flamberge", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": [], "craftable": {"category": "Two Hand Sword"}, "w": 2, "h": 4}
 {"name": "Копьё-меч", "refName": "Bladed Spear", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["oriath_basetype"], "craftable": {"category": "Spear"}, "w": 1, "h": 4}
+{"name": "Pale Sovereign's Demand", "refName": "Pale Sovereign's Demand", "namespace": "UNIQUE", "unique": {"base": "Diamond"}, "icon": "%NOT_FOUND%", "tags": ["jewel", "not_for_sale", "strjewel", "dexjewel", "intjewel"], "w": 1, "h": 1}

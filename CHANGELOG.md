@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Pale Sovereign's Demand (the new unique Diamond) is priced: its "Grants … Affinity" mods are recognized and searched by the chosen affinity, all 19 lesser, 59 moderate and 19 greater ones, in English and Russian. The game's "(...)" after such a line no longer makes it "not recognized".
+
 ## v0.1.1
 
 - Price check: the listed item's card no longer jumps aside as the pointer moves by the eye icon (Graphite and EE2 themes): the window keeps the card's room from the start instead of widening, and moving, as the card shows.

@@ -14,6 +14,7 @@ import { ItemCategory } from "./meta";
 
 const LOCALIZED_PAREN_LEFT = /^\s*(?:\(|（)/;
 const LOCALIZED_PAREN_RIGHT = /(?:\)|）)\s*$/;
+const FOLDED_REMINDER = /\s*(?:\(|（)(?:\.\.\.|…)(?:\)|）)$/;
 
 export interface ParsedStat {
   readonly stat: Stat;
@@ -61,6 +62,9 @@ export function* linesToStatStrings(
       if (unscalable) {
         str = str.slice(0, -_$.UNSCALABLE_VALUE.length);
       }
+      // [port] The game ends some lines with a folded explanation, "(...)": "Grants Lesser
+      // Bewitchment Affinity(...)" (PoE2 0.5, Pale Sovereign's Demand). The stat text has none.
+      str = str.replace(FOLDED_REMINDER, "");
 
       const isParsed: boolean = yield { string: str, unscalable };
       if (isParsed) {

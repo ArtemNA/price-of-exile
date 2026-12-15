@@ -4485,3 +4485,4 @@
 {"name": "Urn Trap", "refName": "Urn Trap", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["maraketh_basetype"], "craftable": {"category": "TrapTool"}, "w": 2, "h": 2}
 {"name": "Voltaic Trap", "refName": "Voltaic Trap", "namespace": "ITEM", "icon": "%NOT_FOUND%", "tags": ["vaal_basetype"], "craftable": {"category": "TrapTool"}, "w": 2, "h": 2}
 {"name": "Aegis Aurora", "refName": "Aegis Aurora", "namespace": "UNIQUE", "unique": {"base": "Deified Crest Shield"}, "icon": "%NOT_FOUND%", "tags": ["str_int_armour", "str_int_shield", "thebeast_basetype"], "w": 2, "h": 3}
+{"name": "Pale Sovereign's Demand", "refName": "Pale Sovereign's Demand", "namespace": "UNIQUE", "unique": {"base": "Diamond"}, "icon": "%NOT_FOUND%", "tags": ["jewel", "not_for_sale", "strjewel", "dexjewel", "intjewel"], "w": 1, "h": 1}
