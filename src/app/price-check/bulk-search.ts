@@ -74,6 +74,17 @@ export function priceOffers(rows: PricingResult[], have: BulkHave, prices: BulkP
   });
 }
 
+/** Offers in the bulk table (EE2 `SHOW_RESULTS`). */
+export const BULK_SHOWN = 8;
+
+/**
+ * The offers to show: bait left out when hidden, then the 8 cheapest. Cut after the bait, not
+ * before: with 8 cheap bait offers first the table stayed empty though dearer offers were found.
+ */
+export function shownOffers(rows: BulkRow[], hideBait: boolean): BulkRow[] {
+  return rows.filter((row) => !(hideBait && row.isBait)).slice(0, BULK_SHOWN);
+}
+
 /** The cheapest offer that is not bait. */
 export function bestOffer(rows: BulkRow[]): BulkRow | undefined {
   return rows.find((row) => !row.isBait);

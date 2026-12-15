@@ -443,6 +443,48 @@ if ([X.H]::RegisterHotKey([IntPtr]::Zero, 1, $MODS, $F20)) { Start-Sleep -Second
     PopupShot "$shotPrefix-currency-foreign-listing"
   }
 
+  # 6c. Bulk exchange of an Expedition Logbook (owner, 0.1.1: picking another currency showed no
+  # offers). Saved exchange answers (tests/fixtures/bg-check/exchange-logbook.json, no request to the
+  # site): every exalted listing has two offers (logbooks priced apart), which EE2 dropped, and chaos
+  # is short in an incomplete combined answer, so picking it must load it on its own; divine, already
+  # loaded, must not ask again.
+  function BulkText([string]$Selector) {
+    $n = LogCount
+    Send @("text popup $Selector")
+    $line = (WaitLog ('\[test\] text ' + [regex]::Escape($Selector) + ': ') 3000 $n).Line
+    if ($line) { $line.Substring($line.IndexOf("$($Selector): ") + $Selector.Length + 2) }
+  }
+  function BulkRows { $text = BulkText '[data-test=bulk-row]'; if ($text -and $text -ne 'no such element') { @($text -split ' \| ') } else { @() } }
+  function Has([string[]]$Rows, [string]$Amount) { @($Rows | Where-Object { $_ -match "(^|[^\d.])$Amount([^\d.]|$)" }).Count -gt 0 }
+  $exchange = Join-Path $root 'tests\fixtures\bg-check\exchange-logbook.json'
+  $logbook = Join-Path $root 'tests\fixtures\bg-check\expedition-logbook.txt'
+  $n = LogCount
+  Send @("trade $exchange $exchange"); [void](WaitLog 'trade answers from files' 3000 $n)
+  $n = LogCount
+  Popup $logbook
+  if (-not (WaitLog '\[test\] exchange query exalted,divine,chaos' 1500 $n)) { Send @('click popup [data-test=search]') }
+  $combined = WaitLog '\[test\] exchange query exalted,divine,chaos' 4000 $n
+  Start-Sleep -Milliseconds 1500
+  Send @('click popup [data-test=bulk-have-exalted]'); Start-Sleep -Milliseconds 800
+  $rows = BulkRows
+  Check 'bulk logbook: one combined search, exalted offers of two-offer listings shown' ($null -ne $combined -and $rows.Count -eq 8 -and (Has $rows '100') -and (Has $rows '107')) "$($rows.Count) rows: $($rows -join ' | ')"
+  PopupShot "$shotPrefix-bulk-logbook-exalted"
+  # The app's own limiter allows one exchange request in 5 s with no limits from the site: wait it out.
+  Start-Sleep -Milliseconds 5500
+  $n = LogCount
+  Send @('click popup [data-test=bulk-have-chaos]')
+  $chaosQuery = WaitLog '\[test\] exchange query chaos(\s|$)' 8000 $n
+  Start-Sleep -Milliseconds 1200
+  $rows = BulkRows
+  Check 'bulk logbook: chaos loaded on demand and shown' ($null -ne $chaosQuery -and $rows.Count -eq 8 -and (Has $rows '200') -and -not (Has $rows '300')) "query: $($null -ne $chaosQuery); $($rows.Count) rows: $($rows -join ' | ')"
+  PopupShot "$shotPrefix-bulk-logbook-chaos"
+  $n = LogCount
+  Send @('click popup [data-test=bulk-have-divine]'); Start-Sleep -Milliseconds 1200
+  $rows = BulkRows
+  $asked = @(NewLog | Select-Object -Skip $n | Where-Object { $_ -match '\[test\] exchange query' }).Count
+  Check 'bulk logbook: divine shown from the combined answer, no new request' ($asked -eq 0 -and $rows.Count -eq 8 -and -not (Has $rows '200')) "requests: $asked; $($rows.Count) rows: $($rows -join ' | ')"
+  PopupShot "$shotPrefix-bulk-logbook-divine"
+
   # 7. Import from Exiled Exchange 2: the button reads EE2's settings file and shows what it found
   # (counts only in the log); Replace is not pressed, so nothing of the user's EE2 setup is taken.
   $ee2Config = Join-Path $env:APPDATA 'exiled-exchange-2\apt-data\config.json'

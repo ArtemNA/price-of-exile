@@ -27,7 +27,7 @@ import { PriceCheckPanel } from '../../src/app/price-check/price-check-panel';
 import { currentCatalyst } from '../../src/app/price-check/item-editor';
 import { ItemEditorView } from '../../src/app/price-check/item-editor-view';
 import { ListingCardView, ListingEye } from '../../src/app/price-check/listing-card-view';
-import type { BulkHave } from '../../src/app/price-check/bulk-search';
+import { type BulkHave, shownOffers } from '../../src/app/price-check/bulk-search';
 import { Currency } from '../../src/app/shared/currency';
 import { Ee2Icon } from './ee2-icon';
 import { Ee2TitleBar } from './ee2-title-bar';
@@ -664,7 +664,7 @@ export class Ee2PriceCheck extends PriceCheckPanel {
   /** Bulk: at least 8 rows (EE2 `selectedResults`); bait offers are left out silently, as EE2 shows none. */
   protected readonly ee2BulkRows = computed(() => {
     const rows: Array<ReturnType<typeof this.bulkPriced>[number] | null> = this.bulk.current()
-      ? this.bulkPriced().filter((row) => !(this.hideBait() && row.isBait))
+      ? shownOffers(this.bulkPriced(), this.hideBait())
       : [];
     while (rows.length < BULK_TABLE_ROWS) rows.push(null);
     return rows;

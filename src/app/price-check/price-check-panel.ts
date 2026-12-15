@@ -60,6 +60,7 @@ import {
   MarketRatio,
   marketRatio,
   priceOffers,
+  shownOffers,
   stackWorth,
 } from './bulk-search';
 import { ItemFilterChip, itemFilterChips } from './item-filter-chips';
@@ -557,7 +558,7 @@ export class PriceCheckPanel {
 
   /** Offers with poe.ninja's price slotted in where it belongs (APT "Market Ratio" row). */
   protected readonly bulkLines = computed<BulkLine[]>(() => {
-    const rows = this.bulkPriced().filter((row) => !(this.hideBait() && row.isBait));
+    const rows = shownOffers(this.bulkPriced(), this.hideBait());
     const lines: BulkLine[] = rows.map((row) => ({ kind: 'offer', row }));
     const ratio = marketRatio(this.bulk.selected(), this.bulkPrices());
     if (ratio) {

@@ -20,9 +20,20 @@ export function testReport(text: string): void {
   testLog?.(text);
 }
 
-/** The saved answer for a trade search or fetch URL, or null to ask the site. */
+/**
+ * The saved answer for a trade search, fetch or bulk exchange URL, or null to ask the site. Bulk
+ * exchange answers come from the search file's `exchange`, keyed by the currencies paid with
+ * ("exalted,divine,chaos"); each exchange request is logged as "[test] exchange query <have>".
+ */
 export function testTradeResponse(url: string, init?: RequestInit): Response | null {
   if (!trade) return null;
+  if (url.includes('/api/trade2/exchange/')) {
+    const have = (JSON.parse(String(init?.body)) as { query: { have: string[] } }).query.have.join(',');
+    testReport(`[test] exchange query ${have}`);
+    const answer = (JSON.parse(trade.search) as { exchange?: Record<string, unknown> }).exchange?.[have];
+    // No saved answer: an error, never a request to the site.
+    return Response.json(answer ?? { error: { code: 0, message: `no saved exchange answer for ${have}` } });
+  }
   if (url.includes('/api/trade2/search/')) testReport(`[test] search query ${String(init?.body)}`);
   const body = url.includes('/api/trade2/search/') ? trade.search : url.includes('/api/trade2/fetch/') ? trade.fetch : null;
   return body == null ? null : new Response(body, { status: 200, headers: { 'content-type': 'application/json' } });

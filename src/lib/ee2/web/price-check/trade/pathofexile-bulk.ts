@@ -169,8 +169,16 @@ export function createTradeRequest(
 }
 
 const SHOW_RESULTS = 8;
-const API_FETCH_LIMIT = 100;
 
+/**
+ * Bulk search. Changes from EE2 (price-of-exile-2):
+ * - A listing with several offers (one seller, items priced apart, as logbooks are) gives a row per
+ *   offer in the currency; EE2 dropped such listings, and an item sold that way had no rows at all.
+ * - `listed` holds every offer found, cheapest first, not the first 8: the app hides bait offers
+ *   first and shows 8 of the rest, so 8 cheap bait offers no longer leave the table empty.
+ * - Any currency but divine with fewer than 8 offers in an incomplete combined answer is loaded on
+ *   demand (EE2: exalted only, at over 100 found), as its guessed total would show offers never loaded.
+ */
 export async function execBulkSearch(
   item: ParsedItem,
   filters: ItemFilters,
@@ -182,46 +190,48 @@ export async function execBulkSearch(
     filters.trade.league,
   );
 
-  const offer = 0;
-  const results = Object.values(query.result).filter(
-    (result) => result.listing.offers.length === 1,
-  );
+  const results = Object.values(query.result);
+  const incomplete = results.length < query.total;
 
   const resultByHave = have.map((tradeTag) => {
-    const resultsTag = results.filter(
-      (result) => result.listing.offers[offer].exchange.currency === tradeTag,
+    const offers = results.flatMap((result) =>
+      result.listing.offers.flatMap((offer, index) =>
+        offer.exchange.currency === tradeTag ? [{ result, index }] : [],
+      ),
     );
+    const listingsTag = new Set(offers.map(({ result }) => result.id)).size;
 
     const loadedOnDemand =
-      tradeTag === "exalted" &&
-      resultsTag.length < SHOW_RESULTS &&
-      query.total > API_FETCH_LIMIT;
+      tradeTag !== "divine" &&
+      have.length > 1 &&
+      offers.length < SHOW_RESULTS &&
+      incomplete;
     if (loadedOnDemand) return null;
 
-    const listed = resultsTag
-      .sort(
-        (a, b) =>
-          a.listing.offers[offer].exchange.amount /
-            a.listing.offers[offer].item.amount -
-          b.listing.offers[offer].exchange.amount /
-            b.listing.offers[offer].item.amount,
-      )
-      .slice(0, SHOW_RESULTS)
-      .map((result) => toPricingResult(result, opts, offer));
+    const price = ({ result, index }: (typeof offers)[number]) =>
+      result.listing.offers[index].exchange.amount /
+      result.listing.offers[index].item.amount;
+    const listed = offers
+      .sort((a, b) => price(a) - price(b))
+      .map(({ result, index }) => {
+        const row = toPricingResult(result, opts, index);
+        return result.listing.offers.length > 1
+          ? { ...row, id: `${row.id}:${index}` }
+          : row;
+      });
 
     const chaosIsLoaded =
       tradeTag === "divine" &&
-      resultsTag.length < results.length &&
-      (results.length - resultsTag.length >= SHOW_RESULTS ||
-        query.total <= API_FETCH_LIMIT);
+      listingsTag < results.length &&
+      (results.length - listingsTag >= SHOW_RESULTS || !incomplete);
 
     return {
       queryId: query.id,
       haveTag: tradeTag,
       // this is a best guess when making request with multiple `have` currencies
       total: chaosIsLoaded
-        ? resultsTag.length
-        : query.total - (results.length - resultsTag.length),
+        ? listingsTag
+        : query.total - (results.length - listingsTag),
       listed,
     };
   });

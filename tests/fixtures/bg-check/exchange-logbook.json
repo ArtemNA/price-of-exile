@@ -1,0 +1,1677 @@
+{
+ "//": "Synthetic trade2 exchange answers for tools/bg-check.ps1 (Expedition Logbook bulk): the combined search, where every exalted listing has two offers and chaos is short in an incomplete answer, and the chaos search loaded on demand. Prices sit well above any poe.ninja price of a logbook, so none is hidden as bait.",
+ "exchange": {
+  "exalted,divine,chaos": {
+   "id": "qall",
+   "complexity": 1,
+   "total": 150,
+   "result": {
+    "d0": {
+     "id": "d0",
+     "listing": {
+      "indexed": "2026-12-01T08:00:00Z",
+      "account": {
+       "name": "seller-d0",
+       "lastCharacterName": "char_d0",
+       "online": {
+        "league": "L"
+       }
+      },
+      "offers": [
+       {
+        "exchange": {
+         "currency": "divine",
+         "amount": 1,
+         "whisper": ""
+        },
+        "item": {
+         "currency": "expedition-logbook",
+         "amount": 1,
+         "stock": 10,
+         "id": "d0",
+         "whisper": ""
+        }
+       }
+      ]
+     }
+    },
+    "d1": {
+     "id": "d1",
+     "listing": {
+      "indexed": "2026-12-01T08:00:00Z",
+      "account": {
+       "name": "seller-d1",
+       "lastCharacterName": "char_d1",
+       "online": {
+        "league": "L"
+       }
+      },
+      "offers": [
+       {
+        "exchange": {
+         "currency": "divine",
+         "amount": 2,
+         "whisper": ""
+        },
+        "item": {
+         "currency": "expedition-logbook",
+         "amount": 1,
+         "stock": 10,
+         "id": "d1",
+         "whisper": ""
+        }
+       }
+      ]
+     }
+    },
+    "d2": {
+     "id": "d2",
+     "listing": {
+      "indexed": "2026-12-01T08:00:00Z",
+      "account": {
+       "name": "seller-d2",
+       "lastCharacterName": "char_d2",
+       "online": {
+        "league": "L"
+       }
+      },
+      "offers": [
+       {
+        "exchange": {
+         "currency": "divine",
+         "amount": 3,
+         "whisper": ""
+        },
+        "item": {
+         "currency": "expedition-logbook",
+         "amount": 1,
+         "stock": 10,
+         "id": "d2",
+         "whisper": ""
+        }
+       }
+      ]
+     }
+    },
+    "d3": {
+     "id": "d3",
+     "listing": {
+      "indexed": "2026-12-01T08:00:00Z",
+      "account": {
+       "name": "seller-d3",
+       "lastCharacterName": "char_d3",
+       "online": {
+        "league": "L"
+       }
+      },
+      "offers": [
+       {
+        "exchange": {
+         "currency": "divine",
+         "amount": 4,
+         "whisper": ""
+        },
+        "item": {
+         "currency": "expedition-logbook",
+         "amount": 1,
+         "stock": 10,
+         "id": "d3",
+         "whisper": ""
+        }
+       }
+      ]
+     }
+    },
+    "d4": {
+     "id": "d4",
+     "listing": {
+      "indexed": "2026-12-01T08:00:00Z",
+      "account": {
+       "name": "seller-d4",
+       "lastCharacterName": "char_d4",
+       "online": {
+        "league": "L"
+       }
+      },
+      "offers": [
+       {
+        "exchange": {
+         "currency": "divine",
+         "amount": 5,
+         "whisper": ""
+        },
+        "item": {
+         "currency": "expedition-logbook",
+         "amount": 1,
+         "stock": 10,
+         "id": "d4",
+         "whisper": ""
+        }
+       }
+      ]
+     }
+    },
+    "d5": {
+     "id": "d5",
+     "listing": {
+      "indexed": "2026-12-01T08:00:00Z",
+      "account": {
+       "name": "seller-d5",
+       "lastCharacterName": "char_d5",
+       "online": {
+        "league": "L"
+       }
+      },
+      "offers": [
+       {
+        "exchange": {
+         "currency": "divine",
+         "amount": 6,
+         "whisper": ""
+        },
+        "item": {
+         "currency": "expedition-logbook",
+         "amount": 1,
+         "stock": 10,
+         "id": "d5",
+         "whisper": ""
+        }
+       }
+      ]
+     }
+    },
+    "d6": {
+     "id": "d6",
+     "listing": {
+      "indexed": "2026-12-01T08:00:00Z",
+      "account": {
+       "name": "seller-d6",
+       "lastCharacterName": "char_d6",
+       "online": {
+        "league": "L"
+       }
+      },
+      "offers": [
+       {
+        "exchange": {
+         "currency": "divine",
+         "amount": 7,
+         "whisper": ""
+        },
+        "item": {
+         "currency": "expedition-logbook",
+         "amount": 1,
+         "stock": 10,
+         "id": "d6",
+         "whisper": ""
+        }
+       }
+      ]
+     }
+    },
+    "d7": {
+     "id": "d7",
+     "listing": {
+      "indexed": "2026-12-01T08:00:00Z",
+      "account": {
+       "name": "seller-d7",
+       "lastCharacterName": "char_d7",
+       "online": {
+        "league": "L"
+       }
+      },
+      "offers": [
+       {
+        "exchange": {
+         "currency": "divine",
+         "amount": 8,
+         "whisper": ""
+        },
+        "item": {
+         "currency": "expedition-logbook",
+         "amount": 1,
+         "stock": 10,
+         "id": "d7",
+         "whisper": ""
+        }
+       }
+      ]
+     }
+    },
+    "d8": {
+     "id": "d8",
+     "listing": {
+      "indexed": "2026-12-01T08:00:00Z",
+      "account": {
+       "name": "seller-d8",
+       "lastCharacterName": "char_d8",
+       "online": {
+        "league": "L"
+       }
+      },
+      "offers": [
+       {
+        "exchange": {
+         "currency": "divine",
+         "amount": 9,
+         "whisper": ""
+        },
+        "item": {
+         "currency": "expedition-logbook",
+         "amount": 1,
+         "stock": 10,
+         "id": "d8",
+         "whisper": ""
+        }
+       }
+      ]
+     }
+    },
+    "d9": {
+     "id": "d9",
+     "listing": {
+      "indexed": "2026-12-01T08:00:00Z",
+      "account": {
+       "name": "seller-d9",
+       "lastCharacterName": "char_d9",
+       "online": {
+        "league": "L"
+       }
+      },
+      "offers": [
+       {
+        "exchange": {
+         "currency": "divine",
+         "amount": 10,
+         "whisper": ""
+        },
+        "item": {
+         "currency": "expedition-logbook",
+         "amount": 1,
+         "stock": 10,
+         "id": "d9",
+         "whisper": ""
+        }
+       }
+      ]
+     }
+    },
+    "d10": {
+     "id": "d10",
+     "listing": {
+      "indexed": "2026-12-01T08:00:00Z",
+      "account": {
+       "name": "seller-d10",
+       "lastCharacterName": "char_d10",
+       "online": {
+        "league": "L"
+       }
+      },
+      "offers": [
+       {
+        "exchange": {
+         "currency": "divine",
+         "amount": 11,
+         "whisper": ""
+        },
+        "item": {
+         "currency": "expedition-logbook",
+         "amount": 1,
+         "stock": 10,
+         "id": "d10",
+         "whisper": ""
+        }
+       }
+      ]
+     }
+    },
+    "d11": {
+     "id": "d11",
+     "listing": {
+      "indexed": "2026-12-01T08:00:00Z",
+      "account": {
+       "name": "seller-d11",
+       "lastCharacterName": "char_d11",
+       "online": {
+        "league": "L"
+       }
+      },
+      "offers": [
+       {
+        "exchange": {
+         "currency": "divine",
+         "amount": 12,
+         "whisper": ""
+        },
+        "item": {
+         "currency": "expedition-logbook",
+         "amount": 1,
+         "stock": 10,
+         "id": "d11",
+         "whisper": ""
+        }
+       }
+      ]
+     }
+    },
+    "d12": {
+     "id": "d12",
+     "listing": {
+      "indexed": "2026-12-01T08:00:00Z",
+      "account": {
+       "name": "seller-d12",
+       "lastCharacterName": "char_d12",
+       "online": {
+        "league": "L"
+       }
+      },
+      "offers": [
+       {
+        "exchange": {
+         "currency": "divine",
+         "amount": 13,
+         "whisper": ""
+        },
+        "item": {
+         "currency": "expedition-logbook",
+         "amount": 1,
+         "stock": 10,
+         "id": "d12",
+         "whisper": ""
+        }
+       }
+      ]
+     }
+    },
+    "d13": {
+     "id": "d13",
+     "listing": {
+      "indexed": "2026-12-01T08:00:00Z",
+      "account": {
+       "name": "seller-d13",
+       "lastCharacterName": "char_d13",
+       "online": {
+        "league": "L"
+       }
+      },
+      "offers": [
+       {
+        "exchange": {
+         "currency": "divine",
+         "amount": 14,
+         "whisper": ""
+        },
+        "item": {
+         "currency": "expedition-logbook",
+         "amount": 1,
+         "stock": 10,
+         "id": "d13",
+         "whisper": ""
+        }
+       }
+      ]
+     }
+    },
+    "d14": {
+     "id": "d14",
+     "listing": {
+      "indexed": "2026-12-01T08:00:00Z",
+      "account": {
+       "name": "seller-d14",
+       "lastCharacterName": "char_d14",
+       "online": {
+        "league": "L"
+       }
+      },
+      "offers": [
+       {
+        "exchange": {
+         "currency": "divine",
+         "amount": 15,
+         "whisper": ""
+        },
+        "item": {
+         "currency": "expedition-logbook",
+         "amount": 1,
+         "stock": 10,
+         "id": "d14",
+         "whisper": ""
+        }
+       }
+      ]
+     }
+    },
+    "d15": {
+     "id": "d15",
+     "listing": {
+      "indexed": "2026-12-01T08:00:00Z",
+      "account": {
+       "name": "seller-d15",
+       "lastCharacterName": "char_d15",
+       "online": {
+        "league": "L"
+       }
+      },
+      "offers": [
+       {
+        "exchange": {
+         "currency": "divine",
+         "amount": 16,
+         "whisper": ""
+        },
+        "item": {
+         "currency": "expedition-logbook",
+         "amount": 1,
+         "stock": 10,
+         "id": "d15",
+         "whisper": ""
+        }
+       }
+      ]
+     }
+    },
+    "d16": {
+     "id": "d16",
+     "listing": {
+      "indexed": "2026-12-01T08:00:00Z",
+      "account": {
+       "name": "seller-d16",
+       "lastCharacterName": "char_d16",
+       "online": {
+        "league": "L"
+       }
+      },
+      "offers": [
+       {
+        "exchange": {
+         "currency": "divine",
+         "amount": 17,
+         "whisper": ""
+        },
+        "item": {
+         "currency": "expedition-logbook",
+         "amount": 1,
+         "stock": 10,
+         "id": "d16",
+         "whisper": ""
+        }
+       }
+      ]
+     }
+    },
+    "d17": {
+     "id": "d17",
+     "listing": {
+      "indexed": "2026-12-01T08:00:00Z",
+      "account": {
+       "name": "seller-d17",
+       "lastCharacterName": "char_d17",
+       "online": {
+        "league": "L"
+       }
+      },
+      "offers": [
+       {
+        "exchange": {
+         "currency": "divine",
+         "amount": 18,
+         "whisper": ""
+        },
+        "item": {
+         "currency": "expedition-logbook",
+         "amount": 1,
+         "stock": 10,
+         "id": "d17",
+         "whisper": ""
+        }
+       }
+      ]
+     }
+    },
+    "c0": {
+     "id": "c0",
+     "listing": {
+      "indexed": "2026-12-01T08:00:00Z",
+      "account": {
+       "name": "seller-c0",
+       "lastCharacterName": "char_c0",
+       "online": {
+        "league": "L"
+       }
+      },
+      "offers": [
+       {
+        "exchange": {
+         "currency": "chaos",
+         "amount": 300,
+         "whisper": ""
+        },
+        "item": {
+         "currency": "expedition-logbook",
+         "amount": 1,
+         "stock": 10,
+         "id": "c0",
+         "whisper": ""
+        }
+       }
+      ]
+     }
+    },
+    "c1": {
+     "id": "c1",
+     "listing": {
+      "indexed": "2026-12-01T08:00:00Z",
+      "account": {
+       "name": "seller-c1",
+       "lastCharacterName": "char_c1",
+       "online": {
+        "league": "L"
+       }
+      },
+      "offers": [
+       {
+        "exchange": {
+         "currency": "chaos",
+         "amount": 301,
+         "whisper": ""
+        },
+        "item": {
+         "currency": "expedition-logbook",
+         "amount": 1,
+         "stock": 10,
+         "id": "c1",
+         "whisper": ""
+        }
+       }
+      ]
+     }
+    },
+    "e0": {
+     "id": "e0",
+     "listing": {
+      "indexed": "2026-12-01T08:00:00Z",
+      "account": {
+       "name": "seller-e0",
+       "lastCharacterName": "char_e0",
+       "online": {
+        "league": "L"
+       }
+      },
+      "offers": [
+       {
+        "exchange": {
+         "currency": "exalted",
+         "amount": 100,
+         "whisper": ""
+        },
+        "item": {
+         "currency": "expedition-logbook",
+         "amount": 1,
+         "stock": 10,
+         "id": "e0",
+         "whisper": ""
+        }
+       },
+       {
+        "exchange": {
+         "currency": "exalted",
+         "amount": 150,
+         "whisper": ""
+        },
+        "item": {
+         "currency": "expedition-logbook",
+         "amount": 1,
+         "stock": 10,
+         "id": "e0",
+         "whisper": ""
+        }
+       }
+      ]
+     }
+    },
+    "e1": {
+     "id": "e1",
+     "listing": {
+      "indexed": "2026-12-01T08:00:00Z",
+      "account": {
+       "name": "seller-e1",
+       "lastCharacterName": "char_e1",
+       "online": {
+        "league": "L"
+       }
+      },
+      "offers": [
+       {
+        "exchange": {
+         "currency": "exalted",
+         "amount": 101,
+         "whisper": ""
+        },
+        "item": {
+         "currency": "expedition-logbook",
+         "amount": 1,
+         "stock": 10,
+         "id": "e1",
+         "whisper": ""
+        }
+       },
+       {
+        "exchange": {
+         "currency": "exalted",
+         "amount": 151,
+         "whisper": ""
+        },
+        "item": {
+         "currency": "expedition-logbook",
+         "amount": 1,
+         "stock": 10,
+         "id": "e1",
+         "whisper": ""
+        }
+       }
+      ]
+     }
+    },
+    "e2": {
+     "id": "e2",
+     "listing": {
+      "indexed": "2026-12-01T08:00:00Z",
+      "account": {
+       "name": "seller-e2",
+       "lastCharacterName": "char_e2",
+       "online": {
+        "league": "L"
+       }
+      },
+      "offers": [
+       {
+        "exchange": {
+         "currency": "exalted",
+         "amount": 102,
+         "whisper": ""
+        },
+        "item": {
+         "currency": "expedition-logbook",
+         "amount": 1,
+         "stock": 10,
+         "id": "e2",
+         "whisper": ""
+        }
+       },
+       {
+        "exchange": {
+         "currency": "exalted",
+         "amount": 152,
+         "whisper": ""
+        },
+        "item": {
+         "currency": "expedition-logbook",
+         "amount": 1,
+         "stock": 10,
+         "id": "e2",
+         "whisper": ""
+        }
+       }
+      ]
+     }
+    },
+    "e3": {
+     "id": "e3",
+     "listing": {
+      "indexed": "2026-12-01T08:00:00Z",
+      "account": {
+       "name": "seller-e3",
+       "lastCharacterName": "char_e3",
+       "online": {
+        "league": "L"
+       }
+      },
+      "offers": [
+       {
+        "exchange": {
+         "currency": "exalted",
+         "amount": 103,
+         "whisper": ""
+        },
+        "item": {
+         "currency": "expedition-logbook",
+         "amount": 1,
+         "stock": 10,
+         "id": "e3",
+         "whisper": ""
+        }
+       },
+       {
+        "exchange": {
+         "currency": "exalted",
+         "amount": 153,
+         "whisper": ""
+        },
+        "item": {
+         "currency": "expedition-logbook",
+         "amount": 1,
+         "stock": 10,
+         "id": "e3",
+         "whisper": ""
+        }
+       }
+      ]
+     }
+    },
+    "e4": {
+     "id": "e4",
+     "listing": {
+      "indexed": "2026-12-01T08:00:00Z",
+      "account": {
+       "name": "seller-e4",
+       "lastCharacterName": "char_e4",
+       "online": {
+        "league": "L"
+       }
+      },
+      "offers": [
+       {
+        "exchange": {
+         "currency": "exalted",
+         "amount": 104,
+         "whisper": ""
+        },
+        "item": {
+         "currency": "expedition-logbook",
+         "amount": 1,
+         "stock": 10,
+         "id": "e4",
+         "whisper": ""
+        }
+       },
+       {
+        "exchange": {
+         "currency": "exalted",
+         "amount": 154,
+         "whisper": ""
+        },
+        "item": {
+         "currency": "expedition-logbook",
+         "amount": 1,
+         "stock": 10,
+         "id": "e4",
+         "whisper": ""
+        }
+       }
+      ]
+     }
+    },
+    "e5": {
+     "id": "e5",
+     "listing": {
+      "indexed": "2026-12-01T08:00:00Z",
+      "account": {
+       "name": "seller-e5",
+       "lastCharacterName": "char_e5",
+       "online": {
+        "league": "L"
+       }
+      },
+      "offers": [
+       {
+        "exchange": {
+         "currency": "exalted",
+         "amount": 105,
+         "whisper": ""
+        },
+        "item": {
+         "currency": "expedition-logbook",
+         "amount": 1,
+         "stock": 10,
+         "id": "e5",
+         "whisper": ""
+        }
+       },
+       {
+        "exchange": {
+         "currency": "exalted",
+         "amount": 155,
+         "whisper": ""
+        },
+        "item": {
+         "currency": "expedition-logbook",
+         "amount": 1,
+         "stock": 10,
+         "id": "e5",
+         "whisper": ""
+        }
+       }
+      ]
+     }
+    },
+    "e6": {
+     "id": "e6",
+     "listing": {
+      "indexed": "2026-12-01T08:00:00Z",
+      "account": {
+       "name": "seller-e6",
+       "lastCharacterName": "char_e6",
+       "online": {
+        "league": "L"
+       }
+      },
+      "offers": [
+       {
+        "exchange": {
+         "currency": "exalted",
+         "amount": 106,
+         "whisper": ""
+        },
+        "item": {
+         "currency": "expedition-logbook",
+         "amount": 1,
+         "stock": 10,
+         "id": "e6",
+         "whisper": ""
+        }
+       },
+       {
+        "exchange": {
+         "currency": "exalted",
+         "amount": 156,
+         "whisper": ""
+        },
+        "item": {
+         "currency": "expedition-logbook",
+         "amount": 1,
+         "stock": 10,
+         "id": "e6",
+         "whisper": ""
+        }
+       }
+      ]
+     }
+    },
+    "e7": {
+     "id": "e7",
+     "listing": {
+      "indexed": "2026-12-01T08:00:00Z",
+      "account": {
+       "name": "seller-e7",
+       "lastCharacterName": "char_e7",
+       "online": {
+        "league": "L"
+       }
+      },
+      "offers": [
+       {
+        "exchange": {
+         "currency": "exalted",
+         "amount": 107,
+         "whisper": ""
+        },
+        "item": {
+         "currency": "expedition-logbook",
+         "amount": 1,
+         "stock": 10,
+         "id": "e7",
+         "whisper": ""
+        }
+       },
+       {
+        "exchange": {
+         "currency": "exalted",
+         "amount": 157,
+         "whisper": ""
+        },
+        "item": {
+         "currency": "expedition-logbook",
+         "amount": 1,
+         "stock": 10,
+         "id": "e7",
+         "whisper": ""
+        }
+       }
+      ]
+     }
+    },
+    "e8": {
+     "id": "e8",
+     "listing": {
+      "indexed": "2026-12-01T08:00:00Z",
+      "account": {
+       "name": "seller-e8",
+       "lastCharacterName": "char_e8",
+       "online": {
+        "league": "L"
+       }
+      },
+      "offers": [
+       {
+        "exchange": {
+         "currency": "exalted",
+         "amount": 108,
+         "whisper": ""
+        },
+        "item": {
+         "currency": "expedition-logbook",
+         "amount": 1,
+         "stock": 10,
+         "id": "e8",
+         "whisper": ""
+        }
+       },
+       {
+        "exchange": {
+         "currency": "exalted",
+         "amount": 158,
+         "whisper": ""
+        },
+        "item": {
+         "currency": "expedition-logbook",
+         "amount": 1,
+         "stock": 10,
+         "id": "e8",
+         "whisper": ""
+        }
+       }
+      ]
+     }
+    },
+    "e9": {
+     "id": "e9",
+     "listing": {
+      "indexed": "2026-12-01T08:00:00Z",
+      "account": {
+       "name": "seller-e9",
+       "lastCharacterName": "char_e9",
+       "online": {
+        "league": "L"
+       }
+      },
+      "offers": [
+       {
+        "exchange": {
+         "currency": "exalted",
+         "amount": 109,
+         "whisper": ""
+        },
+        "item": {
+         "currency": "expedition-logbook",
+         "amount": 1,
+         "stock": 10,
+         "id": "e9",
+         "whisper": ""
+        }
+       },
+       {
+        "exchange": {
+         "currency": "exalted",
+         "amount": 159,
+         "whisper": ""
+        },
+        "item": {
+         "currency": "expedition-logbook",
+         "amount": 1,
+         "stock": 10,
+         "id": "e9",
+         "whisper": ""
+        }
+       }
+      ]
+     }
+    },
+    "e10": {
+     "id": "e10",
+     "listing": {
+      "indexed": "2026-12-01T08:00:00Z",
+      "account": {
+       "name": "seller-e10",
+       "lastCharacterName": "char_e10",
+       "online": {
+        "league": "L"
+       }
+      },
+      "offers": [
+       {
+        "exchange": {
+         "currency": "exalted",
+         "amount": 110,
+         "whisper": ""
+        },
+        "item": {
+         "currency": "expedition-logbook",
+         "amount": 1,
+         "stock": 10,
+         "id": "e10",
+         "whisper": ""
+        }
+       },
+       {
+        "exchange": {
+         "currency": "exalted",
+         "amount": 160,
+         "whisper": ""
+        },
+        "item": {
+         "currency": "expedition-logbook",
+         "amount": 1,
+         "stock": 10,
+         "id": "e10",
+         "whisper": ""
+        }
+       }
+      ]
+     }
+    },
+    "e11": {
+     "id": "e11",
+     "listing": {
+      "indexed": "2026-12-01T08:00:00Z",
+      "account": {
+       "name": "seller-e11",
+       "lastCharacterName": "char_e11",
+       "online": {
+        "league": "L"
+       }
+      },
+      "offers": [
+       {
+        "exchange": {
+         "currency": "exalted",
+         "amount": 111,
+         "whisper": ""
+        },
+        "item": {
+         "currency": "expedition-logbook",
+         "amount": 1,
+         "stock": 10,
+         "id": "e11",
+         "whisper": ""
+        }
+       },
+       {
+        "exchange": {
+         "currency": "exalted",
+         "amount": 161,
+         "whisper": ""
+        },
+        "item": {
+         "currency": "expedition-logbook",
+         "amount": 1,
+         "stock": 10,
+         "id": "e11",
+         "whisper": ""
+        }
+       }
+      ]
+     }
+    },
+    "e12": {
+     "id": "e12",
+     "listing": {
+      "indexed": "2026-12-01T08:00:00Z",
+      "account": {
+       "name": "seller-e12",
+       "lastCharacterName": "char_e12",
+       "online": {
+        "league": "L"
+       }
+      },
+      "offers": [
+       {
+        "exchange": {
+         "currency": "exalted",
+         "amount": 112,
+         "whisper": ""
+        },
+        "item": {
+         "currency": "expedition-logbook",
+         "amount": 1,
+         "stock": 10,
+         "id": "e12",
+         "whisper": ""
+        }
+       },
+       {
+        "exchange": {
+         "currency": "exalted",
+         "amount": 162,
+         "whisper": ""
+        },
+        "item": {
+         "currency": "expedition-logbook",
+         "amount": 1,
+         "stock": 10,
+         "id": "e12",
+         "whisper": ""
+        }
+       }
+      ]
+     }
+    },
+    "e13": {
+     "id": "e13",
+     "listing": {
+      "indexed": "2026-12-01T08:00:00Z",
+      "account": {
+       "name": "seller-e13",
+       "lastCharacterName": "char_e13",
+       "online": {
+        "league": "L"
+       }
+      },
+      "offers": [
+       {
+        "exchange": {
+         "currency": "exalted",
+         "amount": 113,
+         "whisper": ""
+        },
+        "item": {
+         "currency": "expedition-logbook",
+         "amount": 1,
+         "stock": 10,
+         "id": "e13",
+         "whisper": ""
+        }
+       },
+       {
+        "exchange": {
+         "currency": "exalted",
+         "amount": 163,
+         "whisper": ""
+        },
+        "item": {
+         "currency": "expedition-logbook",
+         "amount": 1,
+         "stock": 10,
+         "id": "e13",
+         "whisper": ""
+        }
+       }
+      ]
+     }
+    },
+    "e14": {
+     "id": "e14",
+     "listing": {
+      "indexed": "2026-12-01T08:00:00Z",
+      "account": {
+       "name": "seller-e14",
+       "lastCharacterName": "char_e14",
+       "online": {
+        "league": "L"
+       }
+      },
+      "offers": [
+       {
+        "exchange": {
+         "currency": "exalted",
+         "amount": 114,
+         "whisper": ""
+        },
+        "item": {
+         "currency": "expedition-logbook",
+         "amount": 1,
+         "stock": 10,
+         "id": "e14",
+         "whisper": ""
+        }
+       },
+       {
+        "exchange": {
+         "currency": "exalted",
+         "amount": 164,
+         "whisper": ""
+        },
+        "item": {
+         "currency": "expedition-logbook",
+         "amount": 1,
+         "stock": 10,
+         "id": "e14",
+         "whisper": ""
+        }
+       }
+      ]
+     }
+    },
+    "e15": {
+     "id": "e15",
+     "listing": {
+      "indexed": "2026-12-01T08:00:00Z",
+      "account": {
+       "name": "seller-e15",
+       "lastCharacterName": "char_e15",
+       "online": {
+        "league": "L"
+       }
+      },
+      "offers": [
+       {
+        "exchange": {
+         "currency": "exalted",
+         "amount": 115,
+         "whisper": ""
+        },
+        "item": {
+         "currency": "expedition-logbook",
+         "amount": 1,
+         "stock": 10,
+         "id": "e15",
+         "whisper": ""
+        }
+       },
+       {
+        "exchange": {
+         "currency": "exalted",
+         "amount": 165,
+         "whisper": ""
+        },
+        "item": {
+         "currency": "expedition-logbook",
+         "amount": 1,
+         "stock": 10,
+         "id": "e15",
+         "whisper": ""
+        }
+       }
+      ]
+     }
+    },
+    "e16": {
+     "id": "e16",
+     "listing": {
+      "indexed": "2026-12-01T08:00:00Z",
+      "account": {
+       "name": "seller-e16",
+       "lastCharacterName": "char_e16",
+       "online": {
+        "league": "L"
+       }
+      },
+      "offers": [
+       {
+        "exchange": {
+         "currency": "exalted",
+         "amount": 116,
+         "whisper": ""
+        },
+        "item": {
+         "currency": "expedition-logbook",
+         "amount": 1,
+         "stock": 10,
+         "id": "e16",
+         "whisper": ""
+        }
+       },
+       {
+        "exchange": {
+         "currency": "exalted",
+         "amount": 166,
+         "whisper": ""
+        },
+        "item": {
+         "currency": "expedition-logbook",
+         "amount": 1,
+         "stock": 10,
+         "id": "e16",
+         "whisper": ""
+        }
+       }
+      ]
+     }
+    },
+    "e17": {
+     "id": "e17",
+     "listing": {
+      "indexed": "2026-12-01T08:00:00Z",
+      "account": {
+       "name": "seller-e17",
+       "lastCharacterName": "char_e17",
+       "online": {
+        "league": "L"
+       }
+      },
+      "offers": [
+       {
+        "exchange": {
+         "currency": "exalted",
+         "amount": 117,
+         "whisper": ""
+        },
+        "item": {
+         "currency": "expedition-logbook",
+         "amount": 1,
+         "stock": 10,
+         "id": "e17",
+         "whisper": ""
+        }
+       },
+       {
+        "exchange": {
+         "currency": "exalted",
+         "amount": 167,
+         "whisper": ""
+        },
+        "item": {
+         "currency": "expedition-logbook",
+         "amount": 1,
+         "stock": 10,
+         "id": "e17",
+         "whisper": ""
+        }
+       }
+      ]
+     }
+    },
+    "e18": {
+     "id": "e18",
+     "listing": {
+      "indexed": "2026-12-01T08:00:00Z",
+      "account": {
+       "name": "seller-e18",
+       "lastCharacterName": "char_e18",
+       "online": {
+        "league": "L"
+       }
+      },
+      "offers": [
+       {
+        "exchange": {
+         "currency": "exalted",
+         "amount": 118,
+         "whisper": ""
+        },
+        "item": {
+         "currency": "expedition-logbook",
+         "amount": 1,
+         "stock": 10,
+         "id": "e18",
+         "whisper": ""
+        }
+       },
+       {
+        "exchange": {
+         "currency": "exalted",
+         "amount": 168,
+         "whisper": ""
+        },
+        "item": {
+         "currency": "expedition-logbook",
+         "amount": 1,
+         "stock": 10,
+         "id": "e18",
+         "whisper": ""
+        }
+       }
+      ]
+     }
+    }
+   }
+  },
+  "chaos": {
+   "id": "qchaos",
+   "complexity": 1,
+   "total": 9,
+   "result": {
+    "k0": {
+     "id": "k0",
+     "listing": {
+      "indexed": "2026-12-01T08:00:00Z",
+      "account": {
+       "name": "seller-k0",
+       "lastCharacterName": "char_k0",
+       "online": {
+        "league": "L"
+       }
+      },
+      "offers": [
+       {
+        "exchange": {
+         "currency": "chaos",
+         "amount": 200,
+         "whisper": ""
+        },
+        "item": {
+         "currency": "expedition-logbook",
+         "amount": 1,
+         "stock": 10,
+         "id": "k0",
+         "whisper": ""
+        }
+       }
+      ]
+     }
+    },
+    "k1": {
+     "id": "k1",
+     "listing": {
+      "indexed": "2026-12-01T08:00:00Z",
+      "account": {
+       "name": "seller-k1",
+       "lastCharacterName": "char_k1",
+       "online": {
+        "league": "L"
+       }
+      },
+      "offers": [
+       {
+        "exchange": {
+         "currency": "chaos",
+         "amount": 201,
+         "whisper": ""
+        },
+        "item": {
+         "currency": "expedition-logbook",
+         "amount": 1,
+         "stock": 10,
+         "id": "k1",
+         "whisper": ""
+        }
+       }
+      ]
+     }
+    },
+    "k2": {
+     "id": "k2",
+     "listing": {
+      "indexed": "2026-12-01T08:00:00Z",
+      "account": {
+       "name": "seller-k2",
+       "lastCharacterName": "char_k2",
+       "online": {
+        "league": "L"
+       }
+      },
+      "offers": [
+       {
+        "exchange": {
+         "currency": "chaos",
+         "amount": 202,
+         "whisper": ""
+        },
+        "item": {
+         "currency": "expedition-logbook",
+         "amount": 1,
+         "stock": 10,
+         "id": "k2",
+         "whisper": ""
+        }
+       }
+      ]
+     }
+    },
+    "k3": {
+     "id": "k3",
+     "listing": {
+      "indexed": "2026-12-01T08:00:00Z",
+      "account": {
+       "name": "seller-k3",
+       "lastCharacterName": "char_k3",
+       "online": {
+        "league": "L"
+       }
+      },
+      "offers": [
+       {
+        "exchange": {
+         "currency": "chaos",
+         "amount": 203,
+         "whisper": ""
+        },
+        "item": {
+         "currency": "expedition-logbook",
+         "amount": 1,
+         "stock": 10,
+         "id": "k3",
+         "whisper": ""
+        }
+       }
+      ]
+     }
+    },
+    "k4": {
+     "id": "k4",
+     "listing": {
+      "indexed": "2026-12-01T08:00:00Z",
+      "account": {
+       "name": "seller-k4",
+       "lastCharacterName": "char_k4",
+       "online": {
+        "league": "L"
+       }
+      },
+      "offers": [
+       {
+        "exchange": {
+         "currency": "chaos",
+         "amount": 204,
+         "whisper": ""
+        },
+        "item": {
+         "currency": "expedition-logbook",
+         "amount": 1,
+         "stock": 10,
+         "id": "k4",
+         "whisper": ""
+        }
+       }
+      ]
+     }
+    },
+    "k5": {
+     "id": "k5",
+     "listing": {
+      "indexed": "2026-12-01T08:00:00Z",
+      "account": {
+       "name": "seller-k5",
+       "lastCharacterName": "char_k5",
+       "online": {
+        "league": "L"
+       }
+      },
+      "offers": [
+       {
+        "exchange": {
+         "currency": "chaos",
+         "amount": 205,
+         "whisper": ""
+        },
+        "item": {
+         "currency": "expedition-logbook",
+         "amount": 1,
+         "stock": 10,
+         "id": "k5",
+         "whisper": ""
+        }
+       }
+      ]
+     }
+    },
+    "k6": {
+     "id": "k6",
+     "listing": {
+      "indexed": "2026-12-01T08:00:00Z",
+      "account": {
+       "name": "seller-k6",
+       "lastCharacterName": "char_k6",
+       "online": {
+        "league": "L"
+       }
+      },
+      "offers": [
+       {
+        "exchange": {
+         "currency": "chaos",
+         "amount": 206,
+         "whisper": ""
+        },
+        "item": {
+         "currency": "expedition-logbook",
+         "amount": 1,
+         "stock": 10,
+         "id": "k6",
+         "whisper": ""
+        }
+       }
+      ]
+     }
+    },
+    "k7": {
+     "id": "k7",
+     "listing": {
+      "indexed": "2026-12-01T08:00:00Z",
+      "account": {
+       "name": "seller-k7",
+       "lastCharacterName": "char_k7",
+       "online": {
+        "league": "L"
+       }
+      },
+      "offers": [
+       {
+        "exchange": {
+         "currency": "chaos",
+         "amount": 207,
+         "whisper": ""
+        },
+        "item": {
+         "currency": "expedition-logbook",
+         "amount": 1,
+         "stock": 10,
+         "id": "k7",
+         "whisper": ""
+        }
+       }
+      ]
+     }
+    },
+    "k8": {
+     "id": "k8",
+     "listing": {
+      "indexed": "2026-12-01T08:00:00Z",
+      "account": {
+       "name": "seller-k8",
+       "lastCharacterName": "char_k8",
+       "online": {
+        "league": "L"
+       }
+      },
+      "offers": [
+       {
+        "exchange": {
+         "currency": "chaos",
+         "amount": 208,
+         "whisper": ""
+        },
+        "item": {
+         "currency": "expedition-logbook",
+         "amount": 1,
+         "stock": 10,
+         "id": "k8",
+         "whisper": ""
+        }
+       }
+      ]
+     }
+    }
+   }
+  }
+ }
+}

@@ -714,7 +714,7 @@
           } @else {
             <div class="flex items-center">
               @for (have of bulkCurrencies; track have) {
-                <button class="ee2-btn mr-1 flex items-center" [style.background]="have !== bulk.selected() ? 'transparent' : null"
+                <button class="ee2-btn mr-1 flex items-center" [style.background]="have !== bulk.selected() ? 'transparent' : null" [attr.data-test]="'bulk-have-' + have"
                   [class.cursor-default]="!bulkCanSelect(have)" (click)="bulkCanSelect(have) && selectHave(have)">
                   <app-currency class="ee2-bulk-currency" [tag]="have" [size]="28" />
                   <span>{{ bulk.results()[have]?.total ?? '?' }}</span>
@@ -748,7 +748,7 @@
               @if (!row) {
                 <tr><td colspan="100" class="text-transparent">***</td></tr>
               } @else {
-                <tr>
+                <tr data-test="bulk-row">
                   <td class="px-2">{{ bulkNumber(row.exchangeAmount / row.itemAmount, 4) }}</td>
                   <td class="pl-1 whitespace-nowrap">
                     <span class="inline-block w-8 text-right">{{ row.exchangeAmount }}</span><span>&thinsp;/&thinsp;</span><span class="inline-block w-8">{{ row.itemAmount }}</span>

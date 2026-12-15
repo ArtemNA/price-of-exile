@@ -390,7 +390,7 @@
         @for (have of bulk.haves(); track have) {
           <button class="flex h-6 items-center px-2 not-last:border-r not-last:border-line"
             [class]="have === bulk.selected() ? 'bg-toggle-on' : 'opacity-50 hover:opacity-100'"
-            [attr.aria-pressed]="have === bulk.selected()" (click)="selectHave(have)"><app-currency [tag]="have" />
+            [attr.aria-pressed]="have === bulk.selected()" [attr.data-test]="'bulk-have-' + have" (click)="selectHave(have)"><app-currency [tag]="have" />
             <span class="ml-1 tabular-nums">{{ bulk.results()[have]?.total ?? '?' }}</span></button>
         }
       </div>
@@ -451,7 +451,7 @@
         </div>
       } @else {
         <div class="grid grid-cols-[minmax(0,1fr)_70px_64px_70px] items-center gap-2 border-b border-row-line px-3 py-1 tabular-nums"
-          [class.bg-white/[0.015]]="odd" [class.opacity-55]="line.row.isBait || line.row.accountStatus === 'offline'" [class.text-gold-soft]="line.row.isMine">
+          data-test="bulk-row" [class.bg-white/[0.015]]="odd" [class.opacity-55]="line.row.isBait || line.row.accountStatus === 'offline'" [class.text-gold-soft]="line.row.isMine">
           <span class="flex min-w-0 items-center gap-1 text-bright">
             {{ amount(line.row.exchangeAmount) }} <app-currency [tag]="bulk.selected()" /> → {{ amount(line.row.itemAmount) }}
             <ng-container *ngTemplateOutlet="bulkItem" />

@@ -11,6 +11,7 @@ import {
   marketRatio,
   pickHave,
   priceOffers,
+  shownOffers,
   stackWorth,
 } from '../src/app/price-check/bulk-search';
 import { activePreset, createItemPresets } from '../src/app/price-check/price-check';
@@ -186,12 +187,12 @@ describe('BulkSearch', () => {
     });
     expect(bulk.error()).toBeNull();
     expect(bulk.selected()).toBe('exalted');
-    // The listing with a 10 ex and a 2 div offer is left out of the combined search (EE2).
-    expect(bulk.current()?.listed.map((r) => r.exchangeAmount)).toEqual([1, 2, 15, 30, 60, 100, 111, 400]);
-    // EE2's guess for one currency of a combined search counts the listings with two offers too.
-    expect(bulk.results().exalted?.total).toBe(10);
+    // The listing with a 10 ex and a 2 div offer gives a row per currency (EE2 left it out).
+    expect(bulk.current()?.listed.map((r) => r.exchangeAmount)).toEqual([1, 2, 10, 15, 30, 60, 100, 111, 400]);
+    // The whole answer came (36 of 36): the listings with an exalted offer, the two-offer one too.
+    expect(bulk.results().exalted?.total).toBe(9);
     expect(bulk.results().divine?.listed[0]).toMatchObject({ exchangeAmount: 9, itemAmount: 10, stock: 53, accountStatus: 'afk' });
-    expect(bulk.results().chaos?.listed.map((r) => r.exchangeAmount)).toEqual([1, 1, 1, 2, 10, 1000]);
+    expect(bulk.results().chaos?.listed.map((r) => r.exchangeAmount)).toEqual([1, 1, 1, 2, 10, 10, 1000]);
     expect(bulkSiteUrl(item, filters, 'exalted')).toContain('/trade2/exchange/poe2/Forbidden Rites?q=');
   });
 
@@ -236,15 +237,136 @@ describe('BulkSearch', () => {
 
     expect(requests.map((r) => r.body.query.have)).toEqual([['exalted', 'divine', 'chaos'], ['exalted']]);
     expect(bulk.selected()).toBe('exalted');
-    expect(bulk.current()?.listed.map((r) => r.exchangeAmount)).toEqual([1, 2, 10, 15, 30, 60, 100, 111]);
+    expect(bulk.current()?.listed.map((r) => r.exchangeAmount)).toEqual([1, 2, 10, 15, 30, 60, 100, 111, 400]);
     expect(bulk.current()?.total).toBe(9);
-    // EE2 subtracts it from its guess for divine, here an exact count of the first page (20).
-    expect(bulk.results().divine?.total).toBe(11);
+    // EE2 subtracts it from its guess for divine, but never below the 22 divine offers in hand.
+    expect(bulk.results().divine?.listed).toHaveLength(22);
+    expect(bulk.results().divine?.total).toBe(22);
   });
 });
 
 describe('pickHave', () => {
   it('falls back to the first currency when nothing was found', () => {
     expect(pickHave(['exalted', 'divine'], {}, PRICES.rune)).toBe('exalted');
+  });
+});
+
+describe('bulk search of an Expedition Logbook (owner report 15.12.2026: switching currency showed no offers)', () => {
+  const LOGBOOK = `Item Class: Expedition Logbook
+Rarity: Currency
+Expedition Logbook
+--------
+Stack Size: 1/10
+--------
+Reveals an Ocean Biome on the Atlas
+--------
+Consumed via the Atlas at a Logbook Expedition node.
+`;
+  /** poe.ninja: 39 ex a logbook, as on the owner's screenshot. */
+  const LOGBOOK_PRICES: BulkPrices = { div: 39 / RATES.exalted, rates: RATES };
+
+  type Offer = [currency: string, amount: number, items: number];
+  /** A trade2 exchange answer (synthetic, shaped as the fixtures) with one listing per offer list. */
+  function answer(total: number, listings: Offer[][]) {
+    const result = Object.fromEntries(
+      listings.map((offers, i) => [
+        `l${i}`,
+        {
+          id: `l${i}`,
+          listing: {
+            indexed: '2026-12-01T08:00:00Z',
+            account: { name: `seller${i}`, lastCharacterName: `char${i}`, online: { league: 'L' } },
+            offers: offers.map(([currency, amount, items]) => ({
+              exchange: { currency, amount, whisper: '' },
+              item: { currency: 'expedition-logbook', amount: items, stock: 10, id: `l${i}`, whisper: '' },
+            })),
+          },
+        },
+      ]),
+    );
+    return { id: `q${total}`, complexity: 1, result, total };
+  }
+  const repeat = (count: number, make: (i: number) => Offer[]) => Array.from({ length: count }, (_, i) => make(i));
+  const start = (league: string) => {
+    const item = parse(LOGBOOK);
+    const { filters } = activePreset(createItemPresets(item, league));
+    return { item, filters, bulk: new BulkSearch(() => LOGBOOK_PRICES) };
+  };
+  const shown = (bulk: BulkSearch) =>
+    shownOffers(priceOffers(bulk.current()?.listed ?? [], bulk.selected(), LOGBOOK_PRICES), true).map((r) => r.exchangeAmount);
+
+  it('shows the offers of sellers who price their logbooks apart (listings with several offers)', async () => {
+    // The screenshot's counts: exalted 19, chaos 20, divine 18. EE2 dropped every listing with more
+    // than one offer, so exalted showed 19 and no row, and was never loaded again.
+    const requests = serve(
+      answer(38, [
+        ...repeat(18, (i) => [['divine', 1, 4 + i]]),
+        [['chaos', 300, 1]],
+        ...repeat(19, (i) => [['exalted', 30 + i, 1], ['exalted', 60 + i, 1]]),
+      ]),
+    );
+    const { item, filters, bulk } = start('Logbook 1');
+    await bulk.search(item, filters);
+    await bulk.select('exalted');
+
+    expect(requests).toHaveLength(1);
+    expect(bulk.current()?.total).toBe(19);
+    expect(bulk.current()?.listed).toHaveLength(38);
+    expect(new Set(bulk.current()?.listed.map((r) => r.id)).size).toBe(38);
+    expect(shown(bulk)).toEqual([30, 31, 32, 33, 34, 35, 36, 37]);
+    await bulk.select('chaos');
+    expect(shown(bulk)).toEqual([300]);
+    await bulk.select('divine');
+    expect(bulk.current()?.listed).toHaveLength(18);
+  });
+
+  it('shows the dearer exalted offers of the live answer, its 8 cheapest being bait (the reported bug)', async () => {
+    // Live answer, Conquerors of Wraeclast 15.12.2026 (accounts anonymized): 60 listings, one with two
+    // offers. Exalted: 1-18 ex sixteen times, then 20, 20, 44, 100; at 39 ex all under 19.5 are bait.
+    // EE2 kept the 8 cheapest, all bait, and the table was empty.
+    const live = exchange('expedition-logbook-exalted-divine-chaos');
+    const requests = serve(live);
+    const { item, filters, bulk } = start('Logbook live');
+    await bulk.search(item, filters);
+    await bulk.select('exalted');
+    expect(requests).toHaveLength(1);
+    expect(bulk.current()?.listed).toHaveLength(20);
+    expect(shown(bulk)).toEqual([20, 20, 44, 100]);
+    await bulk.select('divine');
+    expect(shown(bulk)).toHaveLength(8);
+    expect(requests).toHaveLength(1);
+  });
+
+  it('shows dearer offers when the 8 cheapest are bait', async () => {
+    serve(answer(12, [...repeat(9, () => [['exalted', 3, 1]]), [['exalted', 36, 1]], [['exalted', 40, 1]], [['exalted', 45, 1]]]));
+    const { item, filters, bulk } = start('Logbook 2');
+    await bulk.search(item, filters);
+    await bulk.select('exalted');
+    expect(shown(bulk)).toEqual([36, 40, 45]);
+  });
+
+  it('loads a currency the combined answer had too few offers of, when another one is picked', async () => {
+    // 150 found, the first 100 (sorted by the raw amount) nearly all divine: 2 chaos offers of many.
+    const requests = serve(
+      answer(150, [...repeat(98, (i) => [['divine', 1, 10 + i]]), ...repeat(2, (i) => [['chaos', 50 + i, 1]])]),
+      answer(30, repeat(30, (i) => [['exalted', 35 + i, 1]])),
+      answer(9, repeat(9, (i) => [['chaos', 20 + i, 1]])),
+    );
+    const { item, filters, bulk } = start('Logbook 3');
+    await bulk.search(item, filters);
+    // Exalted, shown first for an item under a divine (EE2), was loaded right away.
+    expect(bulk.selected()).toBe('exalted');
+    expect(shown(bulk)).toEqual([35, 36, 37, 38, 39, 40, 41, 42]);
+    expect(bulk.results().chaos).toBeNull();
+
+    await bulk.select('chaos');
+    expect(requests.map((r) => r.body.query.have)).toEqual([['exalted', 'divine', 'chaos'], ['exalted'], ['chaos']]);
+    expect(bulk.selected()).toBe('chaos');
+    expect(shown(bulk)).toEqual([20, 21, 22, 23, 24, 25, 26, 27]);
+    // Back to currencies already loaded: no request.
+    await bulk.select('exalted');
+    await bulk.select('divine');
+    expect(requests).toHaveLength(3);
+    expect(bulk.current()?.listed).toHaveLength(98);
   });
 });
