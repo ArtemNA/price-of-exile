@@ -184,6 +184,15 @@ export function requestNinjaPrices(ids: Iterable<string>): void {
   }
 }
 
+/** Makes sure these overview types are loaded (fetched again when old); the rates come too. */
+export function requestNinjaTypes(types: Iterable<string>): void {
+  const leagueId = league;
+  if (!leagueId) return;
+  for (const type of new Set([POE_NINJA_RATES_TYPE, ...types])) {
+    if (isStale(type)) void load(type, leagueId);
+  }
+}
+
 /** Loads the rates for the league and keeps them fresh; call again when the league changes. */
 export function trackCurrencyRates(leagueId: string | undefined): void {
   if (leagueId === league) return;

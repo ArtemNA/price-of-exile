@@ -2,8 +2,8 @@ import { effect, type Injector, signal, untracked } from '@angular/core';
 import { listen } from '@tauri-apps/api/event';
 import { GEM_NS_NAMES, ITEM_BY_TRANSLATED, ITEM_NS_NAMES, UNIQUE_NS_NAMES, type BaseType } from '@/assets/data';
 import { READER_LINES_EVENT } from '../constants';
-import { currencyIcon, currencyName, currencyRates, ninjaLeague, requestNinjaPrices } from '../core/currency-rates';
-import { type CurrencyValue, currencyTag, formatAmount, formatValue, lookupPrice, ninjaTypesFor, priceOf, queryId } from '../core/ninja-prices';
+import { currencyIcon, currencyName, currencyRates, ninjaLeague, requestNinjaPrices, requestNinjaTypes } from '../core/currency-rates';
+import { type CurrencyValue, currencyTag, formatAmount, formatValue, lookupPrice, ninjaTypesFor, type PriceDb, priceOf, queryId } from '../core/ninja-prices';
 import { gameDataLanguage } from '../game-data';
 import { host, type ReaderLabel, type ReaderPricePart } from '../host';
 import { testReport } from '../test-fixtures';
@@ -25,6 +25,23 @@ function* gameNames(): Generator<NameEntry> {
   }
 }
 
+/**
+ * poe.ninja overviews whose items the Expedition panel offers: loaded on a read, so a reward the game
+ * data does not have yet (a new rune) is still found by poe.ninja's name.
+ */
+export const READER_NINJA_TYPES = ['Currency', 'Runes', 'SoulCores', 'Idols', 'Expedition', 'Verisium', 'UncutGems', 'Ritual', 'Fragments', 'Essences', 'Breach', 'Delirium', 'Abyss'];
+
+/** poe.ninja's item names (English), for rows the game data does not know. */
+let ninjaMatcher: { db: PriceDb; matcher: NameMatcher } | null = null;
+
+function ninjaMatcherFor(db: PriceDb): NameMatcher {
+  if (ninjaMatcher?.db !== db) {
+    const entries = [...db.values()].filter((price) => price.ns === 'ITEM').map((price) => ({ ns: 'ITEM', name: price.name, refName: price.name }));
+    ninjaMatcher = { db, matcher: new NameMatcher(entries) };
+  }
+  return ninjaMatcher.matcher;
+}
+
 let matcher: { lang: string; matcher: NameMatcher } | null = null;
 
 function matcherFor(lang: string): NameMatcher {
@@ -42,8 +59,9 @@ function part(value: CurrencyValue): ReaderPricePart {
 export function rowLabel(row: PricedRow): ReaderLabel {
   const { y, height } = row.line;
   const query = { ns: row.item.ns, name: row.item.refName };
-  const types = ninjaTypesFor(query);
   const price = lookupPrice(currencyRates.prices(), query);
+  // An item only poe.ninja knows: the overview it was found in.
+  const types = row.ninjaOnly && price ? [price.type] : ninjaTypesFor(query);
   const rates = currencyRates.rates();
   if (!price || !types.includes(price.type) || !rates) {
     // No league, or poe.ninja has no rates for it (a league just started): no prices will come, so
@@ -64,28 +82,32 @@ export function rowLabel(row: PricedRow): ReaderLabel {
  * to show; they are sent again as prices still loading come in.
  */
 export function installPriceReader(injector: Injector, dataReady: () => Promise<void>): void {
-  const rows = signal<PricedRow[] | null>(null);
+  const lines = signal<ReaderLine[] | null>(null);
   void listen<LinesEvent>(READER_LINES_EVENT, async ({ payload }) => {
     try {
       await dataReady();
     } catch {
       return;
     }
-    const started = performance.now();
-    const lang = gameDataLanguage() ?? 'en';
-    const found = matchRows(payload.lines, matcherFor(lang));
-    testReport(`[test] reader rows (${Math.round(performance.now() - started)} ms): ${found.map((row) => `${row.quantity}x ${row.item.name}`).join(' | ') || 'none'}`);
-    rows.set(found);
-    requestNinjaPrices(found.map((row) => queryId({ ns: row.item.ns, name: row.item.refName })));
+    requestNinjaTypes(READER_NINJA_TYPES);
+    lines.set(payload.lines);
   });
+  let reported = '';
   effect(
     () => {
-      const shown = rows();
-      if (!shown) return;
-      // Again when prices or rates come in.
-      currencyRates.prices();
+      const read = lines();
+      if (!read) return;
+      // Again when prices or rates come in: a row only poe.ninja names appears once its overview is in.
+      const db = currencyRates.prices();
       currencyRates.rates();
       currencyRates.states();
+      const shown = untracked(() => {
+        const started = performance.now();
+        const found = matchRows(read, matcherFor(gameDataLanguage() ?? 'en'), ninjaMatcherFor(db));
+        const text = found.map((row) => `${row.quantity}x ${row.item.name}${row.ninjaOnly ? ' (poe.ninja)' : ''}`).join(' | ') || 'none';
+        if (text !== reported) testReport(`[test] reader rows (${Math.round(performance.now() - started)} ms): ${(reported = text)}`);
+        return found;
+      });
       const labels = untracked(() => shown.map(rowLabel));
       testReport(
         `[test] reader prices: league ${ninjaLeague() ?? 'none'}, rates ${currencyRates.rates() ? 'yes' : 'no'}${currencyRates.error() ? ` (${currencyRates.error()})` : ''}, ` +

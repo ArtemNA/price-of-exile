@@ -52,6 +52,17 @@ describe('price reader rows', () => {
     expect(normalizeName('Ёлка’s  Orb')).toBe('елка s orb');
   });
 
+  it('finds an item the game data does not have yet by poe.ninja\'s name', () => {
+    const ninja = new NameMatcher([{ ns: 'ITEM', name: 'Ancient Rune of Blades', refName: 'Ancient Rune of Blades' }]);
+    const rows = matchRows([line('1x Ancient Rune of Blades'), line("3x Gemcutter's Prism"), line('Runeshape Combinations')], new NameMatcher(NAMES), ninja);
+    expect(rows.map((row) => [row.item.name, row.ninjaOnly ?? false])).toEqual([
+      ['Ancient Rune of Blades', true],
+      ["Gemcutter's Prism", false],
+    ]);
+    // Without the fallback it is left out, as before.
+    expect(matchRows([line('1x Ancient Rune of Blades')], new NameMatcher(NAMES))).toEqual([]);
+  });
+
   it('turns the probe lines into the rows of the panel', () => {
     const rows = matchRows(EN_READ.map((text, i) => line(text, i * 49)), new NameMatcher(NAMES));
     expect(rows.map((row) => `${row.quantity}x ${row.item.name}`)).toEqual([

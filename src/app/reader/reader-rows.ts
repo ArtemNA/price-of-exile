@@ -127,13 +127,21 @@ export class NameMatcher {
 
 export interface PricedRow extends ReaderRow {
   item: NameEntry;
+  /** Found by poe.ninja's name only: the game data does not have it yet (a new item). */
+  ninjaOnly?: boolean;
 }
 
-/** The rows of the lines that name an item the game has. */
-export function matchRows(lines: ReaderLine[], matcher: NameMatcher): PricedRow[] {
+/**
+ * The rows of the lines that name an item the game has; with `fallback` (poe.ninja's names), also
+ * those of items it does not have yet: a game update adds items before our data has them.
+ */
+export function matchRows(lines: ReaderLine[], matcher: NameMatcher, fallback?: NameMatcher): PricedRow[] {
   return lines.flatMap((line) => {
     const row = parseLine(line);
-    const item = row && matcher.match(row.read);
-    return row && item ? [{ ...row, item }] : [];
+    if (!row) return [];
+    const item = matcher.match(row.read);
+    if (item) return [{ ...row, item }];
+    const ninja = fallback?.match(row.read);
+    return ninja ? [{ ...row, item: ninja, ninjaOnly: true }] : [];
   });
 }
