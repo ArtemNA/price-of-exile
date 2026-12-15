@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Expedition price reader, watch mode: once it has read the panel, it looks only at the panel's columns (the whole height stays, as rows and scrolling change it), and only when all the text read lies inside them; back to the whole area after three reads with no text. Every minute the log says what watching cost: looks and reads, their average and longest times, the area's size and how busy one core was.
 - Pale Sovereign's Demand (the new unique Diamond) is priced: its "Grants … Affinity" mods are recognized and searched by the chosen affinity, all 19 lesser, 59 moderate and 19 greater ones, in English and Russian. The game's "(...)" after such a line no longer makes it "not recognized".
 
 ## v0.1.1

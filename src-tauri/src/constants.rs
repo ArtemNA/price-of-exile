@@ -121,6 +121,13 @@ pub const READER_CLOSED_RATIO: f64 = 0.6;
 pub const READER_LIVE_PERIOD: Duration = Duration::from_millis(300);
 pub const READER_STILL_DIFF: f64 = 4.0;
 pub const READER_MIN_BRIGHTNESS: f64 = 70.0;
+/// Watch mode, once the panel was read: only its columns are looked at, found as a run of light
+/// columns covering at least this share of the region, widened by this margin (px) on each side.
+pub const READER_PANEL_MIN_SHARE: f64 = 0.4;
+pub const READER_PANEL_MARGIN: i32 = 12;
+/// Watch mode writes what it cost into the log this often (looks, reads, their times, how busy).
+pub const READER_STATS_PERIOD: Duration = Duration::from_secs(60);
+pub const READER_STATS_PERIOD_TEST: Duration = Duration::from_secs(5);
 
 /// Window labels, as declared in `tauri.conf.json`.
 pub const MAIN_WINDOW: &str = "main";
