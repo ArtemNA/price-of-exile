@@ -103,6 +103,8 @@ export interface ReaderLabel {
   kind: 'price' | 'unknown' | 'pending';
   /** The price as amounts with the currency's icon: the stack's, then each one's (several only). */
   parts?: ReaderPricePart[];
+  /** The row as matched ("3x Gemcutter's Prism"), for the host's log. */
+  row?: string;
 }
 
 /** An amount of a currency, shown with the game's icon of it (its trade id when there is none). */

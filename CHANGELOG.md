@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Expedition price reader: the log says which rows it matched and what price each got, once per change ("Price reader: 1 rows: 1x Hedgewitch Assandra's Rune of Wisdom = 29 ex"), so a row with no price can be told apart from one never read.
+
 ## v0.1.3
 
 - Expedition price reader, watch mode: it no longer narrows its look to a wrong part of the panel area on a light scene (it once kept only the left two thirds, so the prices beside the rows went missing for a few seconds). It narrows only to a light run with darker game on both sides, and only after reading at least three lines.

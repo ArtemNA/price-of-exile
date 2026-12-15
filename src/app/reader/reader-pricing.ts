@@ -55,6 +55,8 @@ function part(value: CurrencyValue): ReaderPricePart {
   return { amount: formatAmount(value.min), currency: currencyName(tag) ?? tag, icon: currencyIcon(tag) };
 }
 
+const rowName = (row: PricedRow) => `${row.quantity}x ${row.item.name}${row.ninjaOnly ? ' (poe.ninja)' : ''}`;
+
 /** A row's price label: the stack's price, and each one's when there are several. */
 export function rowLabel(row: PricedRow): ReaderLabel {
   const { y, height } = row.line;
@@ -68,13 +70,13 @@ export function rowLabel(row: PricedRow): ReaderLabel {
     // no "…" that never ends.
     const settled = (type: string) => ['loaded', 'error'].includes(currencyRates.states().get(type) ?? '');
     const loading = !!ninjaLeague() && !currencyRates.error() && (!rates || types.some((type) => !settled(type)));
-    return { y, height, text: loading && types.length ? '…' : '?', kind: loading && types.length ? 'pending' : 'unknown' };
+    return { y, height, text: loading && types.length ? '…' : '?', kind: loading && types.length ? 'pending' : 'unknown', row: rowName(row) };
   }
   const total = priceOf(price.primaryValue * row.quantity, rates, row.item.refName).value;
   const one = priceOf(price.primaryValue, rates, row.item.refName).value;
   const each = row.quantity > 1 ? ` (${formatValue(one)})` : '';
   const parts = [part(total), ...(row.quantity > 1 ? [{ ...part(one), each: true }] : [])];
-  return { y, height, text: formatValue(total) + each, kind: 'price', parts };
+  return { y, height, text: formatValue(total) + each, kind: 'price', parts, row: rowName(row) };
 }
 
 /**

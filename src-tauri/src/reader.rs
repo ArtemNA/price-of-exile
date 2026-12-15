@@ -66,6 +66,18 @@ pub struct Label {
     /// The price as amounts with their currency icons, for the page (passed through as it is).
     #[serde(default)]
     pub parts: serde_json::Value,
+    /// The row as matched ("3x Gemcutter's Prism"), for the log.
+    #[serde(default)]
+    pub row: String,
+}
+
+/// The rows and prices as the log tells them, once per change: "1x Mind Rune = 3 ex | 2x … = ?".
+pub fn labels_summary(labels: &[Label]) -> String {
+    labels
+        .iter()
+        .map(|l| format!("{} = {}", if l.row.is_empty() { "?" } else { &l.row }, l.text))
+        .collect::<Vec<_>>()
+        .join(" | ")
 }
 
 struct Inner {
@@ -83,6 +95,8 @@ struct Inner {
     active: bool,
     /// The last labels sent, for a window whose page loads after them.
     last: Option<serde_json::Value>,
+    /// What the log last said of the rows and prices.
+    logged: String,
     /// How bright the panel was when read (0..255): a much darker area means it closed.
     baseline: Option<f64>,
     /// Test instance: the picture the next read takes instead of the screen (it stands for the
@@ -101,6 +115,7 @@ static INNER: Mutex<Inner> = Mutex::new(Inner {
     shown: false,
     active: false,
     last: None,
+    logged: String::new(),
     baseline: None,
     test_image: None,
     watching: false,
@@ -436,6 +451,11 @@ pub fn show_labels(app: &AppHandle, labels: Vec<Label>) -> Result<(), String> {
         return Ok(());
     }
     inner.last = Some(payload.clone());
+    let summary = labels_summary(&labels);
+    if summary != inner.logged {
+        log_to_ui(app, format!("Price reader: {} rows: {}", labels.len(), if summary.is_empty() { "none" } else { &summary }));
+        inner.logged = summary;
+    }
     window
         .emit_to(LABEL, READER_LABELS_EVENT, payload)
         .map_err(|e| e.to_string())?;
