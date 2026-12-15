@@ -1,7 +1,9 @@
 # Changelog
 
-## Unreleased
+## v0.1.2
 
+- Bulk price check (such as an Expedition Logbook): the table is no longer empty when the cheapest offers are all hidden as bait; it shows the 8 cheapest offers left after hiding them. A seller's listing with several offers gives a row per offer instead of being dropped, and picking another currency loads its offers when the first answer lacked them.
+- Expedition price reader: an item the game data does not know yet (such as Ancient Rune of Blades) is priced by its poe.ninja name.
 - Expedition price reader reads about twice as fast: the panel is enlarged 2× instead of 3× before the OCR (77–112 ms against 107–208 ms on eight pictures); a Russian row with scraps after its count ("(1) , )") still gets its count.
 - Expedition price reader, watch mode: once it has read the panel, it looks only at the panel's columns (the whole height stays, as rows and scrolling change it), and only when all the text read lies inside them; back to the whole area after three reads with no text. Every minute the log says what watching cost: looks and reads, their average and longest times, the area's size and how busy one core was.
 - Pale Sovereign's Demand (the new unique Diamond) is priced: its "Grants … Affinity" mods are recognized and searched by the chosen affinity, all 19 lesser, 59 moderate and 19 greater ones, in English and Russian. The game's "(...)" after such a line no longer makes it "not recognized".
