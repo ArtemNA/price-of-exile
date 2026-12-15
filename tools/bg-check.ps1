@@ -1021,8 +1021,10 @@ if ([X.H]::RegisterHotKey([IntPtr]::Zero, 1, $MODS, $F20)) { Start-Sleep -Second
   $auto = WaitLog 'Price reader \(watching\): \d+ lines read' 4000 $n
   Start-Sleep -Milliseconds 2000
   Check 'watch: the panel appearing is read by itself, prices shown' ($null -ne $auto -and (LabelCount) -eq 4) "$($auto.Line) after $($auto.Ms) ms"
-  $reads = @(NewLog | Select-Object -Skip $n | Where-Object { $_ -match 'Price reader \(watching\)' }).Count
+  $reads = @(NewLog | Select-Object -Skip $n | Where-Object { $_ -match 'Price reader \(watching\): \d+ lines read' }).Count
   Check 'watch: a still panel is read once, not on every look' ($reads -eq 1) "reads: $reads"
+  $statsLine = WaitLog 'Price reader \(watching\) over \d+ s: \d+ looks' 7000 $n
+  Check 'watch: what it costs goes into the log (looks, reads, busy share)' ($null -ne $statsLine) "$($statsLine.Line)"
   Send @('reader-image none'); Start-Sleep -Milliseconds 1500
   Check 'watch: the panel closed, prices gone, badge stays' ((LabelCount) -eq 0 -and (Badge) -notmatch 'no such element')
   Send @('front none'); Start-Sleep -Milliseconds 700

@@ -22,7 +22,8 @@ use windows::core::HSTRING;
 
 use crate::constants::{
     POPUP_WINDOW, READER_CLOSED_RATIO, READER_LABEL_WIDTH_LOGICAL, READER_LIVE_PERIOD,
-    READER_MIN_BRIGHTNESS, READER_REGION, READER_SCALE, READER_STILL_DIFF, READER_WATCH_PERIOD,
+    READER_MIN_BRIGHTNESS, READER_PANEL_MARGIN, READER_PANEL_MIN_SHARE, READER_REGION, READER_SCALE,
+    READER_STATS_PERIOD, READER_STATS_PERIOD_TEST, READER_STILL_DIFF, READER_WATCH_PERIOD,
     READER_WINDOW as LABEL,
 };
 use crate::log_to_ui;
@@ -575,11 +576,97 @@ fn look(area: Rect, test_image: Option<PathBuf>) -> Option<Frame> {
     }
 }
 
+/// Where the panel stands across `pixels` (BGRA, `width` wide): the widest run of light columns
+/// (the parchment; the game around it is darker), short dark gaps (icon frames, text) bridged.
+/// None when no run covers READER_PANEL_MIN_SHARE of the width (no panel there).
+pub fn panel_columns(pixels: &[u8], width: i32) -> Option<(i32, i32)> {
+    let w = width.max(1) as usize;
+    let rows = pixels.len() / 4 / w;
+    if rows == 0 {
+        return None;
+    }
+    let column = |x: usize| {
+        let (mut sum, mut n) = (0u32, 0u32);
+        for y in (0..rows).step_by(4) {
+            let p = &pixels[(y * w + x) * 4..(y * w + x) * 4 + 3];
+            sum += (u32::from(p[0]) * 114 + u32::from(p[1]) * 587 + u32::from(p[2]) * 299) / 1000;
+            n += 1;
+        }
+        f64::from(sum) / f64::from(n.max(1))
+    };
+    let light: Vec<bool> = (0..w).map(|x| column(x) >= READER_MIN_BRIGHTNESS).collect();
+    let gap = (w / 30).max(2);
+    let (mut best, mut start, mut last_light) = (None::<(usize, usize)>, None::<usize>, 0usize);
+    for (x, &on) in light.iter().enumerate() {
+        if on {
+            if start.is_none() {
+                start = Some(x);
+            }
+            last_light = x;
+        } else if let Some(s) = start
+            && x - last_light > gap
+        {
+            if best.is_none_or(|(a, b)| last_light - s > b - a) {
+                best = Some((s, last_light));
+            }
+            start = None;
+        }
+    }
+    if let Some(s) = start
+        && best.is_none_or(|(a, b)| last_light - s > b - a)
+    {
+        best = Some((s, last_light));
+    }
+    let (a, b) = best?;
+    ((b - a + 1) as f64 >= w as f64 * READER_PANEL_MIN_SHARE).then_some((a as i32, b as i32 + 1))
+}
+
+/// What watch mode costs, logged every READER_STATS_PERIOD: looks (screen grabs) and reads (OCR).
+#[derive(Default)]
+struct WatchStats {
+    looks: u32,
+    look_ms: f64,
+    look_max: f64,
+    reads: u32,
+    read_ms: f64,
+    read_max: f64,
+}
+
+impl WatchStats {
+    fn line(&self, seconds: f64, area: Option<Rect>) -> String {
+        let avg = |sum: f64, n: u32| if n == 0 { 0.0 } else { sum / f64::from(n) };
+        let size = area.map_or("-".into(), |a| format!("{}×{} px", a.width, a.height));
+        format!(
+            "Price reader (watching) over {seconds:.0} s: {} looks of {size} (avg {:.1} ms, max {:.1} ms), {} reads (avg {:.0} ms, max {:.0} ms), busy {:.1}% of one core",
+            self.looks,
+            avg(self.look_ms, self.looks),
+            self.look_max,
+            self.reads,
+            avg(self.read_ms, self.reads),
+            self.read_max,
+            (self.look_ms + self.read_ms) / (seconds * 10.0),
+        )
+    }
+}
+
 fn watch_loop(app: AppHandle, run: u64) {
     winrt();
     let mut previous: Option<Vec<u8>> = None;
     let mut read: Option<Vec<u8>> = None;
+    // Once the panel was found: its columns in the game window it was found in. Looks and reads
+    // then take only those columns (the whole height stays: the rows may grow).
+    let mut columns: Option<(Rect, i32, i32)> = None;
+    let mut empty_reads = 0;
+    let mut stats = WatchStats::default();
+    let mut stats_since = std::time::Instant::now();
+    let mut last_area = None;
+    let stats_period = if platform::is_test_instance() { READER_STATS_PERIOD_TEST } else { READER_STATS_PERIOD };
     loop {
+        if stats_since.elapsed() >= stats_period {
+            log_to_ui(&app, stats.line(stats_since.elapsed().as_secs_f64(), last_area));
+            stats = WatchStats::default();
+            stats_since = std::time::Instant::now();
+        }
         std::thread::sleep(READER_LIVE_PERIOD);
         let (lang, region, test_image) = {
             let inner = INNER.lock().unwrap();
@@ -595,18 +682,33 @@ fn watch_loop(app: AppHandle, run: u64) {
             read = None;
             continue;
         };
-        let area = region_rect(game, region);
-        if area.width < 16 || area.height < 16 {
+        let region_area = region_rect(game, region);
+        if region_area.width < 16 || region_area.height < 16 {
             continue;
         }
+        if columns.is_some_and(|(found_in, _, _)| found_in != game) {
+            columns = None;
+            previous = None;
+            read = None;
+        }
+        let area = match columns {
+            Some((_, x0, x1)) => Rect { x: region_area.x + x0, width: x1 - x0, ..region_area },
+            None => region_area,
+        };
+        last_area = Some(area);
         {
             let mut inner = INNER.lock().unwrap();
             inner.area = Some(area);
             inner.active = true;
         }
+        let looked = std::time::Instant::now();
         let Some(frame) = look(area, test_image) else {
             continue;
         };
+        let ms = looked.elapsed().as_secs_f64() * 1000.0;
+        stats.looks += 1;
+        stats.look_ms += ms;
+        stats.look_max = stats.look_max.max(ms);
         let still = previous.as_deref().is_some_and(|p| frame_diff(p, &frame.sample) < READER_STILL_DIFF);
         previous = Some(frame.sample.clone());
         if !frame.light {
@@ -626,13 +728,41 @@ fn watch_loop(app: AppHandle, run: u64) {
         // Changed since the last read and held still for one look (a scroll has stopped): read it.
         read = Some(frame.sample);
         let started = std::time::Instant::now();
+        let found = match &frame.pixels {
+            Some(pixels) if columns.is_none() => panel_columns(pixels, area.width),
+            _ => None,
+        };
         let lines = match (frame.pixels, frame.file) {
             (Some(pixels), _) => ocr_pixels(&pixels, area, &lang),
             (None, Some(path)) => ocr_file(&path, &lang, region, area),
             _ => continue,
         };
+        let ms = started.elapsed().as_secs_f64() * 1000.0;
+        stats.reads += 1;
+        stats.read_ms += ms;
+        stats.read_max = stats.read_max.max(ms);
         match lines {
             Ok(lines) => {
+                // Text found where the panel's columns are: from now on only they are looked at.
+                // Only when every line read lies inside those columns: a bright game around the panel
+                // makes the run wider (safe), never one that cuts text.
+                let inside = |(x0, x1): (i32, i32)| {
+                    lines.iter().all(|l| l.x - area.x >= x0 - READER_PANEL_MARGIN && l.x + l.width - area.x <= x1 + READER_PANEL_MARGIN)
+                };
+                if let Some((x0, x1)) = found.filter(|&c| lines.len() >= 2 && inside(c)) {
+                    let (x0, x1) = ((x0 - READER_PANEL_MARGIN).max(0), (x1 + READER_PANEL_MARGIN).min(region_area.width));
+                    columns = Some((game, x0, x1));
+                    previous = None;
+                    read = None;
+                    log_to_ui(&app, format!("Price reader (watching): panel found at columns {x0}..{x1} of {} px, looking there only", region_area.width));
+                }
+                // Nothing to read in the narrowed area several times: look at the whole region again.
+                empty_reads = if lines.is_empty() && columns.is_some() { empty_reads + 1 } else { 0 };
+                if empty_reads >= 3 {
+                    columns = None;
+                    empty_reads = 0;
+                    log_to_ui(&app, "Price reader (watching): no text in the panel's columns, looking at the whole area again".into());
+                }
                 let elapsed_ms = started.elapsed().as_millis();
                 log_to_ui(&app, format!("Price reader (watching): {} lines read in {elapsed_ms} ms", lines.len()));
                 let _ = app.emit_to(POPUP_WINDOW, READER_LINES_EVENT, LinesPayload { lines, area, elapsed_ms });
@@ -774,6 +904,78 @@ mod tests {
         assert!(frame_diff(&a, &b) < READER_STILL_DIFF, "{}", frame_diff(&a, &b));
         assert!(frame_diff(&a, &c) >= READER_STILL_DIFF);
         assert_eq!(frame_diff(&a, &a[..10]), 255.0);
+    }
+
+    /// Local only: `READER_SAMPLES=<folder> cargo test reader_narrowing -- --ignored --nocapture`:
+    /// the panel's columns found on each picture, and OCR of the whole region against the narrowed one.
+    #[test]
+    #[ignore]
+    fn reader_narrowing() {
+        use windows::Graphics::Imaging::BitmapPixelFormat;
+        let Ok(dir) = std::env::var("READER_SAMPLES") else {
+            return;
+        };
+        winrt();
+        for entry in std::fs::read_dir(dir).unwrap() {
+            let path = entry.unwrap().path();
+            let file = StorageFile::GetFileFromPathAsync(&HSTRING::from(path.as_os_str())).unwrap().join().unwrap();
+            let stream = file.OpenAsync(FileAccessMode::Read).unwrap().join().unwrap();
+            let decoder = BitmapDecoder::CreateAsync(&stream).unwrap().join().unwrap();
+            let (w, h) = (decoder.PixelWidth().unwrap() as i32, decoder.PixelHeight().unwrap() as i32);
+            let region = region_rect(Rect { x: 0, y: 0, width: w, height: h }, READER_REGION);
+            let t = BitmapTransform::new().unwrap();
+            t.SetBounds(BitmapBounds { X: region.x as u32, Y: region.y as u32, Width: region.width as u32, Height: region.height as u32 }).unwrap();
+            let data = decoder
+                .GetPixelDataTransformedAsync(BitmapPixelFormat::Bgra8, BitmapAlphaMode::Premultiplied, &t, ExifOrientationMode::IgnoreExifOrientation, ColorManagementMode::DoNotColorManage)
+                .unwrap()
+                .join()
+                .unwrap()
+                .DetachPixelData()
+                .unwrap()
+                .to_vec();
+            let columns = panel_columns(&data, region.width);
+            println!("== {} region {}x{} columns {columns:?}", path.display(), region.width, region.height);
+            let time = |area: Rect| {
+                let lang = if path.to_string_lossy().contains("377131") { "ru" } else { "en" };
+                let started = std::time::Instant::now();
+                let lines = ocr_file(&path, lang, READER_REGION, area).unwrap();
+                (started.elapsed().as_millis(), lines.len())
+            };
+            let full = time(region);
+            println!("   full: {full:?} (ms, lines)");
+        }
+    }
+
+    /// A row of pixels repeated `rows` times: `dark` columns at both sides, light between, with a
+    /// dark icon frame inside.
+    fn panel_picture(width: usize, rows: usize, left: usize, right: usize) -> Vec<u8> {
+        let mut row = Vec::new();
+        for x in 0..width {
+            let light = x >= left && x < right && !(left + 20..left + 24).contains(&x);
+            row.extend_from_slice(if light { &[170, 185, 200, 255] } else { &[30, 30, 35, 255] });
+        }
+        row.repeat(rows)
+    }
+
+    #[test]
+    fn finds_the_panel_columns_across_icon_frames() {
+        let pixels = panel_picture(600, 40, 40, 560);
+        assert_eq!(panel_columns(&pixels, 600), Some((40, 560)));
+        // A narrow light strip is no panel.
+        let strip = panel_picture(600, 40, 100, 160);
+        assert_eq!(panel_columns(&strip, 600), None);
+        assert_eq!(panel_columns(&[30, 30, 35, 255].repeat(600 * 40), 600), None);
+    }
+
+    #[test]
+    fn stats_say_how_busy_the_watch_is() {
+        let stats = WatchStats { looks: 200, look_ms: 1200.0, look_max: 19.0, reads: 3, read_ms: 300.0, read_max: 140.0 };
+        let area = Rect { x: 0, y: 0, width: 520, height: 660 };
+        let line = stats.line(60.0, Some(area));
+        assert!(line.contains("200 looks of 520×660 px (avg 6.0 ms, max 19.0 ms)"), "{line}");
+        assert!(line.contains("3 reads (avg 100 ms, max 140 ms)"), "{line}");
+        // 1.5 s of work in 60 s: 2.5 % of one core.
+        assert!(line.contains("busy 2.5% of one core"), "{line}");
     }
 
     #[test]
