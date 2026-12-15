@@ -35,8 +35,8 @@ const ONE_LOOKALIKES = /[Il|!i]/g;
 
 /** "3x Name", "IX Name" (1x), "13x Name" (a stray mark read as 1: "13x" stays 13, it is rare). */
 const EN_ROW = /^\s*([0-9Il|!i]{1,3})\s*[xXхХ×]\s+(.+?)\s*$/;
-/** ru: "Name (1)". */
-const RU_ROW = /^\s*(.+?)\s*\((\d{1,3})\)\s*$/;
+/** ru: "Name (1)", scraps after it allowed ("(1) , )", "(1) |": the picture's edge read as marks). */
+const RU_ROW = /^\s*(.+?)\s*\((\d{1,3})\)[\s,.;:|)\]]*$/;
 
 /** A line as a row: its quantity and name, or null when it holds no letters to match. */
 export function parseLine(line: ReaderLine): ReaderRow | null {

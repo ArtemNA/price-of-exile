@@ -109,7 +109,9 @@ pub const RUNES_TOP_RATIO: f64 = 0.5;
 /// pictures of the panel); how much the picture is enlarged before the OCR; the price column's width.
 pub const READER_WINDOW: &str = "reader";
 pub const READER_REGION: [f64; 4] = [0.03, 0.09, 0.56, 0.70];
-pub const READER_SCALE: u32 = 3;
+/// 2× (2026-12-15, 8 pictures, release build): OCR about half the time of 3× (77–112 ms against
+/// 107–208 ms); its slips ("Cemcutter's", "гуна") are left to the name matcher.
+pub const READER_SCALE: u32 = 2;
 pub const READER_LABEL_WIDTH_LOGICAL: f64 = 190.0;
 /// While prices show, the panel's area is looked at this often; darker than this share of its
 /// brightness when read (the light parchment gone), twice in a row, it closed and the prices hide.

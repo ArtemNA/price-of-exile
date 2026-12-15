@@ -222,8 +222,8 @@ fn engine(lang: &str) -> Result<OcrEngine, String> {
 type Found = (String, f64, f64, f64, f64);
 
 /// OCR of a decoded picture's part `bounds` (in the picture's pixels), upscaled first: the panel's
-/// small font reads far better three times larger (17 of 17 rows against 14 at its own size on the
-/// sample pictures). Lines come back in the picture's pixels.
+/// small font reads far better enlarged (READER_SCALE: 2× reads every row of the sample pictures,
+/// slips left to the name matcher; at its own size 14 of 17). Lines come back in the picture's pixels.
 fn recognize(
     decoder: &BitmapDecoder,
     bounds: BitmapBounds,

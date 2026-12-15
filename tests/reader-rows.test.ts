@@ -39,6 +39,9 @@ describe('price reader rows', () => {
     expect(parseLine(line('lx Katla\'s Gloom'))).toMatchObject({ quantity: 1, read: "Katla's Gloom" });
     expect(parseLine(line('Uncut Spirit Gem'))).toMatchObject({ quantity: 1, read: 'Uncut Spirit Gem' });
     expect(parseLine(line('Руна агонии Фенумы (1)'))).toMatchObject({ quantity: 1, read: 'Руна агонии Фенумы' });
+    // Read at 2x (2026-12-15): scraps after the count.
+    expect(parseLine(line('Руна высушивания Фенумы (1) , )'))).toMatchObject({ quantity: 1, read: 'Руна высушивания Фенумы' });
+    expect(parseLine(line('Руна плетения Фенумы (2) |'))).toMatchObject({ quantity: 2, read: 'Руна плетения Фенумы' });
     expect(parseLine(line('IX Lesser Stone Rune ( ,'))).toMatchObject({ quantity: 1, read: 'Lesser Stone Rune' });
     expect(parseLine(line('21:5'))).toBeNull();
   });
