@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Pale Sovereign's Demand (the new unique Diamond) is priced: its "Grants … Affinity" mods are recognized and searched by the chosen affinity, all 19 lesser, 59 moderate and 19 greater ones, in English and Russian. The game's "(...)" after such a line no longer makes it "not recognized".
+- Items and mods of the 2026-12-14 PoE2 update that the trade site lists now (English and Russian): Ancient Runes of Blades and Mechanism, Sevira's three Signets, the lineage support gems (Ngamahu's Fire, Sevira's Malice, Silas' Hunger, Hyrri's Draw and others), 50 skill gems in all, the Runeforged bases (new crest shields searched as shields), Bloodvials, Sovereign Iron, Legacy runes, 11 new uniques such as Makoto and The Sands of Time; 131 new mods and new trade ids (fractured, desecrated and others) of 74 known ones.
 
 ## v0.1.1
 
