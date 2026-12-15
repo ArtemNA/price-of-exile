@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.1.3
+
+- Expedition price reader, watch mode: it no longer narrows its look to a wrong part of the panel area on a light scene (it once kept only the left two thirds, so the prices beside the rows went missing for a few seconds). It narrows only to a light run with darker game on both sides, and only after reading at least three lines.
+
 ## v0.1.2
 
 - Bulk price check (such as an Expedition Logbook): the table is no longer empty when the cheapest offers are all hidden as bait; it shows the 8 cheapest offers left after hiding them. A seller's listing with several offers gives a row per offer instead of being dropped, and picking another currency loads its offers when the first answer lacked them.

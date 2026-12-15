@@ -22,7 +22,7 @@ use windows::core::HSTRING;
 
 use crate::constants::{
     POPUP_WINDOW, READER_CLOSED_RATIO, READER_LABEL_WIDTH_LOGICAL, READER_LIVE_PERIOD,
-    READER_MIN_BRIGHTNESS, READER_PANEL_MARGIN, READER_PANEL_MIN_SHARE, READER_REGION, READER_SCALE,
+    READER_MIN_BRIGHTNESS, READER_PANEL_MARGIN, READER_PANEL_MIN_LINES, READER_PANEL_MIN_SHARE, READER_REGION, READER_SCALE,
     READER_STATS_PERIOD, READER_STATS_PERIOD_TEST, READER_STILL_DIFF, READER_WATCH_PERIOD,
     READER_WINDOW as LABEL,
 };
@@ -618,7 +618,10 @@ pub fn panel_columns(pixels: &[u8], width: i32) -> Option<(i32, i32)> {
         best = Some((s, last_light));
     }
     let (a, b) = best?;
-    ((b - a + 1) as f64 >= w as f64 * READER_PANEL_MIN_SHARE).then_some((a as i32, b as i32 + 1))
+    // The panel has darker game on both sides: a run reaching the region's edge is a light scene
+    // around it, not the panel (the game log of 2026-12-15 had "0..498" and "14..763").
+    let inside = a > 0 && b + 1 < w;
+    ((b - a + 1) as f64 >= w as f64 * READER_PANEL_MIN_SHARE && inside).then_some((a as i32, b as i32 + 1))
 }
 
 /// What watch mode costs, logged every READER_STATS_PERIOD: looks (screen grabs) and reads (OCR).
@@ -749,7 +752,7 @@ fn watch_loop(app: AppHandle, run: u64) {
                 let inside = |(x0, x1): (i32, i32)| {
                     lines.iter().all(|l| l.x - area.x >= x0 - READER_PANEL_MARGIN && l.x + l.width - area.x <= x1 + READER_PANEL_MARGIN)
                 };
-                if let Some((x0, x1)) = found.filter(|&c| lines.len() >= 2 && inside(c)) {
+                if let Some((x0, x1)) = found.filter(|&c| lines.len() >= READER_PANEL_MIN_LINES && inside(c)) {
                     let (x0, x1) = ((x0 - READER_PANEL_MARGIN).max(0), (x1 + READER_PANEL_MARGIN).min(region_area.width));
                     columns = Some((game, x0, x1));
                     previous = None;
@@ -965,6 +968,9 @@ mod tests {
         let strip = panel_picture(600, 40, 100, 160);
         assert_eq!(panel_columns(&strip, 600), None);
         assert_eq!(panel_columns(&[30, 30, 35, 255].repeat(600 * 40), 600), None);
+        // Light up to an edge of the region: a light scene, not the panel.
+        assert_eq!(panel_columns(&panel_picture(600, 40, 0, 400), 600), None);
+        assert_eq!(panel_columns(&panel_picture(600, 40, 14, 600), 600), None);
     }
 
     #[test]

@@ -127,6 +127,8 @@ pub const READER_MIN_BRIGHTNESS: f64 = 70.0;
 /// columns covering at least this share of the region, widened by this margin (px) on each side.
 pub const READER_PANEL_MIN_SHARE: f64 = 0.4;
 pub const READER_PANEL_MARGIN: i32 = 12;
+/// ...and only after a read with at least this many lines (two once came from a light scene).
+pub const READER_PANEL_MIN_LINES: usize = 3;
 /// Watch mode writes what it cost into the log this often (looks, reads, their times, how busy).
 pub const READER_STATS_PERIOD: Duration = Duration::from_secs(60);
 pub const READER_STATS_PERIOD_TEST: Duration = Duration::from_secs(5);
