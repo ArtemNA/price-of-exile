@@ -890,6 +890,10 @@ if ([X.H]::RegisterHotKey([IntPtr]::Zero, 1, $MODS, $F20)) { Start-Sleep -Second
   function RunesWin { Windows | Where-Object { $_.Title -like 'Price of Exile 2*runes' } | Select-Object -First 1 }
   function WinRect([IntPtr]$H) { $r = New-Object BgCheck.Win+RECT; [void][BgCheck.Win]::GetWindowRect($H, [ref]$r); $r }
   function ClickThrough([IntPtr]$H) { ([BgCheck.Win]::GetWindowLong($H, -20) -band 0x20) -ne 0 } # GWL_EXSTYLE, WS_EX_TRANSPARENT
+  # tao rewrites the extended style on set_ignore_cursor_events and keeps WS_EX_NOACTIVATE only for a
+  # window built with focusable(false) (F-60): without it a click on the overlay takes the game's focus.
+  function NoActivate([IntPtr]$H) { ([BgCheck.Win]::GetWindowLong($H, -20) -band 0x08000000) -ne 0 } # WS_EX_NOACTIVATE
+  function ExStyle([IntPtr]$H) { '0x{0:X8}' -f [BgCheck.Win]::GetWindowLong($H, -20) }
   Send @("front $game", 'popup-hide', 'runes-place none'); Start-Sleep -Milliseconds 500
   Check 'runes: no overlay window before the hotkey' ($null -eq (RunesWin))
   $n = LogCount
@@ -901,7 +905,7 @@ if ([X.H]::RegisterHotKey([IntPtr]::Zero, 1, $MODS, $F20)) { Start-Sleep -Second
   if ($rw) {
     $gr = WinRect $gameWin.Hwnd; $rr = WinRect $rw.Hwnd
     Check 'runes: at the right edge of the game' ($rr.R -le $gr.R -and $rr.L -gt ($gr.L + $gr.R) / 2 -and $rr.T -ge $gr.T -and $rr.B -le $gr.B) "game $($gr.L)..$($gr.R) x $($gr.T)..$($gr.B), runes $($rr.L)..$($rr.R) x $($rr.T)..$($rr.B)"
-    Check 'runes: clicks pass through' (ClickThrough $rw.Hwnd)
+    Check 'runes: clicks pass through, never takes the focus' ((ClickThrough $rw.Hwnd) -and (NoActivate $rw.Hwnd)) "exstyle $(ExStyle $rw.Hwnd)"
     $n = LogCount
     Send @('text runes [data-test=rune-name]')
     $names = (WaitLog '\[test\] text \[data-test=rune-name\]: ' 3000 $n).Line
@@ -941,14 +945,14 @@ if ([X.H]::RegisterHotKey([IntPtr]::Zero, 1, $MODS, $F20)) { Start-Sleep -Second
     Send @('front none', 'click main [data-test=section-overlay]'); Start-Sleep -Milliseconds 500
     Send @('click main [data-test=runes-move]'); Start-Sleep -Milliseconds 900
     $h1 = (WinRect $rw.Hwnd).B - (WinRect $rw.Hwnd).T
-    Check 'runes: move mode shows it, takes clicks, taller' ([BgCheck.Win]::IsWindowVisible($rw.Hwnd) -and -not (ClickThrough $rw.Hwnd) -and $h1 -gt $h0) "height $h0 -> $h1"
+    Check 'runes: move mode shows it, takes clicks without the focus, taller' ([BgCheck.Win]::IsWindowVisible($rw.Hwnd) -and -not (ClickThrough $rw.Hwnd) -and (NoActivate $rw.Hwnd) -and $h1 -gt $h0) "height $h0 -> $h1, exstyle $(ExStyle $rw.Hwnd)"
     $p = Shot $rw.Hwnd "$shotPrefix-runes-move"; Write-Host "  $p"
     Send @('click runes [data-test=runes-reset]'); Start-Sleep -Milliseconds 700
     $rr = WinRect $rw.Hwnd; $gr = WinRect $gameWin.Hwnd
     $saved = ([IO.File]::ReadAllText($settingsFile) | ConvertFrom-Json).settings.runes
     Check 'runes: Default place puts it back at the right edge' ($rr.L -gt ($gr.L + $gr.R) / 2 -and $null -eq $saved.position) "runes $($rr.L)..$($rr.R), saved $($saved | ConvertTo-Json -Compress)"
     Send @('click runes [data-test=runes-done]'); Start-Sleep -Milliseconds 700
-    Check 'runes: Done leaves move mode, hidden with the game out of front' ((ClickThrough $rw.Hwnd) -and -not [BgCheck.Win]::IsWindowVisible($rw.Hwnd))
+    Check 'runes: Done leaves move mode, hidden with the game out of front, never takes the focus' ((ClickThrough $rw.Hwnd) -and (NoActivate $rw.Hwnd) -and -not [BgCheck.Win]::IsWindowVisible($rw.Hwnd)) "exstyle $(ExStyle $rw.Hwnd)"
     Send @("front $game"); Start-Sleep -Milliseconds 400
     $n = LogCount
     Send @("hotkey $($keys.runes)")

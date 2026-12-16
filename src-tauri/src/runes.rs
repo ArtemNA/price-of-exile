@@ -257,6 +257,10 @@ fn window(app: &AppHandle) -> Result<WebviewWindow, String> {
         .inner_size(RUNES_WIDTH_LOGICAL, RUNES_HEIGHT_LOGICAL)
         .visible(false)
         .focused(false)
+        // tao rewrites the extended style on every set_ignore_cursor_events and keeps
+        // WS_EX_NOACTIVATE only for a window built non-focusable (F-60): without this the bit
+        // make_no_activate sets is gone, and a click on the overlay takes the game's focus.
+        .focusable(false)
         .decorations(false)
         .transparent(true)
         .shadow(false)
