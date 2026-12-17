@@ -64,6 +64,8 @@ const CANDIDATE_TAGS = new Set<FilterTag>([
   FilterTag.Explicit, FilterTag.Pseudo, FilterTag.Property, FilterTag.Fractured, FilterTag.Desecrated,
 ]);
 
+const DPS_IDS = new Set(["item.total_dps", "item.physical_dps", "item.elemental_dps"]);
+
 /** A rare's filter is turned on from this score; a magic item's whenever its tags matter at all. */
 export const RARE_MIN_SCORE = 3;
 /** At most this many filters are turned on. */
@@ -175,9 +177,17 @@ export function pickRankedFilters(item: ParsedItem, filters: StatFilter[]): void
   const magic = item.rarity === ItemRarity.Magic;
 
   const candidates = filters.filter((filter) => !filter.hidden && CANDIDATE_TAGS.has(filter.tag));
+  // A weapon's DPS already counts its attack speed: the speed mods rank with the DPS filters, and
+  // "Attacks per Second" is not picked next to them.
+  const speed = candidates.find((filter) => filter.tradeId[0] === "item.aps");
+  const dps = candidates.some((filter) => DPS_IDS.has(filter.tradeId[0]));
   const ranked = candidates
+    .filter((filter) => !(dps && filter === speed))
     .map((filter) => {
-      const mods = rankedSources(filter);
+      const mods = [
+        ...rankedSources(filter),
+        ...(speed && DPS_IDS.has(filter.tradeId[0]) ? rankedSources(speed) : []),
+      ];
       const ranks = mods.map((mod) => rankModifier(mod, weights));
       const best = ranks.reduce<ModRank | undefined>((a, b) => (!a || b.score > a.score ? b : a), undefined);
       return { filter, mods, best, summary: filter.tag !== FilterTag.Explicit && filter.tag !== FilterTag.Fractured };

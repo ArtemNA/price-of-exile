@@ -827,7 +827,11 @@ export class PriceCheckPanel {
     else void this.search.search(active.filters, active.stats, this.checkedItem()).then(() => this.fallBackFromExact(active));
   }
 
-  /** An Exact search on the card with no listing at all searches Quick instead, and says so. */
+  /**
+   * An Exact search on the card with no listing at all searches Quick instead, and says so. The
+   * trade site's limits may not allow a second search yet (EE2 does not queue one: "Retry after N
+   * seconds"), so Quick waits that long once instead of showing the error.
+   */
   private fallBackFromExact(searched: { id: string }): void {
     const presets = this.presets();
     if (!presets || presets.active !== searched.id || cardProfile(searched.id) !== 'exact' || this.exactFellBack()) return;
@@ -836,7 +840,16 @@ export class PriceCheckPanel {
     if (!presets.presets.some((preset) => preset.id === CARD_PRESET_IDS.quick)) return;
     this.selectPreset(CARD_PRESET_IDS.quick);
     this.exactFellBack.set(true);
-    this.runSearch();
+    const quick = this.active();
+    void this.search.search(quick!.filters, quick!.stats, this.checkedItem()).then(() => {
+      const wait = /Retry after (\d+) seconds/.exec(this.search.error() ?? '');
+      if (!wait) return;
+      setTimeout(() => {
+        // Only if the user has not moved on: the same tab of the same item, nothing searched since.
+        if (this.active()?.id === CARD_PRESET_IDS.quick && this.exactFellBack() && !this.isSearching()) this.runSearch();
+      }, Number(wait[1]) * 1000 + 300);
+    });
+    this.stale.set(false);
   }
 
   protected selectPreset(id: string): void {
@@ -927,6 +940,7 @@ export class PriceCheckPanel {
   /** A mod the trade site knows both as explicit and as fractured: 'on' while searched as fractured. */
   protected fracturedState(filter: StatFilter): 'on' | 'off' | null {
     if (filter.tag !== 'explicit' && filter.tag !== 'fractured') return null;
+    if (this.item().rarity === 'Unique') return null; // a unique's mods are never fractured
     const ids = filter.sources[0]?.stat.stat.trade.ids;
     if (!ids?.explicit || !ids?.fractured) return null;
     return filter.tag === 'fractured' ? 'on' : 'off';

@@ -37,11 +37,11 @@ const texts = (entries: StatFilter[]) => entries.map((s) => s.text.trim());
 describe('groupStats', () => {
   it('puts pseudo totals under Totals and hidden filters apart', () => {
     const { groups, hidden } = groupStats(preset(items.RARE_RING).stats);
-    // The card keeps every mod as a row of its own next to the totals.
+    // The card keeps every mod as a row of its own next to the totals; a total of one mod is hidden.
     expect(groups.map((g) => g.name)).toEqual(['Totals', 'Implicit', 'Explicit']);
-    expect(texts(groups[0].entries)).toEqual(['#% total Elemental Resistance', '+# total to Strength']);
-    expect(texts(hidden)).toEqual(['#% total to all Elemental Resistances', '#% total to Cold Resistance', '# Empty Modifier']);
-    expect(hidden.map((filter) => filter.hidden)).toEqual(['filters.hide_total_all_res', 'filters.hide_ele_res', 'filters.hide_empty_mod']);
+    expect(texts(groups[0].entries)).toEqual(['#% total Elemental Resistance']);
+    expect(texts(hidden)).toEqual(['#% total to all Elemental Resistances', '#% total to Cold Resistance', '+# total to Strength', '# Empty Modifier']);
+    expect(hidden.map((filter) => filter.hidden)).toEqual(['filters.hide_total_all_res', 'filters.hide_ele_res', 'card.hide_total_of_one_mod', 'filters.hide_empty_mod']);
   });
 
   it('groups the card by mod kind, in a fixed order', () => {

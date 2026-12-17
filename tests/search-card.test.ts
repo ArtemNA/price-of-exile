@@ -150,6 +150,24 @@ describe('search card: the same for every item', () => {
     expect(quick.stats.filter((s) => !s.disabled).length).toBeLessThanOrEqual(4);
   });
 
+  it('does not pick Attacks per Second next to the DPS it is part of', () => {
+    for (const text of [items.RARE_BOW, items.RARE_CROSSBOW]) {
+      const picked = tab(text, 'card.quick').stats.filter((s) => !s.disabled).map((s) => s.tradeId[0]);
+      expect(picked).toContain('item.total_dps');
+      expect(picked).not.toContain('item.aps');
+    }
+  });
+
+  it('hides a total that repeats one mod, keeps one that sums or widens it', () => {
+    const exact = tab(items.RARE_RING, 'card.exact');
+    expect(exact.stats.find((s) => s.statRef === '+# total to Strength')?.hidden).toBe('card.hide_total_of_one_mod');
+    expect(exact.stats.find((s) => s.statRef === '#% total Elemental Resistance')?.hidden).toBeUndefined();
+    // The belt's elemental total has one source (its fire resistance) but searches every element.
+    const belt = tab(items.RARE_BELT, 'card.exact').stats.find((s) => s.statRef === '#% total Elemental Resistance')!;
+    expect(belt.sources).toHaveLength(1);
+    expect(belt.hidden).toBeUndefined();
+  });
+
   it('turns on a rare jewel\'s mods without tiers in the text', () => {
     expect(on(tab(items.JEWEL, 'card.quick')).length).toBeGreaterThan(0);
   });

@@ -13,7 +13,7 @@ import type { ParsedStat } from '@/parser/stat-translations';
 import { createFilters } from '../../lib/ee2/web/price-check/filters/create-item-filters';
 import { initUiModFilters } from '../../lib/ee2/web/price-check/filters/create-stat-filters';
 import { PRESET_UNIQUES } from '../../lib/ee2/web/price-check/filters/create-unique-filters';
-import { ranksMods } from '../../lib/ee2/web/price-check/filters/rank-mods';
+import { pickRankedFilters, ranksMods } from '../../lib/ee2/web/price-check/filters/rank-mods';
 import { FilterTag, type FilterPreset, type ItemFilters, type StatFilter } from '../../lib/ee2/web/price-check/filters/interfaces';
 
 export type CardProfile = 'quick' | 'exact' | 'base';
@@ -119,10 +119,32 @@ function cardPreset(item: ParsedItem, profile: CardProfile, opts: CardOptions): 
     defaultAllSelected: false,
     keepSourceMods: true,
   }).filter((filter) => filter.tradeId[0] !== 'item.rarity_magic'); // the rarity choice replaces EE2's hidden row
+  hideTotalsOfOneMod(stats);
   setOwnRarity(item, filters);
   if (item.isCorrupted && filters.corrupted) filters.corrupted.exact = true;
   applyProfile(item, profile, filters, stats);
   return { id: CARD_PRESET_IDS[profile], filters, stats };
+}
+
+/** Hidden reason of a pseudo total that only repeats one mod (no text: the row it repeats is next to it). */
+export const HIDE_TOTAL_OF_ONE_MOD = 'card.hide_total_of_one_mod';
+
+/**
+ * A pseudo total that sums up a single stat line ("+# total to Strength" from "+12 to Strength") only
+ * repeats that mod's row now that the card keeps it: hidden, like EE2's other duplicates.
+ */
+/** "+# total to Strength" and "# to Strength" read the same; "#% total Elemental Resistance" and "#% to Cold Resistance" do not. */
+const sameText = (ref: string) => ref.replace(/^\+/, '').replace(/\btotal /, '').trim();
+
+function hideTotalsOfOneMod(stats: StatFilter[]): void {
+  const modLines = new Set<ParsedStat>(stats.filter(isModRow).flatMap((filter) => filter.sources.map((source) => source.stat)));
+  for (const filter of stats) {
+    if (filter.tag !== FilterTag.Pseudo || filter.hidden || filter.sources.length !== 1) continue;
+    const line = filter.sources[0].stat;
+    if (!modLines.has(line) || sameText(filter.statRef) !== sameText(line.stat.ref)) continue;
+    filter.hidden = HIDE_TOTAL_OF_ONE_MOD;
+    filter.disabled = true;
+  }
 }
 
 // Rarity
@@ -153,12 +175,12 @@ function applyProfile(item: ParsedItem, profile: CardProfile, filters: ItemFilte
 }
 
 /**
- * Quick: magic and rare items keep the ranked pick (`rank-mods.ts`, already applied by
- * `initUiModFilters`). Anything it does not rank (a unique, a normal item, a charm or a flask)
+ * Quick: magic and rare items get the ranked pick (`rank-mods.ts`, again now that the card hid the
+ * totals of one mod). Anything it does not rank (a unique, a normal item, a charm or a flask)
  * turns on its variable mods at the usual range and leaves the properties off.
  */
 function quick(item: ParsedItem, stats: StatFilter[]): void {
-  if (ranksMods(item)) return;
+  if (ranksMods(item)) return pickRankedFilters(item, stats);
   const unique = item.rarity === ItemRarity.Unique;
   for (const filter of stats) {
     const on = unique ? isModRow(filter) && filter.tag !== FilterTag.Augment : QUICK_FALLBACK_TAGS.has(filter.tag);
