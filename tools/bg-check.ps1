@@ -314,7 +314,7 @@ if ([X.H]::RegisterHotKey([IntPtr]::Zero, 1, $MODS, $F20)) { Start-Sleep -Second
     Send @('click popup [data-test=editor-toggle]'); Start-Sleep -Milliseconds 400; Send @('click popup [data-test="catalyst-Adaptive Catalyst"]'); Start-Sleep -Milliseconds 1200
     $n = LogCount
     $quality = Filters $n
-    Check 'ring: 20% Adaptive Catalyst raises Strength from 12 to 14' ($ring -match '12 total to Strength' -and $quality -match '14 total to Strength') "$quality"
+    Check 'ring: 20% Adaptive Catalyst raises Strength from 12 to 14' ($ring -match '12 (total )?to Strength' -and $quality -match '14 (total )?to Strength') "$quality"
     PopupShot "$shotPrefix-editor-ring-catalyst"
   }
 

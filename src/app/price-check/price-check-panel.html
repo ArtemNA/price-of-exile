@@ -619,8 +619,8 @@
       @if (statTag(stat); as tag) {
         <span class="flex-none border border-line-strong px-1 text-[10px] leading-[14px] text-muted">{{ tag }}</span>
       }
-      @if (holderName(stat); as holder) {
-        <span class="flex-none truncate text-[11px] text-muted italic" data-test="held-by">{{ holder }}</span>
+      @if (holderShort(stat); as short) {
+        <span class="flex-none border border-line px-1 text-[10px] leading-[14px] text-muted" data-test="held-by" [title]="holderName(stat)">↳ {{ short }}</span>
       }
     </span>
     @if (fracturedState(stat); as fractured) {

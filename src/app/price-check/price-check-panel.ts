@@ -113,6 +113,20 @@ const TABS = [
  * The price check window body: filters on the left, trade listings on the right, status bar.
  * APT filter objects are mutable by design: edits change them in place and bump `revision`.
  */
+/** Short names of the properties a mod row can be part of (game abbreviations, not translated). */
+const HOLDER_SHORT: Readonly<Record<string, string>> = {
+  'item.total_dps': 'DPS',
+  'item.physical_dps': 'pDPS',
+  'item.elemental_dps': 'eDPS',
+  'item.aps': 'APS',
+  'item.crit': 'Crit',
+  'item.armour': 'AR',
+  'item.evasion_rating': 'EV',
+  'item.energy_shield': 'ES',
+  'item.block': 'Block',
+  'item.spirit': 'Spirit',
+};
+
 @Component({
   selector: 'app-price-check',
   imports: [NgTemplateOutlet, TranslatePipe, TrPipe, TrErrorPipe, NumInput, ItemCheckPanel, Currency, ItemEditorView, ListingCardView, ListingEye],
@@ -318,6 +332,14 @@ export class PriceCheckPanel {
     if (!holder) return null;
     const name = statTemplate(holder).replace(/[:\s]*[+#%]*\s*$/, '');
     return tr('in {0}', name);
+  }
+
+  /** The holder as a short badge where a row has little room ("pDPS"); the full name is its tooltip. */
+  protected holderShort(filter: StatFilter): string | null {
+    const active = this.active();
+    if (!active || !cardProfile(active.id)) return null;
+    const holder = heldBy(filter, active.stats);
+    return holder ? (HOLDER_SHORT[holder.tradeId[0]] ?? null) : null;
   }
 
   /** Exact found nothing, so Quick was searched instead (the search card, once per item). */
@@ -721,10 +743,16 @@ export class PriceCheckPanel {
     // The list does not fit until the window has grown to it: no scrollbar for those frames, or it
     // shows for a moment and goes (FINDINGS F-49). Hidden at once, in the change's own frame (the
     // fit itself waits for the next one); transparent, so the list keeps its width.
-    const scrollbar = (scroller: HTMLElement, shown: boolean) => (scroller.style.scrollbarColor = shown ? '' : 'transparent transparent');
+    // A list that already scrolled (a long one at the window's tallest) keeps its scrollbar: hiding it
+    // for the fit would make it flash instead.
+    let scrolled = false;
+    const scrollbar = (scroller: HTMLElement, shown: boolean) => {
+      scroller.style.scrollbarColor = shown ? '' : 'transparent transparent';
+      if (shown) scrolled = scroller.scrollHeight > scroller.clientHeight;
+    };
     const fit = () => {
       const now = this.filtersScroll()?.nativeElement;
-      if (now && wantedHeight(now) !== lastHeight) scrollbar(now, false);
+      if (now && !scrolled && wantedHeight(now) !== lastHeight) scrollbar(now, false);
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
         const scroller = this.filtersScroll()?.nativeElement;
@@ -763,6 +791,7 @@ export class PriceCheckPanel {
       observer.disconnect();
       this.item(); // a new item: fit again even if the list looks the same
       lastHeight = 0;
+      scrolled = false;
       const scroller = this.filtersScroll()?.nativeElement;
       if (scroller) {
         observer.observe(scroller, { childList: true, subtree: true, attributes: true, characterData: true });
