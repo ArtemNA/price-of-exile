@@ -847,7 +847,7 @@ fn window(app: &AppHandle) -> Result<WebviewWindow, String> {
     let hwnd = window.hwnd().map_err(|e| e.to_string())?.0 as platform::RawHwnd;
     platform::make_no_activate(hwnd);
     let _ = window.set_ignore_cursor_events(true);
-    platform::low_memory_target(&window);
+    platform::tune_webview(&window);
     Ok(window)
 }
 

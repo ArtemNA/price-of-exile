@@ -588,10 +588,11 @@ pub fn hide(raw: RawHwnd) {
 /// working set between checks, a check's page side +1.2-1.6 ms. Runtimes older than
 /// ICoreWebView2_19 keep the default. A test instance reads the level back into the log, so the
 /// hidden-desktop check (tools/bg-check.ps1) sees that the call reached WebView2.
-pub fn low_memory_target(window: &tauri::WebviewWindow) {
+/// Also turns off the browser's own context menu and keys (see below), read back the same way.
+pub fn tune_webview(window: &tauri::WebviewWindow) {
     use webview2_com::Microsoft::Web::WebView2::Win32::{
         COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL, COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_LOW,
-        ICoreWebView2_19,
+        ICoreWebView2_19, ICoreWebView2Settings3,
     };
     use windows::core::Interface;
 
@@ -618,6 +619,36 @@ pub fn low_memory_target(window: &tauri::WebviewWindow) {
                 "Normal"
             };
             log::info!("[test] memory target {label}: {name} ({read:?})");
+        }
+        // No browser context menu (Back, Refresh, Print, Inspect...) and no browser keys (F5,
+        // Ctrl+R, Ctrl+P, Ctrl+F...): the app is not a browser. Editing keys in inputs still work.
+        let settings = webview
+            .controller()
+            .CoreWebView2()
+            .and_then(|core| core.Settings());
+        let result = settings.as_ref().map_err(Clone::clone).and_then(|settings| {
+            settings.SetAreDefaultContextMenusEnabled(false)?;
+            settings
+                .cast::<ICoreWebView2Settings3>()
+                .and_then(|settings| settings.SetAreBrowserAcceleratorKeysEnabled(false))
+        });
+        if let Err(e) = result {
+            log::warn!("WebView2 browser menu and keys for {label}: {e}");
+        }
+        if is_test_instance()
+            && let Ok(settings) = &settings
+        {
+            let mut menu = windows::core::BOOL::default();
+            let _ = settings.AreDefaultContextMenusEnabled(&mut menu);
+            let mut keys = windows::core::BOOL::default();
+            let _ = settings
+                .cast::<ICoreWebView2Settings3>()
+                .and_then(|settings| settings.AreBrowserAcceleratorKeysEnabled(&mut keys));
+            log::info!(
+                "[test] browser menu {label}: {} keys: {}",
+                if menu.as_bool() { "on" } else { "off" },
+                if keys.as_bool() { "on" } else { "off" }
+            );
         }
     });
     if let Err(e) = scheduled {

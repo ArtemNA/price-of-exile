@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A right click in the app no longer opens the browser's menu (Back, Refresh, Print, More tools…), and browser keys such as F5, Ctrl+R, Ctrl+P and Ctrl+F do nothing, in every window. Copy and paste in text fields still work.
 - Uniques on their newer bases (Runemastered and other variants, e.g. Killjoy, Thunderstep, Hyrri's Ire, Zerphi's Serape) are found again: they were "unknown" or broke the price check since 2026-12-12. Data of the 2026-12-17 PoE2 update: Crimson Copper, Leather and Silver are now Sanguar Resin, Thread and Oil (still priced in bulk); new targes (searched as shields), Killjoy and Thunderstep on Runemastered bases, 9 new mods, the new id of "Every 4 seconds, Recover 4 Life…" and 57 more skill names in "+# to Level of all # Skills".
 - Expedition price reader: the log says which rows it matched and what price each got, once per change ("Price reader: 1 rows: 1x Hedgewitch Assandra's Rune of Wisdom = 29 ex"), so a row with no price can be told apart from one never read.
 

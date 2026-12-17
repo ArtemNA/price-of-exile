@@ -76,7 +76,7 @@ fn window(app: &AppHandle) -> Result<WebviewWindow, String> {
         })
         .build()
         .map_err(|e| e.to_string())?;
-    crate::platform::low_memory_target(&window);
+    crate::platform::tune_webview(&window);
     Ok(window)
 }
 

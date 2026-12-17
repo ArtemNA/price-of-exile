@@ -272,7 +272,7 @@ fn window(app: &AppHandle) -> Result<WebviewWindow, String> {
     let hwnd = window.hwnd().map_err(|e| e.to_string())?.0 as platform::RawHwnd;
     platform::make_no_activate(hwnd);
     let _ = window.set_ignore_cursor_events(!state().moving);
-    platform::low_memory_target(&window);
+    platform::tune_webview(&window);
     // The settings page shows whether it is on.
     let _ = app.emit_to(MAIN_WINDOW, RUNES_STATE_EVENT, state());
     Ok(window)

@@ -512,7 +512,7 @@ pub fn run() {
             toast::init(&handle)?;
             // Every window that exists now (main, popup, toast); the browser sets its own.
             for window in handle.webview_windows().values() {
-                platform::low_memory_target(window);
+                platform::tune_webview(window);
             }
             // The settings window starts hidden (the app lives in the tray); the page shows it on
             // the first start. Dev builds show it right away.
