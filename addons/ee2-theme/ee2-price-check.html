@@ -142,7 +142,7 @@
             </div>
           }
           @if (exactFellBack()) {
-            <div class="py-1 text-xs text-(--ee2-500)" data-test="exact-fallback">{{ 'Exact found nothing: Quick is searched instead' | tr }}</div>
+            <div class="py-1 text-xs text-(--ee2-500)" data-test="exact-fallback">{{ 'Nothing found with every mod: the card\'s choice is searched instead' | tr }}</div>
           }
           @for (stat of ee2Stats(); track $index) {
             <ng-container *ngTemplateOutlet="statRow; context: { $implicit: stat }" />
@@ -977,12 +977,21 @@
           <div class="ee2-card-rail"></div>
         </div>
       }
-      @if (ee2Presets().length > 1) {
+      @if (cardState(); as state) {
         <div class="ee2-card-row">
-          <div class="ee2-card-profiles" role="radiogroup" [attr.aria-label]="'Search' | tr">
-            @for (p of ee2Presets(); track p.id) {
-              <button type="button" role="radio" class="ee2-card-profile" [class.ee2-card-profile-on]="p.id === presets()!.active" [attr.aria-checked]="p.id === presets()!.active"
-                [attr.data-test]="'preset-' + p.id" (click)="selectPreset(p.id)"><span class="ee2-card-diamond"></span>{{ presetLabel(p.id) }}</button>
+          <!-- No modes to keep track of: the card's own choice ("Auto") or the user's ("Edited", a click goes back);
+               every mod and no mod are one-off actions. -->
+          <div class="ee2-card-profiles" data-test="card-state">
+            @if (state === 'auto') {
+              <span class="ee2-card-profile ee2-card-profile-on" data-test="card-auto" [title]="'The card picked the lines that set the price' | tr"><span class="ee2-card-diamond"></span>{{ 'Auto' | tr }}</span>
+            } @else {
+              <button type="button" class="ee2-card-profile ee2-card-reset" data-test="card-reset" [title]="'Back to the card\'s own choice' | tr" (click)="applyCard(null)">↺ {{ 'Edited' | tr }}</button>
+            }
+            @if (cardAction('exact')) {
+              <button type="button" class="ee2-card-action" data-test="card-all" [title]="'Every mod at its own value' | tr" (click)="applyCard(cardAction('exact'))">{{ 'All mods' | tr }}</button>
+            }
+            @if (cardAction('base')) {
+              <button type="button" class="ee2-card-action" data-test="card-none" [title]="'This base and item level, no mods' | tr" (click)="applyCard(cardAction('base'))">{{ 'No mods' | tr }}</button>
             }
           </div>
           <div class="ee2-card-rail ee2-card-listing" data-test="card-listing">
@@ -991,7 +1000,7 @@
         </div>
       }
       @if (exactFellBack()) {
-        <div class="ee2-card-row"><div class="ee2-card-note ee2-card-center" data-test="exact-fallback">{{ 'Exact found nothing: Quick is searched instead' | tr }}</div><div class="ee2-card-rail"></div></div>
+        <div class="ee2-card-row"><div class="ee2-card-note ee2-card-center" data-test="exact-fallback">{{ 'Nothing found with every mod: the card\'s choice is searched instead' | tr }}</div><div class="ee2-card-rail"></div></div>
       }
       </div>
     </div>

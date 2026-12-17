@@ -1085,7 +1085,12 @@ if ([X.H]::RegisterHotKey([IntPtr]::Zero, 1, $MODS, $F20)) { Start-Sleep -Second
   Send @("trade $(Join-Path $root 'tests\fixtures\trade2-search-empty.json') $(Join-Path $root 'tests\fixtures\trade2-fetch-empty.json')"); [void](WaitLog 'trade answers from files' 3000 $n)
   Popup (Join-Path $root 'tests\fixtures\items\magic-greatmace-honed.txt')
   $lineCount = { ((CardPageText '[data-test=card-line]') -split ' \| ').Count }
-  Send @('click popup [data-test="preset-card.exact"]'); Start-Sleep -Milliseconds 700
+  # No modes: the card opens on its own choice ("Auto"); "All mods" is a one-off action that makes it "Edited".
+  $state0 = CardPageText '[data-test=card-state]'
+  $auto0 = & $lineCount
+  Send @('click popup [data-test=card-all]'); Start-Sleep -Milliseconds 700
+  $state1 = CardPageText '[data-test=card-state]'
+  Check 'card: opens on Auto, All mods makes it Edited' ($state0 -match '^\s*Auto' -and $state1 -match 'Edited') "$state0 -> $state1"
   $before = & $lineCount
   Send @('click popup [data-test=card-more]'); Start-Sleep -Milliseconds 700
   $after = & $lineCount
@@ -1105,6 +1110,14 @@ if ([X.H]::RegisterHotKey([IntPtr]::Zero, 1, $MODS, $F20)) { Start-Sleep -Second
   Send @('click popup [data-test=card-corrupted]'); Start-Sleep -Milliseconds 400
   $corrupt3 = CardPageText '[data-test=card-corrupted]'
   Check 'card: the corrupted line goes on to Corrupted or not, then back to Not corrupted' ($corrupt2 -match 'Corrupted or not' -and $corrupt3 -match 'Not corrupted') "$corrupt2 -> $corrupt3"
+  # The reset goes back to the card's own choice: Auto, its lines, not corrupted.
+  Send @('click popup [data-test=card-corrupted]'); Start-Sleep -Milliseconds 400
+  Send @('click popup [data-test=card-more]'); Start-Sleep -Milliseconds 400 # folded again, as when it opened
+  Send @('click popup [data-test=card-reset]'); Start-Sleep -Milliseconds 700
+  $state2 = CardPageText '[data-test=card-state]'
+  $auto2 = & $lineCount
+  $corrupt4 = CardPageText '[data-test=card-corrupted]'
+  Check 'card: the reset goes back to Auto, its lines, not corrupted' ($state2 -match '^\s*Auto' -and $auto2 -eq $auto0 -and $corrupt4 -match 'Not corrupted') "$state2; lines $auto0 -> $auto2; $corrupt4"
   PopupShot "$shotPrefix-card-exact-more"
   Start-Sleep -Seconds 8
   $n = LogCount
@@ -1116,7 +1129,7 @@ if ([X.H]::RegisterHotKey([IntPtr]::Zero, 1, $MODS, $F20)) { Start-Sleep -Second
   while ((& $queries).Count -lt 2 -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 500 }
   $sent = & $queries
   $note = CardPageText '[data-test=exact-fallback]'
-  Check 'card: a unique''s empty Exact searches Quick once, and says so' ($sent.Count -eq 2 -and $note -match 'Quick' -and $sent[0] -match '"min":82' -and $sent[1] -match '"min":80') "searches: $($sent.Count); note: $note"
+  Check 'card: a unique''s empty Exact searches Quick once, and says so' ($sent.Count -eq 2 -and $note -match "card's choice" -and $sent[0] -match '"min":82' -and $sent[1] -match '"min":80') "searches: $($sent.Count); note: $note"
   Start-Sleep -Seconds 3
   Check 'card: the fallback searched once only' ((& $queries).Count -eq 2) "searches: $((& $queries).Count)"
   PopupShot "$shotPrefix-card-fallback"

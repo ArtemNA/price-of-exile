@@ -716,6 +716,17 @@
 .ee2-price-check .ee2-card-diamond { width: 0.5rem; height: 0.5rem; transform: rotate(45deg); border: 1.5px solid currentColor; }
 .ee2-price-check .ee2-card-profile-on .ee2-card-diamond { border-color: var(--card-accent, var(--ee2-500)); background: var(--card-accent, var(--ee2-500)); }
 .ee2-price-check .ee2-card-actions { display: flex; gap: 0.35rem; }
+.ee2-price-check .ee2-card-profiles { align-items: center; }
+.ee2-price-check .ee2-card-reset { color: var(--card-accent, var(--ee2-400)); }
+.ee2-price-check .ee2-card-reset:hover { color: var(--ee2-200); }
+.ee2-price-check .ee2-card-action {
+  padding: 0.05rem 0.5rem;
+  font-size: 0.95rem;
+  color: var(--ee2-600);
+  border: 1px solid var(--ee2-700);
+  border-radius: 0.2rem;
+}
+.ee2-price-check .ee2-card-action:hover { color: var(--ee2-200); border-color: var(--ee2-500); }
 .ee2-price-check .ee2-card-search { flex: 1; height: 2.5rem; font-size: 1.15rem; }
 .ee2-price-check .ee2-card-trade { width: 2.5rem; height: 2.5rem; display: flex; align-items: center; justify-content: center; }
 /* Who sells and in what currency: the panel's last row, two fields in the style of the rarity choice. */

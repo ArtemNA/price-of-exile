@@ -321,6 +321,34 @@ export class PriceCheckPanel {
   /** Exact found nothing, so Quick was searched instead (the search card, once per item). */
   protected readonly exactFellBack = signal(false);
 
+  /**
+   * The search card has no modes for the user to keep track of: it opens on its own choice (Quick, or
+   * Exact for a unique) and says `Auto`; any change to what is searched makes it `Edited`, with a
+   * reset back to the card's choice. `All mods` and `No mods` (Exact, Base) are one-off actions.
+   * Who sells and in what currency are not part of it: they stay through a reset or an action.
+   */
+  protected readonly autoId = signal<string | null>(null);
+  protected readonly edited = signal(false);
+  protected readonly cardState = computed<'auto' | 'edited' | null>(() => {
+    const presets = this.presets();
+    if (!presets || !cardProfile(presets.active)) return null;
+    return !this.edited() && presets.active === this.autoId() ? 'auto' : 'edited';
+  });
+
+  /** Starts the card afresh for the item on `id` (null: the card's own choice), keeping the listing choices. */
+  protected applyCard(id: string | null): void {
+    const presets = this.presets();
+    const leagueId = settings().leagueId;
+    if (!presets || !leagueId) return;
+    const trade = activePreset(presets).filters.trade;
+    const fresh = createItemPresets(this.checkedItem(), leagueId, this.previous);
+    for (const preset of fresh.presets) preset.filters.trade = { ...trade };
+    if (id && fresh.presets.some((preset) => preset.id === id)) fresh.active = id;
+    this.presets.set(fresh);
+    this.markChanged(false);
+    this.edited.set(fresh.active !== this.autoId());
+  }
+
   protected chipLabel(chip: ItemFilterChip): string {
     const short = ITEM_CHIP_SHORT_LABELS[chip.key];
     return short ? tr(short) : chip.label;
@@ -744,6 +772,8 @@ export class PriceCheckPanel {
     this.fallbackArmed = fresh && shouldSearchImmediately(item, presets);
     this.previous = { item, presets };
     this.presets.set(presets);
+    this.autoId.set(presets.active);
+    this.edited.set(false);
     this.fitListing();
     this.stale.set(true);
     if (fresh && shouldSearchImmediately(item, presets)) this.runSearch();
@@ -811,6 +841,9 @@ export class PriceCheckPanel {
     const quick = presets.presets.find((preset) => preset.id === CARD_PRESET_IDS.quick);
     if (!quick || sameSearch(quick, searched)) return;
     this.selectPreset(quick.id);
+    // The card's own step, not the user's: still "Auto", now on Quick.
+    this.autoId.set(quick.id);
+    this.edited.set(false);
     this.exactFellBack.set(true);
     const quickSearch = this.launchSearch();
     const retry = this.searchRun;
@@ -849,8 +882,9 @@ export class PriceCheckPanel {
     this.open.update((open) => ({ ...open, [key]: !open[key] }));
   }
 
-  /** Stat and item filter edits wait for the Search button, like in APT. */
-  protected markChanged(): void {
+  /** Stat and item filter edits wait for the Search button, like in APT. `edit`: a change to what is searched (the card's "Edited"). */
+  protected markChanged(edit = true): void {
+    if (edit) this.edited.set(true);
     this.fallbackArmed = false;
     this.exactFellBack.set(false); // the note was about the search before this edit
     clearTimeout(this.fallbackTimer);

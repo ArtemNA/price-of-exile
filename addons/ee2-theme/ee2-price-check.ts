@@ -219,6 +219,11 @@ export class Ee2PriceCheck extends PriceCheckPanel {
   protected lineParts(filter: StatFilter): TextPart[] {
     return this.parts(this.filterText(filter), filter.roll?.value);
   }
+  /** The card's one-off actions: the id of its Exact (every mod) or Base (no mod) search, when the item has it. */
+  protected cardAction(profile: 'exact' | 'base'): string | null {
+    return this.ee2Presets().find((preset) => cardProfile(preset.id) === profile)?.id ?? null;
+  }
+
   /** The card's corrupted line: a click goes not corrupted → corrupted → either → not corrupted. */
   protected cycleCorrupted(): void {
     const state = this.corrupted();
@@ -810,7 +815,7 @@ export class Ee2PriceCheck extends PriceCheckPanel {
     const trade = this.active()!.filters.trade;
     if (trade.listed === value) return;
     trade.listed = value;
-    this.markChanged();
+    this.markChanged(false);
     this.runSearchSoon();
   }
 
