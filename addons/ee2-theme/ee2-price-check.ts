@@ -36,7 +36,7 @@ import { Ee2Icon } from './ee2-icon';
 import { Ee2TitleBar } from './ee2-title-bar';
 import { ee2WindowWidth } from './ee2-window-width';
 import { settings, updateSettings } from '../../src/app/core/settings';
-import { type ColumnOffset, dragColumn } from '../../src/app/price-check/column-drag';
+import { type ColumnOffset, dragColumn, resizeColumn } from '../../src/app/price-check/column-drag';
 import { themeById } from '../../src/app/themes';
 
 
@@ -175,20 +175,59 @@ export class Ee2PriceCheck extends PriceCheckPanel {
       document.removeEventListener('pointermove', move);
       document.removeEventListener('pointerup', up);
       const offset = this.dragOffset();
-      if (offset) updateSettings({ columnOffsets: { ...settings().columnOffsets, [this.popupSide()]: offset } });
+      if (offset) this.saveOffset(offset);
       this.dragOffset.set(null);
     };
     document.addEventListener('pointermove', move);
     document.addEventListener('pointerup', up);
   }
 
-  /** A double click on the title bar puts the column back where the popup opens it. */
+  /** A double click on the title bar puts the column back where the popup opens it (its bottom stays as set). */
   protected dragReset(event: MouseEvent): void {
     if ((event.target as Element).closest('button, a, input, select, [role="button"]')) return;
+    const height = this.columnOffset().height;
+    this.saveOffset(height ? { x: 0, y: 0, height } : null);
+  }
+
+  /** The bottom edge sets how far down the column may reach (its listings scroll inside); kept with the place. */
+  protected resizeStart(event: PointerEvent): void {
+    if (event.button !== 0) return;
+    const column = (event.currentTarget as HTMLElement).closest<HTMLElement>('.ee2-column');
+    if (!column) return;
+    event.preventDefault();
+    const start = this.columnOffset();
+    const rect = column.getBoundingClientRect();
+    const y0 = event.clientY;
+    const move = (e: PointerEvent) => this.dragOffset.set({ ...start, height: resizeColumn(rect.height, e.clientY - y0, rect.top, window.innerHeight) });
+    const up = () => {
+      document.removeEventListener('pointermove', move);
+      document.removeEventListener('pointerup', up);
+      const offset = this.dragOffset();
+      if (offset) this.saveOffset(offset);
+      this.dragOffset.set(null);
+    };
+    document.addEventListener('pointermove', move);
+    document.addEventListener('pointerup', up);
+  }
+
+  /** A double click on the bottom edge lets the column reach the window's bottom again. */
+  protected resizeReset(): void {
+    const { x, y } = this.columnOffset();
+    this.saveOffset(x || y ? { x, y } : null);
+  }
+
+  private saveOffset(offset: ColumnOffset | null): void {
     const offsets = { ...settings().columnOffsets };
-    delete offsets[this.popupSide()];
+    if (offset) offsets[this.popupSide()] = offset;
+    else delete offsets[this.popupSide()];
     updateSettings({ columnOffsets: offsets });
   }
+
+  /** The column's height: the user's bottom (no lower than the window's) once listings fill it, else its content's. */
+  protected readonly columnLimit = computed(() => {
+    const { y, height } = this.columnOffset();
+    return height ? `min(${height}px, calc(100% - ${y}px))` : y ? `calc(100% - ${y}px)` : null;
+  });
   protected toggleEditor(event: MouseEvent): void {
     const button = event.currentTarget as HTMLElement;
     this.editorTop.set(Math.max(0, button.getBoundingClientRect().top - 8));

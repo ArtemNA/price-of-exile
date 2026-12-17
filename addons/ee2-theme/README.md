@@ -1,14 +1,13 @@
-# Exiled Exchange 2 theme (addon)
+# Price check layout and themes (addon)
 
-The look of Exiled Exchange 2 (EE2, the Awakened PoE Trade fork for Path of Exile 2) for Price of
-Exile 2: EE2's colours, fonts, rounded corners and pointer cursors in every window, and EE2's price
-check layout (one 460 px column as tall as the game, next to the game's inventory or stash panel,
-related items and the "Rate limiting" tab beside it) over our own price check logic
-(`Ee2PriceCheck extends PriceCheckPanel`).
+The app's two looks, Game (the default: the game's tooltip colours, header art and Fontin) and Graphite,
+and the price check layout they share: the search card in one column as tall as the game, its min / max
+panel beside it, over our own price check logic (`Ee2PriceCheck extends PriceCheckPanel`). The layout
+grew out of Exiled Exchange 2's (EE2, the Awakened PoE Trade fork for Path of Exile 2), hence the
+folder's name; the Exiled Exchange 2 look itself was dropped on 2026-12-17.
 
 Built into every build (`src/app/addons.ts`, `angular.json` styles) and offered in Settings → Overlay →
-Theme. `npm run build:ee2-default` builds the front end with it as the default theme for a fresh
-install. How themes work and how to make one: [THEMING.md](../../THEMING.md).
+Theme. How themes work and how to make one: [THEMING.md](../../THEMING.md).
 
 Files: `theme.ts` (registration), `theme.css` (palette over our tokens, fonts, global styles),
 `ee2-price-check.*` (the price check), `ee2-title-bar.ts`, `ee2-unidentified-picker.ts`,

@@ -316,6 +316,24 @@ describe('search card: lines of the card (stage 21)', () => {
     expect(fixed.length).toBeGreaterThan(0);
   });
 
+  it('prices a fractured item as a crafting base and never shows a mod twice (the owner\'s Morbid Grinder)', () => {
+    const text = readFileSync('tests/fixtures/items/rare-greathammer-fractured.txt', 'utf8');
+    const presets = card(text);
+    expect(presets.active).toBe('card.base');
+    const base = tab(text, 'card.base');
+    expect(base.stats.filter((s) => !s.disabled).map((s) => `${s.tag} ${s.text.trim()}`).sort()).toEqual([
+      'fractured Adds # to # Lightning Damage',
+      'fractured Gain # Mana per enemy killed',
+      'fractured Warcries Empower an additional Attack',
+    ]);
+    for (const id of ['card.quick', 'card.exact', 'card.base']) {
+      const shown = cardLines(tab(text, id).stats).shown.filter((l) => l.filter.tag !== 'pseudo' && l.filter.tag !== 'property');
+      // A rune and a mod may say the same ("#% increased Physical Damage"): one line each is right.
+      const texts = shown.map((l) => `${l.filter.tag === 'fractured' ? 'explicit' : l.filter.tag} ${l.filter.text.trim()}`);
+      expect(new Set(texts).size, id + ': ' + texts.join(' / ')).toBe(texts.length);
+    }
+  });
+
   it('names the property a local mod is part of', () => {
     const exact = tab(items.MAGIC_GREATMACE_LOCAL, 'card.exact');
     const adds = cardLines(exact.stats).shown.find((l) => l.filter.text === 'Adds # to # Physical Damage')!;

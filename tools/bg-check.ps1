@@ -15,7 +15,7 @@
 
 param(
   [string]$Out = (Join-Path $env:TEMP 'poe2-bg-check'),
-  # The theme to check: '' = the build's default (the game look, id 'price-of-exile-2'), 'graphite' or 'ee2'.
+  # The theme to check: '' = the build's default (the game look, id 'price-of-exile-2') or 'graphite'.
   # All three share one layout (stage 21): the search card, the item editor in its popover.
   [string]$Theme = '',
   # A picture for the fake game instead of its text (README screenshots): the card's screenshot is
@@ -1155,6 +1155,13 @@ if ([X.H]::RegisterHotKey([IntPtr]::Zero, 1, $MODS, $F20)) { Start-Sleep -Second
   Send @('drag popup 200 -120 [data-test=title-bar]'); Start-Sleep -Milliseconds 700
   $back = ColumnRect
   Check 'drag: a drag back puts it where it was' ($back.Count -eq 4 -and $back[0] -eq $before[0] -and $back[1] -eq $before[1] -and $again[0] -ne $before[0]) "$($back -join ' ')"
+  # The bottom edge sets how far down the column may reach: kept with the place, the column no lower.
+  $full = ColumnRect
+  Send @('drag popup 0 -200 [data-test=resize-edge]'); Start-Sleep -Milliseconds 700
+  $limited = ColumnRect
+  $saved = ([IO.File]::ReadAllText($settingsFile) | ConvertFrom-Json).settings.columnOffsets
+  $height = @($saved.PSObject.Properties | ForEach-Object { $_.Value.height } | Where-Object { $_ })
+  Check 'resize: the bottom edge sets the height, saved, and the column ends above it' ($full.Count -eq 4 -and $height.Count -eq 1 -and [math]::Abs($height[0] - ($full[3] - $full[1] - 200)) -le 2 -and $limited.Count -eq 4 -and $limited[3] -le $full[1] + $height[0] + 1) "full $($full -join ' '); saved $($height -join ','); now $($limited -join ' ')"
   # The user may switch windows meanwhile: what matters is that none of ours came to the front.
   $front = [BgCheck.Win]::GetForegroundWindow(); $frontPid = 0; [void][BgCheck.Win]::GetWindowThreadProcessId($front, [ref]$frontPid)
   Check 'no window of the test came to the front of the user' (-not ($procs | Where-Object { $_.Id -eq $frontPid })) "front pid $frontPid"

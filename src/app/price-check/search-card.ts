@@ -108,7 +108,8 @@ export function createCardPresets(item: ParsedItem, opts: CardOptions): CardPres
   const unique = item.rarity === ItemRarity.Unique;
   const profiles: CardProfile[] = unique ? ['quick', 'exact'] : ['quick', 'exact', 'base'];
   const presets = profiles.map((profile) => cardPreset(item, profile, opts));
-  const active = unique ? 'exact' : item.rarity === ItemRarity.Normal ? 'base' : 'quick';
+  // A fractured item is priced as a crafting base, as PoE Overlay II does: its fractured mods and item level.
+  const active = unique ? 'exact' : item.rarity === ItemRarity.Normal || item.isFractured ? 'base' : 'quick';
   return { active: CARD_PRESET_IDS[active], presets };
 }
 
@@ -215,12 +216,16 @@ function exact(item: ParsedItem, stats: StatFilter[]): void {
 /** Base: this base and its item level, any mods (a fractured one stays on); a normal item searches normal ones, others any rarity but unique. */
 function base(item: ParsedItem, filters: ItemFilters, stats: StatFilter[]): void {
   if (filters.searchRelaxed) filters.searchRelaxed.disabled = true;
+  // Rune sockets are added to a base: not part of what it is worth, as in Quick.
+  if (filters.augmentSockets) filters.augmentSockets.disabled = true;
   // Item level, as EE2's Base item: not for flasks and charms, whose mods do not depend on it.
   if (filters.itemLevel) filters.itemLevel.disabled = item.category === ItemCategory.Flask || item.category === ItemCategory.Charm;
   if (filters.rarity && item.rarity !== ItemRarity.Normal) filters.rarity.value = 'nonunique';
   // A plain base is no fractured one (EE2's Base item: `fractured: false`).
   if (!item.isFractured) filters.fractured = { value: false };
-  for (const filter of stats) filter.disabled = filter.tag !== FilterTag.Fractured || !variable(filter);
+  // Every fractured mod, EE2's crafting copy included and a fixed one too ("Warcries Empower an additional Attack"):
+  // on a crafting base it is the mod being there that counts.
+  for (const filter of stats) filter.disabled = filter.tag !== FilterTag.Fractured;
 }
 
 /** Whether two tabs would send the same stat filters (on, with the same bounds): Exact's fallback to Quick is then pointless. */

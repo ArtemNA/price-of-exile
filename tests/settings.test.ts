@@ -159,15 +159,15 @@ describe('settings', () => {
     // An id this build does not have stays stored (another build may have it) and shows the default.
     expect(upgradeSettings({ configVersion: 6, theme: 'no-such-theme' }).theme).toBe('no-such-theme');
     // The default is the game's look (stage 21), under the id of the old two-column theme, so a saved
-    // choice of that one lands on it; Graphite and EE2 stay to pick. An unknown id (the dropped
-    // development theme `vaal` too) shows the default.
+    // choice of that one lands on it; Graphite stays to pick. An unknown id (the dropped development
+    // theme `vaal`, and `ee2`, dropped on 2026-12-17) shows the default.
     expect(DEFAULT_THEME).toBe('price-of-exile-2');
     expect(themeById('no-such-theme').id).toBe('price-of-exile-2');
     expect(themeById('vaal').id).toBe('price-of-exile-2');
     expect(themeById('').id).toBe('price-of-exile-2');
-    expect(themeById('price-of-exile-2').priceCheck).toBe(themeById('ee2').priceCheck);
-    expect(themeById('graphite').priceCheck).toBe(themeById('ee2').priceCheck);
-    expect(THEMES.map((theme) => theme.id)).toEqual(['price-of-exile-2', 'graphite', 'ee2']);
+    expect(themeById('ee2').id).toBe('price-of-exile-2');
+    expect(themeById('graphite').priceCheck).toBe(themeById('price-of-exile-2').priceCheck);
+    expect(THEMES.map((theme) => theme.id)).toEqual(['price-of-exile-2', 'graphite']);
   });
 
   it('starts settings older than version 5 once on the default theme, keeping everything else', () => {
@@ -191,7 +191,7 @@ describe('settings', () => {
       mapCheck: v4.mapCheck,
     });
     // A theme chosen after the reset stays: the saved file is version 5 now.
-    expect(upgradeSettings({ ...upgraded, theme: 'ee2' }).theme).toBe('ee2');
+    expect(upgradeSettings({ ...upgraded, theme: 'graphite' }).theme).toBe('graphite');
   });
 
   it('installs new versions automatically by default and keeps only a yes or no', () => {

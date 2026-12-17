@@ -55,6 +55,9 @@ export function tierCode(filter: StatFilter): { tier: string; kind: TierKind } {
  */
 const foldedOnce = new WeakMap<StatFilter, boolean>();
 
+/** EE2's hidden reason of a fractured / desecrated / crafted mod's copy for a crafting base search. */
+export const CRAFTING_COPY = 'filters.hide_for_crafting';
+
 function folded(filter: StatFilter): boolean {
   let fold = foldedOnce.get(filter);
   if (fold && !filter.disabled) {
@@ -64,7 +67,9 @@ function folded(filter: StatFilter): boolean {
   if (fold == null) {
     // Only sums fold: every mod of the item stays a line, as in the game's tooltip, even one EE2 hides
     // (a unique's fixed roll, a crafted mod): a card of a unique was left with a line or two.
-    fold = filter.disabled && filter.tag === FilterTag.Pseudo;
+    // EE2's copies of fractured, desecrated and crafted mods for a crafting base search fold too: off,
+    // they only repeat the mod's own line (the owner saw every fractured mod twice).
+    fold = filter.disabled && (filter.tag === FilterTag.Pseudo || filter.hidden === CRAFTING_COPY);
     foldedOnce.set(filter, fold);
   }
   return fold;
@@ -77,9 +82,15 @@ export function cardLines(stats: readonly StatFilter[], _item?: ParsedItem): { s
     const holder = heldBy(filter, stats);
     return { filter, section: sectionOf(filter), tier, tierKind: kind, note: holder ? (HOLDER_SHORT[holder.tradeId[0]] ?? null) : null };
   };
+  // A crafting copy that is on (the crafting base search) stands for its mod: the mod's own line, off, is left out.
+  const searchedCopies = new Set(stats.filter((s) => s.hidden === CRAFTING_COPY && !s.disabled).map((s) => s.statRef));
+  const twin = (filter: StatFilter) => filter.disabled && filter.hidden !== CRAFTING_COPY && filter.tag !== FilterTag.Pseudo && searchedCopies.has(filter.statRef);
   const shown: CardLine[] = [];
   const more: CardLine[] = [];
-  for (const filter of stats) (folded(filter) ? more : shown).push(line(filter));
+  for (const filter of stats) {
+    if (twin(filter)) continue;
+    (folded(filter) ? more : shown).push(line(filter));
+  }
   return { shown, more };
 }
 

@@ -543,6 +543,8 @@
   --card-gap: 0.75rem;
   --card-sans: 'Inter', 'Segoe UI', system-ui, sans-serif;
   color: var(--ee2-200);
+  /* A little smaller than EE2's text (the owner: the window should be smaller by default). */
+  font-size: 0.94rem;
 }
 /* The column holds the card's blocks (name, lines, Search), all one width on the window's ground; the rail of
    min / max stands outside the column, beside the lines, as the listing preview does (it does not widen the column). */
@@ -558,7 +560,7 @@
 .ee2-price-check .ee2-card-block-actions { padding: 0.35rem; }
 .ee2-price-check .ee2-card-price { padding: 0.35rem 0.6rem 0.4rem; text-align: center; }
 .ee2-price-check .ee2-card-price-title { font-family: var(--card-sans, 'Inter', 'Segoe UI', sans-serif); font-size: 0.72rem; color: var(--ee2-600); }
-.ee2-price-check .ee2-card-price-value { display: flex; justify-content: center; align-items: center; gap: 0.35rem; font-size: 1.6rem; line-height: 2rem; color: var(--ee2-200); }
+.ee2-price-check .ee2-card-price-value { display: flex; justify-content: center; align-items: center; gap: 0.35rem; font-size: 1.4rem; line-height: 1.8rem; color: var(--ee2-200); }
 .ee2-price-check .ee2-card-price-sign { font-size: 1.1rem; color: var(--ee2-600); }
 .ee2-price-check .ee2-card-price-base { font-size: 0.85rem; color: var(--ee2-400); }
 .ee2-price-check .ee2-card-price-trend { display: inline-flex; align-items: center; gap: 0.4rem; font-family: var(--card-sans, 'Inter', 'Segoe UI', sans-serif); font-size: 0.72rem; color: var(--ee2-600); }
@@ -595,14 +597,14 @@
   grid-template-columns: minmax(0, 1fr) var(--card-rail);
   align-items: center;
   column-gap: var(--card-gap);
-  min-height: 1.45rem;
+  min-height: 1.3rem;
 }
 .ee2-price-check .ee2-card-head {
   position: relative;
   text-align: center;
   padding: 0.5rem 2.5rem 0.4rem;
 }
-.ee2-price-check .ee2-card-name { font-size: 1.3rem; line-height: 1.5rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ee2-price-check .ee2-card-name { font-size: 1.2rem; line-height: 1.4rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ee2-price-check .ee2-card-base { display: block; width: 100%; color: var(--ee2-600); font-size: 0.9rem; text-align: center; }
 .ee2-price-check button.ee2-card-base:hover { color: var(--ee2-400); }
 .ee2-price-check .ee2-card-base-on { color: var(--ee2-200); }
@@ -618,7 +620,7 @@
   display: grid;
   grid-template-columns: 2.25rem minmax(0, 1fr) 3rem;
   align-items: center;
-  min-height: 1.5rem;
+  min-height: 1.3rem;
   padding: 0;
   border: 0;
   background: transparent;
@@ -632,7 +634,7 @@
   padding: 0 0.35rem;
   color: var(--card-mod, #8888ff);
   overflow-wrap: anywhere;
-  line-height: 1.2rem;
+  line-height: 1.1rem;
 }
 .ee2-price-check .ee2-card-text span { color: inherit; }
 .ee2-price-check .ee2-card-meta-text,
@@ -644,7 +646,7 @@
 .ee2-price-check .ee2-card-text[data-tag='added-rune'] { color: var(--card-rune, #b8c4d6); }
 .ee2-price-check .ee2-card-text[data-tag='pseudo'] { color: var(--ee2-500); }
 .ee2-price-check .ee2-card-unknown { color: var(--ee2-600); }
-.ee2-price-check .ee2-card-line:not(.ee2-card-on):not(.ee2-card-static) .ee2-card-text { opacity: 0.55; }
+/* A line that is off reads as plainly as the game's tooltip; on is marked by the frame and ground alone. */
 /* On: the text framed, as the game marks a hovered mod; mods in their blue, item lines and properties in gold. */
 .ee2-price-check .ee2-card-on .ee2-card-text {
   background: var(--card-on-mod-bg, rgba(136, 136, 255, 0.16));
@@ -722,7 +724,7 @@
   border-radius: 0.15rem;
 }
 /* A line that is off shows its min / max dimmed, full under the pointer or in focus. */
-.ee2-price-check .ee2-card-rail-off > * { opacity: 0.5; }
+.ee2-price-check .ee2-card-rail-off > * { opacity: 0.65; }
 .ee2-price-check .ee2-card-row:hover .ee2-card-rail-off > *,
 .ee2-price-check .ee2-card-rail-off:focus-within > * { opacity: 1; }
 
@@ -746,7 +748,7 @@
 .ee2-price-check .ee2-card-state[data-state='only'] { color: var(--card-corrupted, #d20000); }
 .ee2-price-check .ee2-card-options { display: flex; gap: 0.25rem; justify-content: center; padding-bottom: 0.2rem; }
 .ee2-price-check .ee2-card-profiles { display: flex; justify-content: center; gap: 1.25rem; padding: 0.35rem 0 0.45rem; }
-.ee2-price-check .ee2-card-profile { display: flex; align-items: center; gap: 0.4rem; font-size: 1.05rem; color: var(--ee2-600); }
+.ee2-price-check .ee2-card-profile { display: flex; align-items: center; gap: 0.4rem; font-size: 0.95rem; color: var(--ee2-600); }
 .ee2-price-check .ee2-card-profile-on { color: var(--ee2-200); }
 .ee2-price-check .ee2-card-diamond { width: 0.5rem; height: 0.5rem; transform: rotate(45deg); border: 1.5px solid currentColor; }
 .ee2-price-check .ee2-card-profile-on .ee2-card-diamond { border-color: var(--card-accent, var(--ee2-500)); background: var(--card-accent, var(--ee2-500)); }
@@ -762,9 +764,9 @@
   border-radius: 0.2rem;
 }
 .ee2-price-check .ee2-card-action:hover { color: var(--ee2-200); border-color: var(--ee2-500); }
-.ee2-price-check .ee2-card-search { flex: 1; height: 2.5rem; font-size: 1.15rem; }
+.ee2-price-check .ee2-card-search { flex: 1; height: 2.2rem; font-size: 1.05rem; }
 .ee2-price-check .ee2-card-search-stale { box-shadow: 0 0 0 1px var(--card-accent, var(--ee2-500)), 0 0 0.6rem rgb(226 196 141 / 0.25); }
-.ee2-price-check .ee2-card-trade { width: 2.5rem; height: 2.5rem; display: flex; align-items: center; justify-content: center; }
+.ee2-price-check .ee2-card-trade { width: 2.2rem; height: 2.2rem; display: flex; align-items: center; justify-content: center; }
 /* Who sells and in what currency: the panel's last row, two fields in the style of the rarity choice. */
 .ee2-price-check .ee2-card-listing > span { min-width: 0; }
 .ee2-price-check .ee2-card-listing > .ee2-online ee2-icon { display: none; }
@@ -787,4 +789,13 @@
 }
 /* The title bar drags the column (column-drag.ts); a double click puts it back. */
 .ee2-price-check .ee2-drag-bar { display: block; cursor: move; touch-action: none; user-select: none; }
+
+/* The column's bottom edge (column-drag.ts): a strip to drag; the listings scroll inside (not the column: that would clip the side panel). */
+.ee2-price-check .ee2-resize { flex: none; height: 0.45rem; cursor: ns-resize; touch-action: none; background: var(--card-box, var(--ee2-900)); border-top: 1px solid var(--ee2-700); border-radius: 0 0 0.25rem 0.25rem; }
+.ee2-price-check .ee2-resize:hover { background: var(--ee2-700); }
+.ee2-price-check .ee2-column .ee2-scroll { min-height: 8rem; }
+
+/* Checks without the card: their chips centred in their block, as the card centres its lines. */
+.ee2-price-check .ee2-plain-block > .flex.flex-wrap { justify-content: center; }
+.ee2-price-check .ee2-filter-name.ee2-plain-block { display: flex; align-items: center; gap: 0.5rem; }
 

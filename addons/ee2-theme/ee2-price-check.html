@@ -9,7 +9,7 @@
 }
 <div class="ee2-column flex min-h-0 flex-none flex-col" [style.width.px]="columnWidth()"
   [style.transform]="columnOffset().x || columnOffset().y ? 'translate(' + columnOffset().x + 'px, ' + columnOffset().y + 'px)' : null"
-  [style.height]="columnOffset().y ? 'calc(100% - ' + columnOffset().y + 'px)' : null" [class.self-start]="!!columnOffset().y">
+  [style.height]="columnLimit() && (showResults() || !isCard()) ? columnLimit() : null" [style.max-height]="columnLimit()" [class.self-start]="!!columnLimit()">
 <ee2-title-bar class="ee2-drag-bar" data-test="title-bar" (pointerdown)="dragStart($event)" (dblclick)="dragReset($event)" />
 
 <div class="ee2-body relative flex min-h-0 flex-col bg-(--ee2-800)" [class.grow]="!isCard() || showResults()">
@@ -29,7 +29,7 @@
       <!-- Name bar (FilterName.vue); the search card has its own header. Other checks (waystones, currency)
            stand in the same blocks as the card. -->
       @if (!isCard()) {
-      <div class="ee2-filter-name ee2-card-block ee2-plain-block">
+      <div class="ee2-filter-name ee2-card-block ee2-plain-block" [attr.data-rarity]="rarityKey()">
         <button class="truncate rounded border px-2" [class]="nameExact() ? 'border-(--ee2-500)' : 'border-(--ee2-900)'"
           (click)="toggleNameAccuracy()">{{ nameLabel() }}</button>
         @if (preset.filters.corrupted) {
@@ -46,7 +46,7 @@
 
       <!-- poe.ninja line (PriceTrend.vue); the search card has it under its name plate -->
       @if (!isCard()) {
-        <ng-container *ngTemplateOutlet="ninjaLine" />
+        <ng-container *ngTemplateOutlet="priceBlock" />
       }
 
       @if (isCard()) {
@@ -234,6 +234,8 @@
     </div>
   }
 </div>
+<!-- The bottom edge: drag it to set how far down the column reaches (the listings scroll inside); a double click lets it reach the bottom again -->
+<div class="ee2-resize" data-test="resize-edge" [title]="'Drag to set the bottom; double click: down to the bottom' | tr" (pointerdown)="resizeStart($event)" (dblclick)="resizeReset()"></div>
 </div>
 @if (popupSide() !== 'right') {
   <ng-container *ngTemplateOutlet="side; context: { related: true, tab: popupSide() === 'left', towards: 'right' }" />
@@ -867,6 +869,37 @@
 
 </ng-template>
 
+<!-- The poe.ninja price as a block of its own (the companion card's "Estimated Value"): the card and the other checks -->
+<ng-template #priceBlock>
+@if (ninjaQuick() || ninjaUnknown()) {
+  <div class="ee2-card-block ee2-card-price" data-test="card-price">
+    <div class="ee2-card-price-title">{{ 'Price on poe.ninja' | tr }}</div>
+    @if (ninjaQuick(); as price) {
+      <div class="ee2-card-price-value">
+        @if (ninjaBaseOnly()) {<span class="ee2-card-price-base">{{ 'trade_result.base_item' | t }}</span>}
+        <span class="ee2-card-price-sign">≈</span>
+        <span [class.ee2-golden]="price.div">{{ price.min }}</span>
+        @if (price.max) {<span class="ee2-card-price-sign">~</span><span [class.ee2-golden]="price.div">{{ price.max }}</span>}
+        <app-currency [tag]="quickIcon(price)" [size]="28" />
+      </div>
+      @if (trendView(); as trend) {
+        <button type="button" class="ee2-card-price-trend" [title]="'Open on poe.ninja' | tr" (click)="openNinja()">
+          <span [class]="trend.forecast === 'down' ? 'text-[#e53e3e]' : trend.forecast === 'up' ? 'text-[#48bb78]' : ''">
+            {{ trend.forecast === 'down' ? '▼' : trend.forecast === 'up' ? '▲' : '±' }} {{ trend.text }}</span>
+          <span>{{ 'trade_result.graph_7d' | t }}</span>
+          <svg viewBox="0 0 48 32" class="h-4 w-10 overflow-visible" preserveAspectRatio="none">
+            <path [attr.d]="trend.path.area" fill="var(--ee2-700)" />
+            <path [attr.d]="trend.path.line" fill="none" stroke="var(--ee2-500)" stroke-width="1" />
+          </svg>
+        </button>
+      }
+    } @else {
+      <div class="ee2-card-price-value"><span class="ee2-card-price-sign">?</span></div>
+    }
+  </div>
+}
+</ng-template>
+
 <ng-template #searchCard>
   @if (active(); as preset) {
     <div class="ee2-card" data-test="card" [attr.data-rarity]="rarityKey()" [attr.data-rail]="popupSide() === 'right' ? 'left' : 'right'">
@@ -1015,7 +1048,7 @@
               <button type="button" class="ee2-card-action" data-test="card-all" [title]="'Every mod at its own value' | tr" (click)="applyCard(cardAction('exact'))">{{ 'All mods' | tr }}</button>
             }
             @if (cardAction('base')) {
-              <button type="button" class="ee2-card-action" data-test="card-none" [title]="'This base and item level, no mods' | tr" (click)="applyCard(cardAction('base'))">{{ 'No mods' | tr }}</button>
+              <button type="button" class="ee2-card-action" data-test="card-none" [title]="(item().isFractured ? 'This base and item level with its fractured mods' : 'This base and item level, no mods') | tr" (click)="applyCard(cardAction('base'))">{{ (item().isFractured ? 'Crafting base' : 'No mods') | tr }}</button>
             }
           </div>
           <div class="ee2-card-rail ee2-card-listing" data-test="card-listing">
@@ -1054,33 +1087,7 @@
           </div>
         </div>
       }      <!-- The poe.ninja price as a block of its own, above Search or the listings (the companion card's "Estimated Value") -->
-      @if (ninjaQuick() || ninjaUnknown()) {
-        <div class="ee2-card-block ee2-card-price" data-test="card-price">
-          <div class="ee2-card-price-title">{{ 'Price on poe.ninja' | tr }}</div>
-          @if (ninjaQuick(); as price) {
-            <div class="ee2-card-price-value">
-              @if (ninjaBaseOnly()) {<span class="ee2-card-price-base">{{ 'trade_result.base_item' | t }}</span>}
-              <span class="ee2-card-price-sign">≈</span>
-              <span [class.ee2-golden]="price.div">{{ price.min }}</span>
-              @if (price.max) {<span class="ee2-card-price-sign">~</span><span [class.ee2-golden]="price.div">{{ price.max }}</span>}
-              <app-currency [tag]="quickIcon(price)" [size]="28" />
-            </div>
-            @if (trendView(); as trend) {
-              <button type="button" class="ee2-card-price-trend" [title]="'Open on poe.ninja' | tr" (click)="openNinja()">
-                <span [class]="trend.forecast === 'down' ? 'text-[#e53e3e]' : trend.forecast === 'up' ? 'text-[#48bb78]' : ''">
-                  {{ trend.forecast === 'down' ? '▼' : trend.forecast === 'up' ? '▲' : '±' }} {{ trend.text }}</span>
-                <span>{{ 'trade_result.graph_7d' | t }}</span>
-                <svg viewBox="0 0 48 32" class="h-4 w-10 overflow-visible" preserveAspectRatio="none">
-                  <path [attr.d]="trend.path.area" fill="var(--ee2-700)" />
-                  <path [attr.d]="trend.path.line" fill="none" stroke="var(--ee2-500)" stroke-width="1" />
-                </svg>
-              </button>
-            }
-          } @else {
-            <div class="ee2-card-price-value"><span class="ee2-card-price-sign">?</span></div>
-          }
-        </div>
-      }
+      <ng-container *ngTemplateOutlet="priceBlock" />
     </div>
   }
 </ng-template>

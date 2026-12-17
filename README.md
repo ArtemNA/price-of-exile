@@ -36,12 +36,10 @@ The message in the screen corner when the overlay starts:
 
 ![Start message](docs/readme/start-message.png)
 
-Three themes ship with the app (Settings → Overlay → Theme), all with the same price check: the item as
-the game's tooltip, each line its own switch, its min / max beside it. Game, the default, in the
-game's tooltip colours and header art; Graphite, a neutral dark gray with an ice-blue accent; and
-Exiled Exchange 2's own look. How to make your own: [THEMING.md](THEMING.md).
-
-![The Exiled Exchange 2 theme](docs/readme/ee2-theme.png)
+Two themes ship with the app (Settings → Overlay → Theme), both with the same price check: the item as
+the game's tooltip, each line its own switch, its min / max in a panel beside it. Game, the default, in
+the game's tooltip colours and header art; and Graphite, a neutral dark gray with an ice-blue accent.
+How to make your own: [THEMING.md](THEMING.md).
 
 The item parser, trade queries and game data come from
 [Exiled Exchange 2](https://github.com/Kvan7/Exiled-Exchange-2) (MIT); see [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
@@ -79,8 +77,7 @@ A local `npx tauri build` signs too and needs the key in the shell; the comments
 ng build
 ```
 
-The Angular build goes to `dist/`. `npm run build:ee2-default` builds with the Exiled Exchange 2 theme
-as the default.
+The Angular build goes to `dist/`.
 
 ## Running unit tests
 

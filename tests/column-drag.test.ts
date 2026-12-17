@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dragColumn, upgradeColumnOffsets } from '../src/app/price-check/column-drag';
+import { dragColumn, MIN_COLUMN_HEIGHT, resizeColumn, upgradeColumnOffsets } from '../src/app/price-check/column-drag';
 import { defaultSettings, upgradeSettings } from '../src/app/core/settings';
 
 const bounds = { left: 520, top: 0, width: 480, titleHeight: 24, windowWidth: 1520, windowHeight: 861 };
@@ -19,8 +19,17 @@ describe('dragging the price check column', () => {
     expect(dragColumn({ x: 0, y: 0 }, 300, 0, { ...bounds, left: 0, windowWidth: 400 })).toEqual({ x: 0, y: 0 });
   });
 
+  it('keeps the bottom the user set: a drag of the edge, between the minimum and the window\'s bottom', () => {
+    expect(resizeColumn(600, -100, 50, 861)).toBe(500);
+    expect(resizeColumn(600, -900, 50, 861)).toBe(MIN_COLUMN_HEIGHT);
+    expect(resizeColumn(600, 900, 50, 861)).toBe(811);
+    // A drag keeps the height it had.
+    expect(dragColumn({ x: 0, y: 0, height: 500 }, 10, 10, bounds)).toEqual({ x: 10, y: 10, height: 500 });
+  });
+
   it('keeps stored offsets per side, numbers only', () => {
     expect(upgradeColumnOffsets({ left: { x: 10, y: 20 }, right: { x: 'a', y: 1 }, top: { x: 1, y: 1 } })).toEqual({ left: { x: 10, y: 20 } });
+    expect(upgradeColumnOffsets({ center: { x: 0, y: 0, height: 500 }, left: { x: 0, y: 0, height: -3 } })).toEqual({ center: { x: 0, y: 0, height: 500 }, left: { x: 0, y: 0 } });
     for (const bad of [null, 7, 'x', []]) expect(upgradeColumnOffsets(bad)).toEqual({});
   });
 
