@@ -37,16 +37,17 @@ const texts = (entries: StatFilter[]) => entries.map((s) => s.text.trim());
 describe('groupStats', () => {
   it('puts pseudo totals under Totals and hidden filters apart', () => {
     const { groups, hidden } = groupStats(preset(items.RARE_RING).stats);
-    expect(groups.map((g) => g.name)).toEqual(['Totals', 'Explicit']);
+    // The card keeps every mod as a row of its own next to the totals.
+    expect(groups.map((g) => g.name)).toEqual(['Totals', 'Implicit', 'Explicit']);
     expect(texts(groups[0].entries)).toEqual(['#% total Elemental Resistance', '+# total to Strength']);
     expect(texts(hidden)).toEqual(['#% total to all Elemental Resistances', '#% total to Cold Resistance', '# Empty Modifier']);
     expect(hidden.map((filter) => filter.hidden)).toEqual(['filters.hide_total_all_res', 'filters.hide_ele_res', 'filters.hide_empty_mod']);
   });
 
-  it('groups the Mods preset by mod kind, in a fixed order', () => {
-    const { groups } = groupStats(preset(items.RARE_RING, 'mods').stats);
-    expect(groups.map((g) => g.name)).toEqual(['Implicit', 'Explicit']);
-    expect(texts(groups[1].entries)).toEqual([
+  it('groups the card by mod kind, in a fixed order', () => {
+    const { groups } = groupStats(preset(items.RARE_RING, 'card.exact').stats);
+    expect(groups.map((g) => g.name)).toEqual(['Totals', 'Implicit', 'Explicit']);
+    expect(texts(groups[2].entries)).toEqual([
       '# to Evasion Rating',
       '# to Strength',
       '#% increased Mana Regeneration Rate',
@@ -68,11 +69,12 @@ describe('PoE2 stat groups', () => {
   });
 
   it('keeps fractured mods with the explicit ones and desecrated duplicates hidden', () => {
-    const { groups, hidden } = groupStats(preset(items.AMULET_FRACTURED, 'mods').stats);
+    const { groups, hidden } = groupStats(preset(items.AMULET_FRACTURED, 'card.exact').stats);
     // The anointment is an enchant, hidden: the buyer likely changes it.
-    expect(groups.map((g) => g.name)).toEqual(['Implicit', 'Explicit']);
-    expect(groups[1].entries.map((f) => f.tag)).toEqual(['explicit', 'explicit', 'explicit', 'explicit', 'explicit', 'explicit']);
+    expect(groups.map((g) => g.name)).toEqual(['Totals', 'Implicit', 'Explicit']);
+    expect(groups[2].entries.map((f) => f.tag)).toEqual(['explicit', 'explicit', 'explicit', 'explicit', 'explicit', 'explicit']);
     expect(hidden.map((f) => [f.tag, f.hidden])).toEqual([
+      ['pseudo', 'filters.hide_ele_res'],
       ['enchant', 'filters.hide_anointment'],
       ['fractured', 'filters.hide_for_crafting'],
       ['desecrated', 'filters.hide_for_crafting'],
@@ -85,8 +87,9 @@ describe('PoE2 stat groups', () => {
       '{ Vaal Unique Modifier — Elemental, Lightning, Resistance }\n+26',
     );
     const { groups } = groupStats(preset(vaal).stats);
-    expect(groups.map((g) => g.name)).toEqual(['Explicit', 'Mutated']);
-    expect(groups[1].entries.map((f) => f.text)).toEqual(['#% to Lightning Resistance']);
+    // A unique keeps its defences (the card shows them) and its local mods next to them.
+    expect(groups.map((g) => g.name)).toEqual(['Properties', 'Explicit', 'Mutated']);
+    expect(groups[2].entries.map((f) => f.text)).toEqual(['#% to Lightning Resistance']);
   });
 
   it('shows unrevealed desecrated mods as a row of the Desecrated group', () => {
@@ -104,10 +107,10 @@ describe('PoE2 stat groups', () => {
 
 describe('statTier and statCounts', () => {
   it('reads the tier of the mod behind a filter', () => {
-    const { groups } = groupStats(preset(items.RARE_RING, 'mods').stats);
+    const { groups } = groupStats(preset(items.RARE_RING, 'card.exact').stats);
     // Mana regeneration and light radius are one mod, so one tier.
-    expect(groups[1].entries.map(statTier)).toEqual([3, 7, 3, 3, 7]);
-    expect(statTier(groups[0].entries[0])).toBeNull();
+    expect(groups[2].entries.map(statTier)).toEqual([3, 7, 3, 3, 7]);
+    expect(statTier(groups[1].entries[0])).toBeNull();
   });
 
   it('shows no tiers on waystones and jewels, as EE2', () => {
@@ -119,7 +122,7 @@ describe('statTier and statCounts', () => {
   });
 
   it('counts the filters that are on', () => {
-    expect(statCounts(preset(items.RARE_RING).stats)).toEqual({ on: 1, all: 8 });
+    expect(statCounts(preset(items.RARE_RING).stats)).toEqual({ on: 1, all: 11 });
   });
 });
 
@@ -147,7 +150,7 @@ describe('statLine and sourceLines', () => {
 
   it('shows the sign in every row of a real item', () => {
     const item = parse(items.RARE_RING);
-    const mods = preset(items.RARE_RING, 'mods').stats;
+    const mods = preset(items.RARE_RING, 'card.exact').stats.filter((filter) => filter.tag !== 'pseudo' || filter.sources.length === 0);
     expect(mods.map((filter) => statLine(statTemplate(filter), filter.roll?.value, item.rawText))).toEqual([
       '+8% to all Elemental Resistances',
       '+143 to Evasion Rating',

@@ -1,0 +1,155 @@
+// Stage 20.1: the search card. Every piece of equipment gets the same tabs (Quick, Exact, Base),
+// every mod is a row with a filter of its own, a unique keeps its DPS and defences, and the
+// rarity is the item's own. The owner's three items of 2026-12-17 are the cases that failed.
+import { beforeAll, describe, expect, it } from 'vitest';
+import { readFileSync, readdirSync } from 'node:fs';
+import { parseClipboard, type ParsedItem } from '@/parser';
+import { createTradeRequest } from '../src/lib/ee2/web/price-check/trade/pathofexile-trade';
+import type { FilterPreset, StatFilter } from '../src/lib/ee2/web/price-check/filters/interfaces';
+import { createCardPresets, heldBy, isModRow, usesSearchCard } from '../src/app/price-check/search-card';
+import { loadGameDataFromDisk } from './game-data';
+import * as items from './items';
+
+beforeAll(loadGameDataFromDisk);
+
+const parse = (text: string): ParsedItem => parseClipboard(text)._unsafeUnwrap();
+const OPTIONS = {
+  league: 'Standard',
+  currency: undefined,
+  listingType: 'securable' as const,
+  collapseListings: 'api' as const,
+  activateStockFilter: false,
+  searchStatRange: 10,
+  useEn: true,
+};
+const card = (text: string) => createCardPresets(parse(text), OPTIONS);
+const tab = (text: string, id: string): FilterPreset => card(text).presets.find((p) => p.id === id)!;
+const on = (preset: FilterPreset) => preset.stats.filter((s) => !s.disabled).map((s) => s.text.trim()).sort();
+const row = (preset: FilterPreset, text: string): StatFilter => preset.stats.find((s) => s.text.trim() === text)!;
+const rarityQuery = (text: string, id: string) => {
+  const item = parse(text);
+  const preset = createCardPresets(item, OPTIONS).presets.find((p) => p.id === id)!;
+  return (createTradeRequest(preset.filters, preset.stats, item).query as any).filters?.type_filters?.filters?.rarity;
+};
+
+describe('search card: the owner\'s items', () => {
+  it('a magic Greatmace searches magic items only, and can search any rarity but unique', () => {
+    expect(rarityQuery(items.MAGIC_GREATMACE, 'card.quick')).toEqual({ option: 'magic' });
+    expect(rarityQuery(items.MAGIC_GREATMACE, 'card.exact')).toEqual({ option: 'magic' });
+    expect(rarityQuery(items.MAGIC_GREATMACE, 'card.base')).toEqual({ option: 'nonunique' });
+    // Item level 65: EE2 had no "Base item" preset (and so no magic rarity) below 67.
+    expect(card(items.MAGIC_GREATMACE).presets.map((p) => p.id)).toEqual(['card.quick', 'card.exact', 'card.base']);
+  });
+
+  it('a local "Adds # to # Physical Damage" is a row of its own, held by the physical DPS', () => {
+    const exact = tab(items.MAGIC_GREATMACE_LOCAL, 'card.exact');
+    const adds = row(exact, 'Adds # to # Physical Damage');
+    expect(adds).toBeDefined();
+    expect(adds.disabled).toBe(false);
+    expect(heldBy(adds, exact.stats)?.tradeId[0]).toBe('item.physical_dps');
+    // Quick searches the DPS in its place (the same mod, more listings).
+    expect(on(tab(items.MAGIC_GREATMACE_LOCAL, 'card.quick'))).toEqual(['Physical DPS: #']);
+  });
+
+  it('a unique weapon has its physical DPS (off) and every variable mod at its own value', () => {
+    const exact = tab(items.UNIQUE_MACE, 'card.exact');
+    const pdps = exact.stats.find((s) => s.tradeId[0] === 'item.physical_dps')!;
+    expect(pdps).toMatchObject({ disabled: true });
+    expect(Math.round(pdps.roll!.value)).toBe(374); // (251 + 463) / 2 × 1.05 at 20 % quality
+    expect(on(exact)).toEqual([
+      '# to Strength',
+      '#% increased Physical Damage',
+      'Causes #% increased Stun Buildup',
+      'Gain # Life per enemy killed',
+    ]);
+    expect(exact.stats.find((s) => s.tag === 'explicit' && s.text === '#% increased Physical Damage')!.roll!.min).toBe(82);
+    expect(card(items.UNIQUE_MACE).active).toBe('card.exact');
+    expect(card(items.UNIQUE_MACE).presets.map((p) => p.id)).toEqual(['card.quick', 'card.exact']);
+  });
+});
+
+describe('search card: the same for every item', () => {
+  // Parsed in the tests, once the game data is loaded.
+  const fixtures = () => readdirSync(new URL('./fixtures/items/', import.meta.url))
+    .filter((name) => name.endsWith('.txt'))
+    .map((name) => [name, readFileSync(new URL(`./fixtures/items/${name}`, import.meta.url), 'utf-8')] as const)
+    .map(([name, text]) => [name, parseClipboard(text)] as const)
+    .filter(([, parsed]) => parsed.isOk() && usesSearchCard(parsed._unsafeUnwrap()))
+    .map(([name, parsed]) => [name, parsed._unsafeUnwrap()] as const);
+
+  it('covers the equipment among the fixtures', () => {
+    expect(fixtures().length).toBeGreaterThanOrEqual(12);
+  });
+
+  it('gives every item Quick, Exact and Base (a unique Quick and Exact)', () => {
+    for (const [name, item] of fixtures()) {
+      const ids = createCardPresets(item, OPTIONS).presets.map((p) => p.id);
+      const want = item.rarity === 'Unique' ? ['card.quick', 'card.exact'] : ['card.quick', 'card.exact', 'card.base'];
+      expect(ids, name).toEqual(want);
+    }
+  });
+
+  it('has a row for every stat line of every mod', () => {
+    for (const [name, item] of fixtures()) {
+      for (const preset of createCardPresets(item, OPTIONS).presets) {
+        const covered = new Set(preset.stats.filter(isModRow).flatMap((s) => s.sources.map((source) => source.stat)));
+        const lines = item.newMods.flatMap((mod) => mod.stats);
+        const missing = lines.filter((stat) => !covered.has(stat)).map((stat) => stat.stat.ref);
+        expect(missing, `${name} ${preset.id}`).toEqual([]);
+      }
+    }
+  });
+
+  it('searches a non-unique item\'s own rarity in Quick and Exact', () => {
+    for (const [name, item] of fixtures()) {
+      if (item.rarity === 'Unique') continue;
+      for (const preset of createCardPresets(item, OPTIONS).presets.filter((p) => p.id !== 'card.base')) {
+        expect(preset.filters.rarity?.value, `${name} ${preset.id}`).toBe(item.rarity!.toLowerCase());
+      }
+    }
+  });
+
+  it('turns on at most four filters in Quick, and some for every magic or rare item', () => {
+    for (const [name, item] of fixtures()) {
+      const quick = createCardPresets(item, OPTIONS).presets.find((p) => p.id === 'card.quick')!;
+      const count = quick.stats.filter((s) => !s.disabled).length;
+      if (item.rarity === 'Magic' || item.rarity === 'Rare') expect(count, name).toBeGreaterThan(0);
+      if (item.rarity === 'Rare') expect(count, name).toBeLessThanOrEqual(4);
+    }
+  });
+
+  it('turns no property or pseudo total on in Exact', () => {
+    for (const [name, item] of fixtures()) {
+      const exact = createCardPresets(item, OPTIONS).presets.find((p) => p.id === 'card.exact')!;
+      const wrong = exact.stats.filter((s) => !s.disabled && !isModRow(s)).map((s) => s.text);
+      expect(wrong, name).toEqual([]);
+    }
+  });
+
+  it('searches the exact base with its item level in Base, mods off but fractured ones', () => {
+    const base = tab(items.AMULET_FRACTURED, 'card.base');
+    expect(base.filters.searchRelaxed?.disabled).toBe(true);
+    expect(base.filters.itemLevel?.disabled).toBe(false);
+    expect(base.stats.filter((s) => !s.disabled).every((s) => s.tag === 'fractured')).toBe(true);
+    expect(tab(items.NORMAL_HELMET, 'card.base').filters.rarity?.value).toBe('normal');
+    expect(card(items.NORMAL_HELMET).active).toBe('card.base');
+  });
+
+  it('marks a rune only by the property its own line feeds', () => {
+    const exact = tab(items.RARE_BOW, 'card.exact');
+    expect(heldBy(row(exact, 'Bow Attacks fire an additional Arrow'), exact.stats)).toBeNull();
+    expect(heldBy(row(exact, 'Leeches #% of Physical Damage as Life'), exact.stats)).toBeNull();
+    const runePhys = exact.stats.find((s) => s.tag === 'rune' && s.text.includes('increased Physical Damage'))!;
+    expect(heldBy(runePhys, exact.stats)?.tradeId[0]).toBe('item.physical_dps');
+  });
+
+  it('ranks the mods of a corrupted rare too', () => {
+    const quick = tab(items.RARE_CROSSBOW, 'card.quick'); // corrupted
+    expect(quick.filters.corrupted).toMatchObject({ value: true, exact: true });
+    expect(quick.stats.filter((s) => !s.disabled).length).toBeLessThanOrEqual(4);
+  });
+
+  it('turns on a rare jewel\'s mods without tiers in the text', () => {
+    expect(on(tab(items.JEWEL, 'card.quick')).length).toBeGreaterThan(0);
+  });
+});

@@ -52,3 +52,13 @@ Removes a random modifier and augments a Rare item with a new random modifier
 Right click this item then left click a Rare item to apply it.
 Shift click to unstack.
 `;
+/** Magic two-hand mace: local lightning damage and strength. */
+export const MAGIC_MACE = fixture('magic-mace');
+/** Magic charm: one explicit mod. */
+export const MAGIC_CHARM = fixture('charm');
+/** Magic Greatmace, item level 65: accuracy and mana per kill (owner's item, 2026-12-17). */
+export const MAGIC_GREATMACE = fixture('magic-greatmace-steady');
+/** Magic Greatmace with one local mod, "Adds # to # Physical Damage" (owner's item, 2026-12-17). */
+export const MAGIC_GREATMACE_LOCAL = fixture('magic-greatmace-honed');
+/** Hrimnor's Hymn: unique two-hand mace, 20 % quality, a rune (owner's item, 2026-12-17). */
+export const UNIQUE_MACE = fixture('unique-hrimnor-rune');

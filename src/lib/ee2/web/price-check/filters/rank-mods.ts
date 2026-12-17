@@ -3,7 +3,7 @@
 // rules and leaves every mod off). Each affix gets a score: how high its tier is, how much its tags
 // matter for this kind of item, how well it rolled, plus a few bonuses. A filter is worth the best
 // score of the affixes behind it; the best ones are turned on, the other candidates off.
-import { ItemCategory, ItemRarity, ParsedItem, itemIsModifiable } from "@/parser";
+import { ItemCategory, ItemRarity, ParsedItem } from "@/parser";
 import { ModifierType } from "@/parser/modifiers";
 import type { ParsedModifier } from "@/parser/advanced-mod-desc";
 import { FilterTag, StatFilter } from "./interfaces";
@@ -102,9 +102,9 @@ function modTags(mod: ParsedModifier): string[] {
   return TAGS_BY_TEXT.filter(([re]) => re.test(text)).map(([, tag]) => tag);
 }
 
-/** 2 for tier 1, a quarter less per tier below, at least 0.25; 1 when the tier is unknown. */
+/** 2 for tier 1, a quarter less per tier below, at least 0.25; 1.5 (a middling tier) when the text has no tier. */
 function tierScore(tier: number | undefined): number {
-  if (tier == null) return 1;
+  if (tier == null) return 1.5;
   return Math.max(0.25, 2 - 0.25 * (tier - 1));
 }
 
@@ -153,12 +153,11 @@ function rankedSources(filter: StatFilter): ParsedModifier[] {
   return [...new Set(filter.sources.map((source) => source.modifier))].filter((mod) => RANKED_TYPES.has(mod.info.type));
 }
 
-/** Whether the pick applies: identified magic and rare items that can still be modified. */
+/** Whether the pick applies: identified magic and rare items (corrupted ones too: their mods still price them). */
 export function ranksMods(item: ParsedItem): boolean {
   return (
     (item.rarity === ItemRarity.Magic || item.rarity === ItemRarity.Rare) &&
     !item.isUnidentified &&
-    itemIsModifiable(item) === true &&
     item.category != null &&
     WEIGHTS[item.category] != null
   );

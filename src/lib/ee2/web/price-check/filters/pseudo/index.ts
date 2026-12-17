@@ -431,12 +431,15 @@ export function filterPseudo(ctx: FiltersCreationContext) {
     }
   }
 
-  ctx.statsByType = ctx.statsByType.filter(
-    (m) =>
-      !PSEUDO_RULES.some((rule) =>
-        rule.stats.some(({ ref }) => m.stat.ref === ref),
-      ),
-  );
+  // [port] the search card keeps the mods behind a total as rows of their own
+  if (!ctx.keepSourceMods) {
+    ctx.statsByType = ctx.statsByType.filter(
+      (m) =>
+        !PSEUDO_RULES.some((rule) =>
+          rule.stats.some(({ ref }) => m.stat.ref === ref),
+        ),
+    );
+  }
 
   if (filterByGroup.has("to_x_ele_res")) {
     const resFilters = filterByGroup.get("to_x_ele_res")!;

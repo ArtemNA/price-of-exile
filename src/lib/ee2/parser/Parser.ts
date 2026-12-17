@@ -984,14 +984,7 @@ function parseArmour(section: string[], item: ParsedItem) {
   if (isParsed === "SECTION_PARSED") {
     parseQualityNested(section, item);
   }
-  if (item.rarity === "Unique") {
-    // undo everything
-    item.armourAR = undefined;
-    item.armourEV = undefined;
-    item.armourES = undefined;
-    item.armourRW = undefined; // ? maybe not ?
-    item.armourBLOCK = undefined;
-  }
+  // [port] EE2 wiped a unique's armour numbers here; the search card shows a unique's defences
 
   return isParsed;
 }
@@ -1116,18 +1109,7 @@ function parseWeapon(section: string[], item: ParsedItem) {
     parseQualityNested(section, item);
   }
 
-  if (item.rarity === "Unique") {
-    // undo everything
-    item.weaponELEMENTAL = undefined;
-    item.weaponAS = undefined;
-    item.weaponPHYSICAL = undefined;
-    item.weaponCOLD = undefined;
-    item.weaponLIGHTNING = undefined;
-    item.weaponFIRE = undefined;
-    item.weaponCRIT = undefined;
-    item.weaponRELOAD = undefined;
-    item.weaponSPIRIT = undefined;
-  }
+  // [port] EE2 wiped a unique's weapon numbers here; the search card shows a unique's DPS
 
   return isParsed;
 }

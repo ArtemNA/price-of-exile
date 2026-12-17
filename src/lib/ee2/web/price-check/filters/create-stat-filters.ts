@@ -34,6 +34,7 @@ export interface FiltersCreationContext {
   readonly searchInRange: number;
   filters: StatFilter[];
   statsByType: StatCalculated[];
+  readonly keepSourceMods?: boolean; // [port] search card: local mods are not dropped into properties
 }
 
 export function createExactStatFilters(
@@ -226,11 +227,13 @@ export function initUiModFilters(
     searchStatRange: number;
     defaultAllSelected: boolean;
     noPseudo?: boolean; // [port] the "Mods" preset: every mod on its own, no pseudo totals
+    keepSourceMods?: boolean; // [port] the search card: local mods stay rows of their own
   },
 ): StatFilter[] {
   performance.mark("create-ui-filters-start");
   const ctx: FiltersCreationContext = {
     item,
+    keepSourceMods: opts.keepSourceMods,
     filters: [],
     searchInRange:
       item.rarity === ItemRarity.Normal ? 100 : opts.searchStatRange,

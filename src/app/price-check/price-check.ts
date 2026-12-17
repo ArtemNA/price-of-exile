@@ -8,6 +8,7 @@ import { MODS_PRESET_ID } from '../constants';
 import type { FilterPreset } from '../../lib/ee2/web/price-check/filters/interfaces';
 import { CATEGORY_TO_TRADE_ID } from '../../lib/ee2/web/price-check/trade/pathofexile-trade';
 import { settings } from '../core/settings';
+import { createCardPresets, usesSearchCard } from './search-card';
 
 export interface Presets {
   active: string;
@@ -28,7 +29,7 @@ export function createItemPresets(item: ParsedItem, leagueId: string, previous?:
     item.info.namespace === previous.item.info.namespace &&
     item.info.refName === previous.item.info.refName;
   const options = settings().priceCheck;
-  const presets = createPresets(item, {
+  const create = {
     league: leagueId,
     listingType: options.listingType,
     defaultAllSelected: false,
@@ -37,8 +38,10 @@ export function createItemPresets(item: ParsedItem, leagueId: string, previous?:
     searchStatRange: options.searchStatRange,
     useEn: settings().useIntlSite,
     currency: sameItem ? activePreset(previous.presets).filters.trade.currency : (options.defaultCurrency ?? undefined),
-  });
-  return withModsPreset(item, presets, options.searchStatRange);
+  };
+  // Equipment: the search card's Quick / Exact / Base, the same for every item (search-card.ts).
+  if (usesSearchCard(item)) return createCardPresets(item, create);
+  return withModsPreset(item, createPresets(item, create), options.searchStatRange);
 }
 
 /**
