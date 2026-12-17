@@ -155,7 +155,8 @@ export function defaultSettings(): Settings {
  * types: on means instant buyout, off meant online sellers.
  * Version 2 had the PoE1 map marks and stash search presets: version 3 has PoE2 ones (`upgradeMapCheck`,
  * `upgradeStashSearch`). Version 3 had the default map marks of the English game only.
- * Version 5 starts everyone once on the build's default theme (`THEME_RESET_VERSION`, then the Graphite look).
+ * Versions 5 and 6 start everyone once on the build's default theme (`THEME_RESET_VERSION`: the Graphite look,
+ * then the game look of stage 21).
  * Fields added later (`copyKey`, `theme`) get their defaults without a new version. Unknown or missing
  * fields fall back to the defaults, so a damaged file still loads; so do values the app cannot use
  * (a game language without data, a listing type the trade site does not know, a hotkey that is

@@ -441,12 +441,12 @@ export const SETTINGS_FILE = 'settings.json';
 /** Key of the whole settings object inside the store file. */
 export const SETTINGS_STORE_KEY = 'settings';
 /** Current settings format; `upgradeSettings` brings older files up to it. */
-export const SETTINGS_VERSION = 5;
+export const SETTINGS_VERSION = 6;
 /**
- * Settings older than this get the build's default theme once (the Graphite look became the default);
- * a theme chosen afterwards stays.
+ * Settings older than this get the build's default theme once (version 5: the Graphite look became the default;
+ * version 6: the game look, stage 21, the owner's call 2026-12-17); a theme chosen afterwards stays.
  */
-export const THEME_RESET_VERSION = 5;
+export const THEME_RESET_VERSION = 6;
 /** Event the window that changed the settings sends to the other windows. */
 export const SETTINGS_CHANGED_EVENT = 'settings-changed';
 

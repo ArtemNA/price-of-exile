@@ -9,7 +9,7 @@ import type { FilterPreset, StatFilter } from '../src/lib/ee2/web/price-check/fi
 import { createCardPresets, heldBy, isModRow, usesSearchCard } from '../src/app/price-check/search-card';
 import { ownLine, rarityChoice, requestFilters, setRarityChoice, RARITY_CHOICES } from '../src/app/price-check/filter-view';
 import { sameSearch } from '../src/app/price-check/search-card';
-import { cardLines, tierCode } from '../src/app/price-check/card-view';
+import { cardLines, cardSections, sectionOf, tierCode } from '../src/app/price-check/card-view';
 import { loadGameDataFromDisk } from './game-data';
 import * as items from './items';
 
@@ -307,5 +307,27 @@ describe('search card: lines of the card (stage 21)', () => {
     const adds = cardLines(exact.stats).shown.find((l) => l.filter.text === 'Adds # to # Physical Damage')!;
     expect(adds.note).toBe('pDPS');
     expect(adds.tier).toBe('P6');
+  });
+
+  it('parts the lines into the game\'s groups: properties, implicits and runes, affixes, sums', () => {
+    const exact = tab(items.RARE_BOW, 'card.exact');
+    const lines = cardLines(exact.stats);
+    // As the card unfolded: every line in the item's order.
+    const all = [...lines.shown, ...lines.more].sort((a, b) => exact.stats.indexOf(a.filter) - exact.stats.indexOf(b.filter));
+    for (const line of all) {
+      const tag = line.filter.tag;
+      const want = tag === 'property' ? 'property' : tag === 'pseudo' ? 'sum' : ['implicit', 'enchant', 'rune', 'added-rune'].includes(tag) ? 'implicit' : 'explicit';
+      expect(sectionOf(line.filter)).toBe(want);
+      expect(line.section).toBe(want);
+    }
+    const sections = cardSections(all);
+    expect(sections.map((s) => s.kind)).toEqual(['property', 'implicit', 'explicit', 'sum'].filter((k) => all.some((l) => l.section === k)));
+    expect(sections.map((s) => s.kind)).toEqual(expect.arrayContaining(['property', 'implicit', 'explicit']));
+    // Within a group the item's order stays.
+    for (const s of sections) expect(s.lines.map((l) => exact.stats.indexOf(l.filter))).toEqual(s.lines.map((l) => exact.stats.indexOf(l.filter)).sort((a, b) => a - b));
+    // An empty affix group is kept only when asked (unrevealed or unknown mods go there).
+    const props = all.filter((l) => l.section === 'property');
+    expect(cardSections(props).map((s) => s.kind)).toEqual(['property']);
+    expect(cardSections(props, true).map((s) => s.kind)).toEqual(['property', 'explicit']);
   });
 });

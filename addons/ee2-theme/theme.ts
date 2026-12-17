@@ -12,7 +12,7 @@ export const EE2_THEME: Theme = {
   unidentifiedPicker: Ee2UnidentifiedPicker,
   // As tall as the game, next to the game's inventory or stash panel. 600 px (EE2: 460): the search
   // card's rail of min / max stands beside its lines (stage 21).
-  priceCheckSize: { width: 600, fullHeight: true },
+  priceCheckSize: { width: 480, fullHeight: true },
   // The popup position setting applies as in our theme; "Opposite the cursor" is EE2's own.
 };
 

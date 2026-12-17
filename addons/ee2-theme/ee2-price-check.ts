@@ -23,7 +23,7 @@ import { autoCurrency } from '../../src/app/core/ninja-prices';
 import { displayRounding, usePoeninja } from '../../src/app/ee2-shims/prices';
 import { t, tr, TranslatePipe, TrErrorPipe, TrPipe } from '../../src/app/core/i18n';
 import { cardProfile } from '../../src/app/price-check/search-card';
-import { cardLines, type CardLine } from '../../src/app/price-check/card-view';
+import { cardLines, cardSections, type CardLine } from '../../src/app/price-check/card-view';
 import { ownLine } from '../../src/app/price-check/filter-view';
 import { NumInput } from '../../src/app/price-check/num-input';
 import { PriceCheckPanel } from '../../src/app/price-check/price-check-panel';
@@ -194,6 +194,14 @@ export class Ee2PriceCheck extends PriceCheckPanel {
   /** "Show N more": the folded pseudo totals and hidden filters. */
   protected readonly showMore = signal(false);
 
+  /** The card's groups (properties, implicits, affixes, sums); unfolded lines go back into their own group, in the item's order. */
+  protected readonly cardSections = computed(() => {
+    const { shown, more } = this.cardLines();
+    const stats = this.active()?.stats ?? [];
+    const lines = this.showMore() ? [...shown, ...more].sort((a, b) => stats.indexOf(a.filter) - stats.indexOf(b.filter)) : shown;
+    return cardSections(lines, this.unknownMods().length > 0 || this.unrevealed() != null || this.missingFractured());
+  });
+
   /** The header's rarity colour (and, in the game look, its tooltip art). */
   protected readonly rarityKey = computed(() => (this.item().rarity ?? 'Normal').toLowerCase());
 
@@ -211,9 +219,11 @@ export class Ee2PriceCheck extends PriceCheckPanel {
   protected lineParts(filter: StatFilter): TextPart[] {
     return this.parts(this.filterText(filter), filter.roll?.value);
   }
-
-  protected setCorruptedValue(value: string): void {
-    this.setCorruptedState(value as Parameters<PriceCheckPanel['setCorruptedState']>[0]);
+  /** The card's corrupted line: a click goes not corrupted → corrupted → either → not corrupted. */
+  protected cycleCorrupted(): void {
+    const state = this.corrupted();
+    if (!state) return;
+    this.setCorruptedState(state === 'not' ? 'only' : state === 'only' ? 'any' : 'not');
   }
 
   protected setRarityValue(value: string): void {

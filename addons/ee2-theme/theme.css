@@ -221,7 +221,7 @@ html:is([data-theme='ee2'], [data-theme='graphite']) label:has(> input[type='che
    keep the app's own palette (src/styles.css). */
 html[data-theme='price-of-exile-2'] {
   --ee2-900: #050505; /* title bar, inputs */
-  --ee2-800: #0c0b0a; /* window body */
+  --ee2-800: #15130f; /* window ground, the card's blocks stand on it */
   --ee2-700: #2b241b; /* lines, buttons (bronze) */
   --ee2-600: #7f7f7f; /* dim text */
   --ee2-500: #9a9a9a; /* muted text, borders */
@@ -234,14 +234,17 @@ html[data-theme='price-of-exile-2'] {
   --ee2-tier2: #e2c48d;
   --ee2-yellow-ink: #0c0b0a;
   --ee2-700-ink: #c8c8c8;
-  --card-box: rgba(8, 8, 8, 0.98);
+  --card-box: #080706;
+  --card-block-line: #2b241b;
+  --card-panel: #080808;
+  --card-panel-line: #2b241b;
   --card-input: #0c0b0a;
   --card-input-line: #2b241b;
   --card-accent: #e2c48d;
   --card-on-line: rgba(226, 196, 141, 0.4);
   --card-on-bg: rgba(226, 196, 141, 0.12);
   --card-tier: #8fb3e8;
-  --card-prefix: #8fb3e8;
+  --card-prefix: #d98c7a;
   --card-suffix: #8fb3e8;
 }
 html[data-theme='price-of-exile-2'] .ee2-price-check {
@@ -250,7 +253,7 @@ html[data-theme='price-of-exile-2'] .ee2-price-check {
 /* Buttons, fields and lists inside the price check: EE2's rounding and pointer, as in its own themes. */
 html[data-theme='price-of-exile-2'] .ee2-price-check :is(button, input, select) { border-radius: 0.2rem; }
 html[data-theme='price-of-exile-2'] .ee2-price-check :is(button:not(:disabled), select:not(:disabled), [role='button']) { cursor: pointer; }
-html[data-theme='price-of-exile-2'] .ee2-price-check .ee2-card { --card-box: rgba(8, 8, 8, 0.98); }
+html[data-theme='price-of-exile-2'] .ee2-price-check .ee2-card-block-head { background: none; border: 0; padding: 0; }
 html[data-theme='price-of-exile-2'] .ee2-price-check .ee2-card-head {
   display: flex;
   flex-direction: column;
@@ -285,12 +288,12 @@ html[data-theme='price-of-exile-2'] .ee2-price-check .ee2-card-sep {
 }
 html[data-theme='price-of-exile-2'] .ee2-price-check .ee2-card[data-rarity='rare'] .ee2-card-sep { background-image: url('/images/item-display/separator-rare.png'); }
 html[data-theme='price-of-exile-2'] .ee2-price-check .ee2-card[data-rarity='unique'] .ee2-card-sep { background-image: url('/images/item-display/separator-unique.png'); }
-html[data-theme='price-of-exile-2'] .ee2-price-check .ee2-card-search {
+html[data-theme='price-of-exile-2'] .ee2-price-check :is(.ee2-card-search, .ee2-card-trade) {
   color: #e2c48d;
   background: linear-gradient(180deg, #1d1710, #0f0c08);
   border: 1px solid #6e5634;
   letter-spacing: 0.06em;
 }
-html[data-theme='price-of-exile-2'] .ee2-price-check .ee2-card-search:hover { border-color: #a8874f; color: #f6e2b5; }
+html[data-theme='price-of-exile-2'] .ee2-price-check :is(.ee2-card-search, .ee2-card-trade):hover { border-color: #a8874f; color: #f6e2b5; }
 /* Listings and the small print in a plain face, as the companion card has them. */
 html[data-theme='price-of-exile-2'] .ee2-price-check :is(table, .ee2-sans) { font-family: 'Inter', 'Segoe UI', system-ui, sans-serif; }

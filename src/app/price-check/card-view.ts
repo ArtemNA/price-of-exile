@@ -23,8 +23,12 @@ export const HOLDER_SHORT: Readonly<Record<string, string>> = {
 
 export type TierKind = 'prefix' | 'suffix' | 'implicit' | 'rune' | 'sum' | 'none';
 
+/** The card's groups, as the game's tooltip parts them: the item's properties, its implicits (runes too), its affixes, then the sums. */
+export type CardSection = 'property' | 'implicit' | 'explicit' | 'sum';
+
 export interface CardLine {
   filter: StatFilter;
+  section: CardSection;
   /** "P1", "S2", "I", "R", "Σ" or "" (a property, a unique's mod without a tier). */
   tier: string;
   tierKind: TierKind;
@@ -69,10 +73,40 @@ export function cardLines(stats: readonly StatFilter[], _item?: ParsedItem): { s
   const line = (filter: StatFilter): CardLine => {
     const { tier, kind } = tierCode(filter);
     const holder = heldBy(filter, stats);
-    return { filter, tier, tierKind: kind, note: holder ? (HOLDER_SHORT[holder.tradeId[0]] ?? null) : null };
+    return { filter, section: sectionOf(filter), tier, tierKind: kind, note: holder ? (HOLDER_SHORT[holder.tradeId[0]] ?? null) : null };
   };
   const shown: CardLine[] = [];
   const more: CardLine[] = [];
   for (const filter of stats) (folded(filter) ? more : shown).push(line(filter));
   return { shown, more };
+}
+
+/** Which group of the card a filter's line goes in. */
+export function sectionOf(filter: StatFilter): CardSection {
+  switch (filter.tag) {
+    case FilterTag.Property:
+      return 'property';
+    case FilterTag.Pseudo:
+      return 'sum';
+    case FilterTag.Implicit:
+    case FilterTag.Enchant:
+    case FilterTag.Augment:
+    case FilterTag.AddedAugment:
+      return 'implicit';
+    default:
+      return 'explicit';
+  }
+}
+
+const SECTION_ORDER: readonly CardSection[] = ['property', 'implicit', 'explicit', 'sum'];
+
+/**
+ * The lines parted into the card's groups, each drawn between the game's separators: properties,
+ * implicits, affixes, sums; empty groups are left out, the lines keep their order within a group.
+ * `withExplicit` keeps the affix group even when it has no line, for the unrevealed and unknown mods.
+ */
+export function cardSections(lines: readonly CardLine[], withExplicit = false): { kind: CardSection; lines: CardLine[] }[] {
+  return SECTION_ORDER.map((kind) => ({ kind, lines: lines.filter((line) => line.section === kind) })).filter(
+    (section) => section.lines.length > 0 || (withExplicit && section.kind === 'explicit'),
+  );
 }

@@ -1091,10 +1091,20 @@ if ([X.H]::RegisterHotKey([IntPtr]::Zero, 1, $MODS, $F20)) { Start-Sleep -Second
   $after = & $lineCount
   Check 'card: "Show N more" unfolds the folded lines' ($after -gt $before) "lines $before -> $after"
   Send @('click popup [data-test=card-line]'); Start-Sleep -Milliseconds 500
+  # The corrupted line is a switch of three (not / only / either), not a list: one click on a clean item asks for corrupted ones.
+  $corrupt0 = CardPageText '[data-test=card-corrupted]'
+  Send @('click popup [data-test=card-corrupted]'); Start-Sleep -Milliseconds 400
+  $corrupt1 = CardPageText '[data-test=card-corrupted]'
   $n = LogCount
   Send @('click popup [data-test=search]')
   $query = (WaitLog '\[test\] search query' 4000 $n).Line
   Check 'card: a click on a line (Physical DPS, off in Exact) puts it in the search' ("$query" -match '"pdps"' -and "$query" -match '"rarity":\{"option":"magic"\}') "$query"
+  Check 'card: a click on the corrupted line goes Not corrupted -> Corrupted and the search asks for corrupted' ($corrupt0 -match 'Not corrupted' -and $corrupt1 -match '^\s*Corrupted\s*$' -and "$query" -match '"corrupted":\{"option":"true"\}') "$corrupt0 -> $corrupt1; $query"
+  Send @('click popup [data-test=card-corrupted]'); Start-Sleep -Milliseconds 400
+  $corrupt2 = CardPageText '[data-test=card-corrupted]'
+  Send @('click popup [data-test=card-corrupted]'); Start-Sleep -Milliseconds 400
+  $corrupt3 = CardPageText '[data-test=card-corrupted]'
+  Check 'card: the corrupted line goes on to Corrupted or not, then back to Not corrupted' ($corrupt2 -match 'Corrupted or not' -and $corrupt3 -match 'Not corrupted') "$corrupt2 -> $corrupt3"
   PopupShot "$shotPrefix-card-exact-more"
   Start-Sleep -Seconds 8
   $n = LogCount

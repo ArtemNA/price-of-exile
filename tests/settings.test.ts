@@ -69,7 +69,7 @@ describe('settings', () => {
   });
 
   it('moves the PoE1 map marks of version 2 to PoE2 mods and adds the PoE2 defaults', () => {
-    expect(SETTINGS_VERSION).toBe(5);
+    expect(SETTINGS_VERSION).toBe(6);
     const mine = { matcher: 'Monsters are Armoured', decision: '-g-' };
     const mapCheck = {
       profile: 2,
@@ -138,7 +138,7 @@ describe('settings', () => {
   });
 
   it('reads the copy key from the game config unless the settings choose one', () => {
-    expect(SETTINGS_VERSION).toBe(5);
+    expect(SETTINGS_VERSION).toBe(6);
     expect(defaultSettings().copyKey).toBeNull();
     // Version 3 files from before the field get the default without a new version.
     expect(upgradeSettings({ configVersion: 3, gameTitle: 'Path of Exile 2' }).copyKey).toBeNull();
@@ -146,14 +146,18 @@ describe('settings', () => {
     for (const key of ['alt', 'Z', 18, true, {}]) expect(upgradeSettings({ configVersion: 3, copyKey: key }).copyKey).toBeNull();
   });
 
-  it('keeps the theme id from version 5 on and falls back to the build default when unusable', () => {
+  it('keeps the theme id from version 6 on and falls back to the build default when unusable', () => {
     expect(defaultSettings().theme).toBe('');
+    // Version 6 (stage 21) moves everyone once to the build's default, the game look: Graphite users too.
+    expect(upgradeSettings({ configVersion: 5, theme: 'graphite' }).theme).toBe('');
+    expect(upgradeSettings({ configVersion: 5, theme: 'ee2' }).theme).toBe('');
+    expect(upgradeSettings({ configVersion: 6, theme: 'graphite' }).theme).toBe('graphite');
     // Files without the field get the build's default.
-    expect(upgradeSettings({ configVersion: 5, gameTitle: 'Path of Exile 2' }).theme).toBe('');
-    expect(upgradeSettings({ configVersion: 5, theme: 'price-of-exile-2' }).theme).toBe('price-of-exile-2');
-    for (const theme of [null, 7, true, {}, ['ee2']]) expect(upgradeSettings({ configVersion: 5, theme }).theme).toBe('');
+    expect(upgradeSettings({ configVersion: 6, gameTitle: 'Path of Exile 2' }).theme).toBe('');
+    expect(upgradeSettings({ configVersion: 6, theme: 'price-of-exile-2' }).theme).toBe('price-of-exile-2');
+    for (const theme of [null, 7, true, {}, ['ee2']]) expect(upgradeSettings({ configVersion: 6, theme }).theme).toBe('');
     // An id this build does not have stays stored (another build may have it) and shows the default.
-    expect(upgradeSettings({ configVersion: 5, theme: 'no-such-theme' }).theme).toBe('no-such-theme');
+    expect(upgradeSettings({ configVersion: 6, theme: 'no-such-theme' }).theme).toBe('no-such-theme');
     // The default is the game's look (stage 21), under the id of the old two-column theme, so a saved
     // choice of that one lands on it; Graphite and EE2 stay to pick. An unknown id (the dropped
     // development theme `vaal` too) shows the default.
