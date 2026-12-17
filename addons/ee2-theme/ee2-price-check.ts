@@ -1,5 +1,5 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, computed, effect, signal, untracked } from '@angular/core';
+import { Component, ElementRef, afterEveryRender, computed, effect, inject, signal, untracked } from '@angular/core';
 import { openUrl } from '@tauri-apps/plugin-opener';
 import { ItemCategory, ItemRarity, itemIsModifiable } from '@/parser';
 import { GEM, GRANTS_REAL_SKILL } from '@/parser/meta';
@@ -239,8 +239,29 @@ export class Ee2PriceCheck extends PriceCheckPanel {
   protected readonly columnLimit = computed(() => {
     const { y, height } = this.columnOffset();
     // Without the user's bottom: 80% of the game's height (the owner: at full height nobody finds out it can be set).
-    return height ? `min(${height}px, calc(100% - ${y}px))` : `min(${DEFAULT_COLUMN_SHARE}%, calc(100% - ${y}px))`;
+    const limit = height ? `min(${height}px, calc(100% - ${y}px))` : `min(${DEFAULT_COLUMN_SHARE}%, calc(100% - ${y}px))`;
+    // A tall card leaves the listings their least height (8rem) below the limit: then the column goes down past it,
+    // never past the window's bottom (the owner's screenshots, 2026-12-17: the rows ran out of the column).
+    const need = this.columnNeed();
+    return need ? `max(${limit}, min(${need}px, calc(100% - ${y}px)))` : limit;
   });
+
+  /** The column's height the card and the listings' least height take (0 = no listings, the limit holds). */
+  private readonly columnNeed = signal(0);
+  private readonly hostElement = inject<ElementRef<HTMLElement>>(ElementRef);
+
+  /** Measures `columnNeed`: from the column's top to the listings' top, plus their least height and what is below them. */
+  private measureColumn(): void {
+    const column = this.hostElement.nativeElement.querySelector<HTMLElement>('.ee2-column');
+    const scroll = column?.querySelector<HTMLElement>('.ee2-scroll');
+    let need = 0;
+    if (column && scroll) {
+      const least = parseFloat(getComputedStyle(scroll).minHeight) || 0;
+      const top = scroll.getBoundingClientRect().top - column.getBoundingClientRect().top;
+      need = Math.ceil(top + least + 16);
+    }
+    if (Math.abs(need - this.columnNeed()) > 1) this.columnNeed.set(need);
+  }
   protected toggleEditor(event: MouseEvent): void {
     const button = event.currentTarget as HTMLElement;
     this.editorTop.set(Math.max(0, button.getBoundingClientRect().top - 8));
@@ -261,6 +282,7 @@ export class Ee2PriceCheck extends PriceCheckPanel {
 
   constructor() {
     super();
+    afterEveryRender({ read: () => this.measureColumn() });
     // The oils of an instilment have their own poe.ninja prices.
     effect(() => {
       const oils = (this.active()?.stats ?? []).flatMap((filter) => filter.oils ?? []);

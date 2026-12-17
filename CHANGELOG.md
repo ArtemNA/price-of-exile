@@ -14,6 +14,10 @@
 - A fractured item is priced as a crafting base by default: its fractured mods and item level (as PoE Overlay II does); no mod of a fractured item shows twice any more. Mods that are not searched read in full colour; the card is a little smaller.
 - The price check can be moved: drag its title bar; it opens there again next time (kept for each side of the game it opens on), a double click on the title bar puts it back.
 - Waystones of the 2026-12 update (their properties start with "Monster Level") are read again: tier, revives, drop chance and rarity were missing.
+- Every trade check now uses the card's blocks: waystones, gems, tablets, unidentified items; the "which unique?" picker and read errors stand in the same column. The exchange's trade-site button is the card's. Related items are in two columns again (the item's own versions, and the items around it).
+- Properties read as the game writes them: the name grey, the value white. The min / max fields have a visible border over a bright scene.
+- The tier's tooltip shows the mod's value and range and its score: tier, the tags that matter for the item, the roll, the total. Crafted mods are picked by the same score. A shown crafting copy of a fractured mod hides its twin.
+- The price check is 80% of the game's height by default and only as tall as it needs; with a tall card it goes lower, so a few listings always show. The popup no longer blinks while it hides.
 - The listed item's picture keeps to the item's size (no empty grey block under it).
 - Expedition price reader: the log says which rows it matched and what price each got, once per change ("Price reader: 1 rows: 1x Hedgewitch Assandra's Rune of Wisdom = 29 ex"), so a row with no price can be told apart from one never read.
 
