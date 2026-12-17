@@ -291,7 +291,8 @@ export class PriceCheckPanel {
   /** The search card's rarity choice (Any / Not unique / Normal / Magic / Rare); EE2's presets keep their switch. */
   protected readonly cardRarity = computed(() => {
     const active = this.active();
-    return active && cardProfile(active.id) ? rarityChoice(active.filters) : null;
+    // Every check drawn as the card has the rarity line (a waystone's too), not only the search card's.
+    return active ? rarityChoice(active.filters) : null;
   });
 
   protected readonly rarityChoices = RARITY_CHOICES;

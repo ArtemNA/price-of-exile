@@ -10,6 +10,7 @@ import { createCardPresets, heldBy, isModRow, usesSearchCard } from '../src/app/
 import { ownLine, rarityChoice, requestFilters, setRarityChoice, RARITY_CHOICES } from '../src/app/price-check/filter-view';
 import { sameSearch } from '../src/app/price-check/search-card';
 import { cardLines, cardSections, sectionOf, tierCode } from '../src/app/price-check/card-view';
+import { scoreBreakdown } from '../src/lib/ee2/web/price-check/filters/rank-mods';
 import { loadGameDataFromDisk } from './game-data';
 import * as items from './items';
 
@@ -329,6 +330,12 @@ describe('search card: lines of the card (stage 21)', () => {
       'fractured Gain # Mana per enemy killed',
       'fractured Warcries Empower an additional Attack',
     ]);
+    // Turning the crafting base's fractured mods off does not bring their own lines back (the owner's screenshot).
+    const copies = base.stats.filter((s) => s.hidden === 'filters.hide_for_crafting' && !s.disabled);
+    cardLines(base.stats);
+    for (const copy of copies) copy.disabled = true;
+    const after = cardLines(base.stats).shown.map((l) => `${l.filter.tag === 'fractured' ? 'explicit' : l.filter.tag} ${l.filter.text.trim()}`);
+    expect(new Set(after).size, after.join(' / ')).toBe(after.length);
     for (const id of ['card.quick', 'card.exact', 'card.base']) {
       const shown = cardLines(tab(text, id).stats).shown.filter((l) => l.filter.tag !== 'pseudo' && l.filter.tag !== 'property');
       // A rune and a mod may say the same ("#% increased Physical Damage"): one line each is right.
@@ -357,6 +364,24 @@ describe('search card: lines of the card (stage 21)', () => {
     const over = clean.replace(/Quality: \+20%/, 'Quality: +23%');
     expect(over).not.toBe(clean);
     expect(card(over).active).toBe('card.base');
+  });
+
+  it('ranks a crafted mod: a resistance total made of one picks (the owner\'s Rune Suit, as PoE Overlay II does)', () => {
+    const picked = on(tab(readFileSync('tests/fixtures/items/rare-body-crafted-res.txt', 'utf8'), 'card.quick'));
+    expect(picked.some((text) => /total Elemental Resistance/.test(text)), picked.join(' / ')).toBe(true);
+    expect(picked.some((text) => /total maximum Life/.test(text)), picked.join(' / ')).toBe(true);
+  });
+
+  it('breaks a mod\'s score down into the parts the pick adds up (the tooltip on its tier)', () => {
+    const item = parse(readFileSync('tests/fixtures/items/rare-greathammer-fractured.txt', 'utf8'));
+    const kurgal = item.newMods.find((mod) => mod.info.name === "Kurgal's")!;
+    const parts = scoreBreakdown(item, kurgal)!;
+    expect(parts.tier).toBe(1);
+    expect(parts.tierScore).toBe(2);
+    expect(parts.tags.map((t) => t.tag)).toContain('Physical');
+    expect(parts.roll).toBeCloseTo((117 - 110) / (154 - 110), 5);
+    expect(parts.total).toBeCloseTo(parts.tierScore + parts.tagsScore + parts.rollScore + parts.bonus, 9);
+    expect(parts.tags.reduce((sum, t) => sum + t.score, 0)).toBeCloseTo(parts.tagsScore, 9);
   });
 
   it('names the property a local mod is part of', () => {

@@ -69,7 +69,7 @@ pub(crate) fn on_foreground(app: &AppHandle, info: ForegroundInfo) {
         // The built-in browser in front of the game: keep the game as "active" so the browser
         // hotkey can bring the user back (hotkeys check the foreground before acting).
         if state.popup_visible() {
-            popup::hide(app, false);
+            popup::hide_now(app, false);
         }
         return;
     }
@@ -92,7 +92,7 @@ pub(crate) fn on_foreground(app: &AppHandle, info: ForegroundInfo) {
     // Every time, not only when the game state flips: a registration that failed is retried.
     hotkeys::sync_game_hotkeys(app);
     if !is_game && state.popup_visible() && !state.keep_popup_on_blur {
-        popup::hide(app, false);
+        popup::hide_now(app, false);
     }
     if !is_game && reader::shown() {
         reader::hide(app);
@@ -430,7 +430,7 @@ fn stash_search(app: AppHandle, text: String) -> Result<(), String> {
     let Some(game) = app.state::<AppState>().game_hwnd() else {
         return Err("The game is not active".into());
     };
-    popup::hide(&app, true);
+    popup::hide_now(&app, true);
     // Waits for the keyboard and the clipboard: keep it off the event loop.
     std::thread::spawn(move || {
         if let Err(e) = stash::search(game, &text, &[]) {

@@ -14,13 +14,13 @@ import { Ee2TitleBar } from './ee2-title-bar';
   selector: 'app-ee2-price-check-message',
   imports: [TranslatePipe, TrPipe, Ee2TitleBar],
   template: `
-    <div class="flex min-h-0 w-[460px] flex-none flex-col">
+    <div class="ee2-column flex min-h-0 flex-none flex-col self-start" [style.width.px]="width">
       <ee2-title-bar />
-      <div class="flex min-h-0 grow flex-col bg-(--ee2-800)">
+      <div class="ee2-body ee2-checks flex min-h-0 flex-col bg-(--ee2-800)">
         @if (tone() === 'info') {
-          <div class="m-4 rounded bg-(--ee2-900) px-2 py-1">{{ message() }}</div>
+          <div class="ee2-card-block ee2-plain-block">{{ message() }}</div>
         } @else {
-          <div class="ee2-error-box m-4">
+          <div class="ee2-error-box">
             <h4 class="text-[#fc8181]">{{ tone() === 'error' ? ('item.parse_error' | t) : ('Wrong game language' | tr) }}</h4>
             <p>{{ message() }}</p>
           </div>
@@ -31,6 +31,8 @@ import { Ee2TitleBar } from './ee2-title-bar';
   host: { class: 'ee2-price-check relative flex min-h-0 flex-1 flex-row justify-center' },
 })
 export class Ee2PriceCheckMessage {
+  /** The price check's column width. */
+  protected readonly width = themeById(settings().theme).priceCheckSize?.width ?? 460;
   readonly message = input.required<string>();
   readonly tone = input<'error' | 'warning' | 'info'>('error');
 

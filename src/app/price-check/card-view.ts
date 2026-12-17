@@ -82,8 +82,9 @@ export function cardLines(stats: readonly StatFilter[], _item?: ParsedItem): { s
     const holder = heldBy(filter, stats);
     return { filter, section: sectionOf(filter), tier, tierKind: kind, note: holder ? (HOLDER_SHORT[holder.tradeId[0]] ?? null) : null };
   };
-  // A crafting copy that is on (the crafting base search) stands for its mod: the mod's own line, off, is left out.
-  const searchedCopies = new Set(stats.filter((s) => s.hidden === CRAFTING_COPY && !s.disabled).map((s) => s.statRef));
+  // A crafting copy shown as a line (it was on when the card was drawn: the crafting base search) stands for
+  // its mod from then on, turned off or not: the mod's own line, off, is left out (the owner saw it come back).
+  const searchedCopies = new Set(stats.filter((s) => s.hidden === CRAFTING_COPY && !folded(s)).map((s) => s.statRef));
   const twin = (filter: StatFilter) => filter.disabled && filter.hidden !== CRAFTING_COPY && filter.tag !== FilterTag.Pseudo && searchedCopies.has(filter.statRef);
   const shown: CardLine[] = [];
   const more: CardLine[] = [];

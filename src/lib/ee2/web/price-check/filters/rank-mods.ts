@@ -57,8 +57,12 @@ const WEIGHTS: Partial<Record<ItemCategory, TagWeights>> = {
   [ItemCategory.Quiver]: QUIVER, [ItemCategory.Jewel]: JEWEL,
 };
 
-/** Affixes that get a score; implicits, runes, enchants and the like are not ranked. */
-const RANKED_TYPES = new Set<ModifierType>([ModifierType.Explicit, ModifierType.Fractured, ModifierType.Desecrated]);
+/**
+ * Affixes that get a score; implicits, runes, enchants and the like are not ranked. A crafted mod is: it is on
+ * the item the buyer gets (the owner's Rune Suit: its only resistance was crafted, so its resistance total
+ * had no score and was never picked).
+ */
+const RANKED_TYPES = new Set<ModifierType>([ModifierType.Explicit, ModifierType.Fractured, ModifierType.Desecrated, ModifierType.Crafted]);
 
 /** Filters this pick turns on or off; the rest (implicits, runes, hidden ones...) keep their state. */
 const CANDIDATE_TAGS = new Set<FilterTag>([
@@ -154,6 +158,43 @@ export interface ModRank {
 export function rankModifier(mod: ParsedModifier, weights: TagWeights): ModRank {
   const rel = relevance(modTags(mod), weights);
   return { score: tierScore(mod.info.tier) + rel + rollScore(mod) + bonus(mod), relevance: rel };
+}
+
+/** What a mod's score is made of, for the card's tooltip (the same parts as `rankModifier`). */
+export interface ScoreBreakdown {
+  tier: number | undefined;
+  tierScore: number;
+  /** The tags that counted, heaviest first, with what each added. */
+  tags: Array<{ tag: string; score: number }>;
+  tagsScore: number;
+  /** How well it rolled, 0..1; null for a mod without a range. */
+  roll: number | null;
+  rollScore: number;
+  bonus: number;
+  total: number;
+}
+
+/** The breakdown of one affix's score on this item; null when the card does not rank it (a unique, an implicit...). */
+export function scoreBreakdown(item: ParsedItem, mod: ParsedModifier): ScoreBreakdown | null {
+  if (!ranksMods(item) || !RANKED_TYPES.has(mod.info.type)) return null;
+  const weights = WEIGHTS[item.category!]!;
+  const weighted = modTags(mod)
+    .map((tag) => ({ tag, weight: weights[tag] ?? 0 }))
+    .sort((a, b) => b.weight - a.weight);
+  const tags = weighted.slice(0, 3).map(({ tag, weight }, i) => ({ tag, score: weight * [0.75, 0.5, 0.25][i] }));
+  if (weighted.length === 1 && weighted[0].weight >= 3) tags[0].score += 0.5;
+  const ranged = mod.stats.map((stat) => stat.roll).filter((roll) => roll != null && roll.max !== roll.min);
+  const roll = ranged.length
+    ? ranged.reduce((sum, r) => sum + Math.min(1, Math.max(0, (r!.value - r!.min) / (r!.max - r!.min))), 0) / ranged.length
+    : null;
+  const parts = { tierScore: tierScore(mod.info.tier), tagsScore: relevance(modTags(mod), weights), rollScore: rollScore(mod), bonus: bonus(mod) };
+  return {
+    tier: mod.info.tier,
+    ...parts,
+    tags: tags.filter((t) => t.score !== 0),
+    roll,
+    total: parts.tierScore + parts.tagsScore + parts.rollScore + parts.bonus,
+  };
 }
 
 /** The ranked affixes behind a filter (a property or pseudo total has several). */

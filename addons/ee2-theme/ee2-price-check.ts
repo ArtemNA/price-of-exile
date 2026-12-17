@@ -37,6 +37,18 @@ import { Ee2TitleBar } from './ee2-title-bar';
 import { ee2WindowWidth } from './ee2-window-width';
 import { settings, updateSettings } from '../../src/app/core/settings';
 import { type ColumnOffset, dragColumn, resizeColumn } from '../../src/app/price-check/column-drag';
+import { scoreBreakdown } from '../../src/lib/ee2/web/price-check/filters/rank-mods';
+
+/** How tall the column may be by default, % of the game's height (the user's bottom edge overrides it). */
+const DEFAULT_COLUMN_SHARE = 80;
+
+interface ModDetail {
+  name: string | null;
+  kind: 'Prefix' | 'Suffix' | null;
+  tier: number | null;
+  ranges: string[];
+  score: { tier: string; tags: string; tagParts: string; roll: string; rollPct: number | null; bonus: string | null; total: string } | null;
+}
 import { themeById } from '../../src/app/themes';
 
 
@@ -223,10 +235,11 @@ export class Ee2PriceCheck extends PriceCheckPanel {
     updateSettings({ columnOffsets: offsets });
   }
 
-  /** The column's height: the user's bottom (no lower than the window's) once listings fill it, else its content's. */
+  /** The column's height at most: the user's bottom, or 80% of the window by default; the listings scroll inside. */
   protected readonly columnLimit = computed(() => {
     const { y, height } = this.columnOffset();
-    return height ? `min(${height}px, calc(100% - ${y}px))` : y ? `calc(100% - ${y}px)` : null;
+    // Without the user's bottom: 80% of the game's height (the owner: at full height nobody finds out it can be set).
+    return height ? `min(${height}px, calc(100% - ${y}px))` : `min(${DEFAULT_COLUMN_SHARE}%, calc(100% - ${y}px))`;
   });
   protected toggleEditor(event: MouseEvent): void {
     const button = event.currentTarget as HTMLElement;
@@ -274,6 +287,13 @@ export class Ee2PriceCheck extends PriceCheckPanel {
     const active = this.active();
     return !!active && !!cardProfile(active.id);
   });
+
+  /**
+   * Every trade check is drawn as the card (the owner: waystones, gems and the rest looked like the old
+   * layout); only the bulk exchange (currency, runes) keeps its own blocks. Equipment has the card's own
+   * searches (Auto / All mods / No mods); the other items keep EE2's presets, shown in the same row.
+   */
+  protected readonly cardLayout = computed(() => !!this.active() && this.activeTab() !== 'bulk');
 
   protected readonly cardLines = computed(() => {
     const active = this.active();
@@ -334,6 +354,41 @@ export class Ee2PriceCheck extends PriceCheckPanel {
     return !group || 'error' in group ? [] : [...group.related, ...group.items];
   });
 
+  /** The two columns of related items, as EE2 has them: the item's own versions, and the items around it (one source). */
+  protected readonly relatedColumns = computed(() => {
+    const group = this.related();
+    return !group || 'error' in group ? [] : [group.related, group.items].filter((column) => column.length);
+  });
+
+  /**
+   * What the tooltip on a line's tier says: the mod's name and tier, the range each of its values rolls
+   * in, and how the pick scored it (rank-mods.ts `scoreBreakdown`; none for what the pick does not rank).
+   */
+  protected modDetail(stat: StatFilter): ModDetail | null {
+    const mod = stat.sources[0]?.modifier;
+    if (!mod || (mod.info.tier == null && !mod.info.name)) return null;
+    const kind = mod.info.generation === 'prefix' ? 'Prefix' : mod.info.generation === 'suffix' ? 'Suffix' : null;
+    const ranges = mod.stats
+      .filter((s) => s.roll && s.roll.min !== s.roll.max)
+      .map((s) => `${s.roll!.value} [${s.roll!.min}–${s.roll!.max}]`);
+    const parts = scoreBreakdown(this.checkedItem(), mod);
+    const f = (n: number) => n.toFixed(2);
+    return {
+      name: mod.info.name ?? null,
+      kind,
+      tier: mod.info.tier ?? null,
+      ranges,
+      score: parts && {
+        tier: f(parts.tierScore),
+        tags: f(parts.tagsScore),
+        tagParts: parts.tags.map((t) => `${t.tag} ${f(t.score)}`).join(', '),
+        roll: f(parts.rollScore),
+        rollPct: parts.roll == null ? null : Math.round(parts.roll * 100),
+        bonus: parts.bonus ? f(parts.bonus) : null,
+        total: f(parts.total),
+      },
+    };
+  }
   /** A long name (a magic item's prefix and suffix) gets smaller to stay on one line of the name plate. */
   protected readonly nameSize = computed(() => {
     const length = this.view().name.length;

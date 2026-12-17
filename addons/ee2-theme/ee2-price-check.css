@@ -804,3 +804,56 @@
 .ee2-price-check .ee2-card-anoint img { width: 1.25rem; height: 1.25rem; }
 .ee2-price-check .ee2-card-anoint-price { margin-left: 0.3rem; white-space: nowrap; }
 
+/* The tooltip on a line's tier: the mod, its ranges, its score. */
+.ee2-price-check .ee2-card-tier { position: relative; }
+.ee2-price-check .ee2-card-tip {
+  display: none;
+  position: absolute;
+  left: 0;
+  top: 100%;
+  z-index: 40;
+  width: 17rem;
+  padding: 0.4rem 0.55rem;
+  flex-direction: column;
+  gap: 0.1rem;
+  text-align: left;
+  font-family: var(--card-sans);
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: var(--ee2-200);
+  background: var(--card-panel, var(--ee2-900));
+  border: 1px solid var(--card-panel-line, var(--ee2-700));
+  border-radius: 0.25rem;
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.6);
+  pointer-events: none;
+}
+.ee2-price-check .ee2-card-tier:hover .ee2-card-tip { display: flex; }
+.ee2-price-check .ee2-card-tip-head { font-weight: 600; color: var(--card-accent, var(--ee2-400)); }
+.ee2-price-check .ee2-card-tip-range { color: var(--ee2-500); }
+.ee2-price-check .ee2-card-tip-title { margin-top: 0.3rem; font-weight: 600; }
+.ee2-price-check .ee2-card-tip-row { display: flex; justify-content: space-between; }
+.ee2-price-check .ee2-card-tip-total { border-top: 1px solid var(--ee2-700); margin-top: 0.15rem; padding-top: 0.15rem; font-weight: 600; }
+.ee2-price-check .ee2-card-tip-sub { color: var(--ee2-600); font-size: 0.7rem; }
+/* Related items in two columns, as EE2 has them: the item's own versions, and the items around it. */
+.ee2-price-check .ee2-card-related:has(.ee2-card-related-two) { width: 30rem; }
+.ee2-price-check .ee2-card-related-two { display: grid; grid-template-columns: 1fr 1fr; gap: 0 0.5rem; }
+.ee2-price-check .ee2-card-related-column { min-width: 0; }
+
+.ee2-price-check .ee2-card-pick { margin: 0; color: var(--ee2-200); text-align: left; }
+.ee2-price-check .ee2-card-pick:hover { border-color: var(--card-accent, var(--ee2-500)); }
+
+.ee2-price-check .ee2-card-question { margin: 0; padding: 0.5rem 0.75rem; text-align: center; color: var(--ee2-200); }
+
+/* The rail's min / max fields: a border and placeholder that still read over a bright scene (owner, 2026-12-17). */
+.ee2-price-check .ee2-card-rail.ee2-roll-inputs app-num-input input { border-color: var(--card-input-line, var(--ee2-600)); }
+.ee2-price-check .ee2-card-rail.ee2-roll-inputs app-num-input input::placeholder { color: var(--card-placeholder, var(--ee2-600)); }
+
+/* Item properties as the game's tooltip writes them: the name grey, the value white (owner, 2026-12-17: both in
+   one light colour ran together). Mods keep one colour. */
+.ee2-price-check .ee2-card-text[data-tag='property'] span,
+.ee2-price-check .ee2-card-meta-text:has(.ee2-card-value, .ee2-card-rarity),
+.ee2-price-check .ee2-card-on .ee2-card-meta-text:has(.ee2-card-value, .ee2-card-rarity) { color: var(--card-label, #8f8a82); }
+.ee2-price-check .ee2-card-rarity[data-rarity='unique'] { color: var(--card-unique, #af6025); }
+.ee2-price-check .ee2-card-text[data-tag='property'] span.ee2-roll,
+.ee2-price-check .ee2-card-meta-text .ee2-card-value { color: var(--card-label-value, #ffffff); }
+.ee2-price-check .ee2-card-meta-text .ee2-card-rarity:not([data-rarity='magic']):not([data-rarity='rare']):not([data-rarity='unique']) { color: var(--card-label-value, #ffffff); }

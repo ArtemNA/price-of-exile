@@ -23,6 +23,8 @@ pub struct AppState {
     game_hwnd: AtomicIsize,
     popup_hwnd: AtomicIsize,
     popup_visible: AtomicBool,
+    /// How many times the popup was shown: a delayed hide is dropped when it was shown again meanwhile.
+    popup_shows: std::sync::atomic::AtomicU64,
     /// The popup temporarily has keyboard focus (the user is typing into it).
     popup_focused: AtomicBool,
     /// Popup centred on the game rather than opposite to the cursor (settings).
@@ -55,6 +57,7 @@ impl AppState {
             game_hwnd: AtomicIsize::new(0),
             popup_hwnd: AtomicIsize::new(0),
             popup_visible: AtomicBool::new(false),
+            popup_shows: std::sync::atomic::AtomicU64::new(0),
             popup_focused: AtomicBool::new(false),
             popup_centred: AtomicBool::new(true),
             busy: AtomicBool::new(false),
@@ -144,6 +147,13 @@ impl AppState {
         self.popup_hwnd.store(hwnd, Ordering::SeqCst);
     }
 
+    /// Counts a show of the popup and returns the new count.
+    pub fn count_popup_show(&self) -> u64 {
+        self.popup_shows.fetch_add(1, Ordering::SeqCst) + 1
+    }
+    pub fn popup_shows(&self) -> u64 {
+        self.popup_shows.load(Ordering::SeqCst)
+    }
     pub fn popup_visible(&self) -> bool {
         self.popup_visible.load(Ordering::SeqCst)
     }

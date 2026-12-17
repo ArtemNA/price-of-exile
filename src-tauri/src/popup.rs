@@ -496,6 +496,7 @@ pub fn show(app: &AppHandle, game: Rect, cursor: Point, target: CheckTarget) {
         target,
     };
     state.set_placement(placement);
+    state.count_popup_show();
     place(
         &window,
         state.popup_hwnd(),
@@ -605,20 +606,50 @@ pub struct Placement {
 /// `return_focus`: give the keyboard back to the game if the popup had it (Esc, close button).
 /// Not when the user switched to another application.
 pub fn hide(app: &AppHandle, return_focus: bool) {
+    hide_after(app, return_focus, true);
+}
+
+/// Hides at once: the caller types into the game next (stash search) or the game is not in front.
+pub fn hide_now(app: &AppHandle, return_focus: bool) {
+    hide_after(app, return_focus, false);
+}
+
+fn hide_after(app: &AppHandle, return_focus: bool, blank_first: bool) {
     let state = app.state::<AppState>();
     log::info!("[focus] hide popup (return focus: {return_focus})");
     platform::set_escape_enabled(false);
     platform::set_click_watch_enabled(false);
     platform::set_move_watch(None);
-    // Hide first, then hand focus back: focusing the game while the popup still shows a
-    // focused text field let the Windows text input host grab the foreground instead.
-    platform::hide(state.popup_hwnd());
     state.set_popup_visible(false);
-    // The page makes its content invisible, so the next hotkey does not flash this item (reveal.ts).
+    // The page makes its content invisible first (reveal.ts), and the window goes a few frames later:
+    // hidden at once, it kept its last frame, and the next hotkey showed that item, then the blank
+    // page, then the new item (the owner saw it blink). Shown again meanwhile: it stays.
     let _ = app.emit_to(LABEL, "popup-hidden", ());
-    crate::runes::sync(app);
-    release_focus(app, return_focus);
+    // With the keyboard in the popup, give it back now: the game must not miss what is typed next.
+    if !blank_first || state.popup_focused() {
+        platform::hide(state.popup_hwnd());
+        crate::runes::sync(app);
+        release_focus(app, return_focus);
+        return;
+    }
+    let shows = state.popup_shows();
+    let app = app.clone();
+    std::thread::spawn(move || {
+        std::thread::sleep(HIDE_AFTER_BLANK);
+        let state = app.state::<AppState>();
+        if state.popup_shows() != shows || state.popup_visible() {
+            return;
+        }
+        // Hide first, then hand focus back: focusing the game while the popup still shows a
+        // focused text field let the Windows text input host grab the foreground instead.
+        platform::hide(state.popup_hwnd());
+        crate::runes::sync(&app);
+        release_focus(&app, return_focus);
+    });
 }
+
+/// How long the window stays after the page was told to blank (about three frames).
+const HIDE_AFTER_BLANK: std::time::Duration = std::time::Duration::from_millis(50);
 
 /// The user clicked an input: let the popup take the keyboard until `release_focus`.
 /// Returns false when Windows refused: the caller must not start typing, or the keys

@@ -133,8 +133,9 @@ html[data-theme='price-of-exile-2'] {
   --card-block-line: #2b241b;
   --card-panel: #080808;
   --card-panel-line: #2b241b;
-  --card-input: #0c0b0a;
-  --card-input-line: #2b241b;
+  --card-input: #17140f;
+  --card-input-line: #5c4c36; /* lit enough to read over a bright scene behind the window */
+  --card-placeholder: #6e675d;
   --card-accent: #e2c48d;
   --card-on-line: rgba(226, 196, 141, 0.4);
   --card-on-bg: rgba(226, 196, 141, 0.12);
@@ -155,7 +156,8 @@ html[data-theme='price-of-exile-2'] .ee2-price-check .ee2-card-head {
   justify-content: center;
   min-height: 46px;
   margin: 0 0 0.1rem;
-  padding: 0 2.75rem;
+  /* Room above and below: the plate's art stretches with two lines (a normal item's name and base). */
+  padding: 0.3rem 2.75rem;
   background-repeat: no-repeat, no-repeat, repeat-x;
   background-position: left center, right center, center;
   background-size: auto 100%, auto 100%, auto 100%;
