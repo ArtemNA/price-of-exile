@@ -314,8 +314,10 @@ export class Ee2PriceCheck extends PriceCheckPanel {
     numeric('heistWingsRevealed', filters.heistWingsRevealed, 'item.heist_wings_revealed');
     numeric('sentinelCharge', filters.sentinelCharge, 'item.sentinel_charge');
     if (filters.mapBlighted) readonly('blighted', t(filters.mapBlighted.value));
-    if (filters.rarity?.value === 'magic') readonly('magic', t('Magic'));
-    if (filters.rarity?.value === 'normal') readonly('normal', tr('Normal'));
+    // The search card has its own rarity choice beside the chips.
+    const card = !!this.cardRarity();
+    if (!card && filters.rarity?.value === 'magic') readonly('magic', t('Magic'));
+    if (!card && filters.rarity?.value === 'normal') readonly('normal', tr('Normal'));
     if (filters.discriminator?.value) readonly('discriminator', filters.discriminator.value);
     numeric('itemLevel', filters.itemLevel, 'item.item_level');
     numeric('requiresLevel', filters.requires?.level, 'item.requires_level');

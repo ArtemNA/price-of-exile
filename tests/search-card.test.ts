@@ -7,6 +7,7 @@ import { parseClipboard, type ParsedItem } from '@/parser';
 import { createTradeRequest } from '../src/lib/ee2/web/price-check/trade/pathofexile-trade';
 import type { FilterPreset, StatFilter } from '../src/lib/ee2/web/price-check/filters/interfaces';
 import { createCardPresets, heldBy, isModRow, usesSearchCard } from '../src/app/price-check/search-card';
+import { rarityChoice, requestFilters, setRarityChoice, RARITY_CHOICES } from '../src/app/price-check/filter-view';
 import { loadGameDataFromDisk } from './game-data';
 import * as items from './items';
 
@@ -151,5 +152,29 @@ describe('search card: the same for every item', () => {
 
   it('turns on a rare jewel\'s mods without tiers in the text', () => {
     expect(on(tab(items.JEWEL, 'card.quick')).length).toBeGreaterThan(0);
+  });
+});
+
+describe('search card: rarity choice', () => {
+  it('sends the chosen rarity, or none for Any', () => {
+    const item = parse(items.MAGIC_GREATMACE);
+    const preset = createCardPresets(item, OPTIONS).presets[0];
+    const sent = () => (createTradeRequest(requestFilters(preset.filters), preset.stats, item).query as any).filters?.type_filters?.filters?.rarity;
+    expect(rarityChoice(preset.filters)).toBe('magic');
+    expect(RARITY_CHOICES.map((choice) => choice.value)).toEqual(['any', 'nonunique', 'normal', 'magic', 'rare']);
+    for (const value of ['nonunique', 'normal', 'magic', 'rare'] as const) {
+      setRarityChoice(preset.filters, value);
+      expect(rarityChoice(preset.filters)).toBe(value);
+      expect(sent()).toEqual({ option: value });
+    }
+    setRarityChoice(preset.filters, 'any');
+    expect(rarityChoice(preset.filters)).toBe('any');
+    expect(sent()).toBeUndefined();
+    setRarityChoice(preset.filters, 'rare');
+    expect(sent()).toEqual({ option: 'rare' });
+  });
+
+  it('has no choice for a unique: its name is searched', () => {
+    expect(rarityChoice(card(items.UNIQUE_MACE).presets[0].filters)).toBeNull();
   });
 });

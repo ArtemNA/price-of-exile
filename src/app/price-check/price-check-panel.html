@@ -37,6 +37,15 @@
             }
           </span>
         }
+        @if (cardRarity(); as choice) {
+          <div class="flex h-6 border border-line-strong" role="group" [attr.aria-label]="'Rarity' | tr">
+            @for (option of rarityChoices; track option.value) {
+              <button class="px-2 not-last:border-r not-last:border-line-strong" [attr.data-test]="'rarity-' + option.value"
+                [class]="option.value === choice ? 'bg-toggle-on text-gold-soft' : 'text-muted hover:text-text'"
+                [attr.aria-pressed]="option.value === choice" (click)="setRarity(option.value)">{{ option.label | tr }}</button>
+            }
+          </div>
+        }
         @if (corrupted(); as state) {
           <div class="flex h-6 border border-line-strong" role="group" [attr.aria-label]="'Corrupted' | tr">
             @for (option of corruptedOptions; track option.value) {
@@ -96,7 +105,7 @@
               @for (p of all.presets; track p.id) {
                 <button class="px-2.5 text-xs not-last:border-r not-last:border-line"
                   [class]="p.id === all.active ? 'bg-toggle-on font-medium text-gold-soft' : 'text-muted hover:text-text'"
-                  (click)="selectPreset(p.id)">{{ presetLabel(p.id) }}</button>
+                  [attr.data-test]="'preset-' + p.id" (click)="selectPreset(p.id)">{{ presetLabel(p.id) }}</button>
               }
             </div>
           }
@@ -108,6 +117,9 @@
       </div>
     }
 
+    @if (exactFellBack()) {
+      <p class="mx-2.5 my-0.5 text-[11px] text-muted" data-test="exact-fallback">{{ 'Exact found nothing: Quick is searched instead' | tr }}</p>
+    }
     @if (error(); as message) {
       <p class="mx-2.5 my-1 bg-error-bg px-2 py-1.5 text-bad">{{ message | tr }}</p>
     }
@@ -606,6 +618,9 @@
       <span class="min-w-0 truncate font-display text-[13px]" [class]="stat.disabled ? 'text-mod-off' : 'text-mod'" [title]="statText(stat)">{{ statText(stat) }}</span>
       @if (statTag(stat); as tag) {
         <span class="flex-none border border-line-strong px-1 text-[10px] leading-[14px] text-muted">{{ tag }}</span>
+      }
+      @if (holderName(stat); as holder) {
+        <span class="flex-none truncate text-[11px] text-muted italic" data-test="held-by">{{ holder }}</span>
       }
     </span>
     @if (fracturedState(stat); as fractured) {

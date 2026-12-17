@@ -241,6 +241,30 @@ export function tradeOptionsSummary(trade: TradeOptions, api: TradeApi, currency
  */
 export type RarityFilter = NonNullable<ItemFilters['rarity']> & { disabled?: boolean };
 
+/** The search card's rarity choice: any rarity (the filter left out), any but unique, or one rarity. */
+export type RarityChoice = 'any' | 'nonunique' | 'normal' | 'magic' | 'rare';
+
+export const RARITY_CHOICES: ReadonlyArray<{ value: RarityChoice; label: string }> = [
+  { value: 'any', label: 'Any' },
+  { value: 'nonunique', label: 'Not unique' },
+  { value: 'normal', label: 'Normal' },
+  { value: 'magic', label: 'Magic' },
+  { value: 'rare', label: 'Rare' },
+];
+
+export function rarityChoice(filters: ItemFilters): RarityChoice | null {
+  const rarity = filters.rarity as RarityFilter | undefined;
+  if (!rarity) return null;
+  return rarity.disabled ? 'any' : (rarity.value as RarityChoice);
+}
+
+export function setRarityChoice(filters: ItemFilters, choice: RarityChoice): void {
+  const rarity = filters.rarity as RarityFilter | undefined;
+  if (!rarity) return;
+  rarity.disabled = choice === 'any';
+  if (choice !== 'any') rarity.value = choice;
+}
+
 /** The filters a search sends: EE2's, minus what our own switches turned off. */
 export function requestFilters(filters: ItemFilters): ItemFilters {
   return (filters.rarity as RarityFilter | undefined)?.disabled ? { ...filters, rarity: undefined } : filters;

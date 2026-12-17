@@ -74,7 +74,11 @@ import {
   fitListingType,
   groupStats,
   listingTypes,
+  RARITY_CHOICES,
+  type RarityChoice,
+  rarityChoice,
   setCorrupted,
+  setRarityChoice,
   setExactBase,
   sourceLines,
   statCounts,
@@ -88,6 +92,7 @@ import {
 } from './filter-view';
 import { NumInput } from './num-input';
 import { activePreset, createItemPresets, Presets, setPresetsLeague, shouldSearchImmediately } from './price-check';
+import { CARD_PRESET_IDS, CARD_PRESET_LABELS, cardProfile, heldBy } from './search-card';
 import { GroupedResult, TradeSearch, tradeSiteUrl } from './trade-search';
 
 type Tab = 'trade' | 'bulk' | 'ninja' | 'wiki';
@@ -290,7 +295,33 @@ export class PriceCheckPanel {
 
   /** Item filters shown as chips in the header; the base, rarity and corrupted have their own controls. */
   protected readonly headerChips = computed(() => this.chips().filter((chip) => !['base', 'rarity', 'corrupted'].includes(chip.key)));
-  protected readonly rarityChip = computed(() => this.chips().find((chip) => chip.key === 'rarity') ?? null);
+  protected readonly rarityChip = computed(() => (this.cardRarity() ? null : (this.chips().find((chip) => chip.key === 'rarity') ?? null)));
+
+  /** The search card's rarity choice (Any / Not unique / Normal / Magic / Rare); EE2's presets keep their switch. */
+  protected readonly cardRarity = computed(() => {
+    const active = this.active();
+    return active && cardProfile(active.id) ? rarityChoice(active.filters) : null;
+  });
+
+  protected readonly rarityChoices = RARITY_CHOICES;
+
+  protected setRarity(choice: RarityChoice): void {
+    setRarityChoice(this.active()!.filters, choice);
+    this.markChanged();
+  }
+
+  /** "in Physical DPS": the property that also sums up this mod (search card rows). */
+  protected holderName(filter: StatFilter): string | null {
+    const active = this.active();
+    if (!active || !cardProfile(active.id)) return null;
+    const holder = heldBy(filter, active.stats);
+    if (!holder) return null;
+    const name = statTemplate(holder).replace(/[:\s]*[+#%]*\s*$/, '');
+    return tr('in {0}', name);
+  }
+
+  /** Exact found nothing, so Quick was searched instead (the search card, once per item). */
+  protected readonly exactFellBack = signal(false);
 
   protected chipLabel(chip: ItemFilterChip): string {
     const short = ITEM_CHIP_SHORT_LABELS[chip.key];
@@ -758,6 +789,7 @@ export class PriceCheckPanel {
       return;
     }
     const presets = createItemPresets(item, leagueId, this.previous);
+    this.exactFellBack.set(false);
     this.previous = { item, presets };
     this.presets.set(presets);
     this.fitListing();
@@ -792,15 +824,29 @@ export class PriceCheckPanel {
     this.fitListing(); // the tab can follow the filters, from bulk to trade and back
     this.stale.set(false);
     if (this.activeTab() === 'bulk') void this.bulk.search(this.checkedItem(), active.filters);
-    else void this.search.search(active.filters, active.stats, this.checkedItem());
+    else void this.search.search(active.filters, active.stats, this.checkedItem()).then(() => this.fallBackFromExact(active));
+  }
+
+  /** An Exact search on the card with no listing at all searches Quick instead, and says so. */
+  private fallBackFromExact(searched: { id: string }): void {
+    const presets = this.presets();
+    if (!presets || presets.active !== searched.id || cardProfile(searched.id) !== 'exact' || this.exactFellBack()) return;
+    const result = this.search.searchResult();
+    if (!result || result.total !== 0 || this.search.error()) return;
+    if (!presets.presets.some((preset) => preset.id === CARD_PRESET_IDS.quick)) return;
+    this.selectPreset(CARD_PRESET_IDS.quick);
+    this.exactFellBack.set(true);
+    this.runSearch();
   }
 
   protected selectPreset(id: string): void {
+    this.exactFellBack.set(false);
     this.presets.update((presets) => presets && { ...presets, active: id });
     this.markChanged();
   }
 
   protected presetLabel(id: string): string {
+    if (CARD_PRESET_LABELS[id]) return tr(CARD_PRESET_LABELS[id]);
     return id === MODS_PRESET_ID ? tr(MODS_PRESET_LABEL) : t(id);
   }
 

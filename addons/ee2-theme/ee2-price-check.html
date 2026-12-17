@@ -94,6 +94,15 @@
             </button>
           }
         }
+        @if (cardRarity(); as choice) {
+          <!-- Search card: the rarity searched (ours, not EE2's) -->
+          <div class="flex gap-x-1" role="group" [attr.aria-label]="'Rarity' | tr">
+            @for (option of rarityChoices; track option.value) {
+              <button class="ee2-option-btn" [class.ee2-option-selected]="choice === option.value" type="button" [attr.data-test]="'rarity-' + option.value"
+                [attr.aria-pressed]="choice === option.value" (click)="setRarity(option.value)">{{ option.label | tr }}</button>
+            }
+          </div>
+        }
         @if (editorKind(); as kind) {
           <!-- Item editor (FiltersBlock.vue → ItemEditorV2.vue in a popover) -->
           <span class="ee2-editor relative">
@@ -121,11 +130,14 @@
               <div class="w-5 border-b border-(--ee2-700)"></div>
               <div class="flex divide-x divide-(--ee2-700) overflow-hidden rounded-t border-x border-t border-(--ee2-700)">
                 @for (p of ee2Presets(); track p.id) {
-                  <button class="ee2-preset-btn" [class.ee2-preset-active]="p.id === presets()!.active" (click)="selectPreset(p.id)">{{ p.id | t }}</button>
+                  <button class="ee2-preset-btn" [class.ee2-preset-active]="p.id === presets()!.active" [attr.data-test]="'preset-' + p.id" (click)="selectPreset(p.id)">{{ presetLabel(p.id) }}</button>
                 }
               </div>
               <div class="flex-1 border-b border-(--ee2-700)"></div>
             </div>
+          }
+          @if (exactFellBack()) {
+            <div class="py-1 text-xs text-(--ee2-500)" data-test="exact-fallback">{{ 'Exact found nothing: Quick is searched instead' | tr }}</div>
           }
           @for (stat of ee2Stats(); track $index) {
             <ng-container *ngTemplateOutlet="statRow; context: { $implicit: stat }" />
@@ -432,6 +444,9 @@
                   <span [class]="tier.cls">{{ 'filters.tier' | t: tier.tier }}</span>
                 }
               </div>
+            }
+            @if (holderName(stat); as holder) {
+              <span class="text-xs leading-none text-(--ee2-600)" data-test="held-by">{{ holder }}</span>
             }
             @if (emptyAffix(stat) != null) {
               <div class="flex gap-x-1">
