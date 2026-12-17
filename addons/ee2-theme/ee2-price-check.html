@@ -7,7 +7,7 @@
 } @else if (popupSide() === 'center') {
   <ng-container *ngTemplateOutlet="side; context: { related: false, tab: true, towards: 'left' }" />
 }
-<div class="ee2-column flex min-h-0 w-[460px] flex-none flex-col">
+<div class="ee2-column flex min-h-0 flex-none flex-col" [style.width.px]="columnWidth()">
 <ee2-title-bar />
 
 <div class="ee2-body relative flex min-h-0 grow flex-col bg-(--ee2-800)">
@@ -24,7 +24,8 @@
 
   @if (active(); as preset) {
     <div class="flex min-h-0 grow flex-col p-4">
-      <!-- Name bar (FilterName.vue) -->
+      <!-- Name bar (FilterName.vue); the search card has its own header -->
+      @if (!isCard()) {
       <div class="ee2-filter-name">
         <button class="truncate rounded border px-2" [class]="nameExact() ? 'border-(--ee2-500)' : 'border-(--ee2-900)'"
           (click)="toggleNameAccuracy()">{{ nameLabel() }}</button>
@@ -38,6 +39,7 @@
           </button>
         }
       </div>
+      }
 
       <!-- poe.ninja line (PriceTrend.vue); the volume block is not shown yet -->
       @if (ninjaQuick(); as price) {
@@ -71,6 +73,9 @@
         </div>
       }
 
+      @if (isCard()) {
+        <ng-container *ngTemplateOutlet="searchCard" />
+      } @else {
       <!-- Chips (FiltersBlock.vue) -->
       <div class="flex flex-wrap items-center gap-2 pb-3">
         @for (chip of ee2Chips(); track chip.key) {
@@ -196,6 +201,7 @@
           </div>
         </div>
       }
+      }
 
       <!-- Results (TradeListing.vue / TradeBulk.vue), or Search / Trade before searching -->
       @if (showResults()) {
@@ -203,6 +209,15 @@
           <ng-container *ngTemplateOutlet="bulkResults" />
         } @else {
           <ng-container *ngTemplateOutlet="tradeResults" />
+        }
+      } @else if (isCard()) {
+        <button class="ee2-btn ee2-card-search" data-test="search" (click)="runSearch()">{{ 'Search' | tr }}</button>
+        @if (activeTab() !== 'bulk') {
+          <div class="flex items-center pt-2">
+            <ng-container *ngTemplateOutlet="onlineFilter; context: { api: 'trade' }" />
+            <div class="flex-1"></div>
+            <ng-container *ngTemplateOutlet="tradeLinks" />
+          </div>
         }
       } @else {
         <div class="flex items-center">
@@ -825,3 +840,181 @@
 @if (cardPlace(); as place) {
   <app-listing-card [place]="place" />
 }
+
+<!-- The search card (stage 21, "variant 1"): the item as the game's tooltip. Each line is its own switch (on: a
+     framed band), the tier code on the left, the property it is part of on the right, its min / max in the rail. -->
+<ng-template #searchCard>
+  @if (active(); as preset) {
+    <div class="ee2-card" data-test="card">
+      <div class="ee2-card-head" [attr.data-rarity]="rarityKey()">
+        <div class="ee2-card-name">{{ view().name }}</div>
+        @if (view().baseType && view().baseType !== view().name) {
+          <div class="ee2-card-base">{{ view().baseType }}</div>
+        }
+      </div>
+
+      <!-- Item lines: the base, rarity, item level and the like -->
+      @if (base(); as b) {
+        <div class="ee2-card-row">
+          <button type="button" class="ee2-card-line ee2-card-meta" [class.ee2-card-on]="b.exact" [attr.aria-pressed]="b.exact" data-test="card-base" (click)="setBase(!b.exact)">
+            <span></span><span>{{ b.exact ? ('Only {0}' | tr: b.base) : b.category }}</span><span></span>
+          </button>
+          <div class="ee2-card-rail"></div>
+        </div>
+      }
+      @if (cardRarity(); as choice) {
+        <div class="ee2-card-row">
+          <div class="ee2-card-line ee2-card-meta ee2-card-static"><span></span><span>{{ 'Rarity' | tr }}: <span class="ee2-card-value" [attr.data-rarity]="rarityKey()">{{ view().rarity }}</span></span><span></span></div>
+          <div class="ee2-card-rail">
+            <select class="ee2-card-select" [attr.aria-label]="'Rarity' | tr" data-test="card-rarity" (change)="setRarityValue($any($event.target).value)">
+              @for (option of rarityChoices; track option.value) {
+                <option [value]="option.value" [selected]="option.value === choice">{{ option.label | tr }}</option>
+              }
+            </select>
+          </div>
+        </div>
+      }
+      @for (chip of cardNumeric(); track chip.key) {
+        @if (chip.kind === 'numeric') {
+          <div class="ee2-card-row">
+            <button type="button" class="ee2-card-line ee2-card-meta" [class.ee2-card-on]="!chip.filter.disabled" [attr.aria-pressed]="!chip.filter.disabled" (click)="toggleNumeric(chip.filter)">
+              <span></span><span>{{ chip.name }} <span class="ee2-card-value">{{ chip.filter.value }}</span></span><span></span>
+            </button>
+            <div class="ee2-card-rail ee2-roll-inputs" [class.ee2-card-rail-off]="chip.filter.disabled">
+              <app-num-input [value]="chip.filter.value" [label]="chip.name" (valueChange)="setNumeric(chip.filter, 'value', $event)" (submit)="runSearch()" />
+              @if ('max' in chip.filter) {
+                <app-num-input [value]="chip.filter.max" [label]="chip.name" [placeholder]="'max' | tr" (valueChange)="setNumeric(chip.filter, 'max', $event)" (submit)="runSearch()" />
+              }
+            </div>
+          </div>
+        }
+      }
+      @if (corrupted(); as state) {
+        <div class="ee2-card-row">
+          <div class="ee2-card-line ee2-card-meta ee2-card-static"><span></span><span>{{ (state === 'only' ? 'Corrupted' : state === 'not' ? 'Not corrupted' : 'Corrupted or not') | tr }}</span><span></span></div>
+          <div class="ee2-card-rail">
+            <select class="ee2-card-select" [attr.aria-label]="'Corrupted' | tr" data-test="card-corrupted" (change)="setCorruptedValue($any($event.target).value)">
+              @for (option of corruptedOptions; track option.value) {
+                <option [value]="option.value" [selected]="option.value === state">{{ option.label | tr }}</option>
+              }
+            </select>
+          </div>
+        </div>
+      }
+      @for (chip of cardLogical(); track chip.key) {
+        @if (chip.kind === 'logical') {
+          <div class="ee2-card-row">
+            <button type="button" class="ee2-card-line ee2-card-meta" [class.ee2-card-on]="chip.active" [attr.aria-pressed]="chip.active" (click)="clickChip(chip)">
+              <span></span><span>{{ chip.text }}</span><span></span>
+            </button>
+            <div class="ee2-card-rail"></div>
+          </div>
+        }
+      }
+      @if (editorKind(); as kind) {
+        <div class="ee2-card-row">
+          <div class="ee2-card-line ee2-card-meta ee2-card-static"><span></span><span>{{ (kind === 'augment' ? 'Sockets' : 'Quality') | tr }}</span><span></span></div>
+          <div class="ee2-card-rail">
+            <span class="ee2-editor relative">
+              <button class="flex size-7 shrink-0 items-center justify-center overflow-hidden rounded border border-(--ee2-600) bg-(--ee2-900)"
+                [title]="(kind === 'augment' ? 'Sockets' : 'Quality') | tr" data-test="editor-button" (click)="toggleEditor($event)">
+                @if (editorButtonIcon(); as icon) {
+                  <img [src]="icon" alt="" class="max-h-full max-w-full" />
+                } @else if (kind === 'catalyst') {
+                  <ee2-icon name="question" class="text-lg text-(--ee2-500)" />
+                } @else if (hasSocketed()) {
+                  <span class="ee2-img-rune"></span>
+                } @else {
+                  <span class="ee2-img-empty-socket"></span>
+                }
+              </button>
+            </span>
+          </div>
+        </div>
+      }
+
+      <div class="ee2-card-sep"></div>
+      <div class="ee2-card-row ee2-card-heads">
+        <div class="ee2-card-line ee2-card-static"><span>{{ 'Tier' | tr }}</span><span>{{ counts().on }} / {{ counts().all }}</span><span></span></div>
+        <div class="ee2-card-rail"><span>{{ 'min' | tr }}</span><span>{{ 'max' | tr }}</span></div>
+      </div>
+      @for (line of cardLines().shown; track $index) {
+        <ng-container *ngTemplateOutlet="cardLine; context: { $implicit: line }" />
+      }
+      @if (unrevealed(); as row) {
+        <div class="ee2-card-row">
+          <button type="button" class="ee2-card-line" [class.ee2-card-on]="!row.filter.disabled" (click)="toggleUnrevealed(row)">
+            <span class="ee2-card-tier" data-kind="none"></span><span class="ee2-card-text">{{ row.text }}</span><span></span>
+          </button>
+          <div class="ee2-card-rail"></div>
+        </div>
+      }
+      @for (mod of unknownMods(); track $index) {
+        <div class="ee2-card-row">
+          <div class="ee2-card-line ee2-card-static"><span><ee2-icon name="warning" class="text-[#f6ad55]" /></span>
+            <span class="ee2-card-text text-(--ee2-600)"><ng-container *ngTemplateOutlet="modText; context: { $implicit: parts(mod.text) }" /></span><span></span></div>
+          <div class="ee2-card-rail ee2-card-note">{{ 'Not recognized modifier' | tr }}</div>
+        </div>
+      }
+      @if (cardLines().more.length) {
+        <button type="button" class="ee2-card-more" data-test="card-more" [attr.aria-expanded]="showMore()" (click)="showMore.set(!showMore())">
+          {{ (showMore() ? 'Hide {0} more' : 'Show {0} more') | tr: cardLines().more.length }} {{ showMore() ? '▴' : '▾' }}
+        </button>
+        @if (showMore()) {
+          @for (line of cardLines().more; track $index) {
+            <ng-container *ngTemplateOutlet="cardLine; context: { $implicit: line }" />
+          }
+        }
+      }
+
+      <div class="ee2-card-sep"></div>
+      @if (ee2Presets().length > 1) {
+        <div class="ee2-card-profiles" role="radiogroup" [attr.aria-label]="'Search' | tr">
+          @for (p of ee2Presets(); track p.id) {
+            <button type="button" role="radio" class="ee2-card-profile" [class.ee2-card-profile-on]="p.id === presets()!.active" [attr.aria-checked]="p.id === presets()!.active"
+              [attr.data-test]="'preset-' + p.id" (click)="selectPreset(p.id)"><span class="ee2-card-diamond"></span>{{ presetLabel(p.id) }}</button>
+          }
+        </div>
+      }
+      @if (exactFellBack()) {
+        <div class="ee2-card-note text-center" data-test="exact-fallback">{{ 'Exact found nothing: Quick is searched instead' | tr }}</div>
+      }
+    </div>
+  }
+</ng-template>
+
+<!-- One line of the card: the line switches its filter; the rail holds min / max or the filter's own choice. -->
+<ng-template #cardLine let-line>
+  @let stat = line.filter;
+  <div class="ee2-card-row">
+    <button type="button" class="ee2-card-line" [class.ee2-card-on]="!stat.disabled" [attr.aria-pressed]="!stat.disabled" data-test="card-line" (click)="toggleStat(stat)">
+      <span class="ee2-card-tier" [attr.data-kind]="line.tierKind">{{ line.tier }}</span>
+      <span class="ee2-card-text" [attr.data-tag]="stat.tag" [title]="filterText(stat)"><ng-container *ngTemplateOutlet="modText; context: { $implicit: lineParts(stat) }" /></span>
+      <span class="ee2-card-held" [title]="holderName(stat) ?? ''" data-test="held-by">{{ line.note ?? '' }}</span>
+    </button>
+    <div class="ee2-card-rail ee2-roll-inputs" [class.ee2-card-rail-off]="stat.disabled">
+      @if (emptyAffix(stat) != null) {
+        @for (option of emptyAffixChoices(stat); track option.value) {
+          <button class="ee2-option-btn" [class.ee2-option-selected]="emptyAffix(stat) === option.value" type="button" (click)="setEmptyAffix(stat, option.value)">{{ option.key | t }}</button>
+        }
+      } @else if (stat.roll && !stat.oils) {
+        <app-num-input data-test="roll-min" [value]="rollValue(stat, 'min')" [decimals]="stat.roll.dp" [label]="'Minimum' | tr" [placeholder]="'min' | tr"
+          (valueChange)="setRoll(stat, 'min', $event)" (submit)="runSearch()" />
+        <app-num-input [value]="rollValue(stat, 'max')" [decimals]="stat.roll.dp" [label]="'Maximum' | tr" [placeholder]="'max' | tr"
+          (valueChange)="setRoll(stat, 'max', $event)" (submit)="runSearch()" />
+      }
+    </div>
+  </div>
+  @let elements = elementalOptions(stat);
+  @if (elements.length) {
+    <div class="ee2-card-row">
+      <div class="ee2-card-options">
+        @for (option of elements; track option.value) {
+          <button class="ee2-option-btn" [class]="'ee2-type-' + option.tag" [class.ee2-option-selected]="option.selected" type="button"
+            (click)="selectElemental(stat, option.value)" (contextmenu)="$event.preventDefault(); selectElemental(stat, option.value, true)">{{ option.key | t }}</button>
+        }
+      </div>
+      <div class="ee2-card-rail"></div>
+    </div>
+  }
+</ng-template>

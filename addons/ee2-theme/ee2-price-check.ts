@@ -23,6 +23,7 @@ import { autoCurrency } from '../../src/app/core/ninja-prices';
 import { displayRounding, usePoeninja } from '../../src/app/ee2-shims/prices';
 import { t, tr, TranslatePipe, TrErrorPipe, TrPipe } from '../../src/app/core/i18n';
 import { cardProfile } from '../../src/app/price-check/search-card';
+import { cardLines, type CardLine } from '../../src/app/price-check/card-view';
 import { ownLine } from '../../src/app/price-check/filter-view';
 import { NumInput } from '../../src/app/price-check/num-input';
 import { PriceCheckPanel } from '../../src/app/price-check/price-check-panel';
@@ -35,6 +36,7 @@ import { Ee2Icon } from './ee2-icon';
 import { Ee2TitleBar } from './ee2-title-bar';
 import { ee2WindowWidth } from './ee2-window-width';
 import { settings } from '../../src/app/core/settings';
+import { themeById } from '../../src/app/themes';
 
 
 /** One part of a mod text: the rolled number is drawn in Exo 2 white (EE2 `ItemModifierText`). */
@@ -171,8 +173,51 @@ export class Ee2PriceCheck extends PriceCheckPanel {
         this.onlineOpen.set(false);
         this.currencyOpen.set(false);
         this.editorOpen.set(false);
+        this.showMore.set(false);
       });
     });
+  }
+
+  // The search card (stage 21, "variant 1"): the item as the game's tooltip, each line its own
+  // switch, min / max in a rail beside it. Equipment only; other items keep EE2's rows below.
+
+  protected readonly isCard = computed(() => {
+    const active = this.active();
+    return !!active && !!cardProfile(active.id);
+  });
+
+  protected readonly cardLines = computed(() => {
+    const active = this.active();
+    return active ? cardLines(active.stats, this.checkedItem()) : { shown: [] as CardLine[], more: [] as CardLine[] };
+  });
+
+  /** "Show N more": the folded pseudo totals and hidden filters. */
+  protected readonly showMore = signal(false);
+
+  /** The header's rarity colour (and, in the game look, its tooltip art). */
+  protected readonly rarityKey = computed(() => (this.item().rarity ?? 'Normal').toLowerCase());
+
+  /** Item level, sockets, quality…: a line each, their numbers in the rail. */
+  protected readonly cardNumeric = computed(() => this.ee2Chips().filter((chip) => chip.kind === 'numeric'));
+
+  /** Mirrored, sanctified, unidentified…: a line each that switches. */
+  protected readonly cardLogical = computed(() =>
+    this.ee2Chips().filter((chip) => chip.kind === 'logical' && chip.key !== 'stats' && chip.toggle),
+  );
+
+  /** The column's width: the theme's (the card needs its rail beside it). */
+  protected readonly columnWidth = computed(() => themeById(settings().theme).priceCheckSize?.width ?? 600);
+
+  protected lineParts(filter: StatFilter): TextPart[] {
+    return this.parts(this.filterText(filter), filter.roll?.value);
+  }
+
+  protected setCorruptedValue(value: string): void {
+    this.setCorruptedState(value as Parameters<PriceCheckPanel['setCorruptedState']>[0]);
+  }
+
+  protected setRarityValue(value: string): void {
+    this.setRarity(value as Parameters<PriceCheckPanel['setRarity']>[0]);
   }
 
   // Name bar (EE2 `FilterName.vue`)

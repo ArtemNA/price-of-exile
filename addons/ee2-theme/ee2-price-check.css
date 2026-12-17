@@ -535,3 +535,91 @@
   right: -7px;
   border-left: 8px solid #fff;
 }
+
+/* ---- The search card (stage 21, "variant 1"): the item as the game's tooltip, a rail of min / max beside it ---- */
+.ee2-price-check .ee2-card {
+  --card-rail: 9.5rem;
+  margin-bottom: 0.75rem;
+  color: var(--ee2-200);
+}
+.ee2-price-check .ee2-card-head {
+  text-align: center;
+  padding: 0.35rem 0.5rem 0.5rem;
+  border-bottom: 1px solid var(--ee2-700);
+}
+.ee2-price-check .ee2-card-name { font-size: 1.3rem; line-height: 1.6rem; }
+.ee2-price-check .ee2-card-base { color: var(--ee2-500); }
+.ee2-price-check .ee2-card-head[data-rarity='normal'] .ee2-card-name { color: var(--card-normal, #c8c8c8); }
+.ee2-price-check .ee2-card-head[data-rarity='magic'] .ee2-card-name { color: var(--card-magic, #8888ff); }
+.ee2-price-check .ee2-card-head[data-rarity='rare'] .ee2-card-name { color: var(--card-rare, #ffff77); }
+.ee2-price-check .ee2-card-head[data-rarity='unique'] .ee2-card-name { color: var(--card-unique, #af6025); }
+.ee2-price-check .ee2-card-value { color: var(--ee2-200); }
+.ee2-price-check .ee2-card-value[data-rarity='magic'] { color: var(--card-magic, #8888ff); }
+.ee2-price-check .ee2-card-value[data-rarity='rare'] { color: var(--card-rare, #ffff77); }
+.ee2-price-check .ee2-card-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--card-rail);
+  align-items: center;
+  column-gap: 0.5rem;
+  min-height: 1.6rem;
+}
+.ee2-price-check .ee2-card-line {
+  display: grid;
+  grid-template-columns: 2.25rem minmax(0, 1fr) 2.5rem;
+  align-items: center;
+  min-height: 1.5rem;
+  border: 1px solid transparent;
+  border-radius: 0.2rem;
+  background: transparent;
+  color: var(--ee2-500);
+  text-align: center;
+}
+.ee2-price-check button.ee2-card-line:hover { background: var(--ee2-900); }
+.ee2-price-check .ee2-card-line.ee2-card-on {
+  border-color: var(--card-on-line, var(--ee2-500));
+  background: var(--card-on-bg, var(--ee2-900));
+  color: var(--ee2-200);
+}
+.ee2-price-check .ee2-card-meta { color: var(--ee2-500); }
+.ee2-price-check .ee2-card-static { cursor: default; }
+.ee2-price-check .ee2-card-tier { font-size: 0.75rem; text-align: left; padding-left: 0.25rem; }
+.ee2-price-check .ee2-card-tier[data-kind='prefix'] { color: var(--card-prefix, #e0906a); }
+.ee2-price-check .ee2-card-tier[data-kind='suffix'] { color: var(--card-suffix, #7cb8e8); }
+.ee2-price-check .ee2-card-tier[data-kind='implicit'],
+.ee2-price-check .ee2-card-tier[data-kind='rune'],
+.ee2-price-check .ee2-card-tier[data-kind='sum'] { color: var(--ee2-600); }
+.ee2-price-check .ee2-card-text { color: var(--card-mod, #8888ff); }
+.ee2-price-check .ee2-card-text[data-tag='property'] { color: var(--ee2-200); }
+.ee2-price-check .ee2-card-text[data-tag='rune'],
+.ee2-price-check .ee2-card-text[data-tag='added-rune'] { color: var(--card-rune, #b8c4d6); }
+.ee2-price-check .ee2-card-text[data-tag='implicit'] { color: var(--card-implicit, var(--card-mod, #8888ff)); }
+.ee2-price-check .ee2-card-text[data-tag='pseudo'] { color: var(--ee2-500); }
+.ee2-price-check .ee2-card-on .ee2-card-text { color: var(--ee2-200); }
+.ee2-price-check .ee2-card-held { font-size: 0.7rem; color: var(--ee2-600); text-align: right; padding-right: 0.25rem; }
+.ee2-price-check .ee2-card-rail { display: flex; gap: 0.25rem; align-items: center; }
+.ee2-price-check .ee2-card-rail-off { opacity: 0.45; }
+.ee2-price-check .ee2-card-rail-off:focus-within { opacity: 1; }
+.ee2-price-check .ee2-card-heads { font-size: 0.7rem; letter-spacing: 0.06em; color: var(--ee2-600); text-transform: uppercase; }
+.ee2-price-check .ee2-card-heads .ee2-card-line { color: var(--ee2-600); }
+.ee2-price-check .ee2-card-heads .ee2-card-rail span { width: 4rem; }
+.ee2-price-check .ee2-card-select {
+  width: 100%;
+  height: 1.5rem;
+  background: var(--ee2-900);
+  color: var(--ee2-200);
+  border: 1px solid var(--ee2-600);
+}
+.ee2-price-check .ee2-card-sep { height: 1px; background: var(--ee2-700); margin: 0.35rem 2.5rem; }
+.ee2-price-check .ee2-card-more { display: block; width: 100%; padding: 0.3rem 0; color: var(--ee2-600); text-align: center; }
+.ee2-price-check .ee2-card-more:hover { color: var(--ee2-400); }
+.ee2-price-check .ee2-card-note { font-size: 0.8rem; color: var(--ee2-600); }
+.ee2-price-check .ee2-card-options { display: flex; gap: 0.25rem; justify-content: center; padding-bottom: 0.2rem; }
+.ee2-price-check .ee2-card-profiles { display: flex; justify-content: center; gap: 1.5rem; padding: 0.4rem 0 0.25rem; }
+.ee2-price-check .ee2-card-profile { display: flex; align-items: center; gap: 0.4rem; font-size: 1.05rem; color: var(--ee2-600); }
+.ee2-price-check .ee2-card-profile-on { color: var(--ee2-200); }
+.ee2-price-check .ee2-card-diamond { width: 0.55rem; height: 0.55rem; transform: rotate(45deg); border: 1px solid currentColor; }
+.ee2-price-check .ee2-card-profile-on .ee2-card-diamond { background: var(--card-accent, var(--ee2-500)); }
+.ee2-price-check .ee2-card-search { width: 100%; height: 2.5rem; font-size: 1.1rem; }
+.ee2-price-check .ee2-card-rail.ee2-roll-inputs app-num-input input { width: 4.5rem; height: 1.4rem; }
+.ee2-price-check .ee2-card-heads .ee2-card-rail span { width: 4.5rem; text-align: center; }
+.ee2-price-check .ee2-card-text span { color: inherit; }

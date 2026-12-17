@@ -17,7 +17,6 @@ import { isMapLike } from '../map-check/map-check';
 import { MapCheckPanel } from '../map-check/map-check-panel';
 import { StashPanel } from '../stash-search/stash-panel';
 import { NgComponentOutlet } from '@angular/common';
-import { PriceCheckPanel } from '../price-check/price-check-panel';
 import { themeById } from '../themes';
 import { identifiedVariants, identifyAs, needsIdentification } from '../price-check/unidentified';
 import { UnidentifiedPicker } from '../price-check/unidentified-picker';
@@ -49,7 +48,7 @@ export class PopupWindow {
   /** Uniques an unidentified unique can be, while the user has not picked one (price check only). */
   protected readonly variants = signal<BaseType[]>([]);
   /** The price check of the theme (an addon may bring its own view over the same logic). */
-  protected readonly priceCheckView = computed(() => themeById(settings().theme).priceCheck ?? PriceCheckPanel);
+  protected readonly priceCheckView = computed(() => themeById(settings().theme).priceCheck ?? themeById('').priceCheck!);
   /** The theme's own unidentified unique picker, if it has one; `pick` is its callback. */
   protected readonly themePicker = computed(() => themeById(settings().theme).unidentifiedPicker ?? null);
   protected readonly pick = (unique: BaseType) => this.identify(unique);

@@ -3,7 +3,7 @@ import { DEFAULT_HOTKEYS, DEFAULT_MAP_CHECK, DEFAULT_MAP_MARKS, DEFAULT_STASH_SE
 import { defaultSettings, upgradeSettings } from '../src/app/core/settings';
 import { host, hostConfig } from '../src/app/host';
 import { hotkeyConflicts, hotkeyLabel, recordHotkey } from '../src/app/settings/hotkey';
-import { BASE_THEME, DEFAULT_THEME, THEMES, themeById } from '../src/app/themes';
+import { DEFAULT_THEME, THEMES, themeById } from '../src/app/themes';
 
 const invoke = vi.hoisted(() => vi.fn(async () => [] as string[]));
 vi.mock('@tauri-apps/api/core', () => ({ invoke }));
@@ -154,15 +154,16 @@ describe('settings', () => {
     for (const theme of [null, 7, true, {}, ['ee2']]) expect(upgradeSettings({ configVersion: 5, theme }).theme).toBe('');
     // An id this build does not have stays stored (another build may have it) and shows the default.
     expect(upgradeSettings({ configVersion: 5, theme: 'no-such-theme' }).theme).toBe('no-such-theme');
-    // The default is Graphite: the EE2 layout in its own palette; EE2's and our older look stay to pick,
-    // in this order. An unknown id (the dropped development theme `vaal` too) shows the default.
-    expect(DEFAULT_THEME).toBe('graphite');
-    expect(themeById('no-such-theme').id).toBe('graphite');
-    expect(themeById('vaal').id).toBe('graphite');
-    expect(themeById('').id).toBe('graphite');
+    // The default is the game's look (stage 21), under the id of the old two-column theme, so a saved
+    // choice of that one lands on it; Graphite and EE2 stay to pick. An unknown id (the dropped
+    // development theme `vaal` too) shows the default.
+    expect(DEFAULT_THEME).toBe('price-of-exile-2');
+    expect(themeById('no-such-theme').id).toBe('price-of-exile-2');
+    expect(themeById('vaal').id).toBe('price-of-exile-2');
+    expect(themeById('').id).toBe('price-of-exile-2');
+    expect(themeById('price-of-exile-2').priceCheck).toBe(themeById('ee2').priceCheck);
     expect(themeById('graphite').priceCheck).toBe(themeById('ee2').priceCheck);
-    expect(themeById(BASE_THEME.id)).toBe(BASE_THEME);
-    expect(THEMES.map((theme) => theme.id)).toEqual(['graphite', 'ee2', 'price-of-exile-2']);
+    expect(THEMES.map((theme) => theme.id)).toEqual(['price-of-exile-2', 'graphite', 'ee2']);
   });
 
   it('starts settings older than version 5 once on the default theme, keeping everything else', () => {

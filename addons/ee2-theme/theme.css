@@ -188,29 +188,89 @@ html[data-theme='graphite'] {
 }
 
 /* EE2 rounds its buttons, fields and chips. */
-html:is([data-theme='ee2'], [data-theme='graphite']) button,
-html:is([data-theme='ee2'], [data-theme='graphite']) input,
-html:is([data-theme='ee2'], [data-theme='graphite']) select {
+html:is([data-theme='ee2'], [data-theme='graphite'], [data-theme='price-of-exile-2']) button,
+html:is([data-theme='ee2'], [data-theme='graphite'], [data-theme='price-of-exile-2']) input,
+html:is([data-theme='ee2'], [data-theme='graphite'], [data-theme='price-of-exile-2']) select {
   border-radius: 0.25rem;
 }
 
 /* The price check brings EE2's own title bar (ee2-title-bar.ts) and has no window frame. */
-html:is([data-theme='ee2'], [data-theme='graphite']) section:has(> app-ee2-price-check, > app-ee2-unidentified-picker, > app-ee2-price-check-message) {
+html:is([data-theme='ee2'], [data-theme='graphite'], [data-theme='price-of-exile-2']) section:has(> app-ee2-price-check, > app-ee2-unidentified-picker, > app-ee2-price-check-message) {
   border: 0;
   box-shadow: none;
   /* Transparent beside the column: related items and the rate limiting tab stand there, as in EE2. */
   background: transparent;
 }
-html:is([data-theme='ee2'], [data-theme='graphite']) section:has(> app-ee2-price-check, > app-ee2-unidentified-picker, > app-ee2-price-check-message) > header {
+html:is([data-theme='ee2'], [data-theme='graphite'], [data-theme='price-of-exile-2']) section:has(> app-ee2-price-check, > app-ee2-unidentified-picker, > app-ee2-price-check-message) > header {
   display: none;
 }
 
 /* EE2 (Tailwind 3) shows a hand over everything clickable; Tailwind 4 does not by default. */
-html:is([data-theme='ee2'], [data-theme='graphite']) button:not(:disabled),
-html:is([data-theme='ee2'], [data-theme='graphite']) [role='button'],
-html:is([data-theme='ee2'], [data-theme='graphite']) select:not(:disabled),
-html:is([data-theme='ee2'], [data-theme='graphite']) input[type='checkbox']:not(:disabled),
-html:is([data-theme='ee2'], [data-theme='graphite']) input[type='radio']:not(:disabled),
-html:is([data-theme='ee2'], [data-theme='graphite']) label:has(> input[type='checkbox'], > input[type='radio']) {
+html:is([data-theme='ee2'], [data-theme='graphite'], [data-theme='price-of-exile-2']) button:not(:disabled),
+html:is([data-theme='ee2'], [data-theme='graphite'], [data-theme='price-of-exile-2']) [role='button'],
+html:is([data-theme='ee2'], [data-theme='graphite'], [data-theme='price-of-exile-2']) select:not(:disabled),
+html:is([data-theme='ee2'], [data-theme='graphite'], [data-theme='price-of-exile-2']) input[type='checkbox']:not(:disabled),
+html:is([data-theme='ee2'], [data-theme='graphite'], [data-theme='price-of-exile-2']) input[type='radio']:not(:disabled),
+html:is([data-theme='ee2'], [data-theme='graphite'], [data-theme='price-of-exile-2']) label:has(> input[type='checkbox'], > input[type='radio']) {
   cursor: pointer;
+}
+
+/* The game's look (stage 21, the owner's pick: the poe2-companion card): the EE2 layout in the game's tooltip
+   colours, with the tooltip's header art per rarity (GGG art, kept in public/images/item-display) and Fontin. Only
+   the price check takes it: the other windows keep the app's own palette (src/styles.css). */
+html[data-theme='price-of-exile-2'] {
+  --ee2-900: #111214; /* title bar, inputs */
+  --ee2-800: #16171b; /* window body */
+  --ee2-700: #2f323a; /* lines, buttons */
+  --ee2-600: #8c8980; /* dim text */
+  --ee2-500: #9a978f; /* muted text, borders */
+  --ee2-400: #f0ede6; /* button text */
+  --ee2-300: #e8d9b0; /* input text */
+  --ee2-200: #e4e2dc; /* text */
+  --ee2-stripe: #1c1d22;
+  --ee2-yellow: #d8b46a;
+  --ee2-tier1-bg: #b08a3e;
+  --ee2-tier2: #e8cf94;
+  --ee2-yellow-ink: #16171b;
+  --ee2-700-ink: #e4e2dc;
+  --card-accent: #d8b46a;
+  --card-on-line: #d8b46a;
+  --card-on-bg: #24221c;
+  --card-mod: #8888ff;
+  --card-prefix: #e0906a;
+  --card-suffix: #7cb8e8;
+}
+html[data-theme='price-of-exile-2'] .ee2-price-check {
+  font-family: 'FontinSmallCaps', 'Alegreya SC', serif;
+}
+html[data-theme='price-of-exile-2'] .ee2-price-check .ee2-card-head {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 54px;
+  margin: 0 -0.25rem 0.25rem;
+  padding: 0 2.5rem;
+  border: 0;
+  background-repeat: no-repeat, no-repeat, repeat-x;
+  background-position: left center, right center, center;
+  background-size: auto 100%, auto 100%, auto 100%;
+}
+html[data-theme='price-of-exile-2'] .ee2-price-check .ee2-card-head[data-rarity='normal'] {
+  min-height: 34px;
+  background-image: url('/images/item-display/normal-left.png'), url('/images/item-display/normal-right.png'), url('/images/item-display/normal-middle.png');
+}
+html[data-theme='price-of-exile-2'] .ee2-price-check .ee2-card-head[data-rarity='magic'] {
+  min-height: 34px;
+  background-image: url('/images/item-display/magic-left.png'), url('/images/item-display/magic-right.png'), url('/images/item-display/magic-middle.png');
+}
+html[data-theme='price-of-exile-2'] .ee2-price-check .ee2-card-head[data-rarity='rare'] {
+  background-image: url('/images/item-display/rare-double-left.png'), url('/images/item-display/rare-double-right.png'), url('/images/item-display/rare-double-middle.png');
+}
+html[data-theme='price-of-exile-2'] .ee2-price-check .ee2-card-head[data-rarity='unique'] {
+  background-image: url('/images/item-display/unique-double-left.png'), url('/images/item-display/unique-double-right.png'), url('/images/item-display/unique-double-middle.png');
+}
+html[data-theme='price-of-exile-2'] .ee2-price-check .ee2-card-name { font-size: 1.35rem; line-height: 1.5rem; }
+html[data-theme='price-of-exile-2'] .ee2-price-check .ee2-card-sep {
+  height: 7px;
+  background: url('/images/item-display/separator-rare.png') center / auto 100% no-repeat;
 }

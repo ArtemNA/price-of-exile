@@ -1,5 +1,5 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, computed, DestroyRef, effect, ElementRef, inject, input, signal, untracked, viewChild } from '@angular/core';
+import { computed, DestroyRef, Directive, effect, ElementRef, inject, input, signal, untracked, viewChild } from '@angular/core';
 import { openUrl } from '@tauri-apps/plugin-opener';
 import { ItemCategory, ItemRarity, type ParsedItem } from '@/parser';
 import type { FilterNumeric, FilterPreset, FilterTag, ItemFilters, StatFilter } from '../../lib/ee2/web/price-check/filters/interfaces';
@@ -95,6 +95,7 @@ import { loadModTiers, modTiers, tierTip } from './mod-tiers';
 import { NumInput } from './num-input';
 import { activePreset, createItemPresets, Presets, setPresetsLeague, shouldSearchImmediately } from './price-check';
 import { CARD_PRESET_IDS, CARD_PRESET_LABELS, cardProfile, heldBy, sameSearch } from './search-card';
+import { HOLDER_SHORT } from './card-view';
 import { GroupedResult, TradeSearch, tradeSiteUrl } from './trade-search';
 
 type Tab = 'trade' | 'bulk' | 'ninja' | 'wiki';
@@ -115,26 +116,8 @@ const TABS = [
  * The price check window body: filters on the left, trade listings on the right, status bar.
  * APT filter objects are mutable by design: edits change them in place and bump `revision`.
  */
-/** Short names of the properties a mod row can be part of (game abbreviations, not translated). */
-const HOLDER_SHORT: Readonly<Record<string, string>> = {
-  'item.total_dps': 'DPS',
-  'item.physical_dps': 'pDPS',
-  'item.elemental_dps': 'eDPS',
-  'item.aps': 'APS',
-  'item.crit': 'Crit',
-  'item.armour': 'AR',
-  'item.evasion_rating': 'EV',
-  'item.energy_shield': 'ES',
-  'item.block': 'Block',
-  'item.spirit': 'Spirit',
-};
-
-@Component({
-  selector: 'app-price-check',
-  imports: [NgTemplateOutlet, TranslatePipe, TrPipe, TrErrorPipe, NumInput, ItemCheckPanel, Currency, ItemEditorView, ListingCardView, ListingEye],
-  templateUrl: './price-check-panel.html',
-  host: { class: 'flex min-h-0 flex-1 flex-col' },
-})
+// The logic every theme's view extends (its template is the theme's; stage 21 removed our own).
+@Directive()
 export class PriceCheckPanel {
   readonly item = input.required<ParsedItem>();
   readonly view = input.required<ItemView>();
@@ -683,7 +666,6 @@ export class PriceCheckPanel {
     return Boolean(trade && (trade.currency ?? null) !== (settings().priceCheck.defaultCurrency ?? null));
   });
 
-  private readonly filtersScroll = viewChild<ElementRef<HTMLElement>>('filtersScroll');
 
   constructor() {
     effect(() => {
@@ -732,98 +714,21 @@ export class PriceCheckPanel {
   }
 
   /**
-   * The window is as tall as the filters need (within PRICE_CHECK_MIN/MAX_HEIGHT and the game),
-   * so items with many mods do not scroll. Watches the filter list for any change.
-   * A theme with `priceCheckSize.fullHeight` is as tall as the game instead.
+   * The window is as tall as the game, the theme's column wide plus what the theme stands beside it
+   * (every theme lays the price check out as one column since stage 21; the two-column look with a
+   * window fitted to the filters is gone).
    */
   private fitHeightToFilters(): void {
     const size = themeById(settings().theme).priceCheckSize;
-    if (size?.fullHeight) {
-      effect(() => {
-        this.item(); // a new item: the theme may want another width (related items or not)
-        const width = this.themeWindowWidth(size.width);
-        this.fitAsked.set(width);
-        void host.fitPopup('price-check', width, PRICE_CHECK_FULL_HEIGHT).then((side) => {
-          this.popupSide.set(side);
-          this.windowSize.set({ width: window.innerWidth, height: window.innerHeight });
-          this.fitDone.set(width);
-        });
-      });
-      return;
-    }
-    const width = size?.width ?? PRICE_CHECK_WIDTH;
-    let frame = 0;
-    let lastHeight = 0;
-    let pending = 0;
-    const wantedHeight = (scroller: HTMLElement) => {
-      const content = Array.from(scroller.children).reduce((sum, child) => {
-        const style = getComputedStyle(child);
-        return sum + child.getBoundingClientRect().height + parseFloat(style.marginTop) + parseFloat(style.marginBottom);
-      }, 0);
-      const wanted = window.innerHeight - scroller.clientHeight + Math.ceil(content);
-      return Math.min(PRICE_CHECK_MAX_HEIGHT, Math.max(PRICE_CHECK_MIN_HEIGHT, wanted));
-    };
-    // The list does not fit until the window has grown to it: no scrollbar for those frames, or it
-    // shows for a moment and goes (FINDINGS F-49). Hidden at once, in the change's own frame (the
-    // fit itself waits for the next one); transparent, so the list keeps its width.
-    // A list that already scrolled (a long one at the window's tallest) keeps its scrollbar: hiding it
-    // for the fit would make it flash instead.
-    let scrolled = false;
-    const scrollbar = (scroller: HTMLElement, shown: boolean) => {
-      scroller.style.scrollbarColor = shown ? '' : 'transparent transparent';
-      if (shown) scrolled = scroller.scrollHeight > scroller.clientHeight;
-    };
-    const fit = () => {
-      const now = this.filtersScroll()?.nativeElement;
-      if (now && !scrolled && wantedHeight(now) !== lastHeight) scrollbar(now, false);
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => {
-        const scroller = this.filtersScroll()?.nativeElement;
-        if (!scroller) return;
-        const height = wantedHeight(scroller);
-        if (height === lastHeight) {
-          if (!pending) scrollbar(scroller, true);
-          return;
-        }
-        lastHeight = height;
-        pending++;
-        void host
-          .fitPopup('price-check', width, height)
-          .then((side) => this.popupSide.set(side))
-          .finally(() =>
-            afterResize(() => {
-              if (--pending === 0) scrollbar(scroller, true);
-            }),
-          );
-      });
-    };
-    // The page's frame at the window's new size: the first frame after its resize, or after a
-    // moment when the size did not change (already at the game's bottom).
-    const afterResize = (done: () => void) => {
-      let timer = 0;
-      const finish = () => {
-        window.removeEventListener('resize', finish);
-        clearTimeout(timer);
-        requestAnimationFrame(done);
-      };
-      window.addEventListener('resize', finish);
-      timer = window.setTimeout(finish, FIT_RESIZE_WAIT_MS);
-    };
-    const observer = new MutationObserver(fit);
     effect(() => {
-      observer.disconnect();
-      this.item(); // a new item: fit again even if the list looks the same
-      lastHeight = 0;
-      scrolled = false;
-      const scroller = this.filtersScroll()?.nativeElement;
-      if (scroller) {
-        observer.observe(scroller, { childList: true, subtree: true, attributes: true, characterData: true });
-        fit();
-      }
-    });
-    inject(DestroyRef).onDestroy(() => {
-      observer.disconnect();
-      cancelAnimationFrame(frame);
+      this.item(); // a new item: the theme may want another width (related items or not)
+      const width = this.themeWindowWidth(size?.width ?? PRICE_CHECK_WIDTH);
+      this.fitAsked.set(width);
+      void host.fitPopup('price-check', width, PRICE_CHECK_FULL_HEIGHT).then((side) => {
+        this.popupSide.set(side);
+        this.windowSize.set({ width: window.innerWidth, height: window.innerHeight });
+        this.fitDone.set(width);
+      });
     });
   }
 

@@ -33,7 +33,8 @@ param(
 
 $ErrorActionPreference = 'Stop'
 # The EE2 layout (Graphite, EE2) or ours; screenshots are named after the theme.
-$ee2Layout = $Theme -ne 'price-of-exile-2'
+# Every theme lays the price check out as one column since stage 21 (the two-column look is gone).
+$ee2Layout = $true
 $shotPrefix = if ($Theme) { $Theme } else { 'graphite' }
 $root = Split-Path $PSScriptRoot -Parent
 . (Join-Path $PSScriptRoot 'hidden-desktop.ps1')
@@ -1072,12 +1073,29 @@ if ([X.H]::RegisterHotKey([IntPtr]::Zero, 1, $MODS, $F20)) { Start-Sleep -Second
   # The search card (stage 20): a new unique searches Exact by itself; when the trade site has no
   # listing at all it searches Quick instead, once, and says so. The trade answers are saved ones
   # with no listing (no request to the site); the pause lets the trade limit from above clear.
-  function CardText([string]$Selector) {
+  function CardPageText([string]$Selector) {
     $n = LogCount
     Send @("text popup $Selector")
     $line = (WaitLog ('\[test\] text ' + [regex]::Escape($Selector) + ': ') 3000 $n).Line
     if ($line) { $line -replace '^.*?\]: ', '' }
   }
+  # The card's own controls (stage 21): a profile radio switches the tab, "Show N more" unfolds the
+  # sums and hidden lines, a click on a line puts its filter into the request. Saved answers only.
+  $n = LogCount
+  Send @("trade $(Join-Path $root 'tests\fixtures\trade2-search-empty.json') $(Join-Path $root 'tests\fixtures\trade2-fetch-empty.json')"); [void](WaitLog 'trade answers from files' 3000 $n)
+  Popup (Join-Path $root 'tests\fixtures\items\magic-greatmace-honed.txt')
+  $lineCount = { ((CardPageText '[data-test=card-line]') -split ' \| ').Count }
+  Send @('click popup [data-test="preset-card.exact"]'); Start-Sleep -Milliseconds 700
+  $before = & $lineCount
+  Send @('click popup [data-test=card-more]'); Start-Sleep -Milliseconds 700
+  $after = & $lineCount
+  Check 'card: "Show N more" unfolds the folded lines' ($after -gt $before) "lines $before -> $after"
+  Send @('click popup [data-test=card-line]'); Start-Sleep -Milliseconds 500
+  $n = LogCount
+  Send @('click popup [data-test=search]')
+  $query = (WaitLog '\[test\] search query' 4000 $n).Line
+  Check 'card: a click on a line (Physical DPS, off in Exact) puts it in the search' ("$query" -match '"pdps"' -and "$query" -match '"rarity":\{"option":"magic"\}') "$query"
+  PopupShot "$shotPrefix-card-exact-more"
   Start-Sleep -Seconds 8
   $n = LogCount
   Send @("trade $(Join-Path $root 'tests\fixtures\trade2-search-empty.json') $(Join-Path $root 'tests\fixtures\trade2-fetch-empty.json')"); [void](WaitLog 'trade answers from files' 3000 $n)
@@ -1087,7 +1105,7 @@ if ([X.H]::RegisterHotKey([IntPtr]::Zero, 1, $MODS, $F20)) { Start-Sleep -Second
   $deadline = (Get-Date).AddSeconds(12)
   while ((& $queries).Count -lt 2 -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 500 }
   $sent = & $queries
-  $note = CardText '[data-test=exact-fallback]'
+  $note = CardPageText '[data-test=exact-fallback]'
   Check 'card: a unique''s empty Exact searches Quick once, and says so' ($sent.Count -eq 2 -and $note -match 'Quick' -and $sent[0] -match '"min":82' -and $sent[1] -match '"min":80') "searches: $($sent.Count); note: $note"
   Start-Sleep -Seconds 3
   Check 'card: the fallback searched once only' ((& $queries).Count -eq 2) "searches: $((& $queries).Count)"

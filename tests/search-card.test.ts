@@ -9,6 +9,7 @@ import type { FilterPreset, StatFilter } from '../src/lib/ee2/web/price-check/fi
 import { createCardPresets, heldBy, isModRow, usesSearchCard } from '../src/app/price-check/search-card';
 import { ownLine, rarityChoice, requestFilters, setRarityChoice, RARITY_CHOICES } from '../src/app/price-check/filter-view';
 import { sameSearch } from '../src/app/price-check/search-card';
+import { cardLines, tierCode } from '../src/app/price-check/card-view';
 import { loadGameDataFromDisk } from './game-data';
 import * as items from './items';
 
@@ -269,5 +270,36 @@ describe('search card: review round 1', () => {
     expect(ownLine(adds, raw.replace('Adds 15(10-16) to 19(18-28) Physical Damage', 'Adds 1 to 2 Physical Damage (fractured)\nAdds 15(10-16) to 19(18-28) Physical Damage'))).toBe('Adds 15 to 19 Physical Damage');
     // An added rune's line has its own suffix.
     expect(ownLine({ ...adds, tag: 'added-rune' as typeof adds.tag }, raw.replace('Adds 15(10-16) to 19(18-28) Physical Damage', 'Adds 15 to 19 Physical Damage (added rune)'))).toBe('Adds 15 to 19 Physical Damage');
+  });
+});
+describe('search card: lines of the card (stage 21)', () => {
+  it('codes each line by where its mod sits: P / S with the tier, I, R, Σ, nothing for a property', () => {
+    const exact = tab(items.RARE_BOW, 'card.exact');
+    const code = (pred: (s: StatFilter) => boolean) => tierCode(exact.stats.find(pred)!).tier;
+    expect(code((s) => s.tag === 'explicit' && s.text === '#% increased Physical Damage')).toBe('P3');
+    expect(code((s) => s.text === 'Leeches #% of Physical Damage as Life')).toBe('S1');
+    expect(code((s) => s.tag === 'implicit')).toBe('I');
+    expect(code((s) => s.tag === 'rune')).toBe('R');
+    expect(code((s) => s.tag === 'property')).toBe('');
+    expect(tierCode(tab(items.RARE_RING, 'card.exact').stats.find((s) => s.tag === 'pseudo')!).tier).toBe('Σ');
+  });
+
+  it('folds pseudo totals and hidden filters that are off, keeps them in place once seen', () => {
+    const quick = tab(items.RARE_RING, 'card.quick');
+    const { shown, more } = cardLines(quick.stats);
+    expect(shown.map((l) => l.filter.text.trim())).toContain('#% total Elemental Resistance'); // on: shown
+    expect(more.every((l) => l.filter.disabled && (l.filter.hidden != null || l.filter.tag === 'pseudo'))).toBe(true);
+    expect(more.length).toBeGreaterThan(0);
+    // Turning the shown total off does not move it into the fold.
+    const total = shown.find((l) => l.filter.text.trim() === '#% total Elemental Resistance')!.filter;
+    total.disabled = true;
+    expect(cardLines(quick.stats).shown.some((l) => l.filter === total)).toBe(true);
+  });
+
+  it('names the property a local mod is part of', () => {
+    const exact = tab(items.MAGIC_GREATMACE_LOCAL, 'card.exact');
+    const adds = cardLines(exact.stats).shown.find((l) => l.filter.text === 'Adds # to # Physical Damage')!;
+    expect(adds.note).toBe('pDPS');
+    expect(adds.tier).toBe('P6');
   });
 });
