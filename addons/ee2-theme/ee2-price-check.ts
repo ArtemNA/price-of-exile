@@ -22,6 +22,8 @@ import { currencyRates, requestNinjaPrices } from '../../src/app/core/currency-r
 import { autoCurrency } from '../../src/app/core/ninja-prices';
 import { displayRounding, usePoeninja } from '../../src/app/ee2-shims/prices';
 import { t, tr, TranslatePipe, TrErrorPipe, TrPipe } from '../../src/app/core/i18n';
+import { cardProfile } from '../../src/app/price-check/search-card';
+import { ownLine } from '../../src/app/price-check/filter-view';
 import { NumInput } from '../../src/app/price-check/num-input';
 import { PriceCheckPanel } from '../../src/app/price-check/price-check-panel';
 import { currentCatalyst } from '../../src/app/price-check/item-editor';
@@ -406,7 +408,7 @@ export class Ee2PriceCheck extends PriceCheckPanel {
     const item = this.item();
     return (
       !!item.isFractured &&
-      this.presets()?.active === 'filters.preset_base_item' &&
+      (this.presets()?.active === 'filters.preset_base_item' || cardProfile(this.presets()?.active ?? '') === 'base') &&
       !item.statsByType.some((calc) => calc.type === ModifierType.Fractured)
     );
   });
@@ -415,6 +417,9 @@ export class Ee2PriceCheck extends PriceCheckPanel {
   protected readonly ee2Presets = computed(() => (this.presets()?.presets ?? []).filter((preset) => preset.id !== MODS_PRESET_ID));
 
   protected filterText(filter: StatFilter): string {
+    // "Adds 15 to 19 Physical Damage" as the item has it, not both numbers as the filter's one average.
+    const own = ownLine(filter, this.item().rawText);
+    if (own) return own;
     return INTERNAL_TRADE_IDS.includes(filter.tradeId[0]) ? t(filter.tradeId[0], '#', '#') : filter.text;
   }
 

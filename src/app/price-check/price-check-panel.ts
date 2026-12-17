@@ -2,7 +2,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, DestroyRef, effect, ElementRef, inject, input, signal, untracked, viewChild } from '@angular/core';
 import { openUrl } from '@tauri-apps/plugin-opener';
 import { ItemCategory, type ParsedItem } from '@/parser';
-import type { FilterNumeric, FilterTag, ItemFilters, StatFilter } from '../../lib/ee2/web/price-check/filters/interfaces';
+import type { FilterNumeric, FilterPreset, FilterTag, ItemFilters, StatFilter } from '../../lib/ee2/web/price-check/filters/interfaces';
 import {
   apiToSatisfySearch,
   RATE_LIMIT_RULES,
@@ -74,6 +74,7 @@ import {
   fitListingType,
   groupStats,
   listingTypes,
+  ownLine,
   RARITY_CHOICES,
   type RarityChoice,
   rarityChoice,
@@ -93,7 +94,7 @@ import {
 import { loadModTiers, modTiers, tierTip } from './mod-tiers';
 import { NumInput } from './num-input';
 import { activePreset, createItemPresets, Presets, setPresetsLeague, shouldSearchImmediately } from './price-check';
-import { CARD_PRESET_IDS, CARD_PRESET_LABELS, cardProfile, heldBy } from './search-card';
+import { CARD_PRESET_IDS, CARD_PRESET_LABELS, cardProfile, heldBy, sameSearch } from './search-card';
 import { GroupedResult, TradeSearch, tradeSiteUrl } from './trade-search';
 
 type Tab = 'trade' | 'bulk' | 'ninja' | 'wiki';
@@ -697,6 +698,7 @@ export class PriceCheckPanel {
     });
     this.fitHeightToFilters();
     this.watchCardKeys();
+    inject(DestroyRef).onDestroy(() => clearTimeout(this.fallbackTimer));
   }
 
   /** The side of the game the popup is on, for a theme laying things out beside its column. */
@@ -830,6 +832,9 @@ export class PriceCheckPanel {
     }
     const presets = createItemPresets(item, leagueId, this.previous);
     this.exactFellBack.set(false);
+    clearTimeout(this.fallbackTimer);
+    this.searchRun++; // a reply for the item before is not acted on
+    this.fallbackArmed = true;
     this.previous = { item, presets };
     this.presets.set(presets);
     this.fitListing();
@@ -849,6 +854,7 @@ export class PriceCheckPanel {
       return;
     }
     if (!setPresetsLeague(presets, leagueId)) return;
+    clearTimeout(this.fallbackTimer);
     const searched = this.searchedOnce() || this.isSearching();
     this.search.reset();
     this.bulk.reset();
@@ -863,37 +869,57 @@ export class PriceCheckPanel {
     if (INFO_TABS.includes(this.activeTab())) this.tabChoice.set(null); // Search goes to trade or bulk
     this.fitListing(); // the tab can follow the filters, from bulk to trade and back
     this.stale.set(false);
+    clearTimeout(this.fallbackTimer);
+    const run = ++this.searchRun;
     if (this.activeTab() === 'bulk') void this.bulk.search(this.checkedItem(), active.filters);
-    else void this.search.search(active.filters, active.stats, this.checkedItem()).then(() => this.fallBackFromExact(active));
+    else void this.search.search(active.filters, active.stats, this.checkedItem()).then(() => this.fallBackFromExact(active, run));
   }
+
+  /** Each search's number: a reply that comes after another search started is not acted on. */
+  private searchRun = 0;
+  /** The fallback below is for the item's first search as it opened, before any edit (`start`, `markChanged`). */
+  private fallbackArmed = false;
+  private fallbackTimer = 0;
 
   /**
-   * An Exact search on the card with no listing at all searches Quick instead, and says so. The
-   * trade site's limits may not allow a second search yet (EE2 does not queue one: "Retry after N
-   * seconds"), so Quick waits that long once instead of showing the error.
+   * The item's first search on the card's Exact (a unique) with no listing at all searches Quick
+   * instead, once, and says so; not when Quick would send the same filters, and never after the user
+   * changed anything (an empty Exact they asked for stays empty). The trade site's limits may not
+   * allow a second search yet (EE2 does not queue one: "Retry after N seconds"), so Quick waits
+   * that long once instead of showing the error.
    */
-  private fallBackFromExact(searched: { id: string }): void {
+  private fallBackFromExact(searched: FilterPreset, run: number): void {
     const presets = this.presets();
-    if (!presets || presets.active !== searched.id || cardProfile(searched.id) !== 'exact' || this.exactFellBack()) return;
+    if (run !== this.searchRun || !this.fallbackArmed || !presets || activePreset(presets) !== searched) return;
+    this.fallbackArmed = false;
+    if (cardProfile(searched.id) !== 'exact') return;
     const result = this.search.searchResult();
     if (!result || result.total !== 0 || this.search.error()) return;
-    if (!presets.presets.some((preset) => preset.id === CARD_PRESET_IDS.quick)) return;
-    this.selectPreset(CARD_PRESET_IDS.quick);
+    const quick = presets.presets.find((preset) => preset.id === CARD_PRESET_IDS.quick);
+    if (!quick || sameSearch(quick, searched)) return;
+    this.selectPreset(quick.id);
     this.exactFellBack.set(true);
-    const quick = this.active();
-    void this.search.search(quick!.filters, quick!.stats, this.checkedItem()).then(() => {
-      const wait = /Retry after (\d+) seconds/.exec(this.search.error() ?? '');
-      if (!wait) return;
-      setTimeout(() => {
-        // Only if the user has not moved on: the same tab of the same item, nothing searched since.
-        if (this.active()?.id === CARD_PRESET_IDS.quick && this.exactFellBack() && !this.isSearching()) this.runSearch();
-      }, Number(wait[1]) * 1000 + 300);
-    });
-    this.stale.set(false);
+    this.runSearch();
+    const retry = this.searchRun;
+    void Promise.resolve().then(() => this.waitOutLimit(retry));
   }
 
+  /** The fallback's search was refused by the limit: search again once the wait is over, if nothing happened since. */
+  private waitOutLimit(run: number): void {
+    const check = () => {
+      if (run !== this.searchRun) return;
+      if (this.isSearching()) return void setTimeout(check, 200);
+      const wait = /Retry after (\d+) seconds/.exec(this.search.error() ?? '');
+      if (!wait) return;
+      this.fallbackTimer = window.setTimeout(() => {
+        if (run === this.searchRun && this.exactFellBack()) this.runSearch();
+      }, Number(wait[1]) * 1000 + 300);
+    };
+    check();
+  }
   protected selectPreset(id: string): void {
     this.exactFellBack.set(false);
+    clearTimeout(this.fallbackTimer);
     this.presets.update((presets) => presets && { ...presets, active: id });
     this.markChanged();
   }
@@ -913,6 +939,7 @@ export class PriceCheckPanel {
 
   /** Stat and item filter edits wait for the Search button, like in APT. */
   protected markChanged(): void {
+    this.fallbackArmed = false;
     this.revision.update((n) => n + 1);
     this.stale.set(true);
   }
@@ -966,6 +993,8 @@ export class PriceCheckPanel {
   }
 
   protected statText(filter: StatFilter): string {
+    const own = ownLine(filter, this.item().rawText);
+    if (own) return own;
     const template = filter.tag === 'pseudo' ? signedPseudo(statTemplate(filter)) : statTemplate(filter);
     return statLine(template, filter.roll?.value, this.item().rawText);
   }
@@ -980,7 +1009,7 @@ export class PriceCheckPanel {
   /** A mod the trade site knows both as explicit and as fractured: 'on' while searched as fractured. */
   protected fracturedState(filter: StatFilter): 'on' | 'off' | null {
     if (filter.tag !== 'explicit' && filter.tag !== 'fractured') return null;
-    if (this.item().rarity === 'Unique') return null; // a unique's mods are never fractured
+    if (this.item().rarity !== 'Rare') return null; // only a rare can be fractured
     const ids = filter.sources[0]?.stat.stat.trade.ids;
     if (!ids?.explicit || !ids?.fractured) return null;
     return filter.tag === 'fractured' ? 'on' : 'off';

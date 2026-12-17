@@ -124,10 +124,17 @@ export function dataTier(data: ModTierData, q: Omit<TierQuery, 'tier' | 'itemLev
 
 /** English name of a row: the names map points at it. */
 function rowName(data: ModTierData, row: Row): string {
-  const index = data.rows.indexOf(row);
-  for (const [name, ids] of Object.entries(data.names.en)) if (ids.includes(index)) return name;
-  return row[6];
+  let names = rowNames.get(data);
+  if (!names) {
+    names = new Map();
+    for (const [name, ids] of Object.entries(data.names.en)) for (const id of ids) if (!names.has(data.rows[id])) names.set(data.rows[id], name);
+    rowNames.set(data, names);
+  }
+  return names.get(row) ?? row[6];
 }
+
+/** English name of each row, built once per data set. */
+const rowNames = new WeakMap<ModTierData, Map<Row, string>>();
 
 /** The game stores some rolls ×10 or ×100: the scale that brings the chosen row's ranges to the text's. */
 function textScale(chosen: Row, ranges: Array<[number, number]>): number {
@@ -215,13 +222,33 @@ function rangeText(ranges: Array<[number, number]>): string {
 export function tierTip(filter: StatFilter, item: ParsedItem, data: ModTierData | null): string | null {
   if (!data || item.rarity === ItemRarity.Unique) return null;
   if (item.category && NO_TIER_CATEGORIES.includes(item.category)) return null;
-  const affixes = textAffixes(item.rawText);
+  // The template asks for it on every check of every row: worked out once per item and filter.
+  let tips = tipCache.get(item);
+  if (!tips || tipCacheData.get(item) !== data) {
+    tips = new Map();
+    tipCache.set(item, tips);
+    tipCacheData.set(item, data);
+  }
+  if (!tips.has(filter)) tips.set(filter, workOutTip(filter, item, data));
+  return tips.get(filter)!;
+}
+
+const tipCache = new WeakMap<ParsedItem, Map<StatFilter, string | null>>();
+const tipCacheData = new WeakMap<ParsedItem, ModTierData>();
+const affixCache = new WeakMap<ParsedItem, ReturnType<typeof textAffixes>>();
+
+function workOutTip(filter: StatFilter, item: ParsedItem, data: ModTierData): string | null {
+  let affixes = affixCache.get(item);
+  if (!affixes) affixCache.set(item, (affixes = textAffixes(item.rawText)));
   let best: TierInfo | null = null;
   for (const { modifier } of filter.sources) {
     const { name, tier, generation } = modifier.info;
     if (!name || !tier || (generation !== 'prefix' && generation !== 'suffix')) continue;
     const text = affixes.find((a) => a.name === name && a.tier === tier && a.side === generation);
-    const info = lookupTier(data, { name, side: generation, tier, base: item.info.refName, itemLevel: item.itemLevel ?? 100, ranges: text?.ranges ?? [] });
+    // Without the mod's own line (another client language, an odd copy) the ranges cannot choose
+    // between families of the same name: no tip rather than a guess.
+    if (!text) continue;
+    const info = lookupTier(data, { name, side: generation, tier, base: item.info.refName, itemLevel: item.itemLevel ?? 100, ranges: text.ranges });
     if (info && (!best || info.current < best.current)) best = info;
   }
   if (!best) return null;

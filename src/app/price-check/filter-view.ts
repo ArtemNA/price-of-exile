@@ -269,3 +269,20 @@ export function setRarityChoice(filters: ItemFilters, choice: RarityChoice): voi
 export function requestFilters(filters: ItemFilters): ItemFilters {
   return (filters.rarity as RarityFilter | undefined)?.disabled ? { ...filters, rarity: undefined } : filters;
 }
+
+/**
+ * A mod with two numbers ("Adds # to # Physical Damage") as the item text has it ("Adds 15 to 19
+ * Physical Damage"): its filter holds one roll, the average, so the template alone cannot show it.
+ * Null for other filters or when the line is not in the text.
+ */
+export function ownLine(filter: StatFilter, rawText?: string): string | null {
+  if (!rawText || filter.sources.length !== 1 || filter.tag === 'pseudo' || filter.tag === 'property') return null;
+  const template = filter.sources[0].stat.translation.string;
+  if ((template.match(/#/g) ?? []).length < 2) return null;
+  const number = '([+-]?\\d+(?:\\.\\d+)?)(?:\\([^)]*\\))?';
+  const pattern = template.split('#').map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join(number);
+  const match = new RegExp(`^${pattern}`, 'm').exec(rawText.replace(/\r/g, ''));
+  if (!match) return null;
+  let i = 1;
+  return template.replace(/#/g, () => match[i++]);
+}

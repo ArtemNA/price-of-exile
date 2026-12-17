@@ -122,6 +122,8 @@ function cardPreset(item: ParsedItem, profile: CardProfile, opts: CardOptions): 
   hideTotalsOfOneMod(stats);
   setOwnRarity(item, filters);
   if (item.isCorrupted && filters.corrupted) filters.corrupted.exact = true;
+  // A flask is priced against its own base, as EE2's exact preset did (a life flask is no mana flask).
+  if (item.category === ItemCategory.Flask && filters.searchRelaxed) filters.searchRelaxed.disabled = true;
   applyProfile(item, profile, filters, stats);
   return { id: CARD_PRESET_IDS[profile], filters, stats };
 }
@@ -183,15 +185,19 @@ function quick(item: ParsedItem, stats: StatFilter[]): void {
   if (ranksMods(item)) return pickRankedFilters(item, stats);
   const unique = item.rarity === ItemRarity.Unique;
   for (const filter of stats) {
-    const on = unique ? isModRow(filter) && filter.tag !== FilterTag.Augment : QUICK_FALLBACK_TAGS.has(filter.tag);
+    // A unique's base implicit and runes hardly move its price: only its own mods.
+    const on = unique ? isModRow(filter) && filter.tag !== FilterTag.Augment && filter.tag !== FilterTag.Implicit : QUICK_FALLBACK_TAGS.has(filter.tag);
     filter.disabled = !(on && variable(filter));
   }
 }
 
-/** Exact: every variable mod at least at its own value; properties and pseudo totals off. */
+/**
+ * Exact: every variable mod at least at its own value; properties and pseudo totals off, and the
+ * runes too: a buyer swaps them, and searching them would leave almost nothing.
+ */
 function exact(stats: StatFilter[]): void {
   for (const filter of stats) {
-    const on = isModRow(filter) && variable(filter);
+    const on = isModRow(filter) && filter.tag !== FilterTag.Augment && variable(filter);
     filter.disabled = !on;
     if (on && filter.roll && !filter.roll.tradeInvert && !filter.roll.isNegated) {
       filter.roll.min = filter.roll.value;
@@ -203,9 +209,23 @@ function exact(stats: StatFilter[]): void {
 /** Base: this base and its item level, any mods (a fractured one stays on); a normal item searches normal ones, others any rarity but unique. */
 function base(item: ParsedItem, filters: ItemFilters, stats: StatFilter[]): void {
   if (filters.searchRelaxed) filters.searchRelaxed.disabled = true;
-  if (filters.itemLevel) filters.itemLevel.disabled = false;
+  // Item level, as EE2's Base item: not for flasks and charms, whose mods do not depend on it.
+  if (filters.itemLevel) filters.itemLevel.disabled = item.category === ItemCategory.Flask || item.category === ItemCategory.Charm;
   if (filters.rarity && item.rarity !== ItemRarity.Normal) filters.rarity.value = 'nonunique';
+  // A plain base is no fractured one (EE2's Base item: `fractured: false`).
+  if (!item.isFractured) filters.fractured = { value: false };
   for (const filter of stats) filter.disabled = filter.tag !== FilterTag.Fractured || !variable(filter);
+}
+
+/** Whether two tabs would send the same stat filters (on, with the same bounds): Exact's fallback to Quick is then pointless. */
+export function sameSearch(a: FilterPreset, b: FilterPreset): boolean {
+  const key = (preset: FilterPreset) =>
+    preset.stats
+      .filter((filter) => !filter.disabled)
+      .map((filter) => JSON.stringify([filter.tradeId, filter.roll?.min, filter.roll?.max, filter.option?.value]))
+      .sort()
+      .join('|');
+  return key(a) === key(b);
 }
 
 // Rows
@@ -220,7 +240,7 @@ export function heldBy(filter: StatFilter, stats: readonly StatFilter[]): StatFi
   // affix's accuracy is not in its physical DPS.
   const lines = new Set<ParsedStat>(filter.sources.map((source) => source.stat));
   const holders = stats.filter(
-    (other) => other.tag === FilterTag.Property && other.sources.some((source) => lines.has(source.stat)),
+    (other) => other.tag === FilterTag.Property && !other.hidden && other.sources.some((source) => lines.has(source.stat)),
   );
   return holders.find((holder) => holder.tradeId[0] !== 'item.total_dps') ?? holders[0] ?? null;
 }

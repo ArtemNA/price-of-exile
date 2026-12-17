@@ -7,7 +7,8 @@ import { parseClipboard, type ParsedItem } from '@/parser';
 import { createTradeRequest } from '../src/lib/ee2/web/price-check/trade/pathofexile-trade';
 import type { FilterPreset, StatFilter } from '../src/lib/ee2/web/price-check/filters/interfaces';
 import { createCardPresets, heldBy, isModRow, usesSearchCard } from '../src/app/price-check/search-card';
-import { rarityChoice, requestFilters, setRarityChoice, RARITY_CHOICES } from '../src/app/price-check/filter-view';
+import { ownLine, rarityChoice, requestFilters, setRarityChoice, RARITY_CHOICES } from '../src/app/price-check/filter-view';
+import { sameSearch } from '../src/app/price-check/search-card';
 import { loadGameDataFromDisk } from './game-data';
 import * as items from './items';
 
@@ -194,5 +195,53 @@ describe('search card: rarity choice', () => {
 
   it('has no choice for a unique: its name is searched', () => {
     expect(rarityChoice(card(items.UNIQUE_MACE).presets[0].filters)).toBeNull();
+  });
+});
+
+describe('search card: review round 1', () => {
+  const FLASK = 'Item Class: Life Flasks\nRarity: Magic\nConcentrated Ultimate Life Flask\n--------\nRecovers 1600 Life over 3 Seconds\nConsumes 10 of 75 Charges on use\nCurrently has 75 Charges\n--------\nRequires: Level 60\n--------\nItem Level: 82\n--------\n{ Prefix Modifier "Concentrated" (Tier: 1) — Life }\n40(35-40)% increased Amount Recovered\n';
+
+  it('prices a flask against its own base, without item level in Base', () => {
+    const presets = card(FLASK).presets;
+    for (const preset of presets) expect(preset.filters.searchRelaxed?.disabled, preset.id).toBe(true);
+    expect(presets.find((p) => p.id === 'card.base')!.filters.itemLevel?.disabled).toBe(true);
+    expect(tab(items.MAGIC_CHARM, 'card.base').filters.itemLevel?.disabled ?? true).toBe(true);
+  });
+
+  it('searches a plain base without fractured ones in Base', () => {
+    expect(tab(items.RARE_RING, 'card.base').filters.fractured).toEqual({ value: false });
+    expect(tab(items.AMULET_FRACTURED, 'card.base').filters.fractured).toBeUndefined();
+  });
+
+  it('leaves runes off in Exact', () => {
+    const exact = tab(items.RARE_BOW, 'card.exact');
+    expect(exact.stats.filter((s) => s.tag === 'rune' && !s.disabled)).toEqual([]);
+    expect(exact.stats.some((s) => s.tag === 'explicit' && !s.disabled)).toBe(true);
+  });
+
+  it('leaves a unique\'s base implicit off in Quick, on in Exact', () => {
+    const implicit = (id: string) => tab(items.UNIQUE_MACE, id).stats.find((s) => s.tag === 'implicit')!;
+    expect(implicit('card.quick').disabled).toBe(true);
+    expect(implicit('card.exact').disabled).toBe(false);
+  });
+
+  it('names only a property the user can see as the holder', () => {
+    const exact = tab(items.RARE_CROSSBOW, 'card.exact'); // its physical DPS is hidden
+    const adds = exact.stats.find((s) => s.text === 'Adds # to # Physical Damage')!;
+    expect(heldBy(adds, exact.stats)?.tradeId[0]).toBe('item.total_dps');
+  });
+
+  it('shows a two-number mod as the item has it', () => {
+    const item = parse(items.MAGIC_GREATMACE_LOCAL);
+    const exact = createCardPresets(item, OPTIONS).presets.find((p) => p.id === 'card.exact')!;
+    const adds = exact.stats.find((s) => s.text === 'Adds # to # Physical Damage')!;
+    expect(ownLine(adds, item.rawText)).toBe('Adds 15 to 19 Physical Damage');
+    expect(ownLine(exact.stats.find((s) => s.tag === 'property')!, item.rawText)).toBeNull();
+  });
+
+  it('knows when Quick would search the same as Exact', () => {
+    const presets = card(items.RARE_RING).presets;
+    expect(sameSearch(presets[0], presets[0])).toBe(true);
+    expect(sameSearch(presets[0], presets[1])).toBe(false);
   });
 });
