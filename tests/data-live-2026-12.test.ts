@@ -82,13 +82,14 @@ Sockets: G G G G`);
     expect(item.category).toBe(ItemCategory.Gem);
   });
 
-  it('prices a new currency in bulk by its trade tag: Crimson Copper', () => {
+  // Crimson Copper is Sanguar Resin since game build 27464856 (2026-12-17); the trade tag stayed.
+  it('prices a new currency in bulk by its trade tag: Sanguar Resin (Crimson Copper)', () => {
     const item = parse(`Item Class: Stackable Currency
 Rarity: Currency
-Crimson Copper
+Sanguar Resin
 --------
 Stack Size: 3/20`);
-    expect(item.info.refName).toBe('Crimson Copper');
+    expect(item.info.refName).toBe('Sanguar Resin');
     const { preset } = search(item);
     expect(apiToSatisfySearch(item, preset.stats, preset.filters)).toBe('bulk');
     expect(createBulkRequest(preset.filters, item, ['divine']).query.want).toEqual(['crimson-copper']);
@@ -142,7 +143,7 @@ ${mod}`;
 Алая медь
 --------
 Размер стопки: 3/20`);
-    expect(copper.info.refName).toBe('Crimson Copper');
+    expect(copper.info.refName).toBe('Sanguar Resin'); // Crimson Copper before 2026-12-17
   });
 
   it('reads a wording the live trade site confirmed: Necrotic poison', () => {
