@@ -2,6 +2,10 @@
 
 Each release takes its "What's new" from the section of its tag.
 
+## Unreleased
+
+- Game data for the patch of 17 December: legacy unique quivers on the Ornate Quiver base (they were not recognised), new mods "Socketed Gems are Supported by Level # Cull the Weak Support", "Gain # Rage on Hit with Axes or Swords" and "#% increased Damage for each Trap and Mine you have", more trade ids for two mods.
+
 ## v0.1.34
 
 - Game data from Awakened PoE Trade 3.30.103: Doryani's Delusion with its fixed life, three new "Socketed Gems are Supported by" mods, more trade ids for some mods, Facetor's Lens with its icon, the new Exalted Orbs with their Russian names.

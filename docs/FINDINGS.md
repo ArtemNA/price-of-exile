@@ -889,3 +889,58 @@
   тож патч гри не додав нічого, чого бракувало б APT. `fixedStats` генератор не дає (ручне поле APT).
 - Тест `tests/apt-3-30-103.test.ts` (4; кожен падає на своїй зіпсованій правці). Колонку досвіду живим пошуком не перевірено
   (потрібен trade search — лише з дозволу).
+
+## F-89. Патч гри 17.12.2026: legacy-сагайдаки на Ornate Quiver, 3 нові стати (17.12.2026)
+
+- **Гра:** Steam поставив патч 17.12 о 21:10 (buildid 27317162, 374 МБ). Минулий експорт був на файлах від 30.11 10:22.
+  Схема `vendor/schema.min.json` таблиці ще читає: довжина рядка збігається для всіх таблиць генератора;
+  BaseItemTypes 5670, Mods 41345, Stats 23661, Words 4162 рядків (en = ru); Mirror of Kalandra, Facetor's Lens, Originator's
+  Exalted Orb, Headhunter, Mageblood, `base_maximum_life` на місці.
+- **Генератор:** копія `..\poe-data-generator\poe1` у `.scratch/gen-poe1` (оригінал лише читали). Мережі в pathofexile-dat немає.
+  Від 30.11 гра сама (зі старим кешем трейду) нових предметів не дала. Зміни: тексти 4 статів, генератор загубив 6 статів
+  підтримок найманців (Leech і Trigger Radius, 3 тири кожна), а 39 унікальних Minor Idol і Tipua Kaikohuru
+  отримали `disenchantValue`.
+- **Трейд:** 4 запити (`/api/trade/data/items` і `stats`, en і ru), 10 с між ними, усі HTTP 200, заголовків
+  `X-Rate-Limit-*` немає, без кук. `static` не оновлювали (кеш 20.11). Старий кеш лежить у
+  `.scratch/gen-poe1/.scratch/trade-api-2026-11-20`, новий у `trade-api-2026-12-17`.
+- **Як порівнювали:** вивід генератора проти `public/data` мінус те саме порівняння для виводу 30.11. Тобто беремо лише
+  нове від цього патча й трейду. Старий залишок (≈2450 trade id і ≈970 предметів генератора, яких немає в APT, а також
+  ≈440 різних matchers при тому самому id) той самий, що в F-87, і його не чіпали.
+- **Додано (група А: є в грі й на трейді з тим самим id):** інструментом
+  `.scratch/gen-poe1/tools/apply_to_app.py` (аналог `poe2/tools/apply_to_app.py` для формату APT), en і ru:
+  - 15 записів UNIQUE на базі Ornate Quiver. Трейд тепер має legacy-версії старих сагайдаків з `type: "Ornate Quiver"`
+    і `disc: "legacy"`: Ahuana's Bite, Asphyxia's Wrath, Blackgleam, Craghead, Drillneck, Hyrri's Bite, Maloney's
+    Nightfall, Rearguard, Rigwald's Quills, Saemus' Gift, Scorpion's Call, Skirmish, Soul Strike, The Poised Prism, The
+    Shattered Divinity. Раніше такий предмет фільтр бази відсіював до нуля варіантів, і `findInDatabase` падав з
+    TypeError (`craftable` of undefined). Ru-назви ті самі, що в цих унікальних на старих базах. Іконку взято з запису того
+    самого унікального на старій базі: арт залежить від унікального, але це не перевірено.
+  - 3 нові стати: `explicit.effect_1578227718` «Socketed Gems are Supported by Level # Cull the Weak Support»;
+    `explicit|fractured.stat_2232902307` «Gain # Rage on Hit with Axes or Swords» (мод Zorath's
+    `JunMasterVeiledAbyssMurderousRageAxeSword` на abyss jewel); `explicit|fractured.stat_1351682252` «#% increased Damage
+    for each Trap and Mine you have» (`DeepwaterHazardModTrapMineActiveDamage`, Saboteur's).
+  - 2 нові id у статів, які вже були: `fractured.stat_70969043` (buried Pandemonium Sentinel) і `implicit.effect_668260863`
+    (Summon Harbinger of Storms).
+- **Пастки:**
+  - Індекс предметів (`make-data-indexes.mjs`) веде на **перший** рядок `namespace::refName`, а лукап читає лише
+    сусідні рядки. Запис того самого унікального на іншій базі, дописаний у кінець файлу, не знаходиться. Інструмент
+    вставляє його поруч і відмовляється писати, якщо записи одного refName розірвані.
+  - У matchers генератора є ZWSP перед назвою гема, а парсер вирізає його з тексту (F-87). Інструмент прибирає ZWSP
+    із доданих записів; у даних його 0.
+- **Не додано (група Б, логічно, але трейд не підтверджує або вирішує APT):**
+  - `implicit.stat_1522386771`, `implicit.stat_989948703` (Item Quantity для нагород) зникли з трейду. Записи лишили.
+  - `disenchantValue` для 40 унікальних з гри. Трейд цього не має; це ручне поле APT.
+- **Потребує коду або сумнівне (група В):**
+  - Псевдо-стати карт на трейді перейменовано зі Scarabs на Threads (`More Threads: #%`, `Quality (Threads): #%`,
+    `#% chance for dropped Maps to convert to Threads`), id ті самі; у грі `ItemDisplayMapScarabDropBonus` = «More
+    [Thread|Threads]». `filters/pseudo/maps.ts` шукає псевдо за ref `'More Scarabs: #%'`. Якщо оновити текст у даних без
+    коду, `pseudoStatByRef` поверне undefined, тож міняти лише разом. Зараз працює, бо id той самий.
+  - Генератор загубив 6 `mercenary.support_*` (Leech і Trigger Radius): рядки в `MercenarySupports` є, трейд їх має,
+    у застосунку вони лишились. Причина в генераторі, не з'ясована.
+- **Перевірки:** тест `tests/game-data-2026-12-17.test.ts` (23: кожен legacy-сагайдак, новий стат з ZWSP, abyss jewel,
+  fractured belt, нові id, ru-дані) на старих даних дає 21 падіння і 2 проходи (2 контрольні). `tools/integrity.py`:
+  matcher collisions, дублі trade id, дублі ключів і назв, унікальні без бази, ZWSP — лічильники ті самі, що на HEAD
+  (113/79/3/3/0/0 en); розірваних refName 0. Кожна з цих перевірок спрацьовує на зіпсованій копії.
+- **Перевірити пізніше:**
+  - Реальний текст legacy-сагайдака з гри (приклад від власника): формат і що пошук знаходить лоти legacy.
+  - Реальний текст мода Zorath's: один рядок чи кілька.
+  - Після наступного оновлення даних з APT: ці 15 записів і 3 стати є, стоять поруч, не задвоїлись.
