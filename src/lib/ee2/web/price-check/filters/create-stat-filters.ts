@@ -27,6 +27,7 @@ import { decodeOils, applyAnointmentRules } from "./pseudo/anointments";
 import { StatBetter, CLIENT_STRINGS, CATALYST_TYPES } from "@/assets/data";
 import { explicitModifierCount, maxUsefulItemLevel } from "./common";
 import { getMaxSockets } from "@/parser/Parser";
+import { pickRankedFilters } from "./rank-mods"; // [port]
 
 export interface FiltersCreationContext {
   readonly item: ParsedItem;
@@ -304,6 +305,9 @@ export function initUiModFilters(
   }
 
   finalFilterTweaks(ctx);
+
+  // [port] our own pick of the filters turned on for magic and rare items (rank-mods.ts)
+  pickRankedFilters(item, ctx.filters);
 
   if (opts.defaultAllSelected) {
     enableAllFilters(ctx.filters);
