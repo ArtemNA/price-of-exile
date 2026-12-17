@@ -1,15 +1,18 @@
 # Theming Price of Exile 2
 
-Price of Exile 2 ships with three themes, picked in Settings → Overlay → Theme: **Graphite** (the default),
-**Exiled Exchange 2** (both in `addons/ee2-theme`) and the earlier two-column **Price of Exile 2** look.
-All are in every build. This page is for anyone who wants to make another one.
+Price of Exile 2 ships with two themes, picked in Settings → Overlay → Theme: **Game** (the default, id
+`price-of-exile-2`) and **Graphite**, both in `addons/ee2-theme` (the folder keeps its name: the price check layout grew out of
+Exiled Exchange 2's; the Exiled Exchange 2 look itself was dropped on 2026-12-17). Both are in every build. This page is
+for anyone who wants to make another one.
 
-Graphite and Exiled Exchange 2 are one layout with two palettes: the EE2 price check's own colours are
+The two are one layout with two palettes (since stage 21 the price check is the search card: the item as
+the game's tooltip, each line its own switch, min / max in a rail beside it; the card's own colours are a few
+`--card-*` variables, see `ee2-price-check.css`): the EE2 price check's own colours are
 variables (`--ee2-900` … `--ee2-200` for the gray scale, `--ee2-stripe` for odd listing rows,
 `--ee2-yellow` / `--ee2-yellow-ink` for tiers, optional `--ee2-tier1-bg` / `--ee2-tier2` when tier 1
 and tier 2 need their own shades, `--ee2-700-ink` for text on line-coloured tags), set under
-`html[data-theme='ee2']` and `html[data-theme='graphite']` in `addons/ee2-theme/theme.css`, and
-`GRAPHITE_THEME` is `EE2_THEME` with another id. A new palette for that layout is one more block of the
+`html[data-theme='graphite']` and `html[data-theme='price-of-exile-2']` in `addons/ee2-theme/theme.css`, and
+`GRAPHITE_THEME` and `GAME_THEME` are the shared `LAYOUT` with an id and a label. A new palette for that layout is one more block of the
 same variables and one more such line in `theme.ts`.
 
 ## How a theme works
@@ -23,9 +26,9 @@ same variables and one more such line in `theme.ts`.
   `data-theme="<theme id>"` from the `theme` setting, so a theme's CSS is scoped with
   `html[data-theme='<id>'] { --color-panel: …; }` and can add any rule it needs under the same selector
   (rounded corners, `cursor: pointer`, …). A change in the settings reaches every window at once.
-- **A theme can bring its own price check.** The price check logic is `PriceCheckPanel`
-  (`src/app/price-check/price-check-panel.ts`): parsing, filters, presets, trade search, bulk,
-  poe.ninja, related items. A theme may subclass it with its own template (and styles); every signal
+- **A theme brings its own price check.** The price check logic is `PriceCheckPanel`
+  (`src/app/price-check/price-check-panel.ts`, a directive without a template): parsing, filters, presets, trade search, bulk,
+  poe.ninja, related items. A theme subclasses it with its own template (and styles); every signal
   and protected method of the base class is there for the template. The EE2 theme does this
   (`Ee2PriceCheck`). The popup creates the view with `NgComponentOutlet` and passes `item`, `view` and
   `warning` (the "copied without mod details" note, which our view leaves to the popup and a theme's
@@ -96,10 +99,8 @@ same variables and one more such line in `theme.ts`.
    `public/i18n/uk.json` and `ru.json` (`ui` section); EE2's keys (`'filters.collapse' | t`) go to the
    `apt` section. `tests/i18n.test.ts` scans `src/app` and `addons/` and fails on a missing one.
 
-A build configuration can make a theme the default for a fresh install: `ee2-default` in
-`angular.json` (`npm run build:ee2-default`) replaces `src/app/addons.ts` with
-`addons/ee2-theme/addons.default.ts`, which lists the same themes and sets `DEFAULT_THEME_ID`. An
-existing install keeps the theme its settings name (`theme: ''` means the build's default).
+The theme a fresh install starts with is `DEFAULT_THEME_ID` in `src/app/addons.ts`. An existing install keeps
+the theme its settings name (`theme: ''` means the default; an id the build does not have shows the default).
 
 ## Testing
 

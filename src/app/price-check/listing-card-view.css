@@ -14,7 +14,8 @@
   align-items: flex-start;
   max-height: inherit;
   overflow: hidden;
-  box-shadow: 0 2px 12px rgb(0 0 0 / 0.6);
+  /* No shadow or outline round the card: around the empty space under the picture it read as a
+     half-transparent window (the owner, 2026-12-17). The picture and the text keep their own grounds. */
 }
 
 /* Points at the row from the gap beside it. */
@@ -31,13 +32,15 @@
 .art {
   position: relative;
   flex: none;
-  /* EE2's half-transparent gray over black, made solid: the card may lie over the related items,
-     whose text must not show through it (the PoE1 app's 0.1.21 fix). */
-  background: #262b32;
 }
 .art > img {
   display: block;
   width: 100%;
+  /* The item's own cells (w x h of 48 px): some trade pictures are taller, with empty space below. */
+  object-fit: contain;
+  object-position: top;
+  /* The ground behind the picture only, not down the card's whole height. */
+  background: #262b32;
 }
 .sockets {
   position: absolute;

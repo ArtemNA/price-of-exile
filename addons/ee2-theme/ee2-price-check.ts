@@ -1,5 +1,5 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, computed, effect, signal, untracked } from '@angular/core';
+import { Component, ElementRef, afterEveryRender, computed, effect, inject, signal, untracked } from '@angular/core';
 import { openUrl } from '@tauri-apps/plugin-opener';
 import { ItemCategory, ItemRarity, itemIsModifiable } from '@/parser';
 import { GEM, GRANTS_REAL_SKILL } from '@/parser/meta';
@@ -22,6 +22,9 @@ import { currencyRates, requestNinjaPrices } from '../../src/app/core/currency-r
 import { autoCurrency } from '../../src/app/core/ninja-prices';
 import { displayRounding, usePoeninja } from '../../src/app/ee2-shims/prices';
 import { t, tr, TranslatePipe, TrErrorPipe, TrPipe } from '../../src/app/core/i18n';
+import { cardProfile } from '../../src/app/price-check/search-card';
+import { cardLines, cardSections, type CardLine } from '../../src/app/price-check/card-view';
+import { ownLine } from '../../src/app/price-check/filter-view';
 import { NumInput } from '../../src/app/price-check/num-input';
 import { PriceCheckPanel } from '../../src/app/price-check/price-check-panel';
 import { currentCatalyst } from '../../src/app/price-check/item-editor';
@@ -32,7 +35,21 @@ import { Currency } from '../../src/app/shared/currency';
 import { Ee2Icon } from './ee2-icon';
 import { Ee2TitleBar } from './ee2-title-bar';
 import { ee2WindowWidth } from './ee2-window-width';
-import { settings } from '../../src/app/core/settings';
+import { settings, updateSettings } from '../../src/app/core/settings';
+import { type ColumnOffset, dragColumn, resizeColumn } from '../../src/app/price-check/column-drag';
+import { scoreBreakdown } from '../../src/lib/ee2/web/price-check/filters/rank-mods';
+
+/** How tall the column may be by default, % of the game's height (the user's bottom edge overrides it). */
+const DEFAULT_COLUMN_SHARE = 80;
+
+interface ModDetail {
+  name: string | null;
+  kind: 'Prefix' | 'Suffix' | null;
+  tier: number | null;
+  ranges: string[];
+  score: { tier: string; tags: string; tagParts: string; roll: string; rollPct: number | null; bonus: string | null; total: string } | null;
+}
+import { themeById } from '../../src/app/themes';
 
 
 /** One part of a mod text: the rolled number is drawn in Exo 2 white (EE2 `ItemModifierText`). */
@@ -135,6 +152,116 @@ export class Ee2PriceCheck extends PriceCheckPanel {
   /** Where the editor's popover starts: level with its button, measured from the window's top. */
   protected readonly editorTop = signal(0);
 
+  /** While the title bar is dragged: the offset so far (saved on release); else the one saved for this side. */
+  private readonly dragOffset = signal<ColumnOffset | null>(null);
+  protected readonly columnOffset = computed<ColumnOffset>(() => this.dragOffset() ?? settings().columnOffsets[this.popupSide()] ?? { x: 0, y: 0 });
+
+  /**
+   * The title bar drags the column inside the window (column-drag.ts); the window does not move, what
+   * stands beside the column moves with it. A press on the bar's own buttons is theirs.
+   */
+  protected dragStart(event: PointerEvent): void {
+    const bar = event.currentTarget as HTMLElement;
+    if (event.button !== 0 || (event.target as Element).closest('button, a, input, select, [role="button"]')) return;
+    const column = bar.closest<HTMLElement>('.ee2-column');
+    if (!column) return;
+    event.preventDefault();
+    const start = this.columnOffset();
+    const rect = column.getBoundingClientRect();
+    const bounds = {
+      left: rect.left - start.x,
+      top: rect.top - start.y,
+      width: rect.width,
+      titleHeight: bar.getBoundingClientRect().height,
+      windowWidth: window.innerWidth,
+      windowHeight: window.innerHeight,
+    };
+    const [x0, y0] = [event.clientX, event.clientY];
+    try {
+      bar.setPointerCapture(event.pointerId);
+    } catch {
+      // a pointer the page made up (the test's drag) cannot be captured
+    }
+    const move = (e: PointerEvent) => this.dragOffset.set(dragColumn(start, e.clientX - x0, e.clientY - y0, bounds));
+    const up = () => {
+      document.removeEventListener('pointermove', move);
+      document.removeEventListener('pointerup', up);
+      const offset = this.dragOffset();
+      if (offset) this.saveOffset(offset);
+      this.dragOffset.set(null);
+    };
+    document.addEventListener('pointermove', move);
+    document.addEventListener('pointerup', up);
+  }
+
+  /** A double click on the title bar puts the column back where the popup opens it (its bottom stays as set). */
+  protected dragReset(event: MouseEvent): void {
+    if ((event.target as Element).closest('button, a, input, select, [role="button"]')) return;
+    const height = this.columnOffset().height;
+    this.saveOffset(height ? { x: 0, y: 0, height } : null);
+  }
+
+  /** The bottom edge sets how far down the column may reach (its listings scroll inside); kept with the place. */
+  protected resizeStart(event: PointerEvent): void {
+    if (event.button !== 0) return;
+    const column = (event.currentTarget as HTMLElement).closest<HTMLElement>('.ee2-column');
+    if (!column) return;
+    event.preventDefault();
+    const start = this.columnOffset();
+    const rect = column.getBoundingClientRect();
+    const y0 = event.clientY;
+    const move = (e: PointerEvent) => this.dragOffset.set({ ...start, height: resizeColumn(rect.height, e.clientY - y0, rect.top, window.innerHeight) });
+    const up = () => {
+      document.removeEventListener('pointermove', move);
+      document.removeEventListener('pointerup', up);
+      const offset = this.dragOffset();
+      if (offset) this.saveOffset(offset);
+      this.dragOffset.set(null);
+    };
+    document.addEventListener('pointermove', move);
+    document.addEventListener('pointerup', up);
+  }
+
+  /** A double click on the bottom edge lets the column reach the window's bottom again. */
+  protected resizeReset(): void {
+    const { x, y } = this.columnOffset();
+    this.saveOffset(x || y ? { x, y } : null);
+  }
+
+  private saveOffset(offset: ColumnOffset | null): void {
+    const offsets = { ...settings().columnOffsets };
+    if (offset) offsets[this.popupSide()] = offset;
+    else delete offsets[this.popupSide()];
+    updateSettings({ columnOffsets: offsets });
+  }
+
+  /** The column's height at most: the user's bottom, or 80% of the window by default; the listings scroll inside. */
+  protected readonly columnLimit = computed(() => {
+    const { y, height } = this.columnOffset();
+    // Without the user's bottom: 80% of the game's height (the owner: at full height nobody finds out it can be set).
+    const limit = height ? `min(${height}px, calc(100% - ${y}px))` : `min(${DEFAULT_COLUMN_SHARE}%, calc(100% - ${y}px))`;
+    // A tall card leaves the listings their least height (8rem) below the limit: then the column goes down past it,
+    // never past the window's bottom (the owner's screenshots, 2026-12-17: the rows ran out of the column).
+    const need = this.columnNeed();
+    return need ? `max(${limit}, min(${need}px, calc(100% - ${y}px)))` : limit;
+  });
+
+  /** The column's height the card and the listings' least height take (0 = no listings, the limit holds). */
+  private readonly columnNeed = signal(0);
+  private readonly hostElement = inject<ElementRef<HTMLElement>>(ElementRef);
+
+  /** Measures `columnNeed`: from the column's top to the listings' top, plus their least height and what is below them. */
+  private measureColumn(): void {
+    const column = this.hostElement.nativeElement.querySelector<HTMLElement>('.ee2-column');
+    const scroll = column?.querySelector<HTMLElement>('.ee2-scroll');
+    let need = 0;
+    if (column && scroll) {
+      const least = parseFloat(getComputedStyle(scroll).minHeight) || 0;
+      const top = scroll.getBoundingClientRect().top - column.getBoundingClientRect().top;
+      need = Math.ceil(top + least + 16);
+    }
+    if (Math.abs(need - this.columnNeed()) > 1) this.columnNeed.set(need);
+  }
   protected toggleEditor(event: MouseEvent): void {
     const button = event.currentTarget as HTMLElement;
     this.editorTop.set(Math.max(0, button.getBoundingClientRect().top - 8));
@@ -155,6 +282,7 @@ export class Ee2PriceCheck extends PriceCheckPanel {
 
   constructor() {
     super();
+    afterEveryRender({ read: () => this.measureColumn() });
     // The oils of an instilment have their own poe.ninja prices.
     effect(() => {
       const oils = (this.active()?.stats ?? []).flatMap((filter) => filter.oils ?? []);
@@ -169,8 +297,140 @@ export class Ee2PriceCheck extends PriceCheckPanel {
         this.onlineOpen.set(false);
         this.currencyOpen.set(false);
         this.editorOpen.set(false);
+        this.showMore.set(false);
       });
     });
+  }
+
+  // The search card (stage 21, "variant 1"): the item as the game's tooltip, each line its own
+  // switch, min / max in a rail beside it. Equipment only; other items keep EE2's rows below.
+
+  protected readonly isCard = computed(() => {
+    const active = this.active();
+    return !!active && !!cardProfile(active.id);
+  });
+
+  /**
+   * Every trade check is drawn as the card (the owner: waystones, gems and the rest looked like the old
+   * layout); only the bulk exchange (currency, runes) keeps its own blocks. Equipment has the card's own
+   * searches (Auto / All mods / No mods); the other items keep EE2's presets, shown in the same row.
+   */
+  protected readonly cardLayout = computed(() => !!this.active() && this.activeTab() !== 'bulk');
+
+  protected readonly cardLines = computed(() => {
+    const active = this.active();
+    return active ? cardLines(active.stats, this.checkedItem()) : { shown: [] as CardLine[], more: [] as CardLine[] };
+  });
+
+  /** "Show N more": the folded pseudo totals and hidden filters. */
+  protected readonly showMore = signal(false);
+
+  /** The card's groups (properties, implicits, affixes, sums); unfolded lines go back into their own group, in the item's order. */
+  protected readonly cardSections = computed(() => {
+    const { shown, more } = this.cardLines();
+    const stats = this.active()?.stats ?? [];
+    const lines = this.showMore() ? [...shown, ...more].sort((a, b) => stats.indexOf(a.filter) - stats.indexOf(b.filter)) : shown;
+    return cardSections(lines, this.unknownMods().length > 0 || this.unrevealed() != null || this.missingFractured());
+  });
+
+  /** The header's rarity colour (and, in the game look, its tooltip art). */
+  protected readonly rarityKey = computed(() => (this.item().rarity ?? 'Normal').toLowerCase());
+
+  /** Item level, sockets, quality…: a line each, their numbers in the rail. */
+  protected readonly cardNumeric = computed(() => this.ee2Chips().filter((chip) => chip.kind === 'numeric'));
+
+  /** Mirrored, sanctified, unidentified…: a line each that switches. */
+  protected readonly cardLogical = computed(() =>
+    this.ee2Chips().filter((chip) => chip.kind === 'logical' && chip.key !== 'stats' && chip.toggle),
+  );
+
+  /** The column's width: the theme's (the card needs its rail beside it). */
+  protected readonly columnWidth = computed(() => themeById(settings().theme).priceCheckSize?.width ?? 600);
+
+  protected lineParts(filter: StatFilter): TextPart[] {
+    return this.parts(this.filterText(filter), filter.roll?.value);
+  }
+  /** What stands beside the column (the editor, related items) keeps clear of the card's side panel: its width, the gap and a little air. */
+  protected readonly sideOffset = 'calc(var(--card-side, 8rem) + 0.5rem)';
+
+  /** A line that is off and has no value to search (a fixed roll, a mod without a number) shows no empty min / max. */
+  protected rollShown(stat: StatFilter): boolean {
+    const has = (value: number | '' | undefined) => value !== '' && value != null;
+    return !stat.disabled || has(this.rollValue(stat, 'min')) || has(this.rollValue(stat, 'max'));
+  }
+
+  /** The rarity line: between this item's own rarity (a unique stays a unique: not unique) and any. */
+  protected toggleRarity(choice: string): void {
+    const own = this.rarityKey();
+    const mine = own === 'normal' || own === 'magic' || own === 'rare' ? own : 'nonunique';
+    this.setRarityValue(choice === 'any' ? mine : 'any');
+  }
+
+  protected rarityLabel(choice: string): string {
+    return this.rarityChoices.find((option) => option.value === choice)?.label ?? choice;
+  }
+
+  /** The search card's related items block: one list, the item's versions first, then the items around it. */
+  protected readonly relatedEntries = computed(() => {
+    const group = this.related();
+    return !group || 'error' in group ? [] : [...group.related, ...group.items];
+  });
+
+  /** The two columns of related items, as EE2 has them: the item's own versions, and the items around it (one source). */
+  protected readonly relatedColumns = computed(() => {
+    const group = this.related();
+    return !group || 'error' in group ? [] : [group.related, group.items].filter((column) => column.length);
+  });
+
+  /**
+   * What the tooltip on a line's tier says: the mod's name and tier, the range each of its values rolls
+   * in, and how the pick scored it (rank-mods.ts `scoreBreakdown`; none for what the pick does not rank).
+   */
+  protected modDetail(stat: StatFilter): ModDetail | null {
+    const mod = stat.sources[0]?.modifier;
+    if (!mod || (mod.info.tier == null && !mod.info.name)) return null;
+    const kind = mod.info.generation === 'prefix' ? 'Prefix' : mod.info.generation === 'suffix' ? 'Suffix' : null;
+    const ranges = mod.stats
+      .filter((s) => s.roll && s.roll.min !== s.roll.max)
+      .map((s) => `${s.roll!.value} [${s.roll!.min}–${s.roll!.max}]`);
+    const parts = scoreBreakdown(this.checkedItem(), mod);
+    const f = (n: number) => n.toFixed(2);
+    return {
+      name: mod.info.name ?? null,
+      kind,
+      tier: mod.info.tier ?? null,
+      ranges,
+      score: parts && {
+        tier: f(parts.tierScore),
+        tags: f(parts.tagsScore),
+        tagParts: parts.tags.map((t) => `${t.tag} ${f(t.score)}`).join(', '),
+        roll: f(parts.rollScore),
+        rollPct: parts.roll == null ? null : Math.round(parts.roll * 100),
+        bonus: parts.bonus ? f(parts.bonus) : null,
+        total: f(parts.total),
+      },
+    };
+  }
+  /** A long name (a magic item's prefix and suffix) gets smaller to stay on one line of the name plate. */
+  protected readonly nameSize = computed(() => {
+    const length = this.view().name.length;
+    return length <= 22 ? null : `${Math.max(0.72, (1.3 * 22) / length).toFixed(2)}rem`;
+  });
+
+  /** The card's one-off actions: the id of its Exact (every mod) or Base (no mod) search, when the item has it. */
+  protected cardAction(profile: 'exact' | 'base'): string | null {
+    return this.ee2Presets().find((preset) => cardProfile(preset.id) === profile)?.id ?? null;
+  }
+
+  /** The card's corrupted line: a click goes not corrupted → corrupted → either → not corrupted. */
+  protected cycleCorrupted(): void {
+    const state = this.corrupted();
+    if (!state) return;
+    this.setCorruptedState(state === 'not' ? 'only' : state === 'only' ? 'any' : 'not');
+  }
+
+  protected setRarityValue(value: string): void {
+    this.setRarity(value as Parameters<PriceCheckPanel['setRarity']>[0]);
   }
 
   // Name bar (EE2 `FilterName.vue`)
@@ -314,8 +574,10 @@ export class Ee2PriceCheck extends PriceCheckPanel {
     numeric('heistWingsRevealed', filters.heistWingsRevealed, 'item.heist_wings_revealed');
     numeric('sentinelCharge', filters.sentinelCharge, 'item.sentinel_charge');
     if (filters.mapBlighted) readonly('blighted', t(filters.mapBlighted.value));
-    if (filters.rarity?.value === 'magic') readonly('magic', t('Magic'));
-    if (filters.rarity?.value === 'normal') readonly('normal', tr('Normal'));
+    // The search card has its own rarity choice beside the chips.
+    const card = !!this.cardRarity();
+    if (!card && filters.rarity?.value === 'magic') readonly('magic', t('Magic'));
+    if (!card && filters.rarity?.value === 'normal') readonly('normal', tr('Normal'));
     if (filters.discriminator?.value) readonly('discriminator', filters.discriminator.value);
     numeric('itemLevel', filters.itemLevel, 'item.item_level');
     numeric('requiresLevel', filters.requires?.level, 'item.requires_level');
@@ -404,7 +666,7 @@ export class Ee2PriceCheck extends PriceCheckPanel {
     const item = this.item();
     return (
       !!item.isFractured &&
-      this.presets()?.active === 'filters.preset_base_item' &&
+      (this.presets()?.active === 'filters.preset_base_item' || cardProfile(this.presets()?.active ?? '') === 'base') &&
       !item.statsByType.some((calc) => calc.type === ModifierType.Fractured)
     );
   });
@@ -413,6 +675,9 @@ export class Ee2PriceCheck extends PriceCheckPanel {
   protected readonly ee2Presets = computed(() => (this.presets()?.presets ?? []).filter((preset) => preset.id !== MODS_PRESET_ID));
 
   protected filterText(filter: StatFilter): string {
+    // "Adds 15 to 19 Physical Damage" as the item has it, not both numbers as the filter's one average.
+    const own = ownLine(filter, this.item().rawText);
+    if (own) return own;
     return INTERNAL_TRADE_IDS.includes(filter.tradeId[0]) ? t(filter.tradeId[0], '#', '#') : filter.text;
   }
 
@@ -748,7 +1013,7 @@ export class Ee2PriceCheck extends PriceCheckPanel {
     const trade = this.active()!.filters.trade;
     if (trade.listed === value) return;
     trade.listed = value;
-    this.markChanged();
+    this.markChanged(false);
     this.runSearchSoon();
   }
 

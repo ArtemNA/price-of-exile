@@ -15,8 +15,8 @@
 
 param(
   [string]$Out = (Join-Path $env:TEMP 'poe2-bg-check'),
-  # The theme to check: '' = the build's default (Graphite), 'ee2', or 'price-of-exile-2' (ours, two columns).
-  # Graphite and EE2 share the EE2 layout (the item editor in its popover).
+  # The theme to check: '' = the build's default (the game look, id 'price-of-exile-2') or 'graphite'.
+  # All three share one layout (stage 21): the search card, the item editor in its popover.
   [string]$Theme = '',
   # A picture for the fake game instead of its text (README screenshots): the card's screenshot is
   # then also taken over it, as the overlay stands over the game ("<name>-scene.png").
@@ -33,8 +33,9 @@ param(
 
 $ErrorActionPreference = 'Stop'
 # The EE2 layout (Graphite, EE2) or ours; screenshots are named after the theme.
-$ee2Layout = $Theme -ne 'price-of-exile-2'
-$shotPrefix = if ($Theme) { $Theme } else { 'graphite' }
+# Every theme lays the price check out as one column since stage 21 (the two-column look is gone).
+$ee2Layout = $true
+$shotPrefix = if ($Theme) { $Theme } else { 'game' }
 $root = Split-Path $PSScriptRoot -Parent
 . (Join-Path $PSScriptRoot 'hidden-desktop.ps1')
 
@@ -69,7 +70,7 @@ $trigger = Join-Path $work 'trigger.txt'
 $itemFile = Join-Path $root 'scripts\fake-game-item.txt'
 $game = 'PoE Fake Game'
 # Ctrl+Alt+Shift + F20/F21/F22: keys no user presses, so the test instance may register them.
-$keys = @{ price = 'Ctrl+Alt+Shift+F20'; item = 'Ctrl+Alt+Shift+F21'; settings = 'Ctrl+Alt+Shift+F22'; runes = 'Ctrl+Alt+Shift+F23'; reader = 'Ctrl+Alt+Shift+F24'; watch = 'Ctrl+Alt+Shift+F19' }
+$keys = @{ price = 'Ctrl+Alt+Shift+F20'; item = 'Ctrl+Alt+Shift+F21'; settings = 'Ctrl+Alt+Shift+F22'; runes = 'Ctrl+Alt+Shift+F23'; reader = 'Ctrl+Alt+Shift+F24'; watch = 'Ctrl+Alt+Shift+F19'; stash = 'Ctrl+Alt+Shift+F18' }
 $F20 = 0x83; $MODS = 0x4007 # MOD_NOREPEAT | ALT | CTRL | SHIFT
 
 $results = New-Object System.Collections.Generic.List[object]
@@ -176,7 +177,7 @@ try {
   # registered (not F13-F24).
   $json = if ($backup) { $backup | ConvertFrom-Json } else { [pscustomobject]@{ settings = [pscustomobject]@{} } }
   $hk = [ordered]@{ 'price-check' = $keys.price; 'item-check' = $keys.item; wiki = $null; poedb = $null; 'craft-of-exile' = $null
-    'stash-search' = $null; 'stash-panel' = $null; browser = $null; settings = $keys.settings; runes = $keys.runes; 'price-reader' = $keys.reader; 'price-reader-watch' = $keys.watch }
+    'stash-search' = $null; 'stash-panel' = $keys.stash; browser = $null; settings = $keys.settings; runes = $keys.runes; 'price-reader' = $keys.reader; 'price-reader-watch' = $keys.watch }
   $json.settings | Add-Member -Force -NotePropertyName hotkeys -NotePropertyValue ([pscustomobject]$hk)
   if ($Theme) { $json.settings | Add-Member -Force -NotePropertyName theme -NotePropertyValue $Theme } else { $json.settings.PSObject.Properties.Remove('theme') }
   if ($Position) { $json.settings | Add-Member -Force -NotePropertyName popupPosition -NotePropertyValue $Position }
@@ -318,7 +319,7 @@ if ([X.H]::RegisterHotKey([IntPtr]::Zero, 1, $MODS, $F20)) { Start-Sleep -Second
     Send @('click popup [data-test=editor-toggle]'); Start-Sleep -Milliseconds 400; Send @('click popup [data-test="catalyst-Adaptive Catalyst"]'); Start-Sleep -Milliseconds 1200
     $n = LogCount
     $quality = Filters $n
-    Check 'ring: 20% Adaptive Catalyst raises Strength from 12 to 14' ($ring -match '12 total to Strength' -and $quality -match '14 total to Strength') "$quality"
+    Check 'ring: 20% Adaptive Catalyst raises Strength from 12 to 14' ($ring -match '12 (total )?to Strength' -and $quality -match '14 (total )?to Strength') "$quality"
     PopupShot "$shotPrefix-editor-ring-catalyst"
   }
 
@@ -697,14 +698,6 @@ if ([X.H]::RegisterHotKey([IntPtr]::Zero, 1, $MODS, $F20)) { Start-Sleep -Second
     $ed = Rect '.ee2-editor.ee2-tippy'
     $r = if ($ed) { Press ([int](($ed[0] + $ed[2]) / 2)) ([int]($ed[1] + 20)) }
     Check 'centred price check: a click in the editor popover keeps it open' ($ed -and $r.Shown) "editor $($ed -join ','); hit $($r.Hit)"
-    if ($main) {
-      Send @('click main [data-test=section-overlay]'); Start-Sleep -Milliseconds 500
-      Send @('click main [data-test=position-opposite-cursor]'); Start-Sleep -Milliseconds 800
-      $wr = New-Object BgCheck.Win+RECT; [void][BgCheck.Win]::GetWindowRect($gameWin.Hwnd, [ref]$wr)
-      Send @("cursor $([int](($wr.L + 3 * $wr.R) / 4)) $([int](($wr.T + $wr.B) / 2))")
-      Spots 'price check on the right' $splinter 'right'
-      Send @('click main [data-test=position-center]'); Start-Sleep -Milliseconds 500
-    }
   }
 
   # 12. Layout in the interface language (PoE1 0.1.29: in uk the map check's mark columns ran
@@ -841,14 +834,6 @@ if ([X.H]::RegisterHotKey([IntPtr]::Zero, 1, $MODS, $F20)) { Start-Sleep -Second
   }
   $editorButton = if ($ee2Layout) { '[data-test=editor-button]' } else { '[data-test=editor-toggle]' }
   Flash 'sockets editor, centred' $bow $editorButton
-  if ($main) {
-    Send @('click main [data-test=section-overlay]'); Start-Sleep -Milliseconds 500
-    Send @('click main [data-test=position-opposite-cursor]'); Start-Sleep -Milliseconds 800
-    $wr = New-Object BgCheck.Win+RECT; [void][BgCheck.Win]::GetWindowRect($gameWin.Hwnd, [ref]$wr)
-    Send @("cursor $([int](($wr.L + 3 * $wr.R) / 4)) $([int](($wr.T + $wr.B) / 2))")
-    Flash 'sockets editor, on the right' $bow $editorButton
-    Send @('click main [data-test=position-center]'); Start-Sleep -Milliseconds 500
-  }
 
   # 13b. Pointing at a listing's eye goes straight to the card, the column where it was (owner,
   # 0.1.0: "the preview jumps right and left as the pointer moves along the row by the eye"). The
@@ -874,18 +859,6 @@ if ([X.H]::RegisterHotKey([IntPtr]::Zero, 1, $MODS, $F20)) { Start-Sleep -Second
     Start-Sleep -Milliseconds 4000; & $cardAnswers
     Flash 'card on hover, centred' $cardItemFile '[data-test=listing-eye]' 'hover' $cardSels $cardSearch
     Send @('unhover popup [data-test=listing-eye]'); Start-Sleep -Milliseconds 400
-    if ($main) {
-      Send @('click main [data-test=section-overlay]'); Start-Sleep -Milliseconds 500
-      Send @('click main [data-test=position-opposite-cursor]'); Start-Sleep -Milliseconds 800
-      $wr = New-Object BgCheck.Win+RECT; [void][BgCheck.Win]::GetWindowRect($gameWin.Hwnd, [ref]$wr)
-      foreach ($quarter in @(@('on the right', 3), @('on the left', 1))) {
-        Send @("cursor $([int](($quarter[1] * $wr.R + (4 - $quarter[1]) * $wr.L) / 4)) $([int](($wr.T + $wr.B) / 2))")
-        Start-Sleep -Milliseconds 4000; & $cardAnswers
-        Flash "card on hover, $($quarter[0])" $cardItemFile '[data-test=listing-eye]' 'hover' $cardSels $cardSearch
-        Send @('unhover popup [data-test=listing-eye]'); Start-Sleep -Milliseconds 400
-      }
-      Send @('click main [data-test=position-center]'); Start-Sleep -Milliseconds 500
-    }
   }
 
   # 14. The rune overlay: the hotkey turns it on (the window is built then) and off (destroyed); it
@@ -1045,6 +1018,148 @@ if ([X.H]::RegisterHotKey([IntPtr]::Zero, 1, $MODS, $F20)) { Start-Sleep -Second
   Start-Sleep -Milliseconds 800
   Check 'watch: off hides the window' ($null -ne $off -and -not [BgCheck.Win]::IsWindowVisible($rd.Hwnd))
 
+  # A price check opens at the size it last fitted itself to (host `fitted_size`), not at the default
+  # 960 x 590 and then the full height: the column used to jump sideways on every open (owner,
+  # 2026-12-17: "the window jumps right away on every open"). The page's frames (`track`) and the
+  # window's moves (`place`) from before the hotkey, after a first open that sets the size.
+  if ($ee2Layout) {
+    function OpenStates([string]$Item) {
+      $n = LogCount
+      Send @("front $game", "item $Item", "track popup 1500 .ee2-column"); Start-Sleep -Milliseconds 150
+      Send @("hotkey $($keys.price)")
+      $line = (WaitLog '\[test\] track: ' 5000 $n).Line
+      $events = @(NewLog | Select-Object -Skip $n | ForEach-Object {
+          if ($_ -match '\[test\] place (\d+) (-?\d+) (-?\d+) (\d+) (\d+)') { [pscustomobject]@{ T = [long]$Matches[1]; Win = @([int]$Matches[2], [int]$Matches[3]) } } })
+      if ($line) { $events += @(($line -replace '^.*\[test\] track: ', '') -split ' \| ' | ForEach-Object { $q = $_ -split ' '; [pscustomobject]@{ T = [long]$q[0]; Box = $q[2] } }) }
+      $win = $null; $frame = $null; $xs = @()
+      foreach ($e in ($events | Sort-Object T)) {
+        if ($e.Win) { $win = $e.Win } else { $frame = $e }
+        if ($win -and $frame -and $frame.Box -and $frame.Box -ne '-') { $xs += $win[0] + [int](($frame.Box.TrimEnd('s') -split ',')[0]) }
+      }
+      Send @('popup-hide'); Start-Sleep -Milliseconds 800
+      ,@($xs | Select-Object -Unique)
+    }
+    $ring = Join-Path $root 'tests\fixtures\items\rare-ring.txt'
+    [void](OpenStates $ring)
+    foreach ($k in 1..2) {
+      $xs = OpenStates $ring
+      Check "open #${k}: the column stays where it opens (no jump)" ($xs.Count -eq 1) "column x on screen: $($xs -join ' -> ')"
+    }
+  }
+  # The search card (stage 20): a new unique searches Exact by itself; when the trade site has no
+  # listing at all it searches Quick instead, once, and says so. The trade answers are saved ones
+  # with no listing (no request to the site); the pause lets the trade limit from above clear.
+  function CardPageText([string]$Selector) {
+    $n = LogCount
+    Send @("text popup $Selector")
+    $line = (WaitLog ('\[test\] text ' + [regex]::Escape($Selector) + ': ') 3000 $n).Line
+    if ($line) { $line -replace '^.*?\]: ', '' }
+  }
+  # The card's own controls (stage 21): a profile radio switches the tab, "Show N more" unfolds the
+  # sums and hidden lines, a click on a line puts its filter into the request. Saved answers only.
+  $n = LogCount
+  Send @("trade $(Join-Path $root 'tests\fixtures\trade2-search-empty.json') $(Join-Path $root 'tests\fixtures\trade2-fetch-empty.json')"); [void](WaitLog 'trade answers from files' 3000 $n)
+  Popup (Join-Path $root 'tests\fixtures\items\magic-greatmace-honed.txt')
+  $lineCount = { ((CardPageText '[data-test=card-line]') -split ' \| ').Count }
+  # No modes: the card opens on its own choice ("Auto"); "All mods" is a one-off action that makes it "Edited".
+  $state0 = CardPageText '[data-test=card-state]'
+  $auto0 = & $lineCount
+  Send @('click popup [data-test=card-all]'); Start-Sleep -Milliseconds 700
+  $state1 = CardPageText '[data-test=card-state]'
+  Check 'card: opens on Auto, All mods makes it Edited' ($state0 -match '^\s*Auto' -and $state1 -match 'Edited') "$state0 -> $state1"
+  $before = & $lineCount
+  Send @('click popup [data-test=card-more]'); Start-Sleep -Milliseconds 700
+  $after = & $lineCount
+  Check 'card: "Show N more" unfolds the folded lines' ($after -gt $before) "lines $before -> $after"
+  Send @('click popup [data-test=card-line]'); Start-Sleep -Milliseconds 500
+  # The corrupted line is a switch of three (not / only / either), not a list: one click on a clean item asks for corrupted ones.
+  $corrupt0 = CardPageText '[data-test=card-corrupted]'
+  Send @('click popup [data-test=card-corrupted]'); Start-Sleep -Milliseconds 400
+  $corrupt1 = CardPageText '[data-test=card-corrupted]'
+  $n = LogCount
+  Send @('click popup [data-test=search]')
+  $query = (WaitLog '\[test\] search query' 4000 $n).Line
+  Check 'card: a click on a line (Physical DPS, off in Exact) puts it in the search' ("$query" -match '"pdps"' -and "$query" -match '"rarity":\{"option":"magic"\}') "$query"
+  Check 'card: a click on the corrupted line goes Not corrupted -> Corrupted and the search asks for corrupted' ($corrupt0 -match 'Not corrupted' -and $corrupt1 -match '^\s*Corrupted\s*$' -and "$query" -match '"corrupted":\{"option":"true"\}') "$corrupt0 -> $corrupt1; $query"
+  Send @('click popup [data-test=card-corrupted]'); Start-Sleep -Milliseconds 400
+  $corrupt2 = CardPageText '[data-test=card-corrupted]'
+  Send @('click popup [data-test=card-corrupted]'); Start-Sleep -Milliseconds 400
+  $corrupt3 = CardPageText '[data-test=card-corrupted]'
+  Check 'card: the corrupted line goes on to Corrupted or not, then back to Not corrupted' ($corrupt2 -match 'Corrupted or not' -and $corrupt3 -match 'Not corrupted') "$corrupt2 -> $corrupt3"
+  # The reset goes back to the card's own choice: Auto, its lines, not corrupted.
+  Send @('click popup [data-test=card-corrupted]'); Start-Sleep -Milliseconds 400
+  Send @('click popup [data-test=card-more]'); Start-Sleep -Milliseconds 400 # folded again, as when it opened
+  Send @('click popup [data-test=card-reset]'); Start-Sleep -Milliseconds 700
+  $state2 = CardPageText '[data-test=card-state]'
+  $auto2 = & $lineCount
+  $corrupt4 = CardPageText '[data-test=card-corrupted]'
+  Check 'card: the reset goes back to Auto, its lines, not corrupted' ($state2 -match '^\s*Auto' -and $auto2 -eq $auto0 -and $corrupt4 -match 'Not corrupted') "$state2; lines $auto0 -> $auto2; $corrupt4"
+  PopupShot "$shotPrefix-card-exact-more"
+  Start-Sleep -Seconds 8
+  $n = LogCount
+  Send @("trade $(Join-Path $root 'tests\fixtures\trade2-search-empty.json') $(Join-Path $root 'tests\fixtures\trade2-fetch-empty.json')"); [void](WaitLog 'trade answers from files' 3000 $n)
+  $n = LogCount
+  Popup (Join-Path $root 'tests\fixtures\items\unique-hrimnor-rune.txt')
+  $queries = { @(NewLog | Select-Object -Skip $n | Where-Object { $_ -match '\[test\] search query' }) }
+  $deadline = (Get-Date).AddSeconds(12)
+  while ((& $queries).Count -lt 2 -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 500 }
+  $sent = & $queries
+  $note = CardPageText '[data-test=exact-fallback]'
+  Check 'card: a unique''s empty Exact searches Quick once, and says so' ($sent.Count -eq 2 -and $note -match "card's choice" -and $sent[0] -match '"min":82' -and $sent[1] -match '"min":80') "searches: $($sent.Count); note: $note"
+  Start-Sleep -Seconds 3
+  Check 'card: the fallback searched once only' ((& $queries).Count -eq 2) "searches: $((& $queries).Count)"
+  PopupShot "$shotPrefix-card-fallback"
+  # The title bar drags the column inside the window and the place is kept (per side of the game);
+  # a drag back puts it where it was. The settings keep the offset (column-drag.ts).
+  function ColumnRect {
+    $n = LogCount
+    Send @('rect popup .ee2-column')
+    $line = (WaitLog '\[test\] rect \.ee2-column: ' 3000 $n).Line
+    if ($line) { @(($line -replace '^.*\.ee2-column: ', '') -split ' ' | ForEach-Object { [int]$_ }) } else { @() }
+  }
+  $ring = Join-Path $root 'tests\fixtures\items\rare-ring.txt'
+  Popup $ring
+  $before = ColumnRect
+  Send @('drag popup -200 120 [data-test=title-bar]'); Start-Sleep -Milliseconds 700
+  $moved = ColumnRect
+  Check 'drag: the title bar moves the column by the pointer' ($before.Count -eq 4 -and $moved.Count -eq 4 -and ($moved[0] - $before[0]) -eq -200 -and ($moved[1] - $before[1]) -eq 120) "$($before -join ' ') -> $($moved -join ' ')"
+  $saved = ([IO.File]::ReadAllText($settingsFile) | ConvertFrom-Json).settings.columnOffsets
+  Check 'drag: the place is saved in the settings' ($null -ne $saved -and (@($saved.PSObject.Properties | Where-Object { $_.Value.x -eq -200 -and $_.Value.y -eq 120 })).Count -eq 1) "$($saved | ConvertTo-Json -Compress)"
+  Popup $ring
+  $again = ColumnRect
+  Check 'drag: the next popup opens where the column was left' ($again.Count -eq 4 -and $again[0] -eq $moved[0] -and $again[1] -eq $moved[1] -and $again[0] -ne $before[0]) "$($again -join ' ')"
+  Send @('drag popup 200 -120 [data-test=title-bar]'); Start-Sleep -Milliseconds 700
+  $back = ColumnRect
+  Check 'drag: a drag back puts it where it was' ($back.Count -eq 4 -and $back[0] -eq $before[0] -and $back[1] -eq $before[1] -and $again[0] -ne $before[0]) "$($back -join ' ')"
+  # The bottom edge sets how far down the column may reach: kept with the place, the column no lower.
+  $full = ColumnRect
+  Send @('drag popup 0 -200 [data-test=resize-edge]'); Start-Sleep -Milliseconds 700
+  $limited = ColumnRect
+  $saved = ([IO.File]::ReadAllText($settingsFile) | ConvertFrom-Json).settings.columnOffsets
+  $height = @($saved.PSObject.Properties | ForEach-Object { $_.Value.height } | Where-Object { $_ })
+  Check 'resize: the bottom edge sets the height, saved, and the column ends above it' ($full.Count -eq 4 -and $height.Count -eq 1 -and [math]::Abs($height[0] - ($full[3] - $full[1] - 200)) -le 2 -and $limited.Count -eq 4 -and $limited[3] -le $full[1] + $height[0] + 1) "full $($full -join ' '); saved $($height -join ','); now $($limited -join ' ')"
+  # The stash search panel moves by its title bar: the window itself moves (host move_popup), the place
+  # is kept (settings stashOffset) and the next panel opens there; a drag back returns it.
+  function PopupWinRect {
+    $w = Windows | Where-Object { $_.Title -like 'Price of Exile 2*popup' } | Select-Object -First 1
+    if (-not $w) { return @() }
+    $r = New-Object BgCheck.Win+RECT; [void][BgCheck.Win]::GetWindowRect($w.Hwnd, [ref]$r); @($r.L, $r.T, $r.R, $r.B)
+  }
+  function StashPanel { $n = LogCount; Send @("front $game", "hotkey $($keys.stash)"); Start-Sleep -Milliseconds 1500 }
+  StashPanel
+  $s0 = PopupWinRect
+  Send @('drag popup 150 -60 [data-test=popup-header]'); Start-Sleep -Milliseconds 900
+  $s1 = PopupWinRect
+  $kept = ([IO.File]::ReadAllText($settingsFile) | ConvertFrom-Json).settings.stashOffset
+  Check 'stash panel: the title bar moves the window, the place is saved' ($s0.Count -eq 4 -and $s1.Count -eq 4 -and ($s1[0] - $s0[0]) -eq 150 -and ($s1[1] - $s0[1]) -eq -60 -and $kept.x -eq 150 -and $kept.y -eq -60) "$($s0 -join ' ') -> $($s1 -join ' '); saved $($kept | ConvertTo-Json -Compress)"
+  Send @("front $game", 'popup-hide'); Start-Sleep -Milliseconds 500
+  StashPanel
+  $s2 = PopupWinRect
+  Check 'stash panel: the next panel opens where it was left' ($s2.Count -eq 4 -and $s2[0] -eq $s1[0] -and $s2[1] -eq $s1[1] -and $s2[0] -ne $s0[0]) "$($s2 -join ' ')"
+  Send @('drag popup -150 60 [data-test=popup-header]'); Start-Sleep -Milliseconds 900
+  $s3 = PopupWinRect
+  Check 'stash panel: a drag back puts it in the centre again' ($s3.Count -eq 4 -and $s3[0] -eq $s0[0] -and $s3[1] -eq $s0[1]) "$($s3 -join ' ')"
+  Send @("front $game", 'popup-hide'); Start-Sleep -Milliseconds 400
   # The user may switch windows meanwhile: what matters is that none of ours came to the front.
   $front = [BgCheck.Win]::GetForegroundWindow(); $frontPid = 0; [void][BgCheck.Win]::GetWindowThreadProcessId($front, [ref]$frontPid)
   Check 'no window of the test came to the front of the user' (-not ($procs | Where-Object { $_.Id -eq $frontPid })) "front pid $frontPid"

@@ -34,6 +34,14 @@ const NUMERIC: Array<[keyof ItemFilters, string]> = [
 /** "Item Level: {0}" → "Item Level". */
 const labelOnly = (i18nKey: string) => t(i18nKey, '').replace(/[:\s]+$/, '');
 
+/** The trade site's rarity options as the chip names them. */
+export const RARITY_LABELS: Readonly<Record<string, string>> = {
+  nonunique: 'Not unique',
+  normal: 'Normal',
+  magic: 'Magic',
+  rare: 'Rare',
+};
+
 export function itemFilterChips(filters: ItemFilters): ItemFilterChip[] {
   const chips: ItemFilterChip[] = [];
 
@@ -51,7 +59,7 @@ export function itemFilterChips(filters: ItemFilters): ItemFilterChip[] {
   // EE2 always sends its rarity filter; the off state is our own (`requestFilters`).
   const rarity = filters.rarity as RarityFilter | undefined;
   if (rarity) {
-    const label = tr(rarity.value === 'nonunique' ? 'Not unique' : rarity.value === 'magic' ? 'Magic' : 'Normal');
+    const label = tr(RARITY_LABELS[rarity.value] ?? 'Normal');
     chips.push({ key: 'rarity', label, enabled: !rarity.disabled, toggle: () => (rarity.disabled = !rarity.disabled) });
   }
 

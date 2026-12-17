@@ -35,7 +35,12 @@ const query = (preset: ReturnType<typeof presetOf>) =>
 
 describe('header chips for PoE2', () => {
   it('has rune sockets instead of links', () => {
-    const preset = presetOf(items.RARE_CROSSBOW);
+    // On Exact: Quick, the broad search, leaves the extra rune sockets out.
+    const item = parse(items.RARE_CROSSBOW);
+    const presets = createItemPresets(item, 'Standard');
+    const preset = { item, ...presets.presets.find((p) => p.id === 'card.exact')! };
+    const quick = presets.presets.find((p) => p.id === 'card.quick')!;
+    expect(itemFilterChips(quick.filters).find((c) => c.key === 'augmentSockets')?.enabled).toBe(false);
     expect(itemFilterChips(preset.filters).find((c) => c.key === 'augmentSockets')).toMatchObject({ label: 'Sockets', enabled: true, numeric: { value: 2 } });
     expect(itemFilterChips(preset.filters).some((c) => c.key === 'linkedSockets')).toBe(false);
     expect(query(preset).filters.equipment_filters.filters.rune_sockets).toEqual({ min: 2 });
@@ -99,32 +104,33 @@ describe('header chips for PoE2', () => {
 });
 
 describe('rarity switch', () => {
-  it('turns EE2 "nonunique" off by leaving it out of the request', () => {
+  it('searches the item\'s own rarity and leaves it out of the request when off', () => {
     const preset = presetOf(items.RARE_RING);
     const rarity = () => itemFilterChips(preset.filters).find((c) => c.key === 'rarity')!;
-    expect(rarity()).toMatchObject({ label: 'Not unique', enabled: true });
-    expect(query(preset).filters.type_filters.filters.rarity).toEqual({ option: 'nonunique' });
+    expect(rarity()).toMatchObject({ label: 'Rare', enabled: true });
+    expect(query(preset).filters.type_filters.filters.rarity).toEqual({ option: 'rare' });
     rarity().toggle();
     expect(rarity().enabled).toBe(false);
     expect(query(preset).filters.type_filters.filters.rarity).toBeUndefined();
-    // EE2's filter object itself is untouched, so turning it on again brings it back.
-    expect(preset.filters.rarity?.value).toBe('nonunique');
+    // The filter object itself is untouched, so turning it on again brings it back.
+    expect(preset.filters.rarity?.value).toBe('rare');
     rarity().toggle();
-    expect(query(preset).filters.type_filters.filters.rarity).toEqual({ option: 'nonunique' });
+    expect(query(preset).filters.type_filters.filters.rarity).toEqual({ option: 'rare' });
   });
 
-  it('names the exact rarities of the exact presets and has none for uniques', () => {
+  it('names the rarity of each kind of item and has none for uniques', () => {
     expect(chip(items.NORMAL_HELMET, 'rarity')?.label).toBe('Normal');
-    expect(chip(items.MAGIC_UNID_TIER, 'rarity')?.label).toBe('Magic');
+    expect(chip(items.MAGIC_MACE, 'rarity')?.label).toBe('Magic');
+    expect(chip(items.MAGIC_UNID_TIER, 'rarity')?.label).toBe('Magic'); // EE2's exact preset
     expect(chip(items.UNIQUE_FOCUS, 'rarity')).toBeUndefined();
   });
 
-  it('keeps the switch in the copy the Mods preset makes', () => {
+  it('keeps each card tab\'s switch to itself', () => {
     const presets = createItemPresets(parse(items.RARE_RING), 'Standard');
-    const pseudo = presets.presets.find((p) => p.id === 'filters.preset_pseudo')!;
-    const mods = presets.presets.find((p) => p.id === 'mods')!;
-    itemFilterChips(pseudo.filters).find((c) => c.key === 'rarity')!.toggle();
-    expect(itemFilterChips(mods.filters).find((c) => c.key === 'rarity')!.enabled).toBe(true);
+    const quick = presets.presets.find((p) => p.id === 'card.quick')!;
+    const exact = presets.presets.find((p) => p.id === 'card.exact')!;
+    itemFilterChips(quick.filters).find((c) => c.key === 'rarity')!.toggle();
+    expect(itemFilterChips(exact.filters).find((c) => c.key === 'rarity')!.enabled).toBe(true);
   });
 });
 

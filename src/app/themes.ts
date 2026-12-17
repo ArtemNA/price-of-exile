@@ -2,8 +2,7 @@ import type { Type } from '@angular/core';
 import { ADDON_THEMES, DEFAULT_THEME_ID } from './addons';
 
 /**
- * A look of the app. The base theme is ours; addons (addons/<name>, listed in src/app/addons.ts)
- * add more. A theme recolours every window through the CSS tokens of src/styles.css under
+ * A look of the app; the themes live in addons (addons/<name>, listed in src/app/addons.ts). A theme recolours every window through the CSS tokens of src/styles.css under
  * `html[data-theme="<id>"]`, and may bring its own price check view over the same logic (a
  * subclass of PriceCheckPanel with its own template).
  */
@@ -30,15 +29,13 @@ export interface Theme {
   priceCheckMessage?: Type<unknown>;
 }
 
-export const BASE_THEME: Theme = { id: 'price-of-exile-2', label: 'Price of Exile 2' };
+/** In Settings → Overlay → Theme, in this order. All lay the price check out the same way (stage 21). */
+export const THEMES: readonly Theme[] = ADDON_THEMES;
 
-/** In Settings → Overlay → Theme: the addons first (the default among them), our older two-column look last. */
-export const THEMES: readonly Theme[] = [...ADDON_THEMES, BASE_THEME];
-
-/** The theme a fresh install starts with: an addon built in as the default, or ours. */
-export const DEFAULT_THEME = DEFAULT_THEME_ID ?? BASE_THEME.id;
+/** The theme a fresh install starts with. */
+export const DEFAULT_THEME = DEFAULT_THEME_ID ?? THEMES[0].id;
 
 /** The theme by its id; '' or an id this build does not have: the build's default. */
 export function themeById(id: string): Theme {
-  return THEMES.find((theme) => theme.id === id) ?? THEMES.find((theme) => theme.id === DEFAULT_THEME) ?? BASE_THEME;
+  return THEMES.find((theme) => theme.id === id) ?? THEMES.find((theme) => theme.id === DEFAULT_THEME) ?? THEMES[0];
 }

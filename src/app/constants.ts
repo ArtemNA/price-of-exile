@@ -441,12 +441,12 @@ export const SETTINGS_FILE = 'settings.json';
 /** Key of the whole settings object inside the store file. */
 export const SETTINGS_STORE_KEY = 'settings';
 /** Current settings format; `upgradeSettings` brings older files up to it. */
-export const SETTINGS_VERSION = 5;
+export const SETTINGS_VERSION = 6;
 /**
- * Settings older than this get the build's default theme once (the Graphite look became the default);
- * a theme chosen afterwards stays.
+ * Settings older than this get the build's default theme once (version 5: the Graphite look became the default;
+ * version 6: the game look, stage 21, the owner's call 2026-12-17); a theme chosen afterwards stays.
  */
-export const THEME_RESET_VERSION = 5;
+export const THEME_RESET_VERSION = 6;
 /** Event the window that changed the settings sends to the other windows. */
 export const SETTINGS_CHANGED_EVENT = 'settings-changed';
 
@@ -468,8 +468,11 @@ export const DEFAULT_CHAT_COMMANDS: Array<{ text: string; hotkey: string | null;
 export type CopyKey = 'Alt' | 'Shift' | 'Ctrl';
 export const COPY_KEYS: readonly CopyKey[] = ['Alt', 'Shift', 'Ctrl'];
 
-/** Where the popup opens: centred on the game, or in the half opposite to the cursor (APT). */
-export type PopupPosition = 'center' | 'opposite-cursor';
+/**
+ * Where the popup opens: centred on the game. APT's "opposite the cursor" was dropped on 2026-12-17: the price
+ * check's column is dragged where the user wants it and keeps that place (column-drag.ts).
+ */
+export type PopupPosition = 'center';
 export const DEFAULT_POPUP_POSITION: PopupPosition = 'center';
 
 /** Window labels, as in `tauri.conf.json`. */

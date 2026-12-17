@@ -12,14 +12,15 @@ import { Ee2TitleBar } from './ee2-title-bar';
   selector: 'app-ee2-unidentified-picker',
   imports: [TranslatePipe, Ee2TitleBar],
   template: `
-    <div class="flex min-h-0 w-[460px] flex-none flex-col">
+    <div class="ee2-column flex min-h-0 flex-none flex-col self-start" [style.width.px]="width">
       <ee2-title-bar />
-      <div class="flex min-h-0 grow flex-col bg-(--ee2-800)">
-        <div class="m-4 rounded bg-(--ee2-900) px-2 py-1">{{ 'item.identification' | t: baseName() }}</div>
-        <div class="grid grid-cols-2 gap-2 overflow-auto px-4 pb-4">
+      <div class="ee2-body ee2-checks flex min-h-0 flex-col bg-(--ee2-800)">
+        <!-- The card's look: the question on the plain plate, the uniques as blocks -->
+        <div class="ee2-card-block ee2-plain-block ee2-card-question">{{ 'item.identification' | t: baseName() }}</div>
+        <div class="grid grid-cols-2 gap-2 overflow-auto">
           @for (unique of variants(); track unique.refName) {
             <div class="flex">
-              <button class="flex w-full items-center gap-x-3 rounded bg-(--ee2-700) p-2" (click)="pick()(unique)">
+              <button class="ee2-card-block ee2-card-pick flex w-full items-center gap-x-3 p-2" (click)="pick()(unique)">
                 @if (unique.icon && unique.icon !== '%NOT_FOUND%') {
                   <img [src]="unique.icon" alt="" class="w-12" />
                 } @else {
@@ -36,6 +37,8 @@ import { Ee2TitleBar } from './ee2-title-bar';
   host: { class: 'ee2-price-check relative flex min-h-0 flex-1 flex-row' },
 })
 export class Ee2UnidentifiedPicker {
+  /** The price check's column width. */
+  protected readonly width = themeById(settings().theme).priceCheckSize?.width ?? 460;
   readonly baseName = input.required<string>();
   readonly variants = input.required<BaseType[]>();
   /** The popup's callback: the theme's picker is created with NgComponentOutlet, which has no outputs. */

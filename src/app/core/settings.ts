@@ -37,6 +37,8 @@ import {
 } from '../constants';
 
 /** The Expedition rune overlay: where the user dragged it and how opaque its background is. */
+import { type ColumnOffsets, upgradeColumnOffsets } from '../price-check/column-drag';
+
 export interface RunesSettings {
   /** Left and top as a share of the game window (0..1); null = the default place at the right edge. */
   position: [number, number] | null;
@@ -91,7 +93,7 @@ export interface Settings {
   /** Install a new version when the overlay starts (never in the middle of a session). */
   autoUpdate: boolean;
   popupPosition: PopupPosition;
-  /** The app's look: ours or an addon theme built in (src/app/themes.ts); '' = the build's default. */
+  /** The app's look: one of the themes built in (src/app/themes.ts); '' = the build's default. */
   theme: string;
   hotkeys: Record<HotkeyAction, string | null>;
   /**
@@ -105,6 +107,10 @@ export interface Settings {
   /** Map check profile and marked map mods (APT `ItemCheckWidget.maps`). */
   mapCheck: MapCheckConfig;
   runes: RunesSettings;
+  /** Where the user dragged the price check's column, per side of the game it opens on (column-drag.ts). */
+  columnOffsets: ColumnOffsets;
+  /** Where the user dragged the stash search panel from the game's centre, CSS px. */
+  stashOffset: { x: number; y: number };
 }
 
 export function defaultSettings(): Settings {
@@ -145,6 +151,8 @@ export function defaultSettings(): Settings {
     },
     mapCheck: DEFAULT_MAP_CHECK,
     runes: { position: null, opacity: RUNES_OPACITY_DEFAULT },
+    columnOffsets: {},
+    stashOffset: { x: 0, y: 0 },
   };
 }
 
@@ -155,7 +163,8 @@ export function defaultSettings(): Settings {
  * types: on means instant buyout, off meant online sellers.
  * Version 2 had the PoE1 map marks and stash search presets: version 3 has PoE2 ones (`upgradeMapCheck`,
  * `upgradeStashSearch`). Version 3 had the default map marks of the English game only.
- * Version 5 starts everyone once on the build's default theme (`THEME_RESET_VERSION`, the Graphite look).
+ * Versions 5 and 6 start everyone once on the build's default theme (`THEME_RESET_VERSION`: the Graphite look,
+ * then the game look of stage 21).
  * Fields added later (`copyKey`, `theme`) get their defaults without a new version. Unknown or missing
  * fields fall back to the defaults, so a damaged file still loads; so do values the app cannot use
  * (a game language without data, a listing type the trade site does not know, a hotkey that is
@@ -189,7 +198,11 @@ export function upgradeSettings(raw: unknown): Settings {
     commands: Array.isArray(stored.commands) ? stored.commands.filter(isChatCommand) : defaults.commands,
     stashSearch: poe1 ? upgradeStashSearch(withValidEntries(stashSearch)) : withValidEntries(stashSearch),
     priceCheck: { ...defaults.priceCheck, ...priceCheck },
+    // "opposite-cursor" is gone: every popup opens centred and the column goes where the user drags it.
+    popupPosition: DEFAULT_POPUP_POSITION,
     runes: upgradeRunes(stored.runes),
+    columnOffsets: upgradeColumnOffsets(stored.columnOffsets),
+    stashOffset: upgradeColumnOffsets({ center: stored.stashOffset }).center ?? { x: 0, y: 0 },
     mapCheck: poe1 ? upgradeMapCheck(mapCheck) : version < 4 ? withDefaultMarks(mapCheck, DEFAULT_MAP_MARKS.ru) : mapCheck,
   };
 }

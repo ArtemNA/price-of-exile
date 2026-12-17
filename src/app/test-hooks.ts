@@ -100,6 +100,23 @@ export async function installTestHooks(): Promise<void> {
     const init = { bubbles: true, cancelable: true, clientX: x, clientY: y, button: 0 };
     for (const type of ['mousedown', 'mouseup', 'click']) element.dispatchEvent(new MouseEvent(type, init));
   });
+  // A drag from an element's middle by "dx dy" CSS px ("drag <window> <dx> <dy> <selector>"): the pointer
+  // events a real drag sends, pressed on the element, moved and released on the document.
+  await current.listen<string>('test-drag', ({ payload }) => {
+    const [dx, dy, ...rest] = payload.split(' ');
+    const selector = rest.join(' ');
+    const element = document.querySelector<HTMLElement>(selector);
+    if (!element) return void log(`[test] drag ${selector}: no such element`);
+    const rect = element.getBoundingClientRect();
+    const [x, y] = [rect.left + rect.width / 2, rect.top + Math.min(rect.height / 2, 12)];
+    // screenX too: a drag that moves the window (the stash panel) counts on the screen, not in the page.
+    const at = (cx: number, cy: number) => ({ bubbles: true, cancelable: true, clientX: cx, clientY: cy, screenX: window.screenX + cx, screenY: window.screenY + cy, button: 0, pointerId: 77, isPrimary: true });
+    element.dispatchEvent(new PointerEvent('pointerdown', at(x, y)));
+    document.dispatchEvent(new PointerEvent('pointermove', at(x + Number(dx) / 2, y + Number(dy) / 2)));
+    document.dispatchEvent(new PointerEvent('pointermove', at(x + Number(dx), y + Number(dy))));
+    document.dispatchEvent(new PointerEvent('pointerup', at(x + Number(dx), y + Number(dy))));
+    void log(`[test] drag ${selector}: ${dx} ${dy}`);
+  });
   // The pointer over an element: what a real one sends, with Shift held or not (the mouse events
   // carry the modifier state, as Windows' own do).
   const pointer = (types: string[], shiftKey: boolean) => (selector: string) => {

@@ -210,7 +210,7 @@ describe('interface translations', () => {
   it('finds the texts it checks', () => {
     // A scan that broke would pass with nothing to check.
     expect(texts.size).toBeGreaterThan(300);
-    expect(texts.has('Search again')).toBe(true);
+    expect(texts.has("Nothing found with every mod: the card's choice is searched instead")).toBe(true);
     expect(texts.has('Install and restart')).toBe(true);
     expect(texts.has('Search text, e.g. "Waystone Tier"')).toBe(true);
     expect(texts.has("The presets' own hotkeys")).toBe(true);

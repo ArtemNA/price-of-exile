@@ -1,8 +1,7 @@
-import { NgTemplateOutlet } from '@angular/common';
-import { Component, computed, DestroyRef, effect, ElementRef, inject, input, signal, untracked, viewChild } from '@angular/core';
+import { computed, DestroyRef, Directive, effect, inject, input, signal, untracked } from '@angular/core';
 import { openUrl } from '@tauri-apps/plugin-opener';
-import { ItemCategory, type ParsedItem } from '@/parser';
-import type { FilterNumeric, FilterTag, ItemFilters, StatFilter } from '../../lib/ee2/web/price-check/filters/interfaces';
+import { ItemCategory, ItemRarity, type ParsedItem } from '@/parser';
+import type { FilterNumeric, FilterPreset, FilterTag, ItemFilters, StatFilter } from '../../lib/ee2/web/price-check/filters/interfaces';
 import {
   apiToSatisfySearch,
   RATE_LIMIT_RULES,
@@ -14,23 +13,18 @@ import {
   CURRENCY_COLOR_OTHER,
   CURRENCY_COLORS,
   DEFAULT_CURRENCY_OPTIONS,
-  FIT_RESIZE_WAIT_MS,
   ITEM_CHIP_SHORT_LABELS,
   ITEM_CHIPS_EXACT,
   MODS_PRESET_ID,
   MODS_PRESET_LABEL,
   PRICE_CHECK_FULL_HEIGHT,
-  PRICE_CHECK_MAX_HEIGHT,
-  PRICE_CHECK_MIN_HEIGHT,
   PRICE_CHECK_WIDTH,
   RARITY_COLORS,
   SMALL_CURRENCIES,
 } from '../constants';
 import { currencyName, currencyRates, requestNinjaPrices, toDivine } from '../core/currency-rates';
 import { applyEdits, editorKind, editorPriceIds, extractionValue, type ItemEdits, NO_EDITS } from './item-editor';
-import { ItemEditorView } from './item-editor-view';
 import { cardPlace, cardShown, type CardPlace } from './listing-card';
-import { ListingCardView, ListingEye } from './listing-card-view';
 import {
   autoCurrency,
   currencyTag,
@@ -45,7 +39,7 @@ import {
   type SmallCurrency,
   sparkline,
 } from '../core/ninja-prices';
-import { t, tr, TrErrorPipe, TranslatePipe, TrPipe } from '../core/i18n';
+import { t, tr } from '../core/i18n';
 import { settings, updateSettings } from '../core/settings';
 import { host, type PopupSide } from '../host';
 import { themeById } from '../themes';
@@ -65,8 +59,6 @@ import {
 } from './bulk-search';
 import { ItemFilterChip, itemFilterChips } from './item-filter-chips';
 import { formatChaos, isForeignPrice, limiterUsage, NO_PRICE, summarizeListings } from './listing-summary';
-import { ItemCheckPanel } from '../item-check/item-check-panel';
-import { Currency } from '../shared/currency';
 import {
   baseSwitch,
   corruptedState,
@@ -74,7 +66,12 @@ import {
   fitListingType,
   groupStats,
   listingTypes,
+  ownLine,
+  RARITY_CHOICES,
+  type RarityChoice,
+  rarityChoice,
   setCorrupted,
+  setRarityChoice,
   setExactBase,
   sourceLines,
   statCounts,
@@ -86,8 +83,11 @@ import {
   type UnrevealedRow,
   unrevealedRow,
 } from './filter-view';
-import { NumInput } from './num-input';
+import { loadModTiers, modTiers, tierTip } from './mod-tiers';
 import { activePreset, createItemPresets, Presets, setPresetsLeague, shouldSearchImmediately } from './price-check';
+import { CARD_PRESET_IDS, CARD_PRESET_LABELS, cardProfile, heldBy, sameSearch } from './search-card';
+import { HOLDER_SHORT } from './card-view';
+import { revealPopup } from '../popup-window/reveal';
 import { GroupedResult, TradeSearch, tradeSiteUrl } from './trade-search';
 
 type Tab = 'trade' | 'bulk' | 'ninja' | 'wiki';
@@ -108,12 +108,8 @@ const TABS = [
  * The price check window body: filters on the left, trade listings on the right, status bar.
  * APT filter objects are mutable by design: edits change them in place and bump `revision`.
  */
-@Component({
-  selector: 'app-price-check',
-  imports: [NgTemplateOutlet, TranslatePipe, TrPipe, TrErrorPipe, NumInput, ItemCheckPanel, Currency, ItemEditorView, ListingCardView, ListingEye],
-  templateUrl: './price-check-panel.html',
-  host: { class: 'flex min-h-0 flex-1 flex-col' },
-})
+// The logic every theme's view extends (its template is the theme's; stage 21 removed our own).
+@Directive()
 export class PriceCheckPanel {
   readonly item = input.required<ParsedItem>();
   readonly view = input.required<ItemView>();
@@ -290,7 +286,70 @@ export class PriceCheckPanel {
 
   /** Item filters shown as chips in the header; the base, rarity and corrupted have their own controls. */
   protected readonly headerChips = computed(() => this.chips().filter((chip) => !['base', 'rarity', 'corrupted'].includes(chip.key)));
-  protected readonly rarityChip = computed(() => this.chips().find((chip) => chip.key === 'rarity') ?? null);
+  protected readonly rarityChip = computed(() => (this.cardRarity() ? null : (this.chips().find((chip) => chip.key === 'rarity') ?? null)));
+
+  /** The search card's rarity choice (Any / Not unique / Normal / Magic / Rare); EE2's presets keep their switch. */
+  protected readonly cardRarity = computed(() => {
+    const active = this.active();
+    // Every check drawn as the card has the rarity line (a waystone's too), not only the search card's.
+    return active ? rarityChoice(active.filters) : null;
+  });
+
+  protected readonly rarityChoices = RARITY_CHOICES;
+
+  protected setRarity(choice: RarityChoice): void {
+    setRarityChoice(this.active()!.filters, choice);
+    this.markChanged();
+  }
+
+  /** "in Physical DPS": the property that also sums up this mod (search card rows). */
+  protected holderName(filter: StatFilter): string | null {
+    const active = this.active();
+    if (!active || !cardProfile(active.id)) return null;
+    const holder = heldBy(filter, active.stats);
+    if (!holder) return null;
+    const name = statTemplate(holder).replace(/[:\s]*[+#%]*\s*$/, '');
+    return tr('in {0}', name);
+  }
+
+  /** The holder as a short badge where a row has little room ("pDPS"); the full name is its tooltip. */
+  protected holderShort(filter: StatFilter): string | null {
+    const active = this.active();
+    if (!active || !cardProfile(active.id)) return null;
+    const holder = heldBy(filter, active.stats);
+    return holder ? (HOLDER_SHORT[holder.tradeId[0]] ?? null) : null;
+  }
+
+  /** Exact found nothing, so Quick was searched instead (the search card, once per item). */
+  protected readonly exactFellBack = signal(false);
+
+  /**
+   * The search card has no modes for the user to keep track of: it opens on its own choice (Quick, or
+   * Exact for a unique) and says `Auto`; any change to what is searched makes it `Edited`, with a
+   * reset back to the card's choice. `All mods` and `No mods` (Exact, Base) are one-off actions.
+   * Who sells and in what currency are not part of it: they stay through a reset or an action.
+   */
+  protected readonly autoId = signal<string | null>(null);
+  protected readonly edited = signal(false);
+  protected readonly cardState = computed<'auto' | 'edited' | null>(() => {
+    const presets = this.presets();
+    if (!presets || !cardProfile(presets.active)) return null;
+    return !this.edited() && presets.active === this.autoId() ? 'auto' : 'edited';
+  });
+
+  /** Starts the card afresh for the item on `id` (null: the card's own choice), keeping the listing choices. */
+  protected applyCard(id: string | null): void {
+    const presets = this.presets();
+    const leagueId = settings().leagueId;
+    if (!presets || !leagueId) return;
+    const trade = activePreset(presets).filters.trade;
+    const fresh = createItemPresets(this.checkedItem(), leagueId, this.previous);
+    for (const preset of fresh.presets) preset.filters.trade = { ...trade };
+    if (id && fresh.presets.some((preset) => preset.id === id)) fresh.active = id;
+    this.presets.set(fresh);
+    this.markChanged(false);
+    this.edited.set(fresh.active !== this.autoId());
+  }
 
   protected chipLabel(chip: ItemFilterChip): string {
     const short = ITEM_CHIP_SHORT_LABELS[chip.key];
@@ -334,6 +393,16 @@ export class PriceCheckPanel {
 
   protected tier(filter: StatFilter): number | null {
     return statTier(filter, this.checkedItem());
+  }
+
+  /** The tier badge's tooltip: the tier above and the item level it needs (mod-tiers.ts). */
+  protected nextTierTip(filter: StatFilter, item: ParsedItem = this.checkedItem()): string | null {
+    const data = modTiers();
+    if (!data) {
+      void loadModTiers();
+      return null;
+    }
+    return tierTip(filter, item, data);
   }
 
   protected sources(filter: StatFilter) {
@@ -426,6 +495,13 @@ export class PriceCheckPanel {
 
   protected selectTab(id: string): void {
     if (!this.tabReady(id) || id === this.activeTab()) return;
+    // A pending fallback retry would pull the user back from the tab they chose: dropped, and Search
+    // waits for them (the note of it goes too).
+    if (this.exactFellBack()) {
+      clearTimeout(this.fallbackTimer);
+      this.exactFellBack.set(false);
+      this.stale.set(true);
+    }
     const searchTab = !INFO_TABS.includes(this.activeTab()) && !INFO_TABS.includes(id);
     this.tabChoice.set(id as Tab);
     // poe.ninja and Wiki show the same item: switching to them and back keeps the search results.
@@ -611,7 +687,6 @@ export class PriceCheckPanel {
     return Boolean(trade && (trade.currency ?? null) !== (settings().priceCheck.defaultCurrency ?? null));
   });
 
-  private readonly filtersScroll = viewChild<ElementRef<HTMLElement>>('filtersScroll');
 
   constructor() {
     effect(() => {
@@ -633,6 +708,10 @@ export class PriceCheckPanel {
     });
     this.fitHeightToFilters();
     this.watchCardKeys();
+    inject(DestroyRef).onDestroy(() => {
+      this.destroyed = true;
+      clearTimeout(this.fallbackTimer);
+    });
   }
 
   /** The side of the game the popup is on, for a theme laying things out beside its column. */
@@ -656,91 +735,22 @@ export class PriceCheckPanel {
   }
 
   /**
-   * The window is as tall as the filters need (within PRICE_CHECK_MIN/MAX_HEIGHT and the game),
-   * so items with many mods do not scroll. Watches the filter list for any change.
-   * A theme with `priceCheckSize.fullHeight` is as tall as the game instead.
+   * The window is as tall as the game, the theme's column wide plus what the theme stands beside it
+   * (every theme lays the price check out as one column since stage 21; the two-column look with a
+   * window fitted to the filters is gone).
    */
   private fitHeightToFilters(): void {
     const size = themeById(settings().theme).priceCheckSize;
-    if (size?.fullHeight) {
-      effect(() => {
-        this.item(); // a new item: the theme may want another width (related items or not)
-        const width = this.themeWindowWidth(size.width);
-        this.fitAsked.set(width);
-        void host.fitPopup('price-check', width, PRICE_CHECK_FULL_HEIGHT).then((side) => {
-          this.popupSide.set(side);
-          this.windowSize.set({ width: window.innerWidth, height: window.innerHeight });
-          this.fitDone.set(width);
-        });
-      });
-      return;
-    }
-    const width = size?.width ?? PRICE_CHECK_WIDTH;
-    let frame = 0;
-    let lastHeight = 0;
-    let pending = 0;
-    const wantedHeight = (scroller: HTMLElement) => {
-      const content = Array.from(scroller.children).reduce((sum, child) => {
-        const style = getComputedStyle(child);
-        return sum + child.getBoundingClientRect().height + parseFloat(style.marginTop) + parseFloat(style.marginBottom);
-      }, 0);
-      const wanted = window.innerHeight - scroller.clientHeight + Math.ceil(content);
-      return Math.min(PRICE_CHECK_MAX_HEIGHT, Math.max(PRICE_CHECK_MIN_HEIGHT, wanted));
-    };
-    // The list does not fit until the window has grown to it: no scrollbar for those frames, or it
-    // shows for a moment and goes (FINDINGS F-49). Hidden at once, in the change's own frame (the
-    // fit itself waits for the next one); transparent, so the list keeps its width.
-    const scrollbar = (scroller: HTMLElement, shown: boolean) => (scroller.style.scrollbarColor = shown ? '' : 'transparent transparent');
-    const fit = () => {
-      const now = this.filtersScroll()?.nativeElement;
-      if (now && wantedHeight(now) !== lastHeight) scrollbar(now, false);
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => {
-        const scroller = this.filtersScroll()?.nativeElement;
-        if (!scroller) return;
-        const height = wantedHeight(scroller);
-        if (height === lastHeight) {
-          if (!pending) scrollbar(scroller, true);
-          return;
-        }
-        lastHeight = height;
-        pending++;
-        void host
-          .fitPopup('price-check', width, height)
-          .then((side) => this.popupSide.set(side))
-          .finally(() =>
-            afterResize(() => {
-              if (--pending === 0) scrollbar(scroller, true);
-            }),
-          );
-      });
-    };
-    // The page's frame at the window's new size: the first frame after its resize, or after a
-    // moment when the size did not change (already at the game's bottom).
-    const afterResize = (done: () => void) => {
-      let timer = 0;
-      const finish = () => {
-        window.removeEventListener('resize', finish);
-        clearTimeout(timer);
-        requestAnimationFrame(done);
-      };
-      window.addEventListener('resize', finish);
-      timer = window.setTimeout(finish, FIT_RESIZE_WAIT_MS);
-    };
-    const observer = new MutationObserver(fit);
     effect(() => {
-      observer.disconnect();
-      this.item(); // a new item: fit again even if the list looks the same
-      lastHeight = 0;
-      const scroller = this.filtersScroll()?.nativeElement;
-      if (scroller) {
-        observer.observe(scroller, { childList: true, subtree: true, attributes: true, characterData: true });
-        fit();
-      }
-    });
-    inject(DestroyRef).onDestroy(() => {
-      observer.disconnect();
-      cancelAnimationFrame(frame);
+      this.item(); // a new item: the theme may want another width (related items or not)
+      const width = this.themeWindowWidth(size?.width ?? PRICE_CHECK_WIDTH);
+      this.fitAsked.set(width);
+      void host.fitPopup('price-check', width, PRICE_CHECK_FULL_HEIGHT).then((side) => {
+        this.popupSide.set(side);
+        this.windowSize.set({ width: window.innerWidth, height: window.innerHeight });
+        this.fitDone.set(width);
+        revealPopup(); // drawn at its size and on its side: the content may show (reveal.ts)
+      });
     });
   }
 
@@ -758,8 +768,15 @@ export class PriceCheckPanel {
       return;
     }
     const presets = createItemPresets(item, leagueId, this.previous);
+    this.exactFellBack.set(false);
+    clearTimeout(this.fallbackTimer);
+    this.searchRun++; // a reply for the item before is not acted on
+    // Only the search a newly copied item starts by itself (a unique): not after an edit in the item editor.
+    this.fallbackArmed = fresh && shouldSearchImmediately(item, presets);
     this.previous = { item, presets };
     this.presets.set(presets);
+    this.autoId.set(presets.active);
+    this.edited.set(false);
     this.fitListing();
     this.stale.set(true);
     if (fresh && shouldSearchImmediately(item, presets)) this.runSearch();
@@ -777,6 +794,7 @@ export class PriceCheckPanel {
       return;
     }
     if (!setPresetsLeague(presets, leagueId)) return;
+    clearTimeout(this.fallbackTimer);
     const searched = this.searchedOnce() || this.isSearching();
     this.search.reset();
     this.bulk.reset();
@@ -786,21 +804,76 @@ export class PriceCheckPanel {
   }
 
   protected runSearch(): void {
+    void this.launchSearch();
+  }
+
+  /** Starts the search of the active tab; resolves when it is done (undefined: nothing started). */
+  private launchSearch(): Promise<void> | undefined {
     const active = this.active();
-    if (!active || this.isSearching()) return;
+    if (!active || this.isSearching()) return undefined;
     if (INFO_TABS.includes(this.activeTab())) this.tabChoice.set(null); // Search goes to trade or bulk
     this.fitListing(); // the tab can follow the filters, from bulk to trade and back
     this.stale.set(false);
-    if (this.activeTab() === 'bulk') void this.bulk.search(this.checkedItem(), active.filters);
-    else void this.search.search(active.filters, active.stats, this.checkedItem());
+    clearTimeout(this.fallbackTimer);
+    const run = ++this.searchRun;
+    if (this.activeTab() === 'bulk') return this.bulk.search(this.checkedItem(), active.filters);
+    return this.search.search(active.filters, active.stats, this.checkedItem()).then(() => this.fallBackFromExact(active, run));
   }
 
+  /** Each search's number: a reply that comes after another search started is not acted on. */
+  private searchRun = 0;
+  /** The fallback below is for the item's own automatic search as it opened, before any edit (`start`, `markChanged`). */
+  private fallbackArmed = false;
+  private fallbackTimer = 0;
+
+  /**
+   * The item's first search on the card's Exact (a unique) with no listing at all searches Quick
+   * instead, once, and says so; not when Quick would send the same filters, and never after the user
+   * changed anything (an empty Exact they asked for stays empty). The trade site's limits may not
+   * allow a second search yet (EE2 does not queue one: "Retry after N seconds"), so Quick waits
+   * that long once instead of showing the error.
+   */
+  private fallBackFromExact(searched: FilterPreset, run: number): void {
+    const presets = this.presets();
+    if (run !== this.searchRun || !this.fallbackArmed || !presets || activePreset(presets) !== searched) return;
+    this.fallbackArmed = false;
+    if (INFO_TABS.includes(this.activeTab())) return; // the user went to poe.ninja or Wiki meanwhile
+    if (cardProfile(searched.id) !== 'exact') return;
+    const result = this.search.searchResult();
+    if (!result || result.total !== 0 || this.search.error()) return;
+    const quick = presets.presets.find((preset) => preset.id === CARD_PRESET_IDS.quick);
+    if (!quick || sameSearch(quick, searched)) return;
+    this.selectPreset(quick.id);
+    // The card's own step, not the user's: still "Auto", now on Quick.
+    this.autoId.set(quick.id);
+    this.edited.set(false);
+    this.exactFellBack.set(true);
+    const quickSearch = this.launchSearch();
+    const retry = this.searchRun;
+    void quickSearch?.then(() => this.waitOutLimit(retry));
+  }
+
+  /** The fallback's search was refused by the limit: search again once the wait is over, if nothing happened since. */
+  private waitOutLimit(run: number): void {
+    if (this.destroyed || run !== this.searchRun || !this.exactFellBack()) return;
+    const wait = /Retry after (\d+) seconds/.exec(this.search.error() ?? '');
+    if (!wait) return;
+    // Cleared by any edit, tab or item change (`markChanged`, `selectPreset`, `start`), a league change and a new search.
+    this.fallbackTimer = window.setTimeout(() => {
+      if (run === this.searchRun && this.exactFellBack() && this.activeTab() !== 'bulk') this.runSearch();
+    }, Number(wait[1]) * 1000 + 300);
+  }
+
+  private destroyed = false;
   protected selectPreset(id: string): void {
+    this.exactFellBack.set(false);
+    clearTimeout(this.fallbackTimer);
     this.presets.update((presets) => presets && { ...presets, active: id });
     this.markChanged();
   }
 
   protected presetLabel(id: string): string {
+    if (CARD_PRESET_LABELS[id]) return tr(CARD_PRESET_LABELS[id]);
     return id === MODS_PRESET_ID ? tr(MODS_PRESET_LABEL) : t(id);
   }
 
@@ -812,8 +885,12 @@ export class PriceCheckPanel {
     this.open.update((open) => ({ ...open, [key]: !open[key] }));
   }
 
-  /** Stat and item filter edits wait for the Search button, like in APT. */
-  protected markChanged(): void {
+  /** Stat and item filter edits wait for the Search button, like in APT. `edit`: a change to what is searched (the card's "Edited"). */
+  protected markChanged(edit = true): void {
+    if (edit) this.edited.set(true);
+    this.fallbackArmed = false;
+    this.exactFellBack.set(false); // the note was about the search before this edit
+    clearTimeout(this.fallbackTimer);
     this.revision.update((n) => n + 1);
     this.stale.set(true);
   }
@@ -867,6 +944,8 @@ export class PriceCheckPanel {
   }
 
   protected statText(filter: StatFilter): string {
+    const own = ownLine(filter, this.item().rawText);
+    if (own) return own;
     const template = filter.tag === 'pseudo' ? signedPseudo(statTemplate(filter)) : statTemplate(filter);
     return statLine(template, filter.roll?.value, this.item().rawText);
   }
@@ -881,6 +960,7 @@ export class PriceCheckPanel {
   /** A mod the trade site knows both as explicit and as fractured: 'on' while searched as fractured. */
   protected fracturedState(filter: StatFilter): 'on' | 'off' | null {
     if (filter.tag !== 'explicit' && filter.tag !== 'fractured') return null;
+    if (this.item().rarity !== ItemRarity.Rare) return null; // only a rare can be fractured
     const ids = filter.sources[0]?.stat.stat.trade.ids;
     if (!ids?.explicit || !ids?.fractured) return null;
     return filter.tag === 'fractured' ? 'on' : 'off';

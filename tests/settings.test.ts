@@ -3,7 +3,7 @@ import { DEFAULT_HOTKEYS, DEFAULT_MAP_CHECK, DEFAULT_MAP_MARKS, DEFAULT_STASH_SE
 import { defaultSettings, upgradeSettings } from '../src/app/core/settings';
 import { host, hostConfig } from '../src/app/host';
 import { hotkeyConflicts, hotkeyLabel, recordHotkey } from '../src/app/settings/hotkey';
-import { BASE_THEME, DEFAULT_THEME, THEMES, themeById } from '../src/app/themes';
+import { DEFAULT_THEME, THEMES, themeById } from '../src/app/themes';
 
 const invoke = vi.hoisted(() => vi.fn(async () => [] as string[]));
 vi.mock('@tauri-apps/api/core', () => ({ invoke }));
@@ -69,7 +69,7 @@ describe('settings', () => {
   });
 
   it('moves the PoE1 map marks of version 2 to PoE2 mods and adds the PoE2 defaults', () => {
-    expect(SETTINGS_VERSION).toBe(5);
+    expect(SETTINGS_VERSION).toBe(6);
     const mine = { matcher: 'Monsters are Armoured', decision: '-g-' };
     const mapCheck = {
       profile: 2,
@@ -138,7 +138,7 @@ describe('settings', () => {
   });
 
   it('reads the copy key from the game config unless the settings choose one', () => {
-    expect(SETTINGS_VERSION).toBe(5);
+    expect(SETTINGS_VERSION).toBe(6);
     expect(defaultSettings().copyKey).toBeNull();
     // Version 3 files from before the field get the default without a new version.
     expect(upgradeSettings({ configVersion: 3, gameTitle: 'Path of Exile 2' }).copyKey).toBeNull();
@@ -146,23 +146,28 @@ describe('settings', () => {
     for (const key of ['alt', 'Z', 18, true, {}]) expect(upgradeSettings({ configVersion: 3, copyKey: key }).copyKey).toBeNull();
   });
 
-  it('keeps the theme id from version 5 on and falls back to the build default when unusable', () => {
+  it('keeps the theme id from version 6 on and falls back to the build default when unusable', () => {
     expect(defaultSettings().theme).toBe('');
+    // Version 6 (stage 21) moves everyone once to the build's default, the game look: Graphite users too.
+    expect(upgradeSettings({ configVersion: 5, theme: 'graphite' }).theme).toBe('');
+    expect(upgradeSettings({ configVersion: 5, theme: 'ee2' }).theme).toBe('');
+    expect(upgradeSettings({ configVersion: 6, theme: 'graphite' }).theme).toBe('graphite');
     // Files without the field get the build's default.
-    expect(upgradeSettings({ configVersion: 5, gameTitle: 'Path of Exile 2' }).theme).toBe('');
-    expect(upgradeSettings({ configVersion: 5, theme: 'price-of-exile-2' }).theme).toBe('price-of-exile-2');
-    for (const theme of [null, 7, true, {}, ['ee2']]) expect(upgradeSettings({ configVersion: 5, theme }).theme).toBe('');
+    expect(upgradeSettings({ configVersion: 6, gameTitle: 'Path of Exile 2' }).theme).toBe('');
+    expect(upgradeSettings({ configVersion: 6, theme: 'price-of-exile-2' }).theme).toBe('price-of-exile-2');
+    for (const theme of [null, 7, true, {}, ['ee2']]) expect(upgradeSettings({ configVersion: 6, theme }).theme).toBe('');
     // An id this build does not have stays stored (another build may have it) and shows the default.
-    expect(upgradeSettings({ configVersion: 5, theme: 'no-such-theme' }).theme).toBe('no-such-theme');
-    // The default is Graphite: the EE2 layout in its own palette; EE2's and our older look stay to pick,
-    // in this order. An unknown id (the dropped development theme `vaal` too) shows the default.
-    expect(DEFAULT_THEME).toBe('graphite');
-    expect(themeById('no-such-theme').id).toBe('graphite');
-    expect(themeById('vaal').id).toBe('graphite');
-    expect(themeById('').id).toBe('graphite');
-    expect(themeById('graphite').priceCheck).toBe(themeById('ee2').priceCheck);
-    expect(themeById(BASE_THEME.id)).toBe(BASE_THEME);
-    expect(THEMES.map((theme) => theme.id)).toEqual(['graphite', 'ee2', 'price-of-exile-2']);
+    expect(upgradeSettings({ configVersion: 6, theme: 'no-such-theme' }).theme).toBe('no-such-theme');
+    // The default is the game's look (stage 21), under the id of the old two-column theme, so a saved
+    // choice of that one lands on it; Graphite stays to pick. An unknown id (the dropped development
+    // theme `vaal`, and `ee2`, dropped on 2026-12-17) shows the default.
+    expect(DEFAULT_THEME).toBe('price-of-exile-2');
+    expect(themeById('no-such-theme').id).toBe('price-of-exile-2');
+    expect(themeById('vaal').id).toBe('price-of-exile-2');
+    expect(themeById('').id).toBe('price-of-exile-2');
+    expect(themeById('ee2').id).toBe('price-of-exile-2');
+    expect(themeById('graphite').priceCheck).toBe(themeById('price-of-exile-2').priceCheck);
+    expect(THEMES.map((theme) => theme.id)).toEqual(['price-of-exile-2', 'graphite']);
   });
 
   it('starts settings older than version 5 once on the default theme, keeping everything else', () => {
@@ -186,7 +191,7 @@ describe('settings', () => {
       mapCheck: v4.mapCheck,
     });
     // A theme chosen after the reset stays: the saved file is version 5 now.
-    expect(upgradeSettings({ ...upgraded, theme: 'ee2' }).theme).toBe('ee2');
+    expect(upgradeSettings({ ...upgraded, theme: 'graphite' }).theme).toBe('graphite');
   });
 
   it('installs new versions automatically by default and keeps only a yes or no', () => {
@@ -201,7 +206,7 @@ describe('settings', () => {
     const settings = {
       ...defaultSettings(),
       gameTitle: 'Path of Exile 2',
-      popupPosition: 'opposite-cursor' as const,
+      popupPosition: 'center' as const,
       copyKey: 'Shift' as const,
       commands: [
         { text: '/hideout', hotkey: 'F5', send: true },
@@ -227,7 +232,7 @@ describe('settings', () => {
       hotkeys: DEFAULT_HOTKEYS,
       commands: [{ text: '/hideout', hotkey: 'F5', send: true }],
       stashPresets: [{ hotkey: 'F2', text: 'Jewel' }],
-      popupPosition: 'opposite-cursor',
+      popupPosition: 'center',
       copyKey: 'Shift',
     });
     await host.setHostConfig(config);
@@ -288,7 +293,8 @@ describe('settings', () => {
       mapCheck: { ...DEFAULT_MAP_CHECK, selectedStats: [] },
     };
     const settings = upgradeSettings(poe1);
-    expect(settings).toMatchObject({ configVersion: SETTINGS_VERSION, language: 'ru', uiLanguage: 'uk', popupPosition: 'opposite-cursor' });
+    // "opposite-cursor" was dropped (2026-12-17): a stored one opens centred.
+    expect(settings).toMatchObject({ configVersion: SETTINGS_VERSION, language: 'ru', uiLanguage: 'uk', popupPosition: 'center' });
     expect(settings.priceCheck.listingType).toBe('online');
     expect(settings.hotkeys.wiki).toBe('Alt+KeyW');
     // The PoE1 league goes once the trade2 league list arrives (leagues.test.ts: pickLeague).

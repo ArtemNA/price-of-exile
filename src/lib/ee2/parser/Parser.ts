@@ -397,7 +397,8 @@ function parseMap(section: string[], item: ParsedItem) {
 function parseWaystone(section: string[], item: ParsedItem) {
   performance.mark("parseWaystone");
 
-  if (section[0].startsWith(_$.WAYSTONE_REVIVES) && item.info.map?.tier) {
+  // Since the 2026-12 update the section starts with "Monster Level: N": look for the revives line anywhere in it.
+  if (section.some((line) => line.startsWith(_$.WAYSTONE_REVIVES)) && item.info.map?.tier) {
     // we are a map now
     item.mapTier = item.info.map.tier;
 
@@ -984,14 +985,7 @@ function parseArmour(section: string[], item: ParsedItem) {
   if (isParsed === "SECTION_PARSED") {
     parseQualityNested(section, item);
   }
-  if (item.rarity === "Unique") {
-    // undo everything
-    item.armourAR = undefined;
-    item.armourEV = undefined;
-    item.armourES = undefined;
-    item.armourRW = undefined; // ? maybe not ?
-    item.armourBLOCK = undefined;
-  }
+  // [port] EE2 wiped a unique's armour numbers here; the search card shows a unique's defences
 
   return isParsed;
 }
@@ -1116,18 +1110,7 @@ function parseWeapon(section: string[], item: ParsedItem) {
     parseQualityNested(section, item);
   }
 
-  if (item.rarity === "Unique") {
-    // undo everything
-    item.weaponELEMENTAL = undefined;
-    item.weaponAS = undefined;
-    item.weaponPHYSICAL = undefined;
-    item.weaponCOLD = undefined;
-    item.weaponLIGHTNING = undefined;
-    item.weaponFIRE = undefined;
-    item.weaponCRIT = undefined;
-    item.weaponRELOAD = undefined;
-    item.weaponSPIRIT = undefined;
-  }
+  // [port] EE2 wiped a unique's weapon numbers here; the search card shows a unique's DPS
 
   return isParsed;
 }

@@ -10,23 +10,27 @@ version updates itself (Settings → About).
 
 ## Screenshots
 
-The default Graphite look: point at the eye next to a listing and its item shows as the game draws it,
-with mod tiers.
+The price check in the default Game look: the item as the game's tooltip, each line its own switch,
+its min / max in a panel beside it. Auto turns on the mods that matter for this kind of item (hover a
+tier for its score); All mods and No mods are one click away.
 
-![Price check in the Graphite look with a listed item's card](docs/readme/graphite-listing-card.png)
+![Price check of a rare amulet](docs/readme/price-check-rare.png)
 
-A rare item: the base, item level and corrupted switches in the header, pseudo totals and mods with
-their tiers, trade listings with currency icons.
-
-![Price check of a rare item](docs/readme/price-check-rare.png)
-
-A unique: the search starts at once.
+A unique searches at once; its related items stand beside it in two columns.
 
 ![Price check of a unique](docs/readme/price-check-unique.png)
 
-Bulk exchange with the poe.ninja price, its 7 day trend and the market ratio; baits are left out.
+A magic weapon with its physical DPS, and a waystone, in the same card.
 
-![Divine Orb bulk offers](docs/readme/bulk-currency.png)
+![Price check of a magic weapon](docs/readme/price-check-magic.png) ![Price check of a waystone](docs/readme/price-check-waystone.png)
+
+Bulk exchange with the poe.ninja price, its 7 day trend and the stack's value.
+
+![Exalted Orb bulk offers](docs/readme/bulk-currency.png)
+
+The Graphite look: a neutral dark gray.
+
+![Price check in the Graphite look](docs/readme/graphite-rare.png) ![A unique in the Graphite look](docs/readme/graphite-unique.png)
 
 Item check (DPS, wiki, PoE2DB, Find in Stash) and waystone check with marked mods.
 
@@ -36,11 +40,10 @@ The message in the screen corner when the overlay starts:
 
 ![Start message](docs/readme/start-message.png)
 
-Three themes ship with the app (Settings → Overlay → Theme): Graphite, the default, which is Exiled
-Exchange 2's price check layout on a neutral dark gray with an ice-blue accent; Exiled Exchange 2's own
-look; and the earlier two-column Price of Exile 2 look. How to make your own: [THEMING.md](THEMING.md).
-
-![The Exiled Exchange 2 theme](docs/readme/ee2-theme.png)
+Two themes ship with the app (Settings → Overlay → Theme), both with the same price check: the item as
+the game's tooltip, each line its own switch, its min / max in a panel beside it. Game, the default, in
+the game's tooltip colours and header art; and Graphite, a neutral dark gray with an ice-blue accent.
+How to make your own: [THEMING.md](THEMING.md).
 
 The item parser, trade queries and game data come from
 [Exiled Exchange 2](https://github.com/Kvan7/Exiled-Exchange-2) (MIT); see [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
@@ -78,8 +81,7 @@ A local `npx tauri build` signs too and needs the key in the shell; the comments
 ng build
 ```
 
-The Angular build goes to `dist/`. `npm run build:ee2-default` builds with the Exiled Exchange 2 theme
-as the default.
+The Angular build goes to `dist/`.
 
 ## Running unit tests
 

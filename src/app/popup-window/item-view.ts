@@ -53,9 +53,15 @@ export function toItemView(item: ParsedItem): ItemView {
   });
 
   // ParsedItem keeps the base, not the rare/unique name, so read the name plate:
-  // "Item Class", "Rarity", then the name and, for rares and uniques, the base type.
+  // "Item Class", "Rarity", then the name and, for rares and uniques, the base type. A magic item's one line
+  // is its full name ("Honed Greatmace"): its base is info.name.
   const namePlate = item.rawText.split(/\r?\n--------\r?\n/)[0].split(/\r?\n/).slice(2);
-  const [name, baseType] = namePlate.length >= 2 ? namePlate : [item.info.name];
+  const [name, baseType] =
+    namePlate.length >= 2
+      ? namePlate
+      : item.rarity === ItemRarity.Magic && namePlate[0] && namePlate[0] !== item.info.name
+        ? [namePlate[0], item.info.name]
+        : [item.info.name];
   return {
     name,
     baseType,

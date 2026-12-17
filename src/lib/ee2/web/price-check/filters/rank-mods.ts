@@ -3,7 +3,7 @@
 // rules and leaves every mod off). Each affix gets a score: how high its tier is, how much its tags
 // matter for this kind of item, how well it rolled, plus a few bonuses. A filter is worth the best
 // score of the affixes behind it; the best ones are turned on, the other candidates off.
-import { ItemCategory, ItemRarity, ParsedItem, itemIsModifiable } from "@/parser";
+import { ItemCategory, ItemRarity, ParsedItem } from "@/parser";
 import { ModifierType } from "@/parser/modifiers";
 import type { ParsedModifier } from "@/parser/advanced-mod-desc";
 import { FilterTag, StatFilter } from "./interfaces";
@@ -32,7 +32,8 @@ const BOOTS: TagWeights = {
   Speed: 3, Life: 3, Resistance: 3, Defences: 2, Attribute: 1, Mana: 0, Damage: -1,
 };
 const JEWELLERY: TagWeights = {
-  Life: 3, Resistance: 3, Gem: 3, Attribute: 2, Critical: 2, Damage: 2, Speed: 1, Defences: 1, Mana: 0, Minion: -1,
+  // Critical 3: crit chance is a sought amulet mod (the owner's Lapis Amulet, PoE Overlay II picks it too).
+  Life: 3, Resistance: 3, Gem: 3, Critical: 3, Attribute: 2, Damage: 2, Speed: 1, Defences: 1, Mana: 0, Minion: -1,
 };
 const QUIVER: TagWeights = {
   Damage: 3, Attack: 2, Critical: 2, Elemental: 2, Physical: 2, Speed: 2, Life: 1, Resistance: 1, Mana: -1,
@@ -56,13 +57,19 @@ const WEIGHTS: Partial<Record<ItemCategory, TagWeights>> = {
   [ItemCategory.Quiver]: QUIVER, [ItemCategory.Jewel]: JEWEL,
 };
 
-/** Affixes that get a score; implicits, runes, enchants and the like are not ranked. */
-const RANKED_TYPES = new Set<ModifierType>([ModifierType.Explicit, ModifierType.Fractured, ModifierType.Desecrated]);
+/**
+ * Affixes that get a score; implicits, runes, enchants and the like are not ranked. A crafted mod is: it is on
+ * the item the buyer gets (the owner's Rune Suit: its only resistance was crafted, so its resistance total
+ * had no score and was never picked).
+ */
+const RANKED_TYPES = new Set<ModifierType>([ModifierType.Explicit, ModifierType.Fractured, ModifierType.Desecrated, ModifierType.Crafted]);
 
 /** Filters this pick turns on or off; the rest (implicits, runes, hidden ones...) keep their state. */
 const CANDIDATE_TAGS = new Set<FilterTag>([
   FilterTag.Explicit, FilterTag.Pseudo, FilterTag.Property, FilterTag.Fractured, FilterTag.Desecrated,
 ]);
+
+const DPS_IDS = new Set(["item.total_dps", "item.physical_dps", "item.elemental_dps"]);
 
 /** A rare's filter is turned on from this score; a magic item's whenever its tags matter at all. */
 export const RARE_MIN_SCORE = 3;
@@ -95,16 +102,21 @@ const KNOWN_TAGS = new Set<string>([
   "Fire", "Cold", "Lightning", "Aura",
 ]);
 
-/** The affix's tags from the game's advanced text when they are in English, else read from its stats. */
+/**
+ * The affix's tags: the game's (when they are in English) and the ones its stats read as. Both: the game
+ * tags "+2 to Level of all Melee Skills" Attack only and "increased Armour" Armour, which say nothing of
+ * what the mod is worth (a skill level, a defence); its own words do.
+ */
 function modTags(mod: ParsedModifier): string[] {
-  if (mod.info.tags.some((tag) => KNOWN_TAGS.has(tag))) return mod.info.tags;
   const text = mod.stats.map((stat) => stat.stat.ref).join("\n");
-  return TAGS_BY_TEXT.filter(([re]) => re.test(text)).map(([, tag]) => tag);
+  const read = TAGS_BY_TEXT.filter(([re]) => re.test(text)).map(([, tag]) => tag);
+  const game = mod.info.tags.some((tag) => KNOWN_TAGS.has(tag)) ? mod.info.tags : [];
+  return [...new Set([...game, ...read])];
 }
 
-/** 2 for tier 1, a quarter less per tier below, at least 0.25; 1 when the tier is unknown. */
+/** 2 for tier 1, a quarter less per tier below, at least 0.25; 1.5 (a middling tier) when the text has no tier. */
 function tierScore(tier: number | undefined): number {
-  if (tier == null) return 1;
+  if (tier == null) return 1.5;
   return Math.max(0.25, 2 - 0.25 * (tier - 1));
 }
 
@@ -148,17 +160,53 @@ export function rankModifier(mod: ParsedModifier, weights: TagWeights): ModRank 
   return { score: tierScore(mod.info.tier) + rel + rollScore(mod) + bonus(mod), relevance: rel };
 }
 
+/** What a mod's score is made of, for the card's tooltip (the same parts as `rankModifier`). */
+export interface ScoreBreakdown {
+  tier: number | undefined;
+  tierScore: number;
+  /** The tags that counted, heaviest first, with what each added. */
+  tags: Array<{ tag: string; score: number }>;
+  tagsScore: number;
+  /** How well it rolled, 0..1; null for a mod without a range. */
+  roll: number | null;
+  rollScore: number;
+  bonus: number;
+  total: number;
+}
+
+/** The breakdown of one affix's score on this item; null when the card does not rank it (a unique, an implicit...). */
+export function scoreBreakdown(item: ParsedItem, mod: ParsedModifier): ScoreBreakdown | null {
+  if (!ranksMods(item) || !RANKED_TYPES.has(mod.info.type)) return null;
+  const weights = WEIGHTS[item.category!]!;
+  const weighted = modTags(mod)
+    .map((tag) => ({ tag, weight: weights[tag] ?? 0 }))
+    .sort((a, b) => b.weight - a.weight);
+  const tags = weighted.slice(0, 3).map(({ tag, weight }, i) => ({ tag, score: weight * [0.75, 0.5, 0.25][i] }));
+  if (weighted.length === 1 && weighted[0].weight >= 3) tags[0].score += 0.5;
+  const ranged = mod.stats.map((stat) => stat.roll).filter((roll) => roll != null && roll.max !== roll.min);
+  const roll = ranged.length
+    ? ranged.reduce((sum, r) => sum + Math.min(1, Math.max(0, (r!.value - r!.min) / (r!.max - r!.min))), 0) / ranged.length
+    : null;
+  const parts = { tierScore: tierScore(mod.info.tier), tagsScore: relevance(modTags(mod), weights), rollScore: rollScore(mod), bonus: bonus(mod) };
+  return {
+    tier: mod.info.tier,
+    ...parts,
+    tags: tags.filter((t) => t.score !== 0),
+    roll,
+    total: parts.tierScore + parts.tagsScore + parts.rollScore + parts.bonus,
+  };
+}
+
 /** The ranked affixes behind a filter (a property or pseudo total has several). */
 function rankedSources(filter: StatFilter): ParsedModifier[] {
   return [...new Set(filter.sources.map((source) => source.modifier))].filter((mod) => RANKED_TYPES.has(mod.info.type));
 }
 
-/** Whether the pick applies: identified magic and rare items that can still be modified. */
+/** Whether the pick applies: identified magic and rare items (corrupted ones too: their mods still price them). */
 export function ranksMods(item: ParsedItem): boolean {
   return (
     (item.rarity === ItemRarity.Magic || item.rarity === ItemRarity.Rare) &&
     !item.isUnidentified &&
-    itemIsModifiable(item) === true &&
     item.category != null &&
     WEIGHTS[item.category] != null
   );
@@ -175,10 +223,22 @@ export function pickRankedFilters(item: ParsedItem, filters: StatFilter[]): void
   const weights = WEIGHTS[item.category!]!;
   const magic = item.rarity === ItemRarity.Magic;
 
-  const candidates = filters.filter((filter) => !filter.hidden && CANDIDATE_TAGS.has(filter.tag));
+  const shown = filters.filter((filter) => !filter.hidden && CANDIDATE_TAGS.has(filter.tag));
+  // Physical and elemental DPS rank on their own mods; the total mixes them and is left to the user
+  // (PoE Overlay II's idea: a total is not picked when its parts are there).
+  const split = shown.some((filter) => filter.tradeId[0] === "item.physical_dps" || filter.tradeId[0] === "item.elemental_dps");
+  const candidates = shown.filter((filter) => !(split && filter.tradeId[0] === "item.total_dps"));
+  // A weapon's DPS already counts its attack speed: the speed mods rank with the DPS filters, and
+  // "Attacks per Second" is not picked next to them.
+  const speed = candidates.find((filter) => filter.tradeId[0] === "item.aps");
+  const dps = candidates.some((filter) => DPS_IDS.has(filter.tradeId[0]));
   const ranked = candidates
+    .filter((filter) => !(dps && filter === speed))
     .map((filter) => {
-      const mods = rankedSources(filter);
+      const mods = [
+        ...rankedSources(filter),
+        ...(speed && DPS_IDS.has(filter.tradeId[0]) ? rankedSources(speed) : []),
+      ];
       const ranks = mods.map((mod) => rankModifier(mod, weights));
       const best = ranks.reduce<ModRank | undefined>((a, b) => (!a || b.score > a.score ? b : a), undefined);
       return { filter, mods, best, summary: filter.tag !== FilterTag.Explicit && filter.tag !== FilterTag.Fractured };
@@ -195,7 +255,8 @@ export function pickRankedFilters(item: ParsedItem, filters: StatFilter[]): void
     entry.mods.forEach((mod) => used.add(mod));
   }
 
-  for (const filter of candidates) {
+  // Every shown candidate, the DPS total left out of the ranking too: EE2 turns it on by itself.
+  for (const filter of shown) {
     filter.disabled = !picked.has(filter);
   }
 }

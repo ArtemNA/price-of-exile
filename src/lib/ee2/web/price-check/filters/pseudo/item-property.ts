@@ -633,6 +633,8 @@ function mapProps(ctx: FiltersCreationContext) {
 }
 
 function removeUsedStats(ctx: FiltersCreationContext, stats: Set<string>) {
+  // [port] the search card keeps local mods as rows of their own, next to the property they feed
+  if (ctx.keepSourceMods) return;
   ctx.statsByType = ctx.statsByType.filter((m) => !stats.has(m.stat.ref));
 }
 

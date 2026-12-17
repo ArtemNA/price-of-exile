@@ -13,10 +13,10 @@ beforeAll(loadGameDataFromDisk);
 const parse = (text: string): ParsedItem => parseClipboard(text)._unsafeUnwrap();
 
 describe('createItemPresets', () => {
-  it('builds pseudo stat filters for a rare ring', () => {
+  it('builds the search card with pseudo totals for a rare ring', () => {
     const presets = createItemPresets(parse(items.RARE_RING), 'Standard');
-    expect(presets.active).toBe('filters.preset_pseudo');
-    expect(presets.presets.map((p) => p.id)).toEqual(['filters.preset_pseudo', 'mods', 'filters.preset_base_item']);
+    expect(presets.active).toBe('card.quick');
+    expect(presets.presets.map((p) => p.id)).toEqual(['card.quick', 'card.exact', 'card.base']);
 
     const stats = activePreset(presets).stats;
     const byRef = (ref: string) => stats.find((s) => s.statRef === ref);
@@ -25,13 +25,18 @@ describe('createItemPresets', () => {
     expect(byRef('#% total to Cold Resistance')).toMatchObject({ disabled: true, hidden: 'filters.hide_ele_res' });
   });
 
-  it('has a Mods preset with every mod on its own instead of pseudo totals', () => {
+  it('keeps every mod on its own next to the pseudo totals', () => {
     const presets = createItemPresets(parse(items.RARE_RING), 'Standard');
-    const mods = presets.presets.find((p) => p.id === 'mods')!.stats;
-    const refs = mods.map((s) => s.statRef);
-    expect(refs).toContain('# to Strength');
-    expect(refs).toContain('#% to Cold Resistance');
-    expect(refs.filter((ref) => ref.includes(' total '))).toEqual([]);
+    const exact = presets.presets.find((p) => p.id === 'card.exact')!.stats;
+    const on = exact.filter((s) => !s.disabled).map((s) => s.statRef);
+    expect(on).toContain('# to Strength');
+    expect(on).toContain('#% to Cold Resistance');
+    expect(on.filter((ref) => ref.includes(' total '))).toEqual([]);
+  });
+
+  it('keeps EE2\'s presets for items the card does not cover', () => {
+    expect(createItemPresets(parse(items.WAYSTONE), 'Standard').presets.some((p) => p.id.startsWith('card.'))).toBe(false);
+    expect(createItemPresets(parse(items.RARE_UNIDENTIFIED), 'Standard').presets.some((p) => p.id.startsWith('card.'))).toBe(false);
   });
 
   it('uses the selected league and instant buyout listings', () => {

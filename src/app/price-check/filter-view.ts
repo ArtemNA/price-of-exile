@@ -241,7 +241,77 @@ export function tradeOptionsSummary(trade: TradeOptions, api: TradeApi, currency
  */
 export type RarityFilter = NonNullable<ItemFilters['rarity']> & { disabled?: boolean };
 
+/** The search card's rarity choice: any rarity (the filter left out), any but unique, or one rarity. */
+export type RarityChoice = 'any' | 'nonunique' | 'normal' | 'magic' | 'rare';
+
+export const RARITY_CHOICES: ReadonlyArray<{ value: RarityChoice; label: string }> = [
+  { value: 'any', label: 'Any' },
+  { value: 'nonunique', label: 'Not unique' },
+  { value: 'normal', label: 'Normal' },
+  { value: 'magic', label: 'Magic' },
+  { value: 'rare', label: 'Rare' },
+];
+
+export function rarityChoice(filters: ItemFilters): RarityChoice | null {
+  const rarity = filters.rarity as RarityFilter | undefined;
+  if (!rarity) return null;
+  return rarity.disabled ? 'any' : (rarity.value as RarityChoice);
+}
+
+export function setRarityChoice(filters: ItemFilters, choice: RarityChoice): void {
+  const rarity = filters.rarity as RarityFilter | undefined;
+  if (!rarity) return;
+  rarity.disabled = choice === 'any';
+  if (choice !== 'any') rarity.value = choice;
+}
+
 /** The filters a search sends: EE2's, minus what our own switches turned off. */
 export function requestFilters(filters: ItemFilters): ItemFilters {
   return (filters.rarity as RarityFilter | undefined)?.disabled ? { ...filters, rarity: undefined } : filters;
+}
+
+/**
+ * A mod with two numbers ("Adds # to # Physical Damage") as the item text has it ("Adds 15 to 19
+ * Physical Damage"): its filter holds one roll, the average, so the template alone cannot show it.
+ * The whole line must match, with the suffix of the filter's kind ("(rune)", "(implicit)"…), and
+ * its numbers must average to the filter's roll (a catalyst changed the roll, not the text). Null
+ * for other filters, or when no line fits.
+ */
+export function ownLine(filter: StatFilter, rawText?: string): string | null {
+  if (!rawText || filter.sources.length !== 1 || filter.tag === 'pseudo' || filter.tag === 'property') return null;
+  const cached = ownLines.get(filter);
+  if (cached && cached.raw === rawText) return cached.line;
+  const line = findOwnLine(filter, rawText);
+  ownLines.set(filter, { raw: rawText, line });
+  return line;
+}
+
+const ownLines = new WeakMap<StatFilter, { raw: string; line: string | null }>();
+
+/** The suffix the item text puts after a line of each kind; explicit-like lines may carry their own kind. */
+const LINE_SUFFIX: Record<string, string> = {
+  implicit: '\\s*\\(implicit\\)',
+  rune: '\\s*\\(rune\\)',
+  enchant: '\\s*\\(enchant\\)',
+  'added-rune': '\\s*\\(added rune\\)',
+  scourge: '\\s*\\(scourge\\)',
+};
+const EXPLICIT_SUFFIX = '(?:\\s*\\((?:fractured|desecrated|crafted|augmented)\\))?';
+
+function findOwnLine(filter: StatFilter, rawText: string): string | null {
+  const template = filter.sources[0].stat.translation.string;
+  if ((template.match(/#/g) ?? []).length < 2) return null;
+  const number = '([+-]?\\d+(?:\\.\\d+)?)(?:\\([^)]*\\))?';
+  const pattern = template.split('#').map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join(number);
+  const suffix = LINE_SUFFIX[filter.tag] ?? EXPLICIT_SUFFIX;
+  // The first line of that kind whose numbers average to the filter's roll (a fractured or desecrated
+  // line of the same text may come before it).
+  const roll = filter.roll?.value;
+  for (const match of rawText.replace(/\r/g, '').matchAll(new RegExp(`^${pattern}${suffix}\\s*$`, 'gm'))) {
+    const numbers = match.slice(1).map(Number);
+    if (roll != null && Math.abs(numbers.reduce((a, b) => a + b, 0) / numbers.length - roll) > 1) continue;
+    let i = 0;
+    return template.replace(/#/g, () => String(numbers[i++]));
+  }
+  return null;
 }
