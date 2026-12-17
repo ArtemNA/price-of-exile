@@ -1,5 +1,4 @@
-import { NgTemplateOutlet } from '@angular/common';
-import { computed, DestroyRef, Directive, effect, ElementRef, inject, input, signal, untracked, viewChild } from '@angular/core';
+import { computed, DestroyRef, Directive, effect, inject, input, signal, untracked } from '@angular/core';
 import { openUrl } from '@tauri-apps/plugin-opener';
 import { ItemCategory, ItemRarity, type ParsedItem } from '@/parser';
 import type { FilterNumeric, FilterPreset, FilterTag, ItemFilters, StatFilter } from '../../lib/ee2/web/price-check/filters/interfaces';
@@ -14,23 +13,18 @@ import {
   CURRENCY_COLOR_OTHER,
   CURRENCY_COLORS,
   DEFAULT_CURRENCY_OPTIONS,
-  FIT_RESIZE_WAIT_MS,
   ITEM_CHIP_SHORT_LABELS,
   ITEM_CHIPS_EXACT,
   MODS_PRESET_ID,
   MODS_PRESET_LABEL,
   PRICE_CHECK_FULL_HEIGHT,
-  PRICE_CHECK_MAX_HEIGHT,
-  PRICE_CHECK_MIN_HEIGHT,
   PRICE_CHECK_WIDTH,
   RARITY_COLORS,
   SMALL_CURRENCIES,
 } from '../constants';
 import { currencyName, currencyRates, requestNinjaPrices, toDivine } from '../core/currency-rates';
 import { applyEdits, editorKind, editorPriceIds, extractionValue, type ItemEdits, NO_EDITS } from './item-editor';
-import { ItemEditorView } from './item-editor-view';
 import { cardPlace, cardShown, type CardPlace } from './listing-card';
-import { ListingCardView, ListingEye } from './listing-card-view';
 import {
   autoCurrency,
   currencyTag,
@@ -45,7 +39,7 @@ import {
   type SmallCurrency,
   sparkline,
 } from '../core/ninja-prices';
-import { t, tr, TrErrorPipe, TranslatePipe, TrPipe } from '../core/i18n';
+import { t, tr } from '../core/i18n';
 import { settings, updateSettings } from '../core/settings';
 import { host, type PopupSide } from '../host';
 import { themeById } from '../themes';
@@ -65,8 +59,6 @@ import {
 } from './bulk-search';
 import { ItemFilterChip, itemFilterChips } from './item-filter-chips';
 import { formatChaos, isForeignPrice, limiterUsage, NO_PRICE, summarizeListings } from './listing-summary';
-import { ItemCheckPanel } from '../item-check/item-check-panel';
-import { Currency } from '../shared/currency';
 import {
   baseSwitch,
   corruptedState,
@@ -92,7 +84,6 @@ import {
   unrevealedRow,
 } from './filter-view';
 import { loadModTiers, modTiers, tierTip } from './mod-tiers';
-import { NumInput } from './num-input';
 import { activePreset, createItemPresets, Presets, setPresetsLeague, shouldSearchImmediately } from './price-check';
 import { CARD_PRESET_IDS, CARD_PRESET_LABELS, cardProfile, heldBy, sameSearch } from './search-card';
 import { HOLDER_SHORT } from './card-view';

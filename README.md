@@ -36,9 +36,10 @@ The message in the screen corner when the overlay starts:
 
 ![Start message](docs/readme/start-message.png)
 
-Three themes ship with the app (Settings → Overlay → Theme): Graphite, the default, which is Exiled
-Exchange 2's price check layout on a neutral dark gray with an ice-blue accent; Exiled Exchange 2's own
-look; and the earlier two-column Price of Exile 2 look. How to make your own: [THEMING.md](THEMING.md).
+Three themes ship with the app (Settings → Overlay → Theme), all with the same price check: the item as
+the game's tooltip, each line its own switch, its min / max beside it. Game, the default, in the
+game's tooltip colours and header art; Graphite, a neutral dark gray with an ice-blue accent; and
+Exiled Exchange 2's own look. How to make your own: [THEMING.md](THEMING.md).
 
 ![The Exiled Exchange 2 theme](docs/readme/ee2-theme.png)
 

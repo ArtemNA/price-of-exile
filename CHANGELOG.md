@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Price check of equipment (weapons, armour, jewellery, quivers, jewels, flasks, charms) is one card, the same for every item: the item as the game's tooltip, each line its own switch (the tier on its left, the property it is part of on its right, such as pDPS), its min / max beside the card, sums and hidden lines folded into "Show N more", and three ways to search: Quick (the mods that matter, picked by tier, kind and roll), Exact (every mod at its own value) and Base (this base and item level). Every mod is a line of its own, a weapon's local damage and the mods behind totals too; a unique shows its DPS and defences; the rarity is the item's own and can be changed (any, not unique, normal, magic, rare). A new unique whose Exact search finds nothing searches Quick once by itself. The tier's tooltip names the next tier and the item level it needs.
+- A new default theme, Game, in the game's tooltip colours with its header art; the earlier two-column theme is gone (whoever had it gets Game). Graphite and Exiled Exchange 2 show the same card in their own colours.
+- The price check no longer opens at a default size and then jumps to the game's full height.
 - Expedition price reader: the log says which rows it matched and what price each got, once per change ("Price reader: 1 rows: 1x Hedgewitch Assandra's Rune of Wisdom = 29 ex"), so a row with no price can be told apart from one never read.
 
 ## v0.1.3

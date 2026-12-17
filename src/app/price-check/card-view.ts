@@ -47,12 +47,16 @@ export function tierCode(filter: StatFilter): { tier: string; kind: TierKind } {
 /**
  * Which filters fold into "Show N more": pseudo totals and hidden filters that are off. Decided
  * once per filter, the first time it is drawn, so a line does not jump into the fold when the user
- * turns it off.
+ * turns it off; a folded one the user turns on leaves the fold for good (it must not search unseen).
  */
 const foldedOnce = new WeakMap<StatFilter, boolean>();
 
 function folded(filter: StatFilter): boolean {
   let fold = foldedOnce.get(filter);
+  if (fold && !filter.disabled) {
+    fold = false;
+    foldedOnce.set(filter, fold);
+  }
   if (fold == null) {
     fold = filter.disabled && (filter.hidden != null || filter.tag === FilterTag.Pseudo);
     foldedOnce.set(filter, fold);

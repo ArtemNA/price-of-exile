@@ -15,8 +15,8 @@
 
 param(
   [string]$Out = (Join-Path $env:TEMP 'poe2-bg-check'),
-  # The theme to check: '' = the build's default (Graphite), 'ee2', or 'price-of-exile-2' (ours, two columns).
-  # Graphite and EE2 share the EE2 layout (the item editor in its popover).
+  # The theme to check: '' = the build's default (the game look, id 'price-of-exile-2'), 'graphite' or 'ee2'.
+  # All three share one layout (stage 21): the search card, the item editor in its popover.
   [string]$Theme = '',
   # A picture for the fake game instead of its text (README screenshots): the card's screenshot is
   # then also taken over it, as the overlay stands over the game ("<name>-scene.png").
@@ -35,7 +35,7 @@ $ErrorActionPreference = 'Stop'
 # The EE2 layout (Graphite, EE2) or ours; screenshots are named after the theme.
 # Every theme lays the price check out as one column since stage 21 (the two-column look is gone).
 $ee2Layout = $true
-$shotPrefix = if ($Theme) { $Theme } else { 'graphite' }
+$shotPrefix = if ($Theme) { $Theme } else { 'game' }
 $root = Split-Path $PSScriptRoot -Parent
 . (Join-Path $PSScriptRoot 'hidden-desktop.ps1')
 

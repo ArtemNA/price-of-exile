@@ -294,6 +294,12 @@ describe('search card: lines of the card (stage 21)', () => {
     const total = shown.find((l) => l.filter.text.trim() === '#% total Elemental Resistance')!.filter;
     total.disabled = true;
     expect(cardLines(quick.stats).shown.some((l) => l.filter === total)).toBe(true);
+    // A folded line the user turns on leaves the fold: it must not search unseen.
+    const folded = more[0].filter;
+    folded.disabled = false;
+    expect(cardLines(quick.stats).shown.some((l) => l.filter === folded)).toBe(true);
+    folded.disabled = true;
+    expect(cardLines(quick.stats).shown.some((l) => l.filter === folded)).toBe(true);
   });
 
   it('names the property a local mod is part of', () => {

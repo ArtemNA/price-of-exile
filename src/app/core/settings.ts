@@ -91,7 +91,7 @@ export interface Settings {
   /** Install a new version when the overlay starts (never in the middle of a session). */
   autoUpdate: boolean;
   popupPosition: PopupPosition;
-  /** The app's look: ours or an addon theme built in (src/app/themes.ts); '' = the build's default. */
+  /** The app's look: one of the themes built in (src/app/themes.ts); '' = the build's default. */
   theme: string;
   hotkeys: Record<HotkeyAction, string | null>;
   /**
@@ -155,7 +155,7 @@ export function defaultSettings(): Settings {
  * types: on means instant buyout, off meant online sellers.
  * Version 2 had the PoE1 map marks and stash search presets: version 3 has PoE2 ones (`upgradeMapCheck`,
  * `upgradeStashSearch`). Version 3 had the default map marks of the English game only.
- * Version 5 starts everyone once on the build's default theme (`THEME_RESET_VERSION`, the Graphite look).
+ * Version 5 starts everyone once on the build's default theme (`THEME_RESET_VERSION`, then the Graphite look).
  * Fields added later (`copyKey`, `theme`) get their defaults without a new version. Unknown or missing
  * fields fall back to the defaults, so a damaged file still loads; so do values the app cannot use
  * (a game language without data, a listing type the trade site does not know, a hotkey that is

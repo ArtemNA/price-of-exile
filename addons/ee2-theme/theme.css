@@ -188,9 +188,9 @@ html[data-theme='graphite'] {
 }
 
 /* EE2 rounds its buttons, fields and chips. */
-html:is([data-theme='ee2'], [data-theme='graphite'], [data-theme='price-of-exile-2']) button,
-html:is([data-theme='ee2'], [data-theme='graphite'], [data-theme='price-of-exile-2']) input,
-html:is([data-theme='ee2'], [data-theme='graphite'], [data-theme='price-of-exile-2']) select {
+html:is([data-theme='ee2'], [data-theme='graphite']) button,
+html:is([data-theme='ee2'], [data-theme='graphite']) input,
+html:is([data-theme='ee2'], [data-theme='graphite']) select {
   border-radius: 0.25rem;
 }
 
@@ -206,71 +206,91 @@ html:is([data-theme='ee2'], [data-theme='graphite'], [data-theme='price-of-exile
 }
 
 /* EE2 (Tailwind 3) shows a hand over everything clickable; Tailwind 4 does not by default. */
-html:is([data-theme='ee2'], [data-theme='graphite'], [data-theme='price-of-exile-2']) button:not(:disabled),
-html:is([data-theme='ee2'], [data-theme='graphite'], [data-theme='price-of-exile-2']) [role='button'],
-html:is([data-theme='ee2'], [data-theme='graphite'], [data-theme='price-of-exile-2']) select:not(:disabled),
-html:is([data-theme='ee2'], [data-theme='graphite'], [data-theme='price-of-exile-2']) input[type='checkbox']:not(:disabled),
-html:is([data-theme='ee2'], [data-theme='graphite'], [data-theme='price-of-exile-2']) input[type='radio']:not(:disabled),
-html:is([data-theme='ee2'], [data-theme='graphite'], [data-theme='price-of-exile-2']) label:has(> input[type='checkbox'], > input[type='radio']) {
+html:is([data-theme='ee2'], [data-theme='graphite']) button:not(:disabled),
+html:is([data-theme='ee2'], [data-theme='graphite']) [role='button'],
+html:is([data-theme='ee2'], [data-theme='graphite']) select:not(:disabled),
+html:is([data-theme='ee2'], [data-theme='graphite']) input[type='checkbox']:not(:disabled),
+html:is([data-theme='ee2'], [data-theme='graphite']) input[type='radio']:not(:disabled),
+html:is([data-theme='ee2'], [data-theme='graphite']) label:has(> input[type='checkbox'], > input[type='radio']) {
   cursor: pointer;
 }
 
-/* The game's look (stage 21, the owner's pick: the poe2-companion card): the EE2 layout in the game's tooltip
-   colours, with the tooltip's header art per rarity (GGG art, kept in public/images/item-display) and Fontin. Only
-   the price check takes it: the other windows keep the app's own palette (src/styles.css). */
+/* The game's look (stage 21, the owner's pick: the poe2-companion card): the EE2 layout in the colours of the
+   game's tooltip (near-black, bronze lines, grey text, gold accents), its header art and separators per rarity
+   (GGG art, public/images/item-display) and Fontin for the card. Only the price check takes it: the other windows
+   keep the app's own palette (src/styles.css). */
 html[data-theme='price-of-exile-2'] {
-  --ee2-900: #111214; /* title bar, inputs */
-  --ee2-800: #16171b; /* window body */
-  --ee2-700: #2f323a; /* lines, buttons */
-  --ee2-600: #8c8980; /* dim text */
-  --ee2-500: #9a978f; /* muted text, borders */
-  --ee2-400: #f0ede6; /* button text */
-  --ee2-300: #e8d9b0; /* input text */
-  --ee2-200: #e4e2dc; /* text */
-  --ee2-stripe: #1c1d22;
-  --ee2-yellow: #d8b46a;
-  --ee2-tier1-bg: #b08a3e;
-  --ee2-tier2: #e8cf94;
-  --ee2-yellow-ink: #16171b;
-  --ee2-700-ink: #e4e2dc;
-  --card-accent: #d8b46a;
-  --card-on-line: #d8b46a;
-  --card-on-bg: #24221c;
-  --card-mod: #8888ff;
-  --card-prefix: #e0906a;
-  --card-suffix: #7cb8e8;
+  --ee2-900: #050505; /* title bar, inputs */
+  --ee2-800: #0c0b0a; /* window body */
+  --ee2-700: #2b241b; /* lines, buttons (bronze) */
+  --ee2-600: #7f7f7f; /* dim text */
+  --ee2-500: #9a9a9a; /* muted text, borders */
+  --ee2-400: #e2c48d; /* button text (gold) */
+  --ee2-300: #f0e2c4; /* input text */
+  --ee2-200: #c8c8c8; /* text */
+  --ee2-stripe: #100e0c;
+  --ee2-yellow: #e2c48d;
+  --ee2-tier1-bg: #a8874f;
+  --ee2-tier2: #e2c48d;
+  --ee2-yellow-ink: #0c0b0a;
+  --ee2-700-ink: #c8c8c8;
+  --card-box: rgba(8, 8, 8, 0.98);
+  --card-input: #0c0b0a;
+  --card-input-line: #2b241b;
+  --card-accent: #e2c48d;
+  --card-on-line: rgba(226, 196, 141, 0.4);
+  --card-on-bg: rgba(226, 196, 141, 0.12);
+  --card-tier: #8fb3e8;
+  --card-prefix: #8fb3e8;
+  --card-suffix: #8fb3e8;
 }
 html[data-theme='price-of-exile-2'] .ee2-price-check {
   font-family: 'FontinSmallCaps', 'Alegreya SC', serif;
 }
+/* Buttons, fields and lists inside the price check: EE2's rounding and pointer, as in its own themes. */
+html[data-theme='price-of-exile-2'] .ee2-price-check :is(button, input, select) { border-radius: 0.2rem; }
+html[data-theme='price-of-exile-2'] .ee2-price-check :is(button:not(:disabled), select:not(:disabled), [role='button']) { cursor: pointer; }
+html[data-theme='price-of-exile-2'] .ee2-price-check .ee2-card { --card-box: rgba(8, 8, 8, 0.98); }
 html[data-theme='price-of-exile-2'] .ee2-price-check .ee2-card-head {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  min-height: 54px;
-  margin: 0 -0.25rem 0.25rem;
-  padding: 0 2.5rem;
-  border: 0;
+  min-height: 55px;
+  margin: 0.4rem 0.4rem 0.2rem;
+  padding: 0 3rem;
   background-repeat: no-repeat, no-repeat, repeat-x;
   background-position: left center, right center, center;
   background-size: auto 100%, auto 100%, auto 100%;
 }
+html[data-theme='price-of-exile-2'] .ee2-price-check .ee2-card-head :is(.ee2-card-name, .ee2-card-base) { line-height: 1.25rem; }
 html[data-theme='price-of-exile-2'] .ee2-price-check .ee2-card-head[data-rarity='normal'] {
-  min-height: 34px;
   background-image: url('/images/item-display/normal-left.png'), url('/images/item-display/normal-right.png'), url('/images/item-display/normal-middle.png');
 }
 html[data-theme='price-of-exile-2'] .ee2-price-check .ee2-card-head[data-rarity='magic'] {
-  min-height: 34px;
   background-image: url('/images/item-display/magic-left.png'), url('/images/item-display/magic-right.png'), url('/images/item-display/magic-middle.png');
 }
 html[data-theme='price-of-exile-2'] .ee2-price-check .ee2-card-head[data-rarity='rare'] {
+  min-height: 70px;
   background-image: url('/images/item-display/rare-double-left.png'), url('/images/item-display/rare-double-right.png'), url('/images/item-display/rare-double-middle.png');
 }
 html[data-theme='price-of-exile-2'] .ee2-price-check .ee2-card-head[data-rarity='unique'] {
+  min-height: 70px;
   background-image: url('/images/item-display/unique-double-left.png'), url('/images/item-display/unique-double-right.png'), url('/images/item-display/unique-double-middle.png');
 }
-html[data-theme='price-of-exile-2'] .ee2-price-check .ee2-card-name { font-size: 1.35rem; line-height: 1.5rem; }
+/* The game's separator, per rarity (normal and magic share the magic one, as the companion card does). */
 html[data-theme='price-of-exile-2'] .ee2-price-check .ee2-card-sep {
-  height: 7px;
-  background: url('/images/item-display/separator-rare.png') center / auto 100% no-repeat;
+  height: 8px;
+  margin: 0.3rem 0;
+  background: url('/images/item-display/separator-magic.png') center / 221px 8px no-repeat;
 }
+html[data-theme='price-of-exile-2'] .ee2-price-check .ee2-card[data-rarity='rare'] .ee2-card-sep { background-image: url('/images/item-display/separator-rare.png'); }
+html[data-theme='price-of-exile-2'] .ee2-price-check .ee2-card[data-rarity='unique'] .ee2-card-sep { background-image: url('/images/item-display/separator-unique.png'); }
+html[data-theme='price-of-exile-2'] .ee2-price-check .ee2-card-search {
+  color: #e2c48d;
+  background: linear-gradient(180deg, #1d1710, #0f0c08);
+  border: 1px solid #6e5634;
+  letter-spacing: 0.06em;
+}
+html[data-theme='price-of-exile-2'] .ee2-price-check .ee2-card-search:hover { border-color: #a8874f; color: #f6e2b5; }
+/* Listings and the small print in a plain face, as the companion card has them. */
+html[data-theme='price-of-exile-2'] .ee2-price-check :is(table, .ee2-sans) { font-family: 'Inter', 'Segoe UI', system-ui, sans-serif; }

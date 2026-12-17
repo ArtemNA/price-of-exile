@@ -536,90 +536,138 @@
   border-left: 8px solid #fff;
 }
 
-/* ---- The search card (stage 21, "variant 1"): the item as the game's tooltip, a rail of min / max beside it ---- */
+/* ---- The search card (stage 21, "variant 1"): the item as the game's tooltip in a box of its own, a rail of
+   min / max beside it (outside the box). Colours from --ee2-* and a few --card-* a theme may set. ---- */
 .ee2-price-check .ee2-card {
-  --card-rail: 9.5rem;
+  --card-rail: 8.75rem;
+  --card-gap: 0.75rem;
+  --card-sans: 'Inter', 'Segoe UI', system-ui, sans-serif;
   margin-bottom: 0.75rem;
   color: var(--ee2-200);
+  /* The box: drawn behind the left column only, so the rail stands beside it. */
+  background: linear-gradient(to right, var(--card-box, var(--ee2-900)) calc(100% - var(--card-rail) - var(--card-gap)), transparent 0);
+  border-radius: 0.25rem;
 }
-.ee2-price-check .ee2-card-head {
-  text-align: center;
-  padding: 0.35rem 0.5rem 0.5rem;
-  border-bottom: 1px solid var(--ee2-700);
-}
-.ee2-price-check .ee2-card-name { font-size: 1.3rem; line-height: 1.6rem; }
-.ee2-price-check .ee2-card-base { color: var(--ee2-500); }
-.ee2-price-check .ee2-card-head[data-rarity='normal'] .ee2-card-name { color: var(--card-normal, #c8c8c8); }
-.ee2-price-check .ee2-card-head[data-rarity='magic'] .ee2-card-name { color: var(--card-magic, #8888ff); }
-.ee2-price-check .ee2-card-head[data-rarity='rare'] .ee2-card-name { color: var(--card-rare, #ffff77); }
-.ee2-price-check .ee2-card-head[data-rarity='unique'] .ee2-card-name { color: var(--card-unique, #af6025); }
-.ee2-price-check .ee2-card-value { color: var(--ee2-200); }
-.ee2-price-check .ee2-card-value[data-rarity='magic'] { color: var(--card-magic, #8888ff); }
-.ee2-price-check .ee2-card-value[data-rarity='rare'] { color: var(--card-rare, #ffff77); }
 .ee2-price-check .ee2-card-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) var(--card-rail);
   align-items: center;
-  column-gap: 0.5rem;
-  min-height: 1.6rem;
+  column-gap: var(--card-gap);
+  min-height: 1.55rem;
 }
+.ee2-price-check .ee2-card-head {
+  position: relative;
+  text-align: center;
+  padding: 0.5rem 2.5rem 0.4rem;
+}
+.ee2-price-check .ee2-card-name { font-size: 1.3rem; line-height: 1.5rem; }
+.ee2-price-check .ee2-card-base { display: block; width: 100%; color: var(--ee2-600); font-size: 0.9rem; text-align: center; }
+.ee2-price-check button.ee2-card-base:hover { color: var(--ee2-400); }
+.ee2-price-check .ee2-card-base-on { color: var(--ee2-200); }
+.ee2-price-check .ee2-card-base-on { text-decoration: underline; text-underline-offset: 0.2em; }
+.ee2-price-check .ee2-card-head[data-rarity='normal'] .ee2-card-name { color: var(--card-normal, #c8c8c8); }
+.ee2-price-check .ee2-card-head[data-rarity='magic'] .ee2-card-name,
+.ee2-price-check .ee2-card-rarity[data-rarity='magic'] { color: var(--card-magic, #8888ff); }
+.ee2-price-check .ee2-card-head[data-rarity='rare'] .ee2-card-name,
+.ee2-price-check .ee2-card-rarity[data-rarity='rare'] { color: var(--card-rare, #ffff77); }
+.ee2-price-check .ee2-card-head[data-rarity='unique'] .ee2-card-name { color: var(--card-unique, #af6025); }
+.ee2-price-check .ee2-card-value { color: var(--ee2-200); }
 .ee2-price-check .ee2-card-line {
   display: grid;
-  grid-template-columns: 2.25rem minmax(0, 1fr) 2.5rem;
+  grid-template-columns: 2.25rem minmax(0, 1fr) 2.25rem;
   align-items: center;
   min-height: 1.5rem;
-  border: 1px solid transparent;
-  border-radius: 0.2rem;
+  padding: 0;
+  border: 0;
   background: transparent;
   color: var(--ee2-500);
   text-align: center;
 }
-.ee2-price-check button.ee2-card-line:hover { background: var(--ee2-900); }
-.ee2-price-check .ee2-card-line.ee2-card-on {
-  border-color: var(--card-on-line, var(--ee2-500));
-  background: var(--card-on-bg, var(--ee2-900));
-  color: var(--ee2-200);
-}
-.ee2-price-check .ee2-card-meta { color: var(--ee2-500); }
+.ee2-price-check button.ee2-card-line:hover { background: rgba(255, 255, 255, 0.04); }
 .ee2-price-check .ee2-card-static { cursor: default; }
-.ee2-price-check .ee2-card-tier { font-size: 0.75rem; text-align: left; padding-left: 0.25rem; }
-.ee2-price-check .ee2-card-tier[data-kind='prefix'] { color: var(--card-prefix, #e0906a); }
-.ee2-price-check .ee2-card-tier[data-kind='suffix'] { color: var(--card-suffix, #7cb8e8); }
-.ee2-price-check .ee2-card-tier[data-kind='implicit'],
-.ee2-price-check .ee2-card-tier[data-kind='rune'],
-.ee2-price-check .ee2-card-tier[data-kind='sum'] { color: var(--ee2-600); }
-.ee2-price-check .ee2-card-text { color: var(--card-mod, #8888ff); }
+.ee2-price-check .ee2-card-text {
+  display: inline-block;
+  padding: 0 0.35rem;
+  color: var(--card-mod, #8888ff);
+  overflow-wrap: anywhere;
+  line-height: 1.2rem;
+}
+.ee2-price-check .ee2-card-text span { color: inherit; }
+.ee2-price-check .ee2-card-meta-text,
 .ee2-price-check .ee2-card-text[data-tag='property'] { color: var(--ee2-200); }
+.ee2-price-check .ee2-card-text[data-tag='fractured'] { color: var(--card-fractured, #a29162); }
+.ee2-price-check .ee2-card-text[data-tag='desecrated'] { color: var(--card-desecrated, #b98ff0); }
+.ee2-price-check .ee2-card-text[data-tag='crafted'] { color: var(--card-crafted, #b4b4ff); }
 .ee2-price-check .ee2-card-text[data-tag='rune'],
 .ee2-price-check .ee2-card-text[data-tag='added-rune'] { color: var(--card-rune, #b8c4d6); }
-.ee2-price-check .ee2-card-text[data-tag='implicit'] { color: var(--card-implicit, var(--card-mod, #8888ff)); }
 .ee2-price-check .ee2-card-text[data-tag='pseudo'] { color: var(--ee2-500); }
-.ee2-price-check .ee2-card-on .ee2-card-text { color: var(--ee2-200); }
-.ee2-price-check .ee2-card-held { font-size: 0.7rem; color: var(--ee2-600); text-align: right; padding-right: 0.25rem; }
-.ee2-price-check .ee2-card-rail { display: flex; gap: 0.25rem; align-items: center; }
-.ee2-price-check .ee2-card-rail-off { opacity: 0.45; }
+.ee2-price-check .ee2-card-unknown { color: var(--ee2-600); }
+.ee2-price-check .ee2-card-line:not(.ee2-card-on):not(.ee2-card-static) .ee2-card-text { opacity: 0.55; }
+/* On: the text framed, as the game marks a hovered mod; mods in their blue, item lines and properties in gold. */
+.ee2-price-check .ee2-card-on .ee2-card-text {
+  background: var(--card-on-mod-bg, rgba(136, 136, 255, 0.16));
+  outline: 1px solid var(--card-on-mod-line, rgba(136, 136, 255, 0.45));
+}
+.ee2-price-check .ee2-card-on .ee2-card-meta-text,
+.ee2-price-check .ee2-card-on .ee2-card-text[data-tag='property'],
+.ee2-price-check .ee2-card-on .ee2-card-text[data-tag='pseudo'] {
+  color: var(--ee2-200);
+  background: var(--card-on-bg, rgba(226, 196, 141, 0.12));
+  outline-color: var(--card-on-line, rgba(226, 196, 141, 0.4));
+}
+.ee2-price-check .ee2-card-tier,
+.ee2-price-check .ee2-card-held,
+.ee2-price-check .ee2-card-rail,
+.ee2-price-check .ee2-card-note,
+.ee2-price-check .ee2-card-count { font-family: var(--card-sans); }
+.ee2-price-check .ee2-card-tier { font-size: 0.72rem; font-weight: 700; text-align: left; padding-left: 0.4rem; color: var(--card-tier, #8fb3e8); }
+.ee2-price-check .ee2-card-tier[data-kind='prefix'] { color: var(--card-prefix, var(--card-tier, #8fb3e8)); }
+.ee2-price-check .ee2-card-tier[data-kind='suffix'] { color: var(--card-suffix, var(--card-tier, #8fb3e8)); }
+.ee2-price-check .ee2-card-tier[data-kind='implicit'],
+.ee2-price-check .ee2-card-tier[data-kind='rune'],
+.ee2-price-check .ee2-card-tier[data-kind='sum'] { color: var(--ee2-600); font-weight: 400; }
+.ee2-price-check .ee2-card-held { font-size: 0.68rem; color: var(--ee2-600); text-align: right; padding-right: 0.4rem; }
+.ee2-price-check .ee2-card-rail { display: flex; gap: 0.25rem; align-items: center; font-size: 0.75rem; color: var(--ee2-600); }
+.ee2-price-check .ee2-card-extra { flex: none; width: 1.5rem; text-align: center; }
+.ee2-price-check .ee2-card-q { font-size: 0.65rem; color: var(--ee2-600); }
+.ee2-price-check .ee2-card-fractured { height: 1.25rem; border: 1px solid var(--ee2-700); border-radius: 0.2rem; font-size: 0.7rem; color: var(--ee2-600); }
+.ee2-price-check .ee2-card-fractured-on { border-color: var(--card-fractured, #a29162); color: var(--card-fractured, #a29162); }
+.ee2-price-check .ee2-card-oils { display: flex; align-items: center; gap: 0.2rem; white-space: nowrap; }
+.ee2-price-check .ee2-card-rail.ee2-roll-inputs app-num-input input {
+  width: 3.4rem;
+  height: 1.3rem;
+  font-family: var(--card-sans);
+  font-size: 0.75rem;
+  background: var(--card-input, var(--ee2-900));
+  border: 1px solid var(--card-input-line, var(--ee2-700));
+  border-radius: 0.15rem;
+}
+/* A line that is off shows its min dimmed and no max; the max shows on a line that is on, under the pointer or in focus. */
+.ee2-price-check .ee2-card-rail-off { opacity: 0.5; }
+.ee2-price-check .ee2-card-row:hover .ee2-card-rail-off,
 .ee2-price-check .ee2-card-rail-off:focus-within { opacity: 1; }
-.ee2-price-check .ee2-card-heads { font-size: 0.7rem; letter-spacing: 0.06em; color: var(--ee2-600); text-transform: uppercase; }
-.ee2-price-check .ee2-card-heads .ee2-card-line { color: var(--ee2-600); }
-.ee2-price-check .ee2-card-heads .ee2-card-rail span { width: 4rem; }
+.ee2-price-check .ee2-card-row:not(:hover) .ee2-card-rail-off:not(:focus-within) .ee2-card-max { visibility: hidden; }
 .ee2-price-check .ee2-card-select {
   width: 100%;
-  height: 1.5rem;
-  background: var(--ee2-900);
+  height: 1.4rem;
+  font-family: var(--card-sans);
+  font-size: 0.75rem;
+  background: var(--card-input, var(--ee2-900));
   color: var(--ee2-200);
-  border: 1px solid var(--ee2-600);
+  border: 1px solid var(--card-input-line, var(--ee2-700));
 }
-.ee2-price-check .ee2-card-sep { height: 1px; background: var(--ee2-700); margin: 0.35rem 2.5rem; }
-.ee2-price-check .ee2-card-more { display: block; width: 100%; padding: 0.3rem 0; color: var(--ee2-600); text-align: center; }
+.ee2-price-check .ee2-card-sep { height: 1px; margin: 0.35rem 3rem; background: var(--ee2-700); }
+.ee2-price-check .ee2-card-more { display: block; width: 100%; padding: 0.25rem 0; color: var(--ee2-600); text-align: center; font-size: 0.9rem; }
 .ee2-price-check .ee2-card-more:hover { color: var(--ee2-400); }
-.ee2-price-check .ee2-card-note { font-size: 0.8rem; color: var(--ee2-600); }
+.ee2-price-check .ee2-card-note { font-size: 0.75rem; color: var(--ee2-600); }
+.ee2-price-check .ee2-card-center { text-align: center; padding: 0.2rem 0; }
+.ee2-price-check .ee2-card-count { font-size: 0.7rem; color: var(--ee2-600); justify-content: flex-end; padding-right: 0.25rem; }
+.ee2-price-check .ee2-card-state { color: var(--ee2-500); }
+.ee2-price-check .ee2-card-state[data-state='only'] { color: var(--card-corrupted, #d20000); }
 .ee2-price-check .ee2-card-options { display: flex; gap: 0.25rem; justify-content: center; padding-bottom: 0.2rem; }
-.ee2-price-check .ee2-card-profiles { display: flex; justify-content: center; gap: 1.5rem; padding: 0.4rem 0 0.25rem; }
+.ee2-price-check .ee2-card-profiles { display: flex; justify-content: center; gap: 1.25rem; padding: 0.35rem 0 0.45rem; }
 .ee2-price-check .ee2-card-profile { display: flex; align-items: center; gap: 0.4rem; font-size: 1.05rem; color: var(--ee2-600); }
 .ee2-price-check .ee2-card-profile-on { color: var(--ee2-200); }
-.ee2-price-check .ee2-card-diamond { width: 0.55rem; height: 0.55rem; transform: rotate(45deg); border: 1px solid currentColor; }
-.ee2-price-check .ee2-card-profile-on .ee2-card-diamond { background: var(--card-accent, var(--ee2-500)); }
-.ee2-price-check .ee2-card-search { width: 100%; height: 2.5rem; font-size: 1.1rem; }
-.ee2-price-check .ee2-card-rail.ee2-roll-inputs app-num-input input { width: 4.5rem; height: 1.4rem; }
-.ee2-price-check .ee2-card-heads .ee2-card-rail span { width: 4.5rem; text-align: center; }
-.ee2-price-check .ee2-card-text span { color: inherit; }
+.ee2-price-check .ee2-card-diamond { width: 0.5rem; height: 0.5rem; transform: rotate(45deg); border: 1.5px solid currentColor; }
+.ee2-price-check .ee2-card-profile-on .ee2-card-diamond { border-color: var(--card-accent, var(--ee2-500)); background: var(--card-accent, var(--ee2-500)); }
+.ee2-price-check .ee2-card-search { width: 100%; height: 2.5rem; font-size: 1.15rem; }
