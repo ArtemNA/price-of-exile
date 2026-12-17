@@ -491,7 +491,13 @@ export class PriceCheckPanel {
 
   protected selectTab(id: string): void {
     if (!this.tabReady(id) || id === this.activeTab()) return;
-    clearTimeout(this.fallbackTimer); // a pending fallback retry would pull the user back from the tab they chose
+    // A pending fallback retry would pull the user back from the tab they chose: dropped, and Search
+    // waits for them (the note of it goes too).
+    if (this.exactFellBack()) {
+      clearTimeout(this.fallbackTimer);
+      this.exactFellBack.set(false);
+      this.stale.set(true);
+    }
     const searchTab = !INFO_TABS.includes(this.activeTab()) && !INFO_TABS.includes(id);
     this.tabChoice.set(id as Tab);
     // poe.ninja and Wiki show the same item: switching to them and back keeps the search results.
@@ -901,8 +907,8 @@ export class PriceCheckPanel {
   private fallBackFromExact(searched: FilterPreset, run: number): void {
     const presets = this.presets();
     if (run !== this.searchRun || !this.fallbackArmed || !presets || activePreset(presets) !== searched) return;
-    if (INFO_TABS.includes(this.activeTab())) return; // the user went to poe.ninja or Wiki meanwhile
     this.fallbackArmed = false;
+    if (INFO_TABS.includes(this.activeTab())) return; // the user went to poe.ninja or Wiki meanwhile
     if (cardProfile(searched.id) !== 'exact') return;
     const result = this.search.searchResult();
     if (!result || result.total !== 0 || this.search.error()) return;
