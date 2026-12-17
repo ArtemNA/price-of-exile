@@ -302,6 +302,20 @@ describe('search card: lines of the card (stage 21)', () => {
     expect(cardLines(quick.stats).shown.some((l) => l.filter === folded)).toBe(true);
   });
 
+  it('folds only sums: every mod of the item stays a line, even one EE2 hides', () => {
+    for (const fixture of [items.UNIQUE_MACE, items.RARE_RING, items.RARE_BOW]) {
+      for (const id of ['card.quick', 'card.exact']) {
+        const stats = tab(fixture, id).stats;
+        const { shown, more } = cardLines(stats);
+        expect(more.every((l) => l.filter.tag === 'pseudo')).toBe(true);
+        expect(stats.filter((s) => s.tag !== 'pseudo').every((s) => shown.some((l) => l.filter === s))).toBe(true);
+      }
+    }
+    // A unique's fixed roll is hidden by EE2 and still a line of the card.
+    const fixed = tab(items.UNIQUE_MACE, 'card.exact').stats.filter((s) => s.tag !== 'pseudo' && s.hidden);
+    expect(fixed.length).toBeGreaterThan(0);
+  });
+
   it('names the property a local mod is part of', () => {
     const exact = tab(items.MAGIC_GREATMACE_LOCAL, 'card.exact');
     const adds = cardLines(exact.stats).shown.find((l) => l.filter.text === 'Adds # to # Physical Damage')!;

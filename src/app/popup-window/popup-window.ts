@@ -23,6 +23,7 @@ import { UnidentifiedPicker } from '../price-check/unidentified-picker';
 import type { BaseType } from '@/assets/data';
 import { ItemView, lacksModDetails, toItemView } from './item-view';
 import { installPriceReader } from '../reader/reader-pricing';
+import { concealPopup, popupRevealed, revealPopup } from './reveal';
 
 /** The popup: price check (title bar with league and divine rates, filters, listings), item check or map check. */
 @Component({
@@ -35,6 +36,8 @@ import { installPriceReader } from '../reader/reader-pricing';
 })
 export class PopupWindow {
   protected readonly target = signal<CheckTarget>('price-check');
+  /** The content is invisible from the hotkey until the new item is drawn at its final size (reveal.ts). */
+  protected readonly revealed = popupRevealed;
   /**
    * The window is still at the host's default size until the first fit: no scrollbar then, or it
    * flashes for a frame while the content does not fit yet.
@@ -122,7 +125,10 @@ export class PopupWindow {
     effect(() => trackCurrencyRates(settings().leagueId));
     installPriceReader(this.injector, () => dataReady.then(() => undefined));
 
+    // Hidden: nothing of this item may show when the window is shown for the next one.
+    const unlistenHidden = listen('popup-hidden', () => concealPopup());
     const unlisten = listen<ItemTextEvent>('item-text', async ({ payload }) => {
+      concealPopup();
       host.popupLostKeyboard(); // a new check: the popup was hidden or never had it
       this.menu.set(null);
       this.error.set(null);
@@ -138,6 +144,7 @@ export class PopupWindow {
         await dataReady;
       } catch {
         this.fitting.set(false);
+        revealPopup();
         return;
       }
       const result = parseClipboard(payload.text);
@@ -162,7 +169,12 @@ export class PopupWindow {
         this.languageMismatch.set(copiedIn && chosen && copiedIn.id !== chosen.id ? { copied: copiedIn.label, chosen: chosen.label } : null);
       }
       // Fit even when the height did not change: the host has just shown the window at the default size.
-      afterNextRender(() => this.fit(), { injector: this.injector });
+      afterNextRender(() => {
+        this.fit();
+        // A price check with its panel shows once the panel has its size (PriceCheckPanel); the rest now.
+        const panel = this.target() === 'price-check' && this.parsed() && !this.variants().length;
+        if (!panel && this.target() === 'price-check') revealPopup();
+      }, { injector: this.injector });
     });
     // Link and stash search hotkeys: act on the item, the popup stays as it is.
     const unlistenAction = listen<ItemActionEvent>('item-action', async ({ payload }) => {
@@ -187,6 +199,7 @@ export class PopupWindow {
     inject(DestroyRef).onDestroy(() => {
       resizes.disconnect();
       void unlisten.then((fn) => fn());
+      void unlistenHidden.then((fn) => fn());
       void unlistenAction.then((fn) => fn());
     });
   }
@@ -196,13 +209,17 @@ export class PopupWindow {
     const content = this.fitContent()?.nativeElement;
     const section = content?.closest('section');
     if (!content || !section || this.target() === 'price-check') return this.fitting.set(false);
+    const reveal = () => revealPopup();
     const chrome = section.offsetHeight - (content.parentElement?.clientHeight ?? 0);
     const width = this.target() === 'stash-search' ? STASH_PANEL_WIDTH : this.mapCheck() ? MAP_CHECK_WIDTH : ITEM_CHECK_WIDTH;
     // Scrolling comes back once the window has its new size (two frames: resize, then layout).
     void host
       .fitPopup(this.target(), width, Math.ceil(content.offsetHeight + chrome))
       .catch(() => undefined)
-      .finally(() => requestAnimationFrame(() => requestAnimationFrame(() => this.fitting.set(false))));
+      .finally(() => {
+        requestAnimationFrame(() => requestAnimationFrame(() => this.fitting.set(false)));
+        reveal();
+      });
   }
 
   /** A click outside the number fields ends typing: keyboard back to the game (no-op otherwise). */
@@ -234,6 +251,7 @@ export class PopupWindow {
   }
 
   protected identify(unique: BaseType): void {
+    concealPopup();
     const item = identifyAs(this.parsed()!, unique);
     this.variants.set([]);
     this.parsed.set(item);

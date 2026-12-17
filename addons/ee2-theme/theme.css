@@ -259,8 +259,8 @@ html[data-theme='price-of-exile-2'] .ee2-price-check .ee2-card-head {
   flex-direction: column;
   justify-content: center;
   min-height: 55px;
-  margin: 0.4rem 0.4rem 0.2rem;
-  padding: 0 3rem;
+  margin: 0 0 0.1rem;
+  padding: 0 2.75rem;
   background-repeat: no-repeat, no-repeat, repeat-x;
   background-position: left center, right center, center;
   background-size: auto 100%, auto 100%, auto 100%;
@@ -283,7 +283,7 @@ html[data-theme='price-of-exile-2'] .ee2-price-check .ee2-card-head[data-rarity=
 /* The game's separator, per rarity (normal and magic share the magic one, as the companion card does). */
 html[data-theme='price-of-exile-2'] .ee2-price-check .ee2-card-sep {
   height: 8px;
-  margin: 0.3rem 0;
+  margin: 0.15rem 0;
   background: url('/images/item-display/separator-magic.png') center / 221px 8px no-repeat;
 }
 html[data-theme='price-of-exile-2'] .ee2-price-check .ee2-card[data-rarity='rare'] .ee2-card-sep { background-image: url('/images/item-display/separator-rare.png'); }

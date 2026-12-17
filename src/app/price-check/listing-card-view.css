@@ -38,6 +38,9 @@
 .art > img {
   display: block;
   width: 100%;
+  /* The item's own cells (w x h of 48 px): some trade pictures are taller, with empty space below. */
+  object-fit: contain;
+  object-position: top;
 }
 .sockets {
   position: absolute;

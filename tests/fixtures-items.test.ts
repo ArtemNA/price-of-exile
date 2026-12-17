@@ -19,8 +19,8 @@ const TABLET_OLD_BASE = 'Delirium Precursor Tablet';
 describe('PoE2 item fixtures', () => {
   const files = readdirSync(FIXTURES).filter((file) => file.endsWith('.txt'));
 
-  it('has all 27 item texts', () => {
-    expect(files).toHaveLength(27);
+  it('has all 28 item texts', () => {
+    expect(files).toHaveLength(28);
   });
 
   it.each(files.filter((file) => file !== 'tablet.txt'))('parses %s', (file) => {
@@ -80,6 +80,10 @@ describe('PoE2 item fixtures', () => {
     const corrupted = parse('waystone-corrupted.txt');
     expect(corrupted.mapTier).toBe(16);
     expect(corrupted.isCorrupted).toBe(true);
+    // Since the 2026-12 update the properties start with the monster level (the owner's waystone).
+    const leveled = parse('waystone-monster-level.txt');
+    expect(leveled.mapTier).toBe(14);
+    expect([leveled.mapRevives, leveled.mapDropChance, leveled.mapItemRarity]).toEqual([2, 50, 10]);
   });
 
   it('reads the gem level and sockets of a meta gem without an Item Class line', () => {

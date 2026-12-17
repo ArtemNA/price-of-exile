@@ -219,6 +219,38 @@ export class Ee2PriceCheck extends PriceCheckPanel {
   protected lineParts(filter: StatFilter): TextPart[] {
     return this.parts(this.filterText(filter), filter.roll?.value);
   }
+  /** What stands beside the column (the editor, related items) keeps clear of the card's side panel: its width, the gap and a little air. */
+  protected readonly sideOffset = 'calc(var(--card-side, 8rem) + 0.5rem)';
+
+  /** A line that is off and has no value to search (a fixed roll, a mod without a number) shows no empty min / max. */
+  protected rollShown(stat: StatFilter): boolean {
+    const has = (value: number | '' | undefined) => value !== '' && value != null;
+    return !stat.disabled || has(this.rollValue(stat, 'min')) || has(this.rollValue(stat, 'max'));
+  }
+
+  /** The rarity line: between this item's own rarity (a unique stays a unique: not unique) and any. */
+  protected toggleRarity(choice: string): void {
+    const own = this.rarityKey();
+    const mine = own === 'normal' || own === 'magic' || own === 'rare' ? own : 'nonunique';
+    this.setRarityValue(choice === 'any' ? mine : 'any');
+  }
+
+  protected rarityLabel(choice: string): string {
+    return this.rarityChoices.find((option) => option.value === choice)?.label ?? choice;
+  }
+
+  /** The search card's related items block: one list, the item's versions first, then the items around it. */
+  protected readonly relatedEntries = computed(() => {
+    const group = this.related();
+    return !group || 'error' in group ? [] : [...group.related, ...group.items];
+  });
+
+  /** A long name (a magic item's prefix and suffix) gets smaller to stay on one line of the name plate. */
+  protected readonly nameSize = computed(() => {
+    const length = this.view().name.length;
+    return length <= 22 ? null : `${Math.max(0.72, (1.3 * 22) / length).toFixed(2)}rem`;
+  });
+
   /** The card's one-off actions: the id of its Exact (every mod) or Base (no mod) search, when the item has it. */
   protected cardAction(profile: 'exact' | 'base'): string | null {
     return this.ee2Presets().find((preset) => cardProfile(preset.id) === profile)?.id ?? null;

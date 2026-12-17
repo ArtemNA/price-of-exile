@@ -23,10 +23,11 @@
   }
 
   @if (active(); as preset) {
-    <div class="flex min-h-0 grow flex-col p-4">
-      <!-- Name bar (FilterName.vue); the search card has its own header -->
+    <div class="ee2-checks flex min-h-0 grow flex-col">
+      <!-- Name bar (FilterName.vue); the search card has its own header. Other checks (waystones, currency)
+           stand in the same blocks as the card. -->
       @if (!isCard()) {
-      <div class="ee2-filter-name">
+      <div class="ee2-filter-name ee2-card-block ee2-plain-block">
         <button class="truncate rounded border px-2" [class]="nameExact() ? 'border-(--ee2-500)' : 'border-(--ee2-900)'"
           (click)="toggleNameAccuracy()">{{ nameLabel() }}</button>
         @if (preset.filters.corrupted) {
@@ -41,41 +42,15 @@
       </div>
       }
 
-      <!-- poe.ninja line (PriceTrend.vue); the volume block is not shown yet -->
-      @if (ninjaQuick(); as price) {
-        <div class="flex items-center pb-4" style="min-height: 3rem">
-          <ng-container *ngTemplateOutlet="quickPrice; context: { price, img: itemImg(), base: ninjaBaseOnly(), size: itemImgSize(), icon: true }" />
-          @if (trendView(); as trend) {
-            <div class="ee2-trend-btn" role="button" (click)="openNinja()">
-              <div class="text-center">
-                <div class="leading-tight">
-                  @if (trend.forecast === 'down') {
-                    <ee2-icon name="angle-double-down" class="pr-1 text-[#e53e3e]" />
-                  } @else if (trend.forecast === 'up') {
-                    <ee2-icon name="angle-double-up" class="pr-1 text-[#48bb78]" />
-                  } @else {
-                    <span class="ee2-sans pr-1 leading-none text-(--ee2-600)">±</span>
-                  }
-                  <span>{{ trend.text }}</span>
-                </div>
-                <div class="text-xs leading-none text-(--ee2-500)">{{ 'trade_result.graph_7d' | t }}</div>
-              </div>
-              <svg viewBox="0 0 48 32" class="h-8 w-12 overflow-visible" preserveAspectRatio="none">
-                <path [attr.d]="trend.path.area" fill="var(--ee2-700)" />
-                <path [attr.d]="trend.path.line" fill="none" stroke="var(--ee2-500)" stroke-width="1" />
-              </svg>
-            </div>
-          }
-        </div>
-      } @else if (ninjaUnknown()) {
-        <div class="flex items-center pb-4" style="min-height: 3rem">
-          <ng-container *ngTemplateOutlet="quickPrice; context: { price: null, img: itemImg(), base: false, size: itemImgSize(), icon: true }" />
-        </div>
+      <!-- poe.ninja line (PriceTrend.vue); the search card has it under its name plate -->
+      @if (!isCard()) {
+        <ng-container *ngTemplateOutlet="ninjaLine" />
       }
 
       @if (isCard()) {
         <ng-container *ngTemplateOutlet="searchCard" />
       } @else {
+      <div class="ee2-card-block ee2-plain-block">
       <!-- Chips (FiltersBlock.vue) -->
       <div class="flex flex-wrap items-center gap-2 pb-3">
         @for (chip of ee2Chips(); track chip.key) {
@@ -201,26 +176,30 @@
           </div>
         </div>
       }
+      </div>
       }
 
       <!-- Results (TradeListing.vue / TradeBulk.vue), or Search / Trade before searching -->
+      <!-- The search card keeps Search (and the trade site) above the listings: after an edit the listings are
+           old, and the button is the way to search again (lit while they are). -->
+      @if (isCard()) {
+        <div class="ee2-card-block ee2-card-block-actions">
+        <div class="ee2-card-actions">
+          <button class="ee2-btn ee2-card-search" [class.ee2-card-search-stale]="showResults() && stale()" data-test="search" (click)="runSearch()">{{ 'Search' | tr }}</button>
+          @if (activeTab() !== 'bulk') {
+            <button class="ee2-btn ee2-card-trade" [title]="'trade_result.trade' | t" data-test="card-trade" (click)="openTradeSite()"><ee2-icon name="external-link" /></button>
+          }
+        </div>
+        </div>
+      }
       @if (showResults()) {
         @if (activeTab() === 'bulk') {
           <ng-container *ngTemplateOutlet="bulkResults" />
         } @else {
           <ng-container *ngTemplateOutlet="tradeResults" />
         }
-      } @else if (isCard()) {
-        <div class="ee2-card-block ee2-card-block-actions">
-        <div class="ee2-card-actions">
-          <button class="ee2-btn ee2-card-search" data-test="search" (click)="runSearch()">{{ 'Search' | tr }}</button>
-          @if (activeTab() !== 'bulk') {
-            <button class="ee2-btn ee2-card-trade" [title]="'trade_result.trade' | t" data-test="card-trade" (click)="openTradeSite()"><ee2-icon name="external-link" /></button>
-          }
-        </div>
-        </div>
-      } @else {
-        <div class="flex items-center">
+      } @else if (!isCard()) {
+        <div class="ee2-card-block ee2-plain-block flex items-center">
           <div class="flex w-40">
             <button class="ee2-btn" style="min-width: 5rem" data-test="search" (click)="runSearch()">{{ 'Search' | tr }}</button>
           </div>
@@ -264,14 +243,15 @@
   <div class="pointer-events-none relative flex min-w-0 flex-1" [class.flex-row-reverse]="towards === 'left'">
     @if (related && editorOpen() && editorKind(); as kind) {
       <!-- The item editor's popover (EE2: tippy placement "right"): beside the column at the button's height, over the related items -->
-      <div class="ee2-editor ee2-tippy pointer-events-auto absolute z-30 p-0!" [style.top.px]="editorTop()" [class]="towards === 'left' ? 'right-2' : 'left-2'">
+      <div class="ee2-editor ee2-tippy pointer-events-auto absolute z-30 p-0!" [style.top.px]="editorTop()" [class]="towards === 'left' ? 'right-2' : 'left-2'"
+        [style.left]="isCard() && towards !== 'left' ? sideOffset : null" [style.right]="isCard() && towards === 'left' ? sideOffset : null">
         <div class="ee2-tippy-arrow-side" [class]="towards === 'left' ? 'ee2-tippy-arrow-right' : 'ee2-tippy-arrow-left'"></div>
         <div class="w-96 rounded bg-(--ee2-800) p-2 text-(--ee2-300)">
           <app-item-editor [item]="item()" [checked]="checkedItem()" [kind]="kind" [edits]="edits()" [startOpen]="true" (change)="setEdits($event)" />
         </div>
       </div>
     }
-    @if (related) {
+    @if (related && !isCard()) {
       <ng-container *ngTemplateOutlet="relatedPanel; context: { towards }" />
     }
     @if (tab) {
@@ -302,7 +282,8 @@
 <!-- Related items (RelatedItems.vue): the 4 px border is open on the column's side. -->
 <ng-template #relatedPanel let-towards="towards">
   @if (this.related(); as group) {
-    <div class="ee2-related pointer-events-auto mt-6 self-start" [class.ee2-related-left]="towards === 'left'" [class.ee2-related-right]="towards !== 'left'">
+    <div class="ee2-related pointer-events-auto mt-6 self-start" [class.ee2-related-left]="towards === 'left'" [class.ee2-related-right]="towards !== 'left'"
+      [style.margin-left]="isCard() && towards !== 'left' ? sideOffset : null" [style.margin-right]="isCard() && towards === 'left' ? sideOffset : null">
       @if ('error' in group) {
         <div class="p-2">{{ group.error }}</div>
       } @else {
@@ -609,7 +590,7 @@
           <ng-container *ngTemplateOutlet="onlineFilter; context: { api: 'trade' }" />
         }
         <div class="flex-1"></div>
-        @if (search.searchResult()) {
+        @if (search.searchResult() && !isCard()) {
           <ng-container *ngTemplateOutlet="tradeLinks" />
         }
       </div>
@@ -847,13 +828,48 @@
 <!-- The search card (stage 21, "variant 1"): the item as the game's tooltip, a box of its own on the left; each line
      is its own switch (on: its text framed), the tier code on its left, the property it is part of on its right.
      The rail beside the box holds each line's min / max, or the line's own choice. -->
+<!-- poe.ninja line (PriceTrend.vue); the volume block is not shown yet -->
+<ng-template #ninjaLine>
+      @if (ninjaQuick(); as price) {
+        <div class="flex items-center pb-4" style="min-height: 3rem">
+          <ng-container *ngTemplateOutlet="quickPrice; context: { price, img: itemImg(), base: ninjaBaseOnly(), size: itemImgSize(), icon: true }" />
+          @if (trendView(); as trend) {
+            <div class="ee2-trend-btn" role="button" (click)="openNinja()">
+              <div class="text-center">
+                <div class="leading-tight">
+                  @if (trend.forecast === 'down') {
+                    <ee2-icon name="angle-double-down" class="pr-1 text-[#e53e3e]" />
+                  } @else if (trend.forecast === 'up') {
+                    <ee2-icon name="angle-double-up" class="pr-1 text-[#48bb78]" />
+                  } @else {
+                    <span class="ee2-sans pr-1 leading-none text-(--ee2-600)">±</span>
+                  }
+                  <span>{{ trend.text }}</span>
+                </div>
+                <div class="text-xs leading-none text-(--ee2-500)">{{ 'trade_result.graph_7d' | t }}</div>
+              </div>
+              <svg viewBox="0 0 48 32" class="h-8 w-12 overflow-visible" preserveAspectRatio="none">
+                <path [attr.d]="trend.path.area" fill="var(--ee2-700)" />
+                <path [attr.d]="trend.path.line" fill="none" stroke="var(--ee2-500)" stroke-width="1" />
+              </svg>
+            </div>
+          }
+        </div>
+      } @else if (ninjaUnknown()) {
+        <div class="flex items-center pb-4" style="min-height: 3rem">
+          <ng-container *ngTemplateOutlet="quickPrice; context: { price: null, img: itemImg(), base: false, size: itemImgSize(), icon: true }" />
+        </div>
+      }
+
+</ng-template>
+
 <ng-template #searchCard>
   @if (active(); as preset) {
     <div class="ee2-card" data-test="card" [attr.data-rarity]="rarityKey()" [attr.data-rail]="popupSide() === 'right' ? 'left' : 'right'">
       <div class="ee2-card-block ee2-card-block-head">
       <div class="ee2-card-row">
         <div class="ee2-card-head" [attr.data-rarity]="rarityKey()">
-          <div class="ee2-card-name">{{ view().name }}</div>
+          <div class="ee2-card-name" [style.font-size]="nameSize()">{{ view().name }}</div>
           @if (base(); as b) {
             <button type="button" class="ee2-card-base" [class.ee2-card-base-on]="b.exact" [attr.aria-pressed]="b.exact" data-test="card-base"
               [title]="(b.exact ? 'Searches this base only: click for any {0}' : 'Searches any {0}: click for this base only') | tr: b.category"
@@ -887,7 +903,11 @@
       <!-- Item lines: rarity, item level, sockets and the like -->
       @if (cardRarity(); as choice) {
         <div class="ee2-card-row">
-          <div class="ee2-card-line ee2-card-static"><span></span><span>{{ 'Rarity' | tr }}: <span class="ee2-card-rarity" [attr.data-rarity]="rarityKey()">{{ view().rarity }}</span></span><span></span></div>
+          <!-- On: the search keeps to a rarity (the choice beside it); a click goes between this item's rarity and any. -->
+          <button type="button" class="ee2-card-line" [class.ee2-card-on]="choice !== 'any'" [attr.aria-pressed]="choice !== 'any'" data-test="card-rarity-line"
+            [title]="(choice === 'any' ? 'Any rarity: click for this rarity only' : 'This rarity only: click for any') | tr" (click)="toggleRarity(choice)">
+            <span></span><span><span class="ee2-card-text ee2-card-meta-text">{{ 'Rarity' | tr }}: <span class="ee2-card-rarity" [attr.data-rarity]="rarityKey()">{{ choice === 'any' || choice === rarityKey() ? view().rarity : (rarityLabel(choice) | tr) }}</span></span></span><span></span>
+          </button>
           <div class="ee2-card-rail">
             <select class="ee2-card-select ee2-card-wide" [attr.aria-label]="'Rarity' | tr" data-test="card-rarity" (change)="setRarityValue($any($event.target).value)">
               @for (option of rarityChoices; track option.value) {
@@ -1003,6 +1023,60 @@
         <div class="ee2-card-row"><div class="ee2-card-note ee2-card-center" data-test="exact-fallback">{{ 'Nothing found with every mod: the card\'s choice is searched instead' | tr }}</div><div class="ee2-card-rail"></div></div>
       }
       </div>
+      <!-- Related items (the unique's other versions, its legacy, its base): a panel of their own under the
+           min / max panel, beside the column; a long list scrolls inside it, the column does not grow. -->
+      @if (relatedEntries().length) {
+        <div class="ee2-card-row ee2-card-related-anchor-row">
+          <div></div>
+          <div class="ee2-card-related-anchor">
+            <div class="ee2-card-related" data-test="card-related">
+              <div class="ee2-card-price-title">{{ 'Related items' | tr }}</div>
+              <div class="ee2-card-related-list">
+                @for (entry of relatedEntries(); track entry.id) {
+                  <div class="ee2-card-related-row" [class.ee2-card-related-on]="entry.highlight" [title]="entry.name">
+                    <span class="ee2-card-related-icon">
+                      @if (entry.icon === '404') {<span class="ee2-img-404 max-h-full max-w-full"></span>} @else {<img [src]="entry.icon" alt="" />}
+                    </span>
+                    <span class="ee2-card-related-name">{{ entry.name }}</span>
+                    @if (relatedQuick(entry.div); as price) {
+                      <span class="ee2-card-related-price" [class.ee2-golden]="price.div">{{ price.min }}{{ price.max ? ' ~ ' + price.max : '' }} {{ price.currency }}</span>
+                    } @else {
+                      <span class="ee2-card-related-price">?</span>
+                    }
+                  </div>
+                }
+              </div>
+            </div>
+          </div>
+        </div>
+      }      <!-- The poe.ninja price as a block of its own, above Search or the listings (the companion card's "Estimated Value") -->
+      @if (ninjaQuick() || ninjaUnknown()) {
+        <div class="ee2-card-block ee2-card-price" data-test="card-price">
+          <div class="ee2-card-price-title">{{ 'Price on poe.ninja' | tr }}</div>
+          @if (ninjaQuick(); as price) {
+            <div class="ee2-card-price-value">
+              @if (ninjaBaseOnly()) {<span class="ee2-card-price-base">{{ 'trade_result.base_item' | t }}</span>}
+              <span class="ee2-card-price-sign">≈</span>
+              <span [class.ee2-golden]="price.div">{{ price.min }}</span>
+              @if (price.max) {<span class="ee2-card-price-sign">~</span><span [class.ee2-golden]="price.div">{{ price.max }}</span>}
+              <app-currency [tag]="quickIcon(price)" [size]="28" />
+            </div>
+            @if (trendView(); as trend) {
+              <button type="button" class="ee2-card-price-trend" [title]="'Open on poe.ninja' | tr" (click)="openNinja()">
+                <span [class]="trend.forecast === 'down' ? 'text-[#e53e3e]' : trend.forecast === 'up' ? 'text-[#48bb78]' : ''">
+                  {{ trend.forecast === 'down' ? '▼' : trend.forecast === 'up' ? '▲' : '±' }} {{ trend.text }}</span>
+                <span>{{ 'trade_result.graph_7d' | t }}</span>
+                <svg viewBox="0 0 48 32" class="h-4 w-10 overflow-visible" preserveAspectRatio="none">
+                  <path [attr.d]="trend.path.area" fill="var(--ee2-700)" />
+                  <path [attr.d]="trend.path.line" fill="none" stroke="var(--ee2-500)" stroke-width="1" />
+                </svg>
+              </button>
+            }
+          } @else {
+            <div class="ee2-card-price-value"><span class="ee2-card-price-sign">?</span></div>
+          }
+        </div>
+      }
     </div>
   }
 </ng-template>
@@ -1041,7 +1115,7 @@
             <button class="ee2-option-btn" [class.ee2-option-selected]="emptyAffix(stat) === option.value" type="button" (click)="setEmptyAffix(stat, option.value)">{{ option.key | t }}</button>
           }
         </span>
-      } @else if (stat.roll && !stat.oils) {
+      } @else if (stat.roll && !stat.oils && rollShown(stat)) {
         <app-num-input data-test="roll-min" [value]="rollValue(stat, 'min')" [decimals]="stat.roll.dp" [label]="'Minimum' | tr" [placeholder]="'min' | tr"
           (valueChange)="setRoll(stat, 'min', $event)" (submit)="runSearch()" />
         <app-num-input class="ee2-card-max" [value]="rollValue(stat, 'max')" [decimals]="stat.roll.dp" [label]="'Maximum' | tr" [placeholder]="'max' | tr"

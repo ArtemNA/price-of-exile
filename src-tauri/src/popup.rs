@@ -1,6 +1,6 @@
 //! Pre-created hidden popup window, shown next to the game on demand without taking focus.
 
-use tauri::{AppHandle, Manager};
+use tauri::{AppHandle, Emitter, Manager};
 
 use crate::constants::{
     DPI_REPOSITION_DELAY, FOCUS_RETRY_DELAY, ITEM_CHECK_HEIGHT_LOGICAL, ITEM_CHECK_WIDTH_LOGICAL,
@@ -587,6 +587,8 @@ pub fn hide(app: &AppHandle, return_focus: bool) {
     // focused text field let the Windows text input host grab the foreground instead.
     platform::hide(state.popup_hwnd());
     state.set_popup_visible(false);
+    // The page makes its content invisible, so the next hotkey does not flash this item (reveal.ts).
+    let _ = app.emit_to(LABEL, "popup-hidden", ());
     crate::runes::sync(app);
     release_focus(app, return_focus);
 }

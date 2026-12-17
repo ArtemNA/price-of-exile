@@ -49,7 +49,7 @@ export function tierCode(filter: StatFilter): { tier: string; kind: TierKind } {
 }
 
 /**
- * Which filters fold into "Show N more": pseudo totals and hidden filters that are off. Decided
+ * Which filters fold into "Show N more": pseudo totals that are off. Decided
  * once per filter, the first time it is drawn, so a line does not jump into the fold when the user
  * turns it off; a folded one the user turns on leaves the fold for good (it must not search unseen).
  */
@@ -62,7 +62,9 @@ function folded(filter: StatFilter): boolean {
     foldedOnce.set(filter, fold);
   }
   if (fold == null) {
-    fold = filter.disabled && (filter.hidden != null || filter.tag === FilterTag.Pseudo);
+    // Only sums fold: every mod of the item stays a line, as in the game's tooltip, even one EE2 hides
+    // (a unique's fixed roll, a crafted mod): a card of a unique was left with a line or two.
+    fold = filter.disabled && filter.tag === FilterTag.Pseudo;
     foldedOnce.set(filter, fold);
   }
   return fold;

@@ -546,28 +546,63 @@
 }
 /* The column holds the card's blocks (name, lines, Search), all one width on the window's ground; the rail of
    min / max stands outside the column, beside the lines, as the listing preview does (it does not widen the column). */
+/* The checks' column: less ground around the blocks than EE2's 1rem (the owner, 2026-12-17). */
+.ee2-price-check .ee2-checks { padding: 0.4rem 0.5rem; }
 .ee2-price-check .ee2-card-block {
-  margin-bottom: 0.5rem;
-  padding: 0.3rem 0;
+  margin-bottom: 0.3rem;
+  padding: 0.15rem 0;
   background: var(--card-box, var(--ee2-900));
   border: 1px solid var(--card-block-line, transparent);
   border-radius: 0.25rem;
 }
-.ee2-price-check .ee2-card-block-actions { padding: 0.5rem; }
+.ee2-price-check .ee2-card-block-actions { padding: 0.35rem; }
+.ee2-price-check .ee2-card-price { padding: 0.35rem 0.6rem 0.4rem; text-align: center; }
+.ee2-price-check .ee2-card-price-title { font-family: var(--card-sans, 'Inter', 'Segoe UI', sans-serif); font-size: 0.72rem; color: var(--ee2-600); }
+.ee2-price-check .ee2-card-price-value { display: flex; justify-content: center; align-items: center; gap: 0.35rem; font-size: 1.6rem; line-height: 2rem; color: var(--ee2-200); }
+.ee2-price-check .ee2-card-price-sign { font-size: 1.1rem; color: var(--ee2-600); }
+.ee2-price-check .ee2-card-price-base { font-size: 0.85rem; color: var(--ee2-400); }
+.ee2-price-check .ee2-card-price-trend { display: inline-flex; align-items: center; gap: 0.4rem; font-family: var(--card-sans, 'Inter', 'Segoe UI', sans-serif); font-size: 0.72rem; color: var(--ee2-600); }
+.ee2-price-check .ee2-card-price-trend:hover { color: var(--ee2-200); }
+/* Related items: a panel under the min / max panel, beside the column (it takes no room in the column). */
+.ee2-price-check .ee2-card-row.ee2-card-related-anchor-row { min-height: 0; height: 0; }
+.ee2-price-check .ee2-card-related-anchor { position: relative; align-self: start; }
+.ee2-price-check .ee2-card-related {
+  position: absolute;
+  top: 0.3rem;
+  left: 0;
+  z-index: 20;
+  width: 17rem;
+  padding: 0.3rem 0.4rem 0.4rem;
+  background: var(--card-panel, var(--ee2-900));
+  border: 1px solid var(--card-panel-line, var(--ee2-700));
+  border-radius: 0.25rem;
+}
+.ee2-price-check .ee2-card[data-rail='left'] .ee2-card-related { left: auto; right: 0; }
+.ee2-price-check .ee2-card-related .ee2-card-price-title { text-align: center; margin-bottom: 0.2rem; }
+.ee2-price-check .ee2-card-related-list { max-height: 45vh; overflow-y: auto; }
+.ee2-price-check .ee2-card-related-row { display: grid; grid-template-columns: 1.75rem minmax(0, 1fr) auto; align-items: center; gap: 0.4rem; padding: 0.1rem 0.25rem; border-radius: 0.2rem; }
+.ee2-price-check .ee2-card-related-on { background: var(--ee2-700); }
+.ee2-price-check .ee2-card-related-icon { display: flex; justify-content: center; align-items: center; height: 1.75rem; }
+.ee2-price-check .ee2-card-related-icon img { max-height: 100%; max-width: 100%; }
+.ee2-price-check .ee2-card-related-name { color: var(--ee2-500); line-height: 1.1rem; overflow-wrap: anywhere; }
+.ee2-price-check .ee2-card-related-price { color: var(--ee2-400); white-space: nowrap; font-family: var(--card-sans, 'Inter', 'Segoe UI', sans-serif); font-size: 0.78rem; }
+/* Checks without the card (waystones, currency): their EE2 parts in the same blocks. */
+.ee2-price-check .ee2-plain-block { padding: 0.45rem 0.6rem; }
+.ee2-price-check .ee2-filter-name.ee2-plain-block { margin-bottom: 0.3rem; }
 .ee2-price-check .ee2-card-row {
   display: grid;
   width: calc(100% + var(--card-gap) + var(--card-rail));
   grid-template-columns: minmax(0, 1fr) var(--card-rail);
   align-items: center;
   column-gap: var(--card-gap);
-  min-height: 1.55rem;
+  min-height: 1.45rem;
 }
 .ee2-price-check .ee2-card-head {
   position: relative;
   text-align: center;
   padding: 0.5rem 2.5rem 0.4rem;
 }
-.ee2-price-check .ee2-card-name { font-size: 1.3rem; line-height: 1.5rem; }
+.ee2-price-check .ee2-card-name { font-size: 1.3rem; line-height: 1.5rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ee2-price-check .ee2-card-base { display: block; width: 100%; color: var(--ee2-600); font-size: 0.9rem; text-align: center; }
 .ee2-price-check button.ee2-card-base:hover { color: var(--ee2-400); }
 .ee2-price-check .ee2-card-base-on { color: var(--ee2-200); }
@@ -728,6 +763,7 @@
 }
 .ee2-price-check .ee2-card-action:hover { color: var(--ee2-200); border-color: var(--ee2-500); }
 .ee2-price-check .ee2-card-search { flex: 1; height: 2.5rem; font-size: 1.15rem; }
+.ee2-price-check .ee2-card-search-stale { box-shadow: 0 0 0 1px var(--card-accent, var(--ee2-500)), 0 0 0.6rem rgb(226 196 141 / 0.25); }
 .ee2-price-check .ee2-card-trade { width: 2.5rem; height: 2.5rem; display: flex; align-items: center; justify-content: center; }
 /* Who sells and in what currency: the panel's last row, two fields in the style of the rarity choice. */
 .ee2-price-check .ee2-card-listing > span { min-width: 0; }

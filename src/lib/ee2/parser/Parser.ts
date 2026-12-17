@@ -397,7 +397,8 @@ function parseMap(section: string[], item: ParsedItem) {
 function parseWaystone(section: string[], item: ParsedItem) {
   performance.mark("parseWaystone");
 
-  if (section[0].startsWith(_$.WAYSTONE_REVIVES) && item.info.map?.tier) {
+  // Since the 2026-12 update the section starts with "Monster Level: N": look for the revives line anywhere in it.
+  if (section.some((line) => line.startsWith(_$.WAYSTONE_REVIVES)) && item.info.map?.tier) {
     // we are a map now
     item.mapTier = item.info.map.tier;
 

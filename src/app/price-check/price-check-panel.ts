@@ -87,6 +87,7 @@ import { loadModTiers, modTiers, tierTip } from './mod-tiers';
 import { activePreset, createItemPresets, Presets, setPresetsLeague, shouldSearchImmediately } from './price-check';
 import { CARD_PRESET_IDS, CARD_PRESET_LABELS, cardProfile, heldBy, sameSearch } from './search-card';
 import { HOLDER_SHORT } from './card-view';
+import { revealPopup } from '../popup-window/reveal';
 import { GroupedResult, TradeSearch, tradeSiteUrl } from './trade-search';
 
 type Tab = 'trade' | 'bulk' | 'ninja' | 'wiki';
@@ -747,6 +748,7 @@ export class PriceCheckPanel {
         this.popupSide.set(side);
         this.windowSize.set({ width: window.innerWidth, height: window.innerHeight });
         this.fitDone.set(width);
+        revealPopup(); // drawn at its size and on its side: the content may show (reveal.ts)
       });
     });
   }
