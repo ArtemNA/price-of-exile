@@ -1041,6 +1041,29 @@ if ([X.H]::RegisterHotKey([IntPtr]::Zero, 1, $MODS, $F20)) { Start-Sleep -Second
   Start-Sleep -Milliseconds 800
   Check 'watch: off hides the window' ($null -ne $off -and -not [BgCheck.Win]::IsWindowVisible($rd.Hwnd))
 
+  # The search card (stage 20): a new unique searches Exact by itself; when the trade site has no
+  # listing at all it searches Quick instead, once, and says so. The trade answers are saved ones
+  # with no listing (no request to the site); the pause lets the trade limit from above clear.
+  function CardText([string]$Selector) {
+    $n = LogCount
+    Send @("text popup $Selector")
+    $line = (WaitLog ('\[test\] text ' + [regex]::Escape($Selector) + ': ') 3000 $n).Line
+    if ($line) { $line -replace '^.*?\]: ', '' }
+  }
+  Start-Sleep -Seconds 8
+  $n = LogCount
+  Send @("trade $(Join-Path $root 'tests\fixtures\trade2-search-empty.json') $(Join-Path $root 'tests\fixtures\trade2-fetch-empty.json')"); [void](WaitLog 'trade answers from files' 3000 $n)
+  $n = LogCount
+  Popup (Join-Path $root 'tests\fixtures\items\unique-hrimnor-rune.txt')
+  $queries = { @(NewLog | Select-Object -Skip $n | Where-Object { $_ -match '\[test\] search query' }) }
+  $deadline = (Get-Date).AddSeconds(12)
+  while ((& $queries).Count -lt 2 -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 500 }
+  $sent = & $queries
+  $note = CardText '[data-test=exact-fallback]'
+  Check 'card: a unique''s empty Exact searches Quick once, and says so' ($sent.Count -eq 2 -and $note -match 'Quick' -and $sent[0] -match '"min":82' -and $sent[1] -match '"min":80') "searches: $($sent.Count); note: $note"
+  Start-Sleep -Seconds 3
+  Check 'card: the fallback searched once only' ((& $queries).Count -eq 2) "searches: $((& $queries).Count)"
+  PopupShot "$shotPrefix-card-fallback"
   # The user may switch windows meanwhile: what matters is that none of ours came to the front.
   $front = [BgCheck.Win]::GetForegroundWindow(); $frontPid = 0; [void][BgCheck.Win]::GetWindowThreadProcessId($front, [ref]$frontPid)
   Check 'no window of the test came to the front of the user' (-not ($procs | Where-Object { $_.Id -eq $frontPid })) "front pid $frontPid"

@@ -265,5 +265,9 @@ describe('search card: review round 1', () => {
     // A catalyst raised the roll: the text's numbers are not the filter's any more.
     const raised = { ...adds, roll: { ...adds.roll!, value: adds.roll!.value + 5 } };
     expect(ownLine(raised, raw)).toBeNull();
+    // A line of the same text whose numbers are not this filter's is skipped for the next one.
+    expect(ownLine(adds, raw.replace('Adds 15(10-16) to 19(18-28) Physical Damage', 'Adds 1 to 2 Physical Damage (fractured)\nAdds 15(10-16) to 19(18-28) Physical Damage'))).toBe('Adds 15 to 19 Physical Damage');
+    // An added rune's line has its own suffix.
+    expect(ownLine({ ...adds, tag: 'added-rune' as typeof adds.tag }, raw.replace('Adds 15(10-16) to 19(18-28) Physical Damage', 'Adds 15 to 19 Physical Damage (added rune)'))).toBe('Adds 15 to 19 Physical Damage');
   });
 });

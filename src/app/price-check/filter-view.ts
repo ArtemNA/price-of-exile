@@ -293,6 +293,8 @@ const LINE_SUFFIX: Record<string, string> = {
   implicit: '\\s*\\(implicit\\)',
   rune: '\\s*\\(rune\\)',
   enchant: '\\s*\\(enchant\\)',
+  'added-rune': '\\s*\\(added rune\\)',
+  scourge: '\\s*\\(scourge\\)',
 };
 const EXPLICIT_SUFFIX = '(?:\\s*\\((?:fractured|desecrated|crafted|augmented)\\))?';
 
@@ -302,11 +304,14 @@ function findOwnLine(filter: StatFilter, rawText: string): string | null {
   const number = '([+-]?\\d+(?:\\.\\d+)?)(?:\\([^)]*\\))?';
   const pattern = template.split('#').map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join(number);
   const suffix = LINE_SUFFIX[filter.tag] ?? EXPLICIT_SUFFIX;
-  const match = new RegExp(`^${pattern}${suffix}\\s*$`, 'm').exec(rawText.replace(/\r/g, ''));
-  if (!match) return null;
-  const numbers = match.slice(1).map(Number);
+  // The first line of that kind whose numbers average to the filter's roll (a fractured or desecrated
+  // line of the same text may come before it).
   const roll = filter.roll?.value;
-  if (roll != null && Math.abs(numbers.reduce((a, b) => a + b, 0) / numbers.length - roll) > 1) return null;
-  let i = 0;
-  return template.replace(/#/g, () => String(numbers[i++]));
+  for (const match of rawText.replace(/\r/g, '').matchAll(new RegExp(`^${pattern}${suffix}\\s*$`, 'gm'))) {
+    const numbers = match.slice(1).map(Number);
+    if (roll != null && Math.abs(numbers.reduce((a, b) => a + b, 0) / numbers.length - roll) > 1) continue;
+    let i = 0;
+    return template.replace(/#/g, () => String(numbers[i++]));
+  }
+  return null;
 }
