@@ -504,7 +504,9 @@ pub fn show(app: &AppHandle, game: Rect, cursor: Point, target: CheckTarget) {
             cursor,
             scale,
             target,
-            default_size(target),
+            // The size this kind of check last fitted itself to, so it does not open at the default
+            // and then jump (the page asks for its size only once it has the item).
+            state.fitted_size(target).unwrap_or_else(|| default_size(target)),
             state.popup_centred(),
             POE_PANEL_WIDTH_RATIO,
         ),
@@ -546,6 +548,7 @@ pub fn fit(app: &AppHandle, asked: CheckTarget, width: f64, height: f64) -> &'st
         return side(game, cursor, target, centred);
     }
     let scale = game_scale(&state);
+    state.set_fitted_size(target, (width, height));
     place(
         &window,
         state.popup_hwnd(),

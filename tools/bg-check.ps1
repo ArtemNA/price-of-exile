@@ -1041,6 +1041,34 @@ if ([X.H]::RegisterHotKey([IntPtr]::Zero, 1, $MODS, $F20)) { Start-Sleep -Second
   Start-Sleep -Milliseconds 800
   Check 'watch: off hides the window' ($null -ne $off -and -not [BgCheck.Win]::IsWindowVisible($rd.Hwnd))
 
+  # A price check opens at the size it last fitted itself to (host `fitted_size`), not at the default
+  # 960 x 590 and then the full height: the column used to jump sideways on every open (owner,
+  # 2026-12-17: "the window jumps right away on every open"). The page's frames (`track`) and the
+  # window's moves (`place`) from before the hotkey, after a first open that sets the size.
+  if ($ee2Layout) {
+    function OpenStates([string]$Item) {
+      $n = LogCount
+      Send @("front $game", "item $Item", "track popup 1500 .ee2-column"); Start-Sleep -Milliseconds 150
+      Send @("hotkey $($keys.price)")
+      $line = (WaitLog '\[test\] track: ' 5000 $n).Line
+      $events = @(NewLog | Select-Object -Skip $n | ForEach-Object {
+          if ($_ -match '\[test\] place (\d+) (-?\d+) (-?\d+) (\d+) (\d+)') { [pscustomobject]@{ T = [long]$Matches[1]; Win = @([int]$Matches[2], [int]$Matches[3]) } } })
+      if ($line) { $events += @(($line -replace '^.*\[test\] track: ', '') -split ' \| ' | ForEach-Object { $q = $_ -split ' '; [pscustomobject]@{ T = [long]$q[0]; Box = $q[2] } }) }
+      $win = $null; $frame = $null; $xs = @()
+      foreach ($e in ($events | Sort-Object T)) {
+        if ($e.Win) { $win = $e.Win } else { $frame = $e }
+        if ($win -and $frame -and $frame.Box -and $frame.Box -ne '-') { $xs += $win[0] + [int](($frame.Box.TrimEnd('s') -split ',')[0]) }
+      }
+      Send @('popup-hide'); Start-Sleep -Milliseconds 800
+      ,@($xs | Select-Object -Unique)
+    }
+    $ring = Join-Path $root 'tests\fixtures\items\rare-ring.txt'
+    [void](OpenStates $ring)
+    foreach ($k in 1..2) {
+      $xs = OpenStates $ring
+      Check "open #${k}: the column stays where it opens (no jump)" ($xs.Count -eq 1) "column x on screen: $($xs -join ' -> ')"
+    }
+  }
   # The search card (stage 20): a new unique searches Exact by itself; when the trade site has no
   # listing at all it searches Quick instead, once, and says so. The trade answers are saved ones
   # with no listing (no request to the site); the pause lets the trade limit from above clear.

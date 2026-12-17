@@ -5,7 +5,7 @@ use tauri_plugin_global_shortcut::Shortcut;
 
 use crate::constants::{DEFAULT_GAME_TITLE, DEFAULT_TRADE_HOST, ENV_GAME_TITLE, ENV_KEEP_POPUP};
 use crate::game_config::CopyKeys;
-use crate::hotkeys::Binding;
+use crate::hotkeys::{Binding, CheckTarget};
 use crate::platform::RawHwnd;
 use crate::popup::Placement;
 
@@ -30,6 +30,9 @@ pub struct AppState {
     /// Guards against a second price check while the clipboard is still being polled.
     busy: AtomicBool,
     placement: Mutex<Option<Placement>>,
+    /// The size each kind of check last fitted itself to: the next one shows at it at once instead of
+    /// the default and then jumping to it (Graphite / EE2: 960 x 590, then the game's full height).
+    fitted: Mutex<Vec<(CheckTarget, (f64, f64))>>,
     /// Trade site of the game language, where the built-in browser opens.
     trade_host: Mutex<String>,
     /// Keys held down while C copies the item and where they came from (`game_config::copy_keys`).
@@ -56,6 +59,7 @@ impl AppState {
             popup_centred: AtomicBool::new(true),
             busy: AtomicBool::new(false),
             placement: Mutex::new(None),
+            fitted: Mutex::new(Vec::new()),
             trade_host: Mutex::new(DEFAULT_TRADE_HOST.into()),
             copy_keys: Mutex::new(CopyKeys::initial()),
             copy_key_override: Mutex::new(None),
@@ -159,6 +163,15 @@ impl AppState {
     }
     pub fn set_placement(&self, placement: Placement) {
         *self.placement.lock().unwrap() = Some(placement);
+    }
+
+    pub fn fitted_size(&self, target: CheckTarget) -> Option<(f64, f64)> {
+        self.fitted.lock().unwrap().iter().find(|(t, _)| *t == target).map(|(_, size)| *size)
+    }
+    pub fn set_fitted_size(&self, target: CheckTarget, size: (f64, f64)) {
+        let mut fitted = self.fitted.lock().unwrap();
+        fitted.retain(|(t, _)| *t != target);
+        fitted.push((target, size));
     }
 
     pub fn popup_centred(&self) -> bool {
