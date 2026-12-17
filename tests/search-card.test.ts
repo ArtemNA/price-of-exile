@@ -58,12 +58,8 @@ describe('search card: the owner\'s items', () => {
     const pdps = exact.stats.find((s) => s.tradeId[0] === 'item.physical_dps')!;
     expect(pdps).toMatchObject({ disabled: true });
     expect(Math.round(pdps.roll!.value)).toBe(374); // (251 + 463) / 2 × 1.05 at 20 % quality
-    expect(on(exact)).toEqual([
-      '# to Strength',
-      '#% increased Physical Damage',
-      'Causes #% increased Stun Buildup',
-      'Gain # Life per enemy killed',
-    ]);
+    // Its base implicit (Stun Buildup) stays off: it hardly moves a unique's price.
+    expect(on(exact)).toEqual(['# to Strength', '#% increased Physical Damage', 'Gain # Life per enemy killed']);
     expect(exact.stats.find((s) => s.tag === 'explicit' && s.text === '#% increased Physical Damage')!.roll!.min).toBe(82);
     expect(card(items.UNIQUE_MACE).active).toBe('card.exact');
     expect(card(items.UNIQUE_MACE).presets.map((p) => p.id)).toEqual(['card.quick', 'card.exact']);
@@ -219,10 +215,17 @@ describe('search card: review round 1', () => {
     expect(exact.stats.some((s) => s.tag === 'explicit' && !s.disabled)).toBe(true);
   });
 
-  it('leaves a unique\'s base implicit off in Quick, on in Exact', () => {
-    const implicit = (id: string) => tab(items.UNIQUE_MACE, id).stats.find((s) => s.tag === 'implicit')!;
-    expect(implicit('card.quick').disabled).toBe(true);
-    expect(implicit('card.exact').disabled).toBe(false);
+  it('leaves a unique\'s base implicit off in Quick and Exact, a rare\'s on in Exact', () => {
+    const implicit = (text: string, id: string) => tab(text, id).stats.find((s) => s.tag === 'implicit')!;
+    expect(implicit(items.UNIQUE_MACE, 'card.quick').disabled).toBe(true);
+    expect(implicit(items.UNIQUE_MACE, 'card.exact').disabled).toBe(true);
+    expect(implicit(items.RARE_RING, 'card.exact').disabled).toBe(false);
+  });
+
+  it('does not ask for more rune sockets in Quick', () => {
+    const presets = card(items.RARE_BOW).presets; // three rune sockets, one more than its base
+    expect(presets.find((p) => p.id === 'card.quick')!.filters.augmentSockets?.disabled).toBe(true);
+    expect(presets.find((p) => p.id === 'card.exact')!.filters.augmentSockets?.disabled).toBe(false);
   });
 
   it('names only a property the user can see as the holder', () => {
@@ -243,5 +246,24 @@ describe('search card: review round 1', () => {
     const presets = card(items.RARE_RING).presets;
     expect(sameSearch(presets[0], presets[0])).toBe(true);
     expect(sameSearch(presets[0], presets[1])).toBe(false);
+    // The same filters on, one bound apart: not the same search.
+    const a = structuredClone(presets[1]);
+    const b = structuredClone(presets[1]);
+    expect(sameSearch(a, b)).toBe(true);
+    const bound = b.stats.find((s) => !s.disabled && s.roll)!;
+    bound.roll!.min = Number(bound.roll!.min) - 1;
+    expect(sameSearch(a, b)).toBe(false);
+  });
+
+  it('takes a two-number line only of the filter\'s own kind, whole, at the filter\'s roll', () => {
+    const item = parse(items.MAGIC_GREATMACE_LOCAL);
+    const adds = createCardPresets(item, OPTIONS).presets[1].stats.find((s) => s.text === 'Adds # to # Physical Damage')!;
+    const raw = item.rawText;
+    // A longer line that starts the same, and a rune line, are not this mod.
+    expect(ownLine(adds, raw.replace('Adds 15(10-16) to 19(18-28) Physical Damage', 'Adds 15(10-16) to 19(18-28) Physical Damage to Attacks'))).toBeNull();
+    expect(ownLine(adds, raw.replace('Adds 15(10-16) to 19(18-28) Physical Damage', 'Adds 3 to 5 Physical Damage (rune)\nAdds 15(10-16) to 19(18-28) Physical Damage'))).toBe('Adds 15 to 19 Physical Damage');
+    // A catalyst raised the roll: the text's numbers are not the filter's any more.
+    const raised = { ...adds, roll: { ...adds.roll!, value: adds.roll!.value + 5 } };
+    expect(ownLine(raised, raw)).toBeNull();
   });
 });

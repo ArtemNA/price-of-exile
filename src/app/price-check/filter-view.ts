@@ -273,16 +273,40 @@ export function requestFilters(filters: ItemFilters): ItemFilters {
 /**
  * A mod with two numbers ("Adds # to # Physical Damage") as the item text has it ("Adds 15 to 19
  * Physical Damage"): its filter holds one roll, the average, so the template alone cannot show it.
- * Null for other filters or when the line is not in the text.
+ * The whole line must match, with the suffix of the filter's kind ("(rune)", "(implicit)"…), and
+ * its numbers must average to the filter's roll (a catalyst changed the roll, not the text). Null
+ * for other filters, or when no line fits.
  */
 export function ownLine(filter: StatFilter, rawText?: string): string | null {
   if (!rawText || filter.sources.length !== 1 || filter.tag === 'pseudo' || filter.tag === 'property') return null;
+  const cached = ownLines.get(filter);
+  if (cached && cached.raw === rawText) return cached.line;
+  const line = findOwnLine(filter, rawText);
+  ownLines.set(filter, { raw: rawText, line });
+  return line;
+}
+
+const ownLines = new WeakMap<StatFilter, { raw: string; line: string | null }>();
+
+/** The suffix the item text puts after a line of each kind; explicit-like lines may carry their own kind. */
+const LINE_SUFFIX: Record<string, string> = {
+  implicit: '\\s*\\(implicit\\)',
+  rune: '\\s*\\(rune\\)',
+  enchant: '\\s*\\(enchant\\)',
+};
+const EXPLICIT_SUFFIX = '(?:\\s*\\((?:fractured|desecrated|crafted|augmented)\\))?';
+
+function findOwnLine(filter: StatFilter, rawText: string): string | null {
   const template = filter.sources[0].stat.translation.string;
   if ((template.match(/#/g) ?? []).length < 2) return null;
   const number = '([+-]?\\d+(?:\\.\\d+)?)(?:\\([^)]*\\))?';
   const pattern = template.split('#').map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join(number);
-  const match = new RegExp(`^${pattern}`, 'm').exec(rawText.replace(/\r/g, ''));
+  const suffix = LINE_SUFFIX[filter.tag] ?? EXPLICIT_SUFFIX;
+  const match = new RegExp(`^${pattern}${suffix}\\s*$`, 'm').exec(rawText.replace(/\r/g, ''));
   if (!match) return null;
-  let i = 1;
-  return template.replace(/#/g, () => match[i++]);
+  const numbers = match.slice(1).map(Number);
+  const roll = filter.roll?.value;
+  if (roll != null && Math.abs(numbers.reduce((a, b) => a + b, 0) / numbers.length - roll) > 1) return null;
+  let i = 0;
+  return template.replace(/#/g, () => String(numbers[i++]));
 }

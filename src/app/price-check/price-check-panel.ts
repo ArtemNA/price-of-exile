@@ -1,7 +1,7 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, DestroyRef, effect, ElementRef, inject, input, signal, untracked, viewChild } from '@angular/core';
 import { openUrl } from '@tauri-apps/plugin-opener';
-import { ItemCategory, type ParsedItem } from '@/parser';
+import { ItemCategory, ItemRarity, type ParsedItem } from '@/parser';
 import type { FilterNumeric, FilterPreset, FilterTag, ItemFilters, StatFilter } from '../../lib/ee2/web/price-check/filters/interfaces';
 import {
   apiToSatisfySearch,
@@ -698,7 +698,10 @@ export class PriceCheckPanel {
     });
     this.fitHeightToFilters();
     this.watchCardKeys();
-    inject(DestroyRef).onDestroy(() => clearTimeout(this.fallbackTimer));
+    inject(DestroyRef).onDestroy(() => {
+      this.destroyed = true;
+      clearTimeout(this.fallbackTimer);
+    });
   }
 
   /** The side of the game the popup is on, for a theme laying things out beside its column. */
@@ -834,7 +837,8 @@ export class PriceCheckPanel {
     this.exactFellBack.set(false);
     clearTimeout(this.fallbackTimer);
     this.searchRun++; // a reply for the item before is not acted on
-    this.fallbackArmed = true;
+    // Only the search a newly copied item starts by itself (a unique): not after an edit in the item editor.
+    this.fallbackArmed = fresh && shouldSearchImmediately(item, presets);
     this.previous = { item, presets };
     this.presets.set(presets);
     this.fitListing();
@@ -864,20 +868,25 @@ export class PriceCheckPanel {
   }
 
   protected runSearch(): void {
+    void this.launchSearch();
+  }
+
+  /** Starts the search of the active tab; resolves when it is done (undefined: nothing started). */
+  private launchSearch(): Promise<void> | undefined {
     const active = this.active();
-    if (!active || this.isSearching()) return;
+    if (!active || this.isSearching()) return undefined;
     if (INFO_TABS.includes(this.activeTab())) this.tabChoice.set(null); // Search goes to trade or bulk
     this.fitListing(); // the tab can follow the filters, from bulk to trade and back
     this.stale.set(false);
     clearTimeout(this.fallbackTimer);
     const run = ++this.searchRun;
-    if (this.activeTab() === 'bulk') void this.bulk.search(this.checkedItem(), active.filters);
-    else void this.search.search(active.filters, active.stats, this.checkedItem()).then(() => this.fallBackFromExact(active, run));
+    if (this.activeTab() === 'bulk') return this.bulk.search(this.checkedItem(), active.filters);
+    return this.search.search(active.filters, active.stats, this.checkedItem()).then(() => this.fallBackFromExact(active, run));
   }
 
   /** Each search's number: a reply that comes after another search started is not acted on. */
   private searchRun = 0;
-  /** The fallback below is for the item's first search as it opened, before any edit (`start`, `markChanged`). */
+  /** The fallback below is for the item's own automatic search as it opened, before any edit (`start`, `markChanged`). */
   private fallbackArmed = false;
   private fallbackTimer = 0;
 
@@ -899,24 +908,23 @@ export class PriceCheckPanel {
     if (!quick || sameSearch(quick, searched)) return;
     this.selectPreset(quick.id);
     this.exactFellBack.set(true);
-    this.runSearch();
+    const quickSearch = this.launchSearch();
     const retry = this.searchRun;
-    void Promise.resolve().then(() => this.waitOutLimit(retry));
+    void quickSearch?.then(() => this.waitOutLimit(retry));
   }
 
   /** The fallback's search was refused by the limit: search again once the wait is over, if nothing happened since. */
   private waitOutLimit(run: number): void {
-    const check = () => {
-      if (run !== this.searchRun) return;
-      if (this.isSearching()) return void setTimeout(check, 200);
-      const wait = /Retry after (\d+) seconds/.exec(this.search.error() ?? '');
-      if (!wait) return;
-      this.fallbackTimer = window.setTimeout(() => {
-        if (run === this.searchRun && this.exactFellBack()) this.runSearch();
-      }, Number(wait[1]) * 1000 + 300);
-    };
-    check();
+    if (this.destroyed || run !== this.searchRun || !this.exactFellBack()) return;
+    const wait = /Retry after (\d+) seconds/.exec(this.search.error() ?? '');
+    if (!wait) return;
+    // Cleared by any edit, tab or item change (`markChanged`, `selectPreset`, `start`), a league change and a new search.
+    this.fallbackTimer = window.setTimeout(() => {
+      if (run === this.searchRun && this.exactFellBack() && this.activeTab() !== 'bulk') this.runSearch();
+    }, Number(wait[1]) * 1000 + 300);
   }
+
+  private destroyed = false;
   protected selectPreset(id: string): void {
     this.exactFellBack.set(false);
     clearTimeout(this.fallbackTimer);
@@ -940,6 +948,7 @@ export class PriceCheckPanel {
   /** Stat and item filter edits wait for the Search button, like in APT. */
   protected markChanged(): void {
     this.fallbackArmed = false;
+    clearTimeout(this.fallbackTimer);
     this.revision.update((n) => n + 1);
     this.stale.set(true);
   }
@@ -1009,7 +1018,7 @@ export class PriceCheckPanel {
   /** A mod the trade site knows both as explicit and as fractured: 'on' while searched as fractured. */
   protected fracturedState(filter: StatFilter): 'on' | 'off' | null {
     if (filter.tag !== 'explicit' && filter.tag !== 'fractured') return null;
-    if (this.item().rarity !== 'Rare') return null; // only a rare can be fractured
+    if (this.item().rarity !== ItemRarity.Rare) return null; // only a rare can be fractured
     const ids = filter.sources[0]?.stat.stat.trade.ids;
     if (!ids?.explicit || !ids?.fractured) return null;
     return filter.tag === 'fractured' ? 'on' : 'off';

@@ -171,8 +171,12 @@ function setOwnRarity(item: ParsedItem, filters: ItemFilters): void {
 // Profiles
 
 function applyProfile(item: ParsedItem, profile: CardProfile, filters: ItemFilters, stats: StatFilter[]): void {
-  if (profile === 'quick') return quick(item, stats);
-  if (profile === 'exact') return exact(stats);
+  if (profile === 'quick') {
+    // Rune sockets are cheap to add: Quick, the broad search, does not ask for more of them.
+    if (filters.augmentSockets) filters.augmentSockets.disabled = true;
+    return quick(item, stats);
+  }
+  if (profile === 'exact') return exact(item, stats);
   return base(item, filters, stats);
 }
 
@@ -193,11 +197,13 @@ function quick(item: ParsedItem, stats: StatFilter[]): void {
 
 /**
  * Exact: every variable mod at least at its own value; properties and pseudo totals off, and the
- * runes too: a buyer swaps them, and searching them would leave almost nothing.
+ * runes too: a buyer swaps them, and searching them would leave almost nothing (and a unique's base implicit).
  */
-function exact(stats: StatFilter[]): void {
+function exact(item: ParsedItem, stats: StatFilter[]): void {
+  // A unique's base implicit hardly moves its price, as in Quick.
+  const unique = item.rarity === ItemRarity.Unique;
   for (const filter of stats) {
-    const on = isModRow(filter) && filter.tag !== FilterTag.Augment && variable(filter);
+    const on = isModRow(filter) && filter.tag !== FilterTag.Augment && !(unique && filter.tag === FilterTag.Implicit) && variable(filter);
     filter.disabled = !on;
     if (on && filter.roll && !filter.roll.tradeInvert && !filter.roll.isNegated) {
       filter.roll.min = filter.roll.value;

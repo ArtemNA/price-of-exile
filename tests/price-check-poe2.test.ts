@@ -35,7 +35,11 @@ const query = (preset: ReturnType<typeof presetOf>) =>
 
 describe('header chips for PoE2', () => {
   it('has rune sockets instead of links', () => {
-    const preset = presetOf(items.RARE_CROSSBOW);
+    // On Exact: Quick, the broad search, leaves the extra rune sockets out.
+    const item = parse(items.RARE_CROSSBOW);
+    const presets = createItemPresets(item, 'Standard');
+    const preset = { item, ...presets.presets.find((p) => p.id === 'card.exact')! };
+    expect(itemFilterChips(activePreset(presets).filters).find((c) => c.key === 'augmentSockets')?.enabled).toBe(false);
     expect(itemFilterChips(preset.filters).find((c) => c.key === 'augmentSockets')).toMatchObject({ label: 'Sockets', enabled: true, numeric: { value: 2 } });
     expect(itemFilterChips(preset.filters).some((c) => c.key === 'linkedSockets')).toBe(false);
     expect(query(preset).filters.equipment_filters.filters.rune_sockets).toEqual({ min: 2 });
