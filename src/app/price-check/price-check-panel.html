@@ -610,7 +610,7 @@
   <label class="flex items-center gap-2 px-1 py-[3px]" [class.pl-5]="nested" [class.bg-mod/[0.06]]="!stat.disabled">
     <input type="checkbox" class="size-3.5 flex-none accent-gold" [checked]="!stat.disabled" (change)="toggleStat(stat)" />
     @let level = tier(stat);
-    <span class="flex h-4 w-6 flex-none items-center justify-center text-[10px] font-bold"
+    <span class="flex h-4 w-6 flex-none items-center justify-center text-[10px] font-bold" [attr.title]="level ? nextTierTip(stat) : null"
       [class]="level === 1 ? 'bg-tier1 text-tier1-text' : level === 2 ? 'bg-tier2 text-tier2-text' : level ? 'border border-line text-muted' : ''">
       {{ level ? 'T' + level : '' }}
     </span>

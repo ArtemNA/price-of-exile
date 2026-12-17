@@ -90,6 +90,7 @@ import {
   type UnrevealedRow,
   unrevealedRow,
 } from './filter-view';
+import { loadModTiers, modTiers, tierTip } from './mod-tiers';
 import { NumInput } from './num-input';
 import { activePreset, createItemPresets, Presets, setPresetsLeague, shouldSearchImmediately } from './price-check';
 import { CARD_PRESET_IDS, CARD_PRESET_LABELS, cardProfile, heldBy } from './search-card';
@@ -387,6 +388,16 @@ export class PriceCheckPanel {
 
   protected tier(filter: StatFilter): number | null {
     return statTier(filter, this.checkedItem());
+  }
+
+  /** The tier badge's tooltip: the tier above and the item level it needs (mod-tiers.ts). */
+  protected nextTierTip(filter: StatFilter, item: ParsedItem = this.checkedItem()): string | null {
+    const data = modTiers();
+    if (!data) {
+      void loadModTiers();
+      return null;
+    }
+    return tierTip(filter, item, data);
   }
 
   protected sources(filter: StatFilter) {

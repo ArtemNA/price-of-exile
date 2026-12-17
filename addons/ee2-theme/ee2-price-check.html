@@ -439,7 +439,7 @@
             }
             @let tierList = tiers(stat);
             @if (tierList.length) {
-              <div class="flex items-center gap-x-1 text-xs leading-none">
+              <div class="flex items-center gap-x-1 text-xs leading-none" [attr.title]="nextTierTip(stat)">
                 @for (tier of tierList; track $index) {
                   <span [class]="tier.cls">{{ 'filters.tier' | t: tier.tier }}</span>
                 }
