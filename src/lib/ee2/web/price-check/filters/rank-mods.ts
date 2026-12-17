@@ -32,7 +32,8 @@ const BOOTS: TagWeights = {
   Speed: 3, Life: 3, Resistance: 3, Defences: 2, Attribute: 1, Mana: 0, Damage: -1,
 };
 const JEWELLERY: TagWeights = {
-  Life: 3, Resistance: 3, Gem: 3, Attribute: 2, Critical: 2, Damage: 2, Speed: 1, Defences: 1, Mana: 0, Minion: -1,
+  // Critical 3: crit chance is a sought amulet mod (the owner's Lapis Amulet, PoE Overlay II picks it too).
+  Life: 3, Resistance: 3, Gem: 3, Critical: 3, Attribute: 2, Damage: 2, Speed: 1, Defences: 1, Mana: 0, Minion: -1,
 };
 const QUIVER: TagWeights = {
   Damage: 3, Attack: 2, Critical: 2, Elemental: 2, Physical: 2, Speed: 2, Life: 1, Resistance: 1, Mana: -1,
@@ -97,11 +98,16 @@ const KNOWN_TAGS = new Set<string>([
   "Fire", "Cold", "Lightning", "Aura",
 ]);
 
-/** The affix's tags from the game's advanced text when they are in English, else read from its stats. */
+/**
+ * The affix's tags: the game's (when they are in English) and the ones its stats read as. Both: the game
+ * tags "+2 to Level of all Melee Skills" Attack only and "increased Armour" Armour, which say nothing of
+ * what the mod is worth (a skill level, a defence); its own words do.
+ */
 function modTags(mod: ParsedModifier): string[] {
-  if (mod.info.tags.some((tag) => KNOWN_TAGS.has(tag))) return mod.info.tags;
   const text = mod.stats.map((stat) => stat.stat.ref).join("\n");
-  return TAGS_BY_TEXT.filter(([re]) => re.test(text)).map(([, tag]) => tag);
+  const read = TAGS_BY_TEXT.filter(([re]) => re.test(text)).map(([, tag]) => tag);
+  const game = mod.info.tags.some((tag) => KNOWN_TAGS.has(tag)) ? mod.info.tags : [];
+  return [...new Set([...game, ...read])];
 }
 
 /** 2 for tier 1, a quarter less per tier below, at least 0.25; 1.5 (a middling tier) when the text has no tier. */
@@ -176,7 +182,11 @@ export function pickRankedFilters(item: ParsedItem, filters: StatFilter[]): void
   const weights = WEIGHTS[item.category!]!;
   const magic = item.rarity === ItemRarity.Magic;
 
-  const candidates = filters.filter((filter) => !filter.hidden && CANDIDATE_TAGS.has(filter.tag));
+  const shown = filters.filter((filter) => !filter.hidden && CANDIDATE_TAGS.has(filter.tag));
+  // Physical and elemental DPS rank on their own mods; the total mixes them and is left to the user
+  // (PoE Overlay II's idea: a total is not picked when its parts are there).
+  const split = shown.some((filter) => filter.tradeId[0] === "item.physical_dps" || filter.tradeId[0] === "item.elemental_dps");
+  const candidates = shown.filter((filter) => !(split && filter.tradeId[0] === "item.total_dps"));
   // A weapon's DPS already counts its attack speed: the speed mods rank with the DPS filters, and
   // "Attacks per Second" is not picked next to them.
   const speed = candidates.find((filter) => filter.tradeId[0] === "item.aps");
@@ -204,7 +214,8 @@ export function pickRankedFilters(item: ParsedItem, filters: StatFilter[]): void
     entry.mods.forEach((mod) => used.add(mod));
   }
 
-  for (const filter of candidates) {
+  // Every shown candidate, the DPS total left out of the ranking too: EE2 turns it on by itself.
+  for (const filter of shown) {
     filter.disabled = !picked.has(filter);
   }
 }

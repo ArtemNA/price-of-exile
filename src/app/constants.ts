@@ -468,8 +468,11 @@ export const DEFAULT_CHAT_COMMANDS: Array<{ text: string; hotkey: string | null;
 export type CopyKey = 'Alt' | 'Shift' | 'Ctrl';
 export const COPY_KEYS: readonly CopyKey[] = ['Alt', 'Shift', 'Ctrl'];
 
-/** Where the popup opens: centred on the game, or in the half opposite to the cursor (APT). */
-export type PopupPosition = 'center' | 'opposite-cursor';
+/**
+ * Where the popup opens: centred on the game. APT's "opposite the cursor" was dropped on 2026-12-17: the price
+ * check's column is dragged where the user wants it and keeps that place (column-drag.ts).
+ */
+export type PopupPosition = 'center';
 export const DEFAULT_POPUP_POSITION: PopupPosition = 'center';
 
 /** Window labels, as in `tauri.conf.json`. */

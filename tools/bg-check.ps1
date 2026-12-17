@@ -70,7 +70,7 @@ $trigger = Join-Path $work 'trigger.txt'
 $itemFile = Join-Path $root 'scripts\fake-game-item.txt'
 $game = 'PoE Fake Game'
 # Ctrl+Alt+Shift + F20/F21/F22: keys no user presses, so the test instance may register them.
-$keys = @{ price = 'Ctrl+Alt+Shift+F20'; item = 'Ctrl+Alt+Shift+F21'; settings = 'Ctrl+Alt+Shift+F22'; runes = 'Ctrl+Alt+Shift+F23'; reader = 'Ctrl+Alt+Shift+F24'; watch = 'Ctrl+Alt+Shift+F19' }
+$keys = @{ price = 'Ctrl+Alt+Shift+F20'; item = 'Ctrl+Alt+Shift+F21'; settings = 'Ctrl+Alt+Shift+F22'; runes = 'Ctrl+Alt+Shift+F23'; reader = 'Ctrl+Alt+Shift+F24'; watch = 'Ctrl+Alt+Shift+F19'; stash = 'Ctrl+Alt+Shift+F18' }
 $F20 = 0x83; $MODS = 0x4007 # MOD_NOREPEAT | ALT | CTRL | SHIFT
 
 $results = New-Object System.Collections.Generic.List[object]
@@ -177,7 +177,7 @@ try {
   # registered (not F13-F24).
   $json = if ($backup) { $backup | ConvertFrom-Json } else { [pscustomobject]@{ settings = [pscustomobject]@{} } }
   $hk = [ordered]@{ 'price-check' = $keys.price; 'item-check' = $keys.item; wiki = $null; poedb = $null; 'craft-of-exile' = $null
-    'stash-search' = $null; 'stash-panel' = $null; browser = $null; settings = $keys.settings; runes = $keys.runes; 'price-reader' = $keys.reader; 'price-reader-watch' = $keys.watch }
+    'stash-search' = $null; 'stash-panel' = $keys.stash; browser = $null; settings = $keys.settings; runes = $keys.runes; 'price-reader' = $keys.reader; 'price-reader-watch' = $keys.watch }
   $json.settings | Add-Member -Force -NotePropertyName hotkeys -NotePropertyValue ([pscustomobject]$hk)
   if ($Theme) { $json.settings | Add-Member -Force -NotePropertyName theme -NotePropertyValue $Theme } else { $json.settings.PSObject.Properties.Remove('theme') }
   if ($Position) { $json.settings | Add-Member -Force -NotePropertyName popupPosition -NotePropertyValue $Position }
@@ -694,14 +694,6 @@ if ([X.H]::RegisterHotKey([IntPtr]::Zero, 1, $MODS, $F20)) { Start-Sleep -Second
     $ed = Rect '.ee2-editor.ee2-tippy'
     $r = if ($ed) { Press ([int](($ed[0] + $ed[2]) / 2)) ([int]($ed[1] + 20)) }
     Check 'centred price check: a click in the editor popover keeps it open' ($ed -and $r.Shown) "editor $($ed -join ','); hit $($r.Hit)"
-    if ($main) {
-      Send @('click main [data-test=section-overlay]'); Start-Sleep -Milliseconds 500
-      Send @('click main [data-test=position-opposite-cursor]'); Start-Sleep -Milliseconds 800
-      $wr = New-Object BgCheck.Win+RECT; [void][BgCheck.Win]::GetWindowRect($gameWin.Hwnd, [ref]$wr)
-      Send @("cursor $([int](($wr.L + 3 * $wr.R) / 4)) $([int](($wr.T + $wr.B) / 2))")
-      Spots 'price check on the right' $splinter 'right'
-      Send @('click main [data-test=position-center]'); Start-Sleep -Milliseconds 500
-    }
   }
 
   # 12. Layout in the interface language (PoE1 0.1.29: in uk the map check's mark columns ran
@@ -838,14 +830,6 @@ if ([X.H]::RegisterHotKey([IntPtr]::Zero, 1, $MODS, $F20)) { Start-Sleep -Second
   }
   $editorButton = if ($ee2Layout) { '[data-test=editor-button]' } else { '[data-test=editor-toggle]' }
   Flash 'sockets editor, centred' $bow $editorButton
-  if ($main) {
-    Send @('click main [data-test=section-overlay]'); Start-Sleep -Milliseconds 500
-    Send @('click main [data-test=position-opposite-cursor]'); Start-Sleep -Milliseconds 800
-    $wr = New-Object BgCheck.Win+RECT; [void][BgCheck.Win]::GetWindowRect($gameWin.Hwnd, [ref]$wr)
-    Send @("cursor $([int](($wr.L + 3 * $wr.R) / 4)) $([int](($wr.T + $wr.B) / 2))")
-    Flash 'sockets editor, on the right' $bow $editorButton
-    Send @('click main [data-test=position-center]'); Start-Sleep -Milliseconds 500
-  }
 
   # 13b. Pointing at a listing's eye goes straight to the card, the column where it was (owner,
   # 0.1.0: "the preview jumps right and left as the pointer moves along the row by the eye"). The
@@ -871,18 +855,6 @@ if ([X.H]::RegisterHotKey([IntPtr]::Zero, 1, $MODS, $F20)) { Start-Sleep -Second
     Start-Sleep -Milliseconds 4000; & $cardAnswers
     Flash 'card on hover, centred' $cardItemFile '[data-test=listing-eye]' 'hover' $cardSels $cardSearch
     Send @('unhover popup [data-test=listing-eye]'); Start-Sleep -Milliseconds 400
-    if ($main) {
-      Send @('click main [data-test=section-overlay]'); Start-Sleep -Milliseconds 500
-      Send @('click main [data-test=position-opposite-cursor]'); Start-Sleep -Milliseconds 800
-      $wr = New-Object BgCheck.Win+RECT; [void][BgCheck.Win]::GetWindowRect($gameWin.Hwnd, [ref]$wr)
-      foreach ($quarter in @(@('on the right', 3), @('on the left', 1))) {
-        Send @("cursor $([int](($quarter[1] * $wr.R + (4 - $quarter[1]) * $wr.L) / 4)) $([int](($wr.T + $wr.B) / 2))")
-        Start-Sleep -Milliseconds 4000; & $cardAnswers
-        Flash "card on hover, $($quarter[0])" $cardItemFile '[data-test=listing-eye]' 'hover' $cardSels $cardSearch
-        Send @('unhover popup [data-test=listing-eye]'); Start-Sleep -Milliseconds 400
-      }
-      Send @('click main [data-test=position-center]'); Start-Sleep -Milliseconds 500
-    }
   }
 
   # 14. The rune overlay: the hotkey turns it on (the window is built then) and off (destroyed); it
@@ -1162,6 +1134,28 @@ if ([X.H]::RegisterHotKey([IntPtr]::Zero, 1, $MODS, $F20)) { Start-Sleep -Second
   $saved = ([IO.File]::ReadAllText($settingsFile) | ConvertFrom-Json).settings.columnOffsets
   $height = @($saved.PSObject.Properties | ForEach-Object { $_.Value.height } | Where-Object { $_ })
   Check 'resize: the bottom edge sets the height, saved, and the column ends above it' ($full.Count -eq 4 -and $height.Count -eq 1 -and [math]::Abs($height[0] - ($full[3] - $full[1] - 200)) -le 2 -and $limited.Count -eq 4 -and $limited[3] -le $full[1] + $height[0] + 1) "full $($full -join ' '); saved $($height -join ','); now $($limited -join ' ')"
+  # The stash search panel moves by its title bar: the window itself moves (host move_popup), the place
+  # is kept (settings stashOffset) and the next panel opens there; a drag back returns it.
+  function PopupWinRect {
+    $w = Windows | Where-Object { $_.Title -like 'Price of Exile 2*popup' } | Select-Object -First 1
+    if (-not $w) { return @() }
+    $r = New-Object BgCheck.Win+RECT; [void][BgCheck.Win]::GetWindowRect($w.Hwnd, [ref]$r); @($r.L, $r.T, $r.R, $r.B)
+  }
+  function StashPanel { $n = LogCount; Send @("front $game", "hotkey $($keys.stash)"); Start-Sleep -Milliseconds 1500 }
+  StashPanel
+  $s0 = PopupWinRect
+  Send @('drag popup 150 -60 [data-test=popup-header]'); Start-Sleep -Milliseconds 900
+  $s1 = PopupWinRect
+  $kept = ([IO.File]::ReadAllText($settingsFile) | ConvertFrom-Json).settings.stashOffset
+  Check 'stash panel: the title bar moves the window, the place is saved' ($s0.Count -eq 4 -and $s1.Count -eq 4 -and ($s1[0] - $s0[0]) -eq 150 -and ($s1[1] - $s0[1]) -eq -60 -and $kept.x -eq 150 -and $kept.y -eq -60) "$($s0 -join ' ') -> $($s1 -join ' '); saved $($kept | ConvertTo-Json -Compress)"
+  Send @("front $game", 'popup-hide'); Start-Sleep -Milliseconds 500
+  StashPanel
+  $s2 = PopupWinRect
+  Check 'stash panel: the next panel opens where it was left' ($s2.Count -eq 4 -and $s2[0] -eq $s1[0] -and $s2[1] -eq $s1[1] -and $s2[0] -ne $s0[0]) "$($s2 -join ' ')"
+  Send @('drag popup -150 60 [data-test=popup-header]'); Start-Sleep -Milliseconds 900
+  $s3 = PopupWinRect
+  Check 'stash panel: a drag back puts it in the centre again' ($s3.Count -eq 4 -and $s3[0] -eq $s0[0] -and $s3[1] -eq $s0[1]) "$($s3 -join ' ')"
+  Send @("front $game", 'popup-hide'); Start-Sleep -Milliseconds 400
   # The user may switch windows meanwhile: what matters is that none of ours came to the front.
   $front = [BgCheck.Win]::GetForegroundWindow(); $frontPid = 0; [void][BgCheck.Win]::GetWindowThreadProcessId($front, [ref]$frontPid)
   Check 'no window of the test came to the front of the user' (-not ($procs | Where-Object { $_.Id -eq $frontPid })) "front pid $frontPid"

@@ -12,7 +12,7 @@
   [style.height]="columnLimit() && (showResults() || !isCard()) ? columnLimit() : null" [style.max-height]="columnLimit()" [class.self-start]="!!columnLimit()">
 <ee2-title-bar class="ee2-drag-bar" data-test="title-bar" (pointerdown)="dragStart($event)" (dblclick)="dragReset($event)" />
 
-<div class="ee2-body relative flex min-h-0 flex-col bg-(--ee2-800)" [class.grow]="!isCard() || showResults()">
+<div class="ee2-body relative flex min-h-0 flex-col bg-(--ee2-800)" [class.grow]="(!isCard() || showResults()) && activeTab() !== 'bulk'">
   @if (warning(); as note) {
     <div class="mx-4 mt-4">
       <ng-container *ngTemplateOutlet="errorBox; context: { name: 'Copied without mod details' | tr, text: note }" />
@@ -1099,7 +1099,18 @@
   <div class="ee2-card-row">
     <button type="button" class="ee2-card-line" [class.ee2-card-on]="!stat.disabled" [attr.aria-pressed]="!stat.disabled" data-test="card-line" (click)="toggleStat(stat)">
       <span class="ee2-card-tier" [attr.data-kind]="line.tierKind">{{ line.tier }}</span>
-      <span><span class="ee2-card-text" [attr.data-tag]="stat.tag" [title]="filterText(stat)"><ng-container *ngTemplateOutlet="modText; context: { $implicit: lineParts(stat) }" /></span></span>
+      <span><span class="ee2-card-text" [attr.data-tag]="stat.tag" [title]="filterText(stat)"><ng-container *ngTemplateOutlet="modText; context: { $implicit: lineParts(stat) }" /></span>
+        @if (anointment(stat); as anoint) {
+          <!-- An anointment: the oils that make it and what they cost, under it (they did not fit the side panel) -->
+          <span class="ee2-card-anoint" data-test="card-anoint" [title]="stat.oils.join(', ')">
+            @for (oil of anoint.oils; track $index) {
+              <img [src]="oil.icon" [alt]="oil.name" />
+            }
+            @if (anoint.price; as price) {
+              <span class="ee2-card-anoint-price" [class.ee2-golden]="price.div">≈ {{ price.min }} {{ price.currency }}</span>
+            }
+          </span>
+        }</span>
       <span class="ee2-card-held">
         @if (item().isFractured && fracturedState(stat); as fractured) {
           <span role="button" tabindex="0" class="ee2-card-fractured" [class.ee2-card-fractured-on]="fractured === 'on'" [title]="fracturedHint(stat)"
@@ -1111,15 +1122,8 @@
       </span>
     </button>
     <div class="ee2-card-rail ee2-roll-inputs" [class.ee2-card-rail-off]="stat.disabled">
-      @if (anointment(stat); as anoint) {
-        <span class="ee2-card-oils ee2-card-wide" [title]="stat.oils.join(', ')">
-          @for (oil of anoint.oils; track $index) {
-            <img [src]="oil.icon" [alt]="oil.name" class="size-5" />
-          }
-          @if (anoint.price; as price) {
-            <span [class.ee2-golden]="price.div">{{ price.min }} {{ price.currency }}</span>
-          }
-        </span>
+      @if (anointment(stat)) {
+        <!-- the oils and their price stand under the anointment in the card -->
       } @else if (emptyAffix(stat) != null) {
         <span class="ee2-card-wide ee2-card-choices">
           @for (option of emptyAffixChoices(stat); track option.value) {

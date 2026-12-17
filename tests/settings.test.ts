@@ -206,7 +206,7 @@ describe('settings', () => {
     const settings = {
       ...defaultSettings(),
       gameTitle: 'Path of Exile 2',
-      popupPosition: 'opposite-cursor' as const,
+      popupPosition: 'center' as const,
       copyKey: 'Shift' as const,
       commands: [
         { text: '/hideout', hotkey: 'F5', send: true },
@@ -232,7 +232,7 @@ describe('settings', () => {
       hotkeys: DEFAULT_HOTKEYS,
       commands: [{ text: '/hideout', hotkey: 'F5', send: true }],
       stashPresets: [{ hotkey: 'F2', text: 'Jewel' }],
-      popupPosition: 'opposite-cursor',
+      popupPosition: 'center',
       copyKey: 'Shift',
     });
     await host.setHostConfig(config);
@@ -293,7 +293,8 @@ describe('settings', () => {
       mapCheck: { ...DEFAULT_MAP_CHECK, selectedStats: [] },
     };
     const settings = upgradeSettings(poe1);
-    expect(settings).toMatchObject({ configVersion: SETTINGS_VERSION, language: 'ru', uiLanguage: 'uk', popupPosition: 'opposite-cursor' });
+    // "opposite-cursor" was dropped (2026-12-17): a stored one opens centred.
+    expect(settings).toMatchObject({ configVersion: SETTINGS_VERSION, language: 'ru', uiLanguage: 'uk', popupPosition: 'center' });
     expect(settings.priceCheck.listingType).toBe('online');
     expect(settings.hotkeys.wiki).toBe('Alt+KeyW');
     // The PoE1 league goes once the trade2 league list arrives (leagues.test.ts: pickLeague).

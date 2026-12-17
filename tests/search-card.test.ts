@@ -142,7 +142,8 @@ describe('search card: the same for every item', () => {
     expect(heldBy(runePhys, exact.stats)?.tradeId[0]).toBe('item.physical_dps');
   });
 
-  it('ranks the mods of a corrupted rare too', () => {
+  it('ranks the mods of a corrupted rare too, and opens it with every mod (it cannot change any more)', () => {
+    expect(card(items.RARE_CROSSBOW).active).toBe('card.exact');
     const quick = tab(items.RARE_CROSSBOW, 'card.quick'); // corrupted
     expect(quick.filters.corrupted).toMatchObject({ value: true, exact: true });
     expect(quick.stats.filter((s) => !s.disabled).length).toBeLessThanOrEqual(4);
@@ -151,7 +152,9 @@ describe('search card: the same for every item', () => {
   it('does not pick Attacks per Second next to the DPS it is part of', () => {
     for (const text of [items.RARE_BOW, items.RARE_CROSSBOW]) {
       const picked = tab(text, 'card.quick').stats.filter((s) => !s.disabled).map((s) => s.tradeId[0]);
-      expect(picked).toContain('item.total_dps');
+      // The physical DPS, not the total that mixes it with elemental (PoE Overlay II's idea).
+      expect(picked.some((id) => id === 'item.physical_dps' || id === 'item.elemental_dps')).toBe(true);
+      expect(picked).not.toContain('item.total_dps');
       expect(picked).not.toContain('item.aps');
     }
   });
@@ -332,6 +335,28 @@ describe('search card: lines of the card (stage 21)', () => {
       const texts = shown.map((l) => `${l.filter.tag === 'fractured' ? 'explicit' : l.filter.tag} ${l.filter.text.trim()}`);
       expect(new Set(texts).size, id + ': ' + texts.join(' / ')).toBe(texts.length);
     }
+  });
+
+  it('picks a skill level and crit chance on an amulet (the owner\'s Lapis Amulet, as PoE Overlay II does)', () => {
+    const quick = tab(readFileSync('tests/fixtures/items/rare-amulet-melee.txt', 'utf8'), 'card.quick');
+    const picked = on(quick);
+    expect(picked).toContain('# to Level of all Melee Skills');
+    expect(picked).toContain('#% increased Critical Hit Chance');
+    expect(picked.some((text) => /total Elemental Resistance/.test(text))).toBe(true);
+    // Defences and the armour of the body armour stay off.
+    expect(picked).not.toContain('#% increased Evasion Rating');
+  });
+
+  it('opens a base worth crafting on (quality over 20, an extra rune socket) as a crafting base, as PoE Overlay II routes it', () => {
+    // The owner's bow without its corruption and its third (extra) rune socket.
+    const socketed = items.RARE_BOW.replace(/\r?\n--------\r?\nCorrupted\s*$/, '');
+    expect(card(socketed).active).toBe('card.base'); // more rune sockets than the base has
+    const clean = socketed.replace(/Sockets: S S S/, 'Sockets: S S');
+    expect(clean).not.toBe(socketed);
+    expect(card(clean).active).toBe('card.quick');
+    const over = clean.replace(/Quality: \+20%/, 'Quality: +23%');
+    expect(over).not.toBe(clean);
+    expect(card(over).active).toBe('card.base');
   });
 
   it('names the property a local mod is part of', () => {

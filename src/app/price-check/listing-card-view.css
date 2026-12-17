@@ -14,8 +14,8 @@
   align-items: flex-start;
   max-height: inherit;
   overflow: hidden;
-  /* No wide shadow: beyond the card it read as a half-transparent window (the owner, 2026-12-17). */
-  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.8);
+  /* No shadow or outline round the card: around the empty space under the picture it read as a
+     half-transparent window (the owner, 2026-12-17). The picture and the text keep their own grounds. */
 }
 
 /* Points at the row from the gap beside it. */

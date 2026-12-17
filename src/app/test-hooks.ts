@@ -109,7 +109,8 @@ export async function installTestHooks(): Promise<void> {
     if (!element) return void log(`[test] drag ${selector}: no such element`);
     const rect = element.getBoundingClientRect();
     const [x, y] = [rect.left + rect.width / 2, rect.top + Math.min(rect.height / 2, 12)];
-    const at = (cx: number, cy: number) => ({ bubbles: true, cancelable: true, clientX: cx, clientY: cy, button: 0, pointerId: 77, isPrimary: true });
+    // screenX too: a drag that moves the window (the stash panel) counts on the screen, not in the page.
+    const at = (cx: number, cy: number) => ({ bubbles: true, cancelable: true, clientX: cx, clientY: cy, screenX: window.screenX + cx, screenY: window.screenY + cy, button: 0, pointerId: 77, isPrimary: true });
     element.dispatchEvent(new PointerEvent('pointerdown', at(x, y)));
     document.dispatchEvent(new PointerEvent('pointermove', at(x + Number(dx) / 2, y + Number(dy) / 2)));
     document.dispatchEvent(new PointerEvent('pointermove', at(x + Number(dx), y + Number(dy))));

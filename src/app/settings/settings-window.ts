@@ -16,7 +16,6 @@ import {
   HotkeyAction,
   Lang,
   POE_INTL_WEB_API,
-  PopupPosition,
   releaseUrl,
   RUNES_OPACITY_MIN,
   RUNES_STATE_EVENT,
@@ -100,10 +99,6 @@ export class SettingsWindow {
   /** What "Import from Exiled Exchange 2" found: a summary, and Replace when there is something to take. */
   protected readonly ee2Import = signal<{ kind: 'stash' | 'map'; text: string; apply?: () => void } | null>(null);
   protected readonly statRangeMax = SEARCH_STAT_RANGE_MAX;
-  protected readonly positions: Array<{ value: PopupPosition; label: string }> = [
-    { value: 'center', label: 'Centre of the game' },
-    { value: 'opposite-cursor', label: 'Opposite the cursor' },
-  ];
   protected readonly stashTextMax = STASH_SEARCH_MAX_LENGTH;
   protected readonly copyKeyOptions: Array<{ value: CopyKey | null; label: string }> = [
     { value: null, label: 'From the game' },
@@ -276,10 +271,6 @@ export class SettingsWindow {
 
   protected setTheme(theme: string): void {
     updateSettings({ theme });
-  }
-
-  protected setPopupPosition(popupPosition: PopupPosition): void {
-    updateSettings({ popupPosition });
   }
 
   protected setAccountName(name: string): void {

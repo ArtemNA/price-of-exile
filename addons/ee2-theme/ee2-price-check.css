@@ -799,3 +799,8 @@
 .ee2-price-check .ee2-plain-block > .flex.flex-wrap { justify-content: center; }
 .ee2-price-check .ee2-filter-name.ee2-plain-block { display: flex; align-items: center; gap: 0.5rem; }
 
+/* An anointment's oils and their price, a small line under it. */
+.ee2-price-check .ee2-card-anoint { display: flex; justify-content: center; align-items: center; gap: 0.2rem; margin-top: 0.1rem; font-family: var(--card-sans, 'Inter', 'Segoe UI', sans-serif); font-size: 0.75rem; color: var(--ee2-500); }
+.ee2-price-check .ee2-card-anoint img { width: 1.25rem; height: 1.25rem; }
+.ee2-price-check .ee2-card-anoint-price { margin-left: 0.3rem; white-space: nowrap; }
+

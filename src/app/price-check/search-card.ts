@@ -108,8 +108,15 @@ export function createCardPresets(item: ParsedItem, opts: CardOptions): CardPres
   const unique = item.rarity === ItemRarity.Unique;
   const profiles: CardProfile[] = unique ? ['quick', 'exact'] : ['quick', 'exact', 'base'];
   const presets = profiles.map((profile) => cardPreset(item, profile, opts));
-  // A fractured item is priced as a crafting base, as PoE Overlay II does: its fractured mods and item level.
-  const active = unique ? 'exact' : item.rarity === ItemRarity.Normal || item.isFractured ? 'base' : 'quick';
+  // Which search an item opens on, after PoE Overlay II's routing (ideas, not its code): a base that can
+  // still be crafted on and is worth it as a base (a normal item, a fractured one, quality over 20, more
+  // rune sockets than its base has) opens as a crafting base; a corrupted one, which cannot change any
+  // more, with every mod; a unique with every mod; the rest with the card's pick.
+  const sockets = item.augmentSockets;
+  const craftingBase =
+    !item.isCorrupted &&
+    (item.rarity === ItemRarity.Normal || item.isFractured || (item.quality ?? 0) > 20 || (sockets != null && sockets.current > sockets.normal));
+  const active = unique || item.isCorrupted ? 'exact' : craftingBase ? 'base' : 'quick';
   return { active: CARD_PRESET_IDS[active], presets };
 }
 

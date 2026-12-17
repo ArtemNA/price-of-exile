@@ -567,6 +567,33 @@ pub fn fit(app: &AppHandle, asked: CheckTarget, width: f64, height: f64) -> &'st
     side(game, cursor, target, centred)
 }
 
+/// The stash search panel dragged by its title bar (the page sends each step of the drag): moves the
+/// shown popup by (dx, dy) logical px, kept inside the game. Returns how far it moved, logical px (less
+/// at the game's edge), for the page to keep the place. Ignored once the popup is hidden.
+pub fn nudge(app: &AppHandle, dx: f64, dy: f64) -> (f64, f64) {
+    let Some(window) = app.get_webview_window(LABEL) else {
+        return (0.0, 0.0);
+    };
+    let state = app.state::<AppState>();
+    let Some(Placement { game, .. }) = state.placement() else {
+        return (0.0, 0.0);
+    };
+    if !state.popup_visible() {
+        return (0.0, 0.0);
+    }
+    let (Ok(pos), Ok(size)) = (window.outer_position(), window.outer_size()) else {
+        return (0.0, 0.0);
+    };
+    let scale = game_scale(&state);
+    let width = i32::try_from(size.width).unwrap_or(i32::MAX);
+    let height = i32::try_from(size.height).unwrap_or(i32::MAX);
+    #[allow(clippy::cast_possible_truncation)]
+    let step = |d: f64| (d * scale).round() as i32;
+    let x = (pos.x + step(dx)).clamp(game.x, (game.x + game.width - width).max(game.x));
+    let y = (pos.y + step(dy)).clamp(game.y, (game.y + game.height - height).max(game.y));
+    place(&window, state.popup_hwnd(), Rect { x, y, width, height }, scale);
+    (f64::from(x - pos.x) / scale, f64::from(y - pos.y) / scale)
+}
 /// Where the popup was last shown, for `fit`.
 #[derive(Clone, Copy)]
 pub struct Placement {

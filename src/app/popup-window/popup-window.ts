@@ -6,7 +6,7 @@ import { currencyRates, trackCurrencyRates } from '../core/currency-rates';
 import { divineFractions, formatAmount, type NinjaRates } from '../core/ninja-prices';
 import { loadI18n, t, TranslatePipe, tr, TrErrorPipe, TrPipe } from '../core/i18n';
 import { Leagues } from '../core/leagues';
-import { settings } from '../core/settings';
+import { settings, updateSettings } from '../core/settings';
 import { loadGameData } from '../game-data';
 import { openUrl } from '@tauri-apps/plugin-opener';
 import { CheckTarget, host, ItemActionEvent, ItemTextEvent } from '../host';
@@ -209,7 +209,10 @@ export class PopupWindow {
     const content = this.fitContent()?.nativeElement;
     const section = content?.closest('section');
     if (!content || !section || this.target() === 'price-check') return this.fitting.set(false);
-    const reveal = () => revealPopup();
+    // The stash panel opens where the user left it (the host centres it on each fit).
+    const offset = this.target() === 'stash-search' ? settings().stashOffset : { x: 0, y: 0 };
+    const reveal = () =>
+      (offset.x || offset.y ? host.movePopup(offset.x, offset.y).catch(() => undefined) : Promise.resolve()).then(() => revealPopup());
     const chrome = section.offsetHeight - (content.parentElement?.clientHeight ?? 0);
     const width = this.target() === 'stash-search' ? STASH_PANEL_WIDTH : this.mapCheck() ? MAP_CHECK_WIDTH : ITEM_CHECK_WIDTH;
     // Scrolling comes back once the window has its new size (two frames: resize, then layout).
@@ -222,6 +225,60 @@ export class PopupWindow {
       });
   }
 
+  /**
+   * The stash search panel moves by its title bar (the owner, 2026-12-17): each step of the drag moves
+   * the window (host `move_popup`, kept inside the game); the place is saved from the game's centre.
+   * The other checks keep their own: the price check's column drags inside its window (column-drag.ts).
+   */
+  protected headerDown(event: PointerEvent): void {
+    if (this.target() !== 'stash-search' || event.button !== 0 || (event.target as Element).closest('button, a, input, select')) return;
+    event.preventDefault();
+    let last = { x: event.screenX, y: event.screenY };
+    let pending = { x: 0, y: 0 };
+    let moved = { x: 0, y: 0 };
+    let busy = false;
+    const send = () => {
+      if (busy || (!pending.x && !pending.y)) return;
+      const step = pending;
+      pending = { x: 0, y: 0 };
+      busy = true;
+      void host
+        .movePopup(step.x, step.y)
+        .then(([x, y]) => (moved = { x: moved.x + x, y: moved.y + y }))
+        .catch(() => undefined)
+        .finally(() => {
+          busy = false;
+          send();
+        });
+    };
+    // screenX: the window moves under the pointer, so the page's own coordinates would follow it.
+    const move = (e: PointerEvent) => {
+      pending = { x: pending.x + e.screenX - last.x, y: pending.y + e.screenY - last.y };
+      last = { x: e.screenX, y: e.screenY };
+      send();
+    };
+    const up = () => {
+      document.removeEventListener('pointermove', move);
+      document.removeEventListener('pointerup', up);
+      const save = () => {
+        if (busy || pending.x || pending.y) return void setTimeout(save, 30);
+        const old = settings().stashOffset;
+        if (moved.x || moved.y) updateSettings({ stashOffset: { x: Math.round(old.x + moved.x), y: Math.round(old.y + moved.y) } });
+      };
+      save();
+    };
+    document.addEventListener('pointermove', move);
+    document.addEventListener('pointerup', up);
+  }
+
+  /** A double click on the stash panel's title bar puts it back in the centre. */
+  protected headerReset(event: MouseEvent): void {
+    if (this.target() !== 'stash-search' || (event.target as Element).closest('button, a, input, select')) return;
+    const { x, y } = settings().stashOffset;
+    if (!x && !y) return;
+    updateSettings({ stashOffset: { x: 0, y: 0 } });
+    void host.movePopup(-x, -y).catch(() => undefined);
+  }
   /** A click outside the number fields ends typing: keyboard back to the game (no-op otherwise). */
   protected pointerDown(event: Event): void {
     if (!(event.target as HTMLElement).closest('app-num-input')) void host.popupReleaseFocus();

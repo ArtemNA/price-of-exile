@@ -109,6 +109,8 @@ export interface Settings {
   runes: RunesSettings;
   /** Where the user dragged the price check's column, per side of the game it opens on (column-drag.ts). */
   columnOffsets: ColumnOffsets;
+  /** Where the user dragged the stash search panel from the game's centre, CSS px. */
+  stashOffset: { x: number; y: number };
 }
 
 export function defaultSettings(): Settings {
@@ -150,6 +152,7 @@ export function defaultSettings(): Settings {
     mapCheck: DEFAULT_MAP_CHECK,
     runes: { position: null, opacity: RUNES_OPACITY_DEFAULT },
     columnOffsets: {},
+    stashOffset: { x: 0, y: 0 },
   };
 }
 
@@ -195,8 +198,11 @@ export function upgradeSettings(raw: unknown): Settings {
     commands: Array.isArray(stored.commands) ? stored.commands.filter(isChatCommand) : defaults.commands,
     stashSearch: poe1 ? upgradeStashSearch(withValidEntries(stashSearch)) : withValidEntries(stashSearch),
     priceCheck: { ...defaults.priceCheck, ...priceCheck },
+    // "opposite-cursor" is gone: every popup opens centred and the column goes where the user drags it.
+    popupPosition: DEFAULT_POPUP_POSITION,
     runes: upgradeRunes(stored.runes),
     columnOffsets: upgradeColumnOffsets(stored.columnOffsets),
+    stashOffset: upgradeColumnOffsets({ center: stored.stashOffset }).center ?? { x: 0, y: 0 },
     mapCheck: poe1 ? upgradeMapCheck(mapCheck) : version < 4 ? withDefaultMarks(mapCheck, DEFAULT_MAP_MARKS.ru) : mapCheck,
   };
 }
