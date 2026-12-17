@@ -99,7 +99,7 @@ fn run(app: &AppHandle, line: &str) -> Result<(), String> {
             let shortcut = Shortcut::from_str(arg).map_err(|e| e.to_string())?;
             hotkeys::on_hotkey(app, &shortcut);
         }
-        "click" | "text" | "rect" | "hover" | "hover-shift" | "unhover" | "value" | "focus" | "erase" | "blur" | "press" | "selection" | "type" | "key" | "update" | "fits" | "track" | "ninja-league" => {
+        "click" | "text" | "rect" | "hover" | "hover-shift" | "unhover" | "value" | "focus" | "erase" | "blur" | "press" | "selection" | "type" | "key" | "update" | "fits" | "track" | "ninja-league" | "drag" => {
             let (window, selector) = arg.split_once(' ').ok_or("expected: <window> <argument>")?;
             let event = format!("test-{command}");
             app.emit_to(window, &event, selector).map_err(|e| e.to_string())?;

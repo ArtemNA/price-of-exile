@@ -1133,6 +1133,28 @@ if ([X.H]::RegisterHotKey([IntPtr]::Zero, 1, $MODS, $F20)) { Start-Sleep -Second
   Start-Sleep -Seconds 3
   Check 'card: the fallback searched once only' ((& $queries).Count -eq 2) "searches: $((& $queries).Count)"
   PopupShot "$shotPrefix-card-fallback"
+  # The title bar drags the column inside the window and the place is kept (per side of the game);
+  # a drag back puts it where it was. The settings keep the offset (column-drag.ts).
+  function ColumnRect {
+    $n = LogCount
+    Send @('rect popup .ee2-column')
+    $line = (WaitLog '\[test\] rect \.ee2-column: ' 3000 $n).Line
+    if ($line) { @(($line -replace '^.*\.ee2-column: ', '') -split ' ' | ForEach-Object { [int]$_ }) } else { @() }
+  }
+  $ring = Join-Path $root 'tests\fixtures\items\rare-ring.txt'
+  Popup $ring
+  $before = ColumnRect
+  Send @('drag popup -200 120 [data-test=title-bar]'); Start-Sleep -Milliseconds 700
+  $moved = ColumnRect
+  Check 'drag: the title bar moves the column by the pointer' ($before.Count -eq 4 -and $moved.Count -eq 4 -and ($moved[0] - $before[0]) -eq -200 -and ($moved[1] - $before[1]) -eq 120) "$($before -join ' ') -> $($moved -join ' ')"
+  $saved = ([IO.File]::ReadAllText($settingsFile) | ConvertFrom-Json).settings.columnOffsets
+  Check 'drag: the place is saved in the settings' ($null -ne $saved -and (@($saved.PSObject.Properties | Where-Object { $_.Value.x -eq -200 -and $_.Value.y -eq 120 })).Count -eq 1) "$($saved | ConvertTo-Json -Compress)"
+  Popup $ring
+  $again = ColumnRect
+  Check 'drag: the next popup opens where the column was left' ($again.Count -eq 4 -and $again[0] -eq $moved[0] -and $again[1] -eq $moved[1] -and $again[0] -ne $before[0]) "$($again -join ' ')"
+  Send @('drag popup 200 -120 [data-test=title-bar]'); Start-Sleep -Milliseconds 700
+  $back = ColumnRect
+  Check 'drag: a drag back puts it where it was' ($back.Count -eq 4 -and $back[0] -eq $before[0] -and $back[1] -eq $before[1] -and $again[0] -ne $before[0]) "$($back -join ' ')"
   # The user may switch windows meanwhile: what matters is that none of ours came to the front.
   $front = [BgCheck.Win]::GetForegroundWindow(); $frontPid = 0; [void][BgCheck.Win]::GetWindowThreadProcessId($front, [ref]$frontPid)
   Check 'no window of the test came to the front of the user' (-not ($procs | Where-Object { $_.Id -eq $frontPid })) "front pid $frontPid"

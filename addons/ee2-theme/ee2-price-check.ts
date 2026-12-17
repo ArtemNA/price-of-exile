@@ -35,7 +35,8 @@ import { Currency } from '../../src/app/shared/currency';
 import { Ee2Icon } from './ee2-icon';
 import { Ee2TitleBar } from './ee2-title-bar';
 import { ee2WindowWidth } from './ee2-window-width';
-import { settings } from '../../src/app/core/settings';
+import { settings, updateSettings } from '../../src/app/core/settings';
+import { type ColumnOffset, dragColumn } from '../../src/app/price-check/column-drag';
 import { themeById } from '../../src/app/themes';
 
 
@@ -139,6 +140,55 @@ export class Ee2PriceCheck extends PriceCheckPanel {
   /** Where the editor's popover starts: level with its button, measured from the window's top. */
   protected readonly editorTop = signal(0);
 
+  /** While the title bar is dragged: the offset so far (saved on release); else the one saved for this side. */
+  private readonly dragOffset = signal<ColumnOffset | null>(null);
+  protected readonly columnOffset = computed<ColumnOffset>(() => this.dragOffset() ?? settings().columnOffsets[this.popupSide()] ?? { x: 0, y: 0 });
+
+  /**
+   * The title bar drags the column inside the window (column-drag.ts); the window does not move, what
+   * stands beside the column moves with it. A press on the bar's own buttons is theirs.
+   */
+  protected dragStart(event: PointerEvent): void {
+    const bar = event.currentTarget as HTMLElement;
+    if (event.button !== 0 || (event.target as Element).closest('button, a, input, select, [role="button"]')) return;
+    const column = bar.closest<HTMLElement>('.ee2-column');
+    if (!column) return;
+    event.preventDefault();
+    const start = this.columnOffset();
+    const rect = column.getBoundingClientRect();
+    const bounds = {
+      left: rect.left - start.x,
+      top: rect.top - start.y,
+      width: rect.width,
+      titleHeight: bar.getBoundingClientRect().height,
+      windowWidth: window.innerWidth,
+      windowHeight: window.innerHeight,
+    };
+    const [x0, y0] = [event.clientX, event.clientY];
+    try {
+      bar.setPointerCapture(event.pointerId);
+    } catch {
+      // a pointer the page made up (the test's drag) cannot be captured
+    }
+    const move = (e: PointerEvent) => this.dragOffset.set(dragColumn(start, e.clientX - x0, e.clientY - y0, bounds));
+    const up = () => {
+      document.removeEventListener('pointermove', move);
+      document.removeEventListener('pointerup', up);
+      const offset = this.dragOffset();
+      if (offset) updateSettings({ columnOffsets: { ...settings().columnOffsets, [this.popupSide()]: offset } });
+      this.dragOffset.set(null);
+    };
+    document.addEventListener('pointermove', move);
+    document.addEventListener('pointerup', up);
+  }
+
+  /** A double click on the title bar puts the column back where the popup opens it. */
+  protected dragReset(event: MouseEvent): void {
+    if ((event.target as Element).closest('button, a, input, select, [role="button"]')) return;
+    const offsets = { ...settings().columnOffsets };
+    delete offsets[this.popupSide()];
+    updateSettings({ columnOffsets: offsets });
+  }
   protected toggleEditor(event: MouseEvent): void {
     const button = event.currentTarget as HTMLElement;
     this.editorTop.set(Math.max(0, button.getBoundingClientRect().top - 8));

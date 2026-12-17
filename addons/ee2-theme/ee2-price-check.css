@@ -785,3 +785,6 @@
   border-radius: 0.15rem;
   padding: 0 0.2rem;
 }
+/* The title bar drags the column (column-drag.ts); a double click puts it back. */
+.ee2-price-check .ee2-drag-bar { display: block; cursor: move; touch-action: none; user-select: none; }
+

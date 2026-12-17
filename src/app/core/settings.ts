@@ -37,6 +37,8 @@ import {
 } from '../constants';
 
 /** The Expedition rune overlay: where the user dragged it and how opaque its background is. */
+import { type ColumnOffsets, upgradeColumnOffsets } from '../price-check/column-drag';
+
 export interface RunesSettings {
   /** Left and top as a share of the game window (0..1); null = the default place at the right edge. */
   position: [number, number] | null;
@@ -105,6 +107,8 @@ export interface Settings {
   /** Map check profile and marked map mods (APT `ItemCheckWidget.maps`). */
   mapCheck: MapCheckConfig;
   runes: RunesSettings;
+  /** Where the user dragged the price check's column, per side of the game it opens on (column-drag.ts). */
+  columnOffsets: ColumnOffsets;
 }
 
 export function defaultSettings(): Settings {
@@ -145,6 +149,7 @@ export function defaultSettings(): Settings {
     },
     mapCheck: DEFAULT_MAP_CHECK,
     runes: { position: null, opacity: RUNES_OPACITY_DEFAULT },
+    columnOffsets: {},
   };
 }
 
@@ -191,6 +196,7 @@ export function upgradeSettings(raw: unknown): Settings {
     stashSearch: poe1 ? upgradeStashSearch(withValidEntries(stashSearch)) : withValidEntries(stashSearch),
     priceCheck: { ...defaults.priceCheck, ...priceCheck },
     runes: upgradeRunes(stored.runes),
+    columnOffsets: upgradeColumnOffsets(stored.columnOffsets),
     mapCheck: poe1 ? upgradeMapCheck(mapCheck) : version < 4 ? withDefaultMarks(mapCheck, DEFAULT_MAP_MARKS.ru) : mapCheck,
   };
 }
