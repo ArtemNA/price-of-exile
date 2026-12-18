@@ -20,7 +20,8 @@ anyone who wants to make another one.
   theme also brings its unidentified unique picker (`unidentifiedPicker`) and the message for an item that cannot
   be read (`priceCheckMessage`).
 - **Window size and placement.** The view asks for its window itself (`fitColumn` in `addons/apt-theme/apt-column.ts`):
-  a 480 px column with the same transparent room on both sides, as tall as the game, always centred. Call `revealPopup()` once the window has its size: the content is invisible until then.
+  a 480 px column with the same transparent room on both sides, as tall as the game, always centred. Call
+  `revealPopup()` once the window has its size: the content is invisible until then.
 - **The card's own variables.** Besides the `--apt-*` greys, `theme.css` may set `--card-*` (box, panel, inputs, accent,
   the frame of a searched line, prefix and suffix colours); the fallbacks are in `apt-price-check.css`.
 
