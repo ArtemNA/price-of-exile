@@ -84,7 +84,7 @@ export function numberParts(text: string): TextPart[] {
 })
 export class AptPriceCheck extends PriceCheckPanel {
   /** The side of the game the popup is on. */
-  protected readonly popupSide = fitColumn(() => this.item());
+  protected readonly popupSide = fitColumn();
 
   /** Price of Exile: a click anywhere but the online or currency popover closes them, as tippy does (owner, 30.11.2026). */
   protected closeFilterPopovers(event: MouseEvent): void {
@@ -233,6 +233,8 @@ export class AptPriceCheck extends PriceCheckPanel {
       bounds && `${filter.roll!.value} [${bounds.min}–${bounds.max}]`,
       filter.reminderText,
       this.hiddenReason(filter),
+      // Without a tier there is no tooltip of its own for the mods behind the line (a property, a merged unique mod).
+      ...(tierCode(filter).tier ? [] : this.modDetail(filter).flatMap((mod) => [mod.title, ...mod.lines])),
     ]
       .filter(Boolean)
       .join('\n');

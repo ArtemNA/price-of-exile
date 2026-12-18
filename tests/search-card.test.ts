@@ -156,6 +156,22 @@ describe('fractured items', () => {
     expect(life()[0].filter.tag).toBe('fractured');
   });
 
+  it('stay one line when F searches the mod as a regular one, on and off', () => {
+    for (const profile of ['base', 'exact'] as const) {
+      const { stats } = preset(text, profile);
+      const life = () => cardLines(stats, true);
+      const line = life().shown.find((l) => l.filter.statRef === '+# to maximum Life')!.filter;
+      for (const tag of ['explicit', 'fractured', 'explicit'] as const) {
+        line.tag = tag;
+        for (const disabled of [false, true]) {
+          line.disabled = disabled;
+          const all = [...life().shown, ...life().more].filter((l) => l.filter.statRef === '+# to maximum Life');
+          expect(all.map((l) => l.filter), `${profile} ${tag} ${disabled}`).toEqual([line]);
+        }
+      }
+    }
+  });
+
   it('search a corrupted one with every mod instead', () => {
     expect(presets(`${text}--------\nCorrupted\n`).active).toBe('card.exact');
   });
@@ -201,6 +217,15 @@ describe('All mods and the crafting base', () => {
     ]);
     expect(exact.filters.corrupted).toMatchObject({ value: true, exact: true });
     expect(on(preset(read('rare-axe'), 'exact')).some((s) => s.tag === 'property' || s.tag === 'pseudo')).toBe(false);
+  });
+
+  it('take the better, lower mana costs too', () => {
+    const ring = read('rare-ring-corrupted').replace('+21(18-22) to Dexterity', '-7(-8--5) to Total Mana Cost of Skills');
+    expect(find(preset(ring, 'exact'), '+# to Total Mana Cost of Skills').roll).toMatchObject({ value: -7, min: undefined, max: -7 });
+  });
+
+  it('start a corrupted white base on corrupted ones', () => {
+    expect(preset(`${ELDER_BASE}--------\nCorrupted\n`, 'base').filters.corrupted).toMatchObject({ value: true, exact: true });
   });
 
   it('include the crafted mod', () => {

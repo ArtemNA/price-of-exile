@@ -6,7 +6,7 @@
 import type { ModifierInfo } from '@/parser/advanced-mod-desc';
 import { ModifierType } from '@/parser/modifiers';
 import { FilterTag, type FilterOrGroup, type StatFilter } from '../../lib/apt/web/price-check/filters/interfaces';
-import { heldBy } from './search-card';
+import { heldBy, isModRow } from './search-card';
 
 /** Short names of the properties a mod line can be part of (game abbreviations, not translated). */
 export const HOLDER_SHORT: Readonly<Record<string, string>> = {
@@ -57,13 +57,29 @@ export function sectionOf(filter: StatFilter): CardSection {
   return type && IMPLICIT_TYPES.has(type) ? 'implicit' : 'explicit';
 }
 
-/** APT's hidden reason of a fractured mod's copy for a crafting base search. */
-export const CRAFTING_COPY = 'filters.hide_for_crafting';
+/**
+ * APT has a fractured mod twice, as a regular and as a fractured one. One of them stands for both: the one that
+ * was searched when the card was first drawn (the fractured one on a crafting base), else the regular one.
+ * Its F button switches what it is searched as. Kept per set of filters, so an edit does not swap the two.
+ */
+const standIns = new WeakMap<readonly FilterOrGroup[], Set<StatFilter>>();
+
+function isTwin(filter: StatFilter, stats: readonly FilterOrGroup[], filters: StatFilter[]): boolean {
+  const fractured = (f: StatFilter) => isModRow(f) && f.sources[0]?.modifier.info?.type === ModifierType.Fractured;
+  let chosen = standIns.get(stats);
+  if (!chosen) {
+    const rank = (f: StatFilter) => (f.disabled ? 0 : 2) + (f.tag === FilterTag.Fractured ? 0 : 1);
+    const byMod = new Map<string, StatFilter>();
+    for (const f of filters.filter(fractured).sort((a, b) => rank(a) - rank(b))) byMod.set(f.statRef, f); // the best rank last
+    standIns.set(stats, (chosen = new Set(byMod.values())));
+  }
+  return filter.disabled && fractured(filter) && !chosen.has(filter);
+}
 
 /**
- * Which filters fold into "Show N more": totals that are off, and the copies of fractured mods. Decided once
- * per filter, the first time it is drawn, so a line does not jump into the fold when the user turns it off; a
- * folded one the user turns on leaves the fold for good (it must not be searched unseen).
+ * Which filters fold into "Show N more": totals that are off. Decided once per filter, the first time it is
+ * drawn, so a line does not jump into the fold when the user turns it off; a folded one the user turns on
+ * leaves the fold for good (it must not be searched unseen).
  */
 const foldedOnce = new WeakMap<StatFilter, boolean>();
 
@@ -72,7 +88,7 @@ function folded(filter: StatFilter, equipment: boolean): boolean {
   if (fold == null || (fold && !filter.disabled)) {
     // Equipment: every mod of the item stays a line, even one APT hides. The other checks (maps, flasks, rooms
     // of a Chronicle) keep APT's own choice of what to hide.
-    const extra = equipment ? filter.tag === FilterTag.Pseudo || filter.hidden === CRAFTING_COPY : filter.hidden != null;
+    const extra = equipment ? filter.tag === FilterTag.Pseudo : filter.hidden != null;
     fold = filter.disabled && extra;
     foldedOnce.set(filter, fold);
   }
@@ -92,14 +108,9 @@ export function cardLines(stats: readonly FilterOrGroup[], equipment: boolean): 
     const holders = heldBy(filter, filters).map((holder) => HOLDER_SHORT[holder.tradeId[0]]);
     return { filter, section: sectionOf(filter), tier, tierKind: kind, note: holders.join(' ') || null };
   };
-  // A fractured mod is there twice, as fractured and as a regular mod: the one that was searched when the card
-  // was drawn stands for both from then on, turned off or not. A regular twin the user turned on shows.
-  const isCopy = (filter: StatFilter) => filter.tag === FilterTag.Fractured;
-  const searchedCopies = new Set(filters.filter((f) => isCopy(f) && !folded(f, equipment)).map((f) => f.statRef));
-  const isTwin = (f: StatFilter) => f.disabled && !isCopy(f) && f.sources[0]?.modifier.info?.type === ModifierType.Fractured && searchedCopies.has(f.statRef);
   const out: CardLines = { shown: [], more: [] };
   for (const filter of filters) {
-    if (isTwin(filter)) continue;
+    if (equipment && isTwin(filter, stats, filters)) continue;
     (folded(filter, equipment) ? out.more : out.shown).push(line(filter));
   }
   return out;

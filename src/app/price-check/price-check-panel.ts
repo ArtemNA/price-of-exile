@@ -1,5 +1,5 @@
 import { listingCardHover } from './listing-card-hover';
-import { computed, Directive, effect, input, signal, untracked } from '@angular/core';
+import { computed, DestroyRef, Directive, effect, inject, input, signal, untracked } from '@angular/core';
 import { openUrl } from '@tauri-apps/plugin-opener';
 import type { ParsedItem } from '@/parser';
 import type { FilterGroup, FilterNumeric, FilterOrGroup, FilterTag, StatFilter } from '../../lib/apt/web/price-check/filters/interfaces';
@@ -11,6 +11,7 @@ import { t } from '../core/i18n';
 import { settings, updateSettings } from '../core/settings';
 import { host } from '../host';
 import type { ItemView } from '../popup-window/item-view';
+import { isPopupHidden } from '../popup-window/reveal';
 import { BulkHave, BulkRow, BulkSearch, bulkSiteUrl, MarketRatio, marketRatio, priceOffers } from './bulk-search';
 import { baseSwitch, corruptedState, type CorruptedState, mercLinks, pickRollOption, setCorrupted, setExactBase } from './filter-view';
 import { CardSearches, retryAfter } from './card-searches';
@@ -44,7 +45,7 @@ export abstract class PriceCheckPanel {
   /** Bait offers (far below poe.ninja) are hidden unless the user asks to see them. */
   protected readonly hideBait = signal(true);
   private readonly revision = signal(0);
-  private previous?: { item: ParsedItem; presets: Presets };
+  private previousItem?: ParsedItem;
 
   /**
    * The same preset object after an edit, so it never counts as equal: everything read from it
@@ -156,6 +157,7 @@ export abstract class PriceCheckPanel {
       const item = this.item();
       untracked(() => this.start(item));
     });
+    inject(DestroyRef).onDestroy(() => this.searchRun++); // another kind of check: no search follows
   }
 
   private start(item: ParsedItem): void {
@@ -169,12 +171,19 @@ export abstract class PriceCheckPanel {
       this.error.set('No league selected: choose one in the title bar.');
       return;
     }
-    const presets = createItemPresets(item, leagueId, this.previous);
-    this.previous = { item, presets };
+    const presets = createItemPresets(item, leagueId, this.previous());
+    this.previousItem = item;
+    this.waited = false;
     const searchesItself = shouldSearchImmediately(item, presets);
     this.searches.start(presets, searchesItself);
     this.stale.set(true);
     if (searchesItself) this.runSearch();
+  }
+
+  /** The item before and its searches as the user left them: the same item again keeps the currency. */
+  private previous(): { item: ParsedItem; presets: Presets } | undefined {
+    const presets = this.presets();
+    return this.previousItem && presets ? { item: this.previousItem, presets } : undefined;
   }
 
   protected runSearch(): void {
@@ -193,25 +202,32 @@ export abstract class PriceCheckPanel {
 
   /** Each search's number: a reply that comes after another search, an edit or a new item is not acted on. */
   private searchRun = 0;
+  /** The second search already waited for the limits once. */
+  private waited = false;
 
   /** A unique none of which has every mod at its value: the card's pick is searched once instead. */
   private afterSearch(): void {
+    if (isPopupHidden()) return; // nobody is looking: no second request
     const result = this.search.searchResult();
     if (result && !this.search.error()) {
       if (this.searches.fallBack(result.total)) this.runSearch();
       return;
     }
     // The limits had no room for that second search: it waits for its turn once instead of showing the error.
-    const wait = this.searches.fellBack() ? retryAfter(this.search.error()) : null;
+    const wait = this.searches.fellBack() && !this.waited ? retryAfter(this.search.error()) : null;
+    if (wait == null) return;
+    this.waited = true;
     const run = this.searchRun;
-    if (wait != null) setTimeout(() => run === this.searchRun && this.runSearch(), wait);
+    setTimeout(() => {
+      if (run === this.searchRun && !isPopupHidden()) this.runSearch();
+    }, wait);
   }
 
   /** "Auto" (null), "All mods" or "No mods": the card starts afresh, the item's listing choices stay. */
   protected applyCard(id: string | null): void {
     const leagueId = settings().leagueId;
     if (!leagueId || !this.presets()) return;
-    this.searches.apply(createItemPresets(this.item(), leagueId, this.previous), id);
+    this.searches.apply(createItemPresets(this.item(), leagueId), id);
     this.markChanged(false);
   }
 

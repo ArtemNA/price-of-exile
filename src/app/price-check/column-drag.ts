@@ -57,6 +57,16 @@ export function dragColumn(start: ColumnOffset, dx: number, dy: number, bounds: 
   };
 }
 
+/** The title bar's height, CSS px: at least this much of the column stays inside the window. */
+export const TITLE_HEIGHT = 24;
+
+/** A kept place inside this window, which may be smaller than the one it was left in (another resolution or scale). */
+export function keepInside(offset: ColumnOffset, side: PopupSide, width: number, window: { width: number; height: number }): ColumnOffset {
+  const room = Math.max(0, window.width - width);
+  const left = side === 'left' ? 0 : side === 'right' ? room : room / 2;
+  return dragColumn(offset, 0, 0, { left, top: 0, width, titleHeight: TITLE_HEIGHT, windowWidth: window.width, windowHeight: window.height });
+}
+
 /** The shortest the user can make the column: the name plate, a few lines and Search stay usable. */
 export const MIN_COLUMN_HEIGHT = 320;
 

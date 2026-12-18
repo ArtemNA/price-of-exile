@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { columnHeight, dragColumn, type DragBounds, MIN_COLUMN_HEIGHT, resizeColumn } from '../src/app/price-check/column-drag';
+import { columnHeight, dragColumn, type DragBounds, keepInside, MIN_COLUMN_HEIGHT, resizeColumn } from '../src/app/price-check/column-drag';
 import { upgradeSettings } from '../src/app/core/settings';
 import { BESIDE_WIDTH, COLUMN_WIDTH, windowWidth } from '../addons/apt-theme/window-width';
 
@@ -20,6 +20,16 @@ describe('dragging the column', () => {
     expect(resizeColumn(600, 100, 50, 1080)).toBe(700);
     expect(resizeColumn(600, 900, 50, 1080)).toBe(1030);
     expect(resizeColumn(600, -900, 50, 1080)).toBe(MIN_COLUMN_HEIGHT);
+  });
+});
+
+describe('a place kept in a larger game', () => {
+  it('comes back inside the window, on each side', () => {
+    const small = { width: 1000, height: 720 };
+    expect(keepInside({ x: 500, y: 1300, height: 900 }, 'centre', 480, small)).toEqual({ x: 260, y: 696, height: 900 });
+    expect(keepInside({ x: 500, y: 0 }, 'right', 480, small)).toEqual({ x: 0, y: 0 });
+    expect(keepInside({ x: -50, y: -5 }, 'left', 480, small)).toEqual({ x: 0, y: 0 });
+    expect(keepInside({ x: 40, y: 50 }, 'left', 480, small)).toEqual({ x: 40, y: 50 });
   });
 });
 

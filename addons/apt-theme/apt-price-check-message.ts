@@ -23,7 +23,7 @@ import { AptColumn, fitColumn } from './apt-column';
 })
 export class AptPriceCheckMessage {
   readonly message = input.required<string>();
-  protected readonly side = fitColumn(() => this.message());
+  protected readonly side = fitColumn();
 
   /** A click beside the column is a click into the game: it closes. */
   protected backdropDown(event: MouseEvent): void {

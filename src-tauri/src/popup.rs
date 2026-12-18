@@ -5,7 +5,7 @@ use tauri::{AppHandle, Emitter, Manager};
 use crate::constants::{
     DPI_REPOSITION_DELAY, FOCUS_RETRY_DELAY, HIDE_AFTER_BLANK, ITEM_CHECK_HEIGHT_LOGICAL, ITEM_CHECK_WIDTH_LOGICAL,
     POE_PANEL_WIDTH_RATIO, POPUP_HEIGHT_LOGICAL, POPUP_MARGIN_LOGICAL, POPUP_TOP_RATIO,
-    POPUP_WIDTH_LOGICAL, POPUP_WINDOW as LABEL, STASH_PANEL_HEIGHT_LOGICAL,
+    POPUP_WIDTH_LOGICAL, POPUP_WINDOW as LABEL, PRICE_CHECK_COLUMN_LOGICAL, STASH_PANEL_HEIGHT_LOGICAL,
     STASH_PANEL_WIDTH_LOGICAL,
 };
 use crate::hotkeys::CheckTarget;
@@ -93,7 +93,15 @@ pub fn geometry(
     let px = |logical: f64| (logical * scale).round() as i32;
     let (logical_width, logical_height) = size;
     let margin = px(POPUP_MARGIN_LOGICAL);
-    let width = px(logical_width).min(game.width - 2 * margin).max(0);
+    let panel = (game.height as f64 * POE_PANEL_WIDTH_RATIO).round() as i32;
+    let beside_panel = !centred && target != CheckTarget::StashSearch;
+    let mut width = px(logical_width).min(game.width - 2 * margin).max(0);
+    if beside_panel && target == CheckTarget::PriceCheck {
+        // The price check asks for room beside its column: with too little beside the game's panel that
+        // room gives way, or the whole window would be pushed over the panel and the column with it.
+        let room = (game.width - panel - margin).max(px(PRICE_CHECK_COLUMN_LOGICAL));
+        width = width.min(room);
+    }
     // Asked taller than the game (a theme as tall as the game, like APT): the whole game height,
     // top to bottom, without margins.
     let full_height = target == CheckTarget::PriceCheck && px(logical_height) >= game.height;
@@ -104,10 +112,9 @@ pub fn geometry(
     };
 
     let cursor_on_right = cursor.x > game.x + game.width / 2;
-    let x = if centred || target == CheckTarget::StashSearch {
+    let x = if !beside_panel {
         game.x + (game.width - width) / 2
     } else {
-        let panel = (game.height as f64 * POE_PANEL_WIDTH_RATIO).round() as i32;
         let (min, max) = (game.x + margin, game.x + game.width - margin - width);
         let x = if cursor_on_right {
             game.x + game.width - panel - width
@@ -251,10 +258,38 @@ mod tests {
             default_size(CheckTarget::PriceCheck),
             false,
         );
+        // Beside the inventory (370 px of the 800) there is no room for more than the column.
         assert_eq!(
             (fitted.x, fitted.y, fitted.width, fitted.height),
-            (124, 74, 752, 552)
+            (124, 74, 480, 552)
         );
+    }
+
+    #[test]
+    fn the_column_never_covers_the_panel_the_item_is_in() {
+        // The column stands at the window's edge next to the panel (window-width.ts: 480 + 520 px).
+        for (width, height) in [(1280, 720), (1366, 768), (1536, 864), (1920, 1080), (3440, 1440)] {
+            let game = Rect {
+                width,
+                height,
+                ..GAME
+            };
+            let panel = (f64::from(height) * POE_PANEL_WIDTH_RATIO).round() as i32;
+            let at = |x| {
+                geometry(
+                    game,
+                    Point { x, y: 300 },
+                    1.0,
+                    CheckTarget::PriceCheck,
+                    (1000.0, 100_000.0),
+                    false,
+                )
+            };
+            let inventory = at(width - 10);
+            assert_eq!(inventory.x + inventory.width, width - panel, "{width}");
+            assert!(inventory.width >= 480, "{width}");
+            assert_eq!(at(10).x, panel, "{width}");
+        }
     }
 
     #[test]
@@ -365,7 +400,7 @@ fn place(window: &tauri::WebviewWindow, hwnd: platform::RawHwnd, rect: Rect, sca
     }
 }
 
-pub fn show(app: &AppHandle, game: Rect, cursor: Point, target: CheckTarget) {
+fn show(app: &AppHandle, game: Rect, cursor: Point, target: CheckTarget) {
     let Some(window) = app.get_webview_window(LABEL) else {
         return;
     };
@@ -397,6 +432,23 @@ pub fn show(app: &AppHandle, game: Rect, cursor: Point, target: CheckTarget) {
     platform::set_escape_enabled(true);
     platform::set_click_watch_enabled(true);
     platform::set_move_watch(state.game_hwnd());
+}
+
+/// Shows the popup for a check and then tells its page (`item-text`). In this order: the page asks for its
+/// size at once, and a size asked before the popup shows would be lost (FINDINGS F-82). On the main thread, so
+/// a delayed hide cannot fall between the two.
+pub fn show_check(
+    app: &AppHandle,
+    game: Rect,
+    cursor: Point,
+    target: CheckTarget,
+    payload: impl serde::Serialize + Clone + Send + 'static,
+) {
+    let inner = app.clone();
+    let _ = app.run_on_main_thread(move || {
+        show(&inner, game, cursor, target);
+        let _ = inner.emit_to(LABEL, "item-text", payload);
+    });
 }
 
 /// The page measured its content (the map check grows with the mods): resize the shown popup to it,
@@ -434,11 +486,11 @@ pub fn fit(app: &AppHandle, asked: CheckTarget, width: f64, height: f64) -> &'st
     else {
         return "centre";
     };
+    let side = side(game, cursor, target, state.popup_centred());
     if !state.popup_visible() {
         log::info!("[fit] ignored a size while the popup is hidden");
-        return "centre";
+        return side;
     }
-    let side = side(game, cursor, target, state.popup_centred());
     if asked != target {
         log::info!("[fit] ignored a size for another check than the one shown");
         return side;
@@ -538,7 +590,7 @@ fn hide_after(app: &AppHandle, return_focus: bool, blank_first: bool) {
     std::thread::spawn(move || {
         std::thread::sleep(HIDE_AFTER_BLANK);
         let inner = app.clone();
-        // On the main thread, as a new show: the two cannot cross.
+        // On the main thread, as a new show (`show_check`): the two cannot cross.
         let _ = app.run_on_main_thread(move || {
             if inner.state::<AppState>().popup_shows() == shows {
                 hide_windows(&inner, return_focus);

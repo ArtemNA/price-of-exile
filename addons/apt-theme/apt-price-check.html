@@ -116,6 +116,11 @@
             <button type="button" class="apt-card-base" [class.apt-card-base-on]="b.exact" [attr.aria-pressed]="b.exact" data-test="card-base"
               [title]="(b.exact ? 'Searches this base only: click for any {0}' : 'Searches any {0}: click for this base only') | tr: b.category"
               (click)="setBase(!b.exact)">{{ b.base }}</button>
+          } @else if (b.category) {
+            <!-- A white base, a contract: the name is the base, so the line says the other choice -->
+            <button type="button" class="apt-card-base" [class.apt-card-base-on]="!b.exact" [attr.aria-pressed]="!b.exact" data-test="card-base"
+              [title]="(b.exact ? 'Searches this base only: click for any {0}' : 'Searches any {0}: click for this base only') | tr: b.category"
+              (click)="setBase(!b.exact)">{{ 'Any {0}' | tr: b.category }}</button>
           }
         } @else if (view().baseType && view().baseType !== view().name) {
           <div class="apt-card-base">{{ view().baseType }}</div>

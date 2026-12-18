@@ -15,8 +15,6 @@ Sockets: G-G-R-G
 --------
 Item Level: 84
 --------
-{ Unique Modifier }
-Grants Level 20 Aspect of the Cat Skill
 { Unique Modifier — Defences, Armour, Evasion }
 131(100-150)% increased Armour and Evasion
 { Unique Modifier — Life }

@@ -19,7 +19,7 @@ import { themeById } from '../themes';
 import { identifiedVariants, identifyAs, needsIdentification } from '../price-check/unidentified';
 import type { BaseType } from '@/assets/data';
 import { ItemView, toItemView } from './item-view';
-import { concealPopup, popupRevealed, revealPopup } from './reveal';
+import { concealPopup, popupHasCheck, popupHidden, popupRevealed, revealPopup } from './reveal';
 
 /** The popup: price check (the theme's view: title bar, filters, listings), item check, map check or the stash panel. */
 @Component({
@@ -102,7 +102,7 @@ export class PopupWindow {
     effect(() => trackCurrencyRates(settings().leagueId));
 
     // Hidden: nothing of this item may show when the window is shown for the next one.
-    const unlistenHidden = listen('popup-hidden', () => concealPopup());
+    const unlistenHidden = listen('popup-hidden', () => popupHidden());
     const unlisten = listen<ItemTextEvent>('item-text', async ({ payload }) => {
       concealPopup();
       host.popupLostKeyboard(); // a new check: the popup was hidden or never had it
@@ -141,6 +141,7 @@ export class PopupWindow {
         const chosen = GAME_LANGS.find((lang) => lang.id === settings().language);
         this.languageMismatch.set(copiedIn && chosen && copiedIn.id !== chosen.id ? { copied: copiedIn.label, chosen: chosen.label } : null);
       }
+      popupHasCheck();
       // Fit even when the height did not change: the host has just shown the window at the default size.
       afterNextRender(() => this.fit(), { injector: this.injector });
     });
@@ -184,7 +185,8 @@ export class PopupWindow {
   private fit(): void {
     const content = this.fitContent()?.nativeElement;
     const section = content?.closest('section');
-    if (!content || !section || this.target() === 'price-check') return;
+    if (this.target() === 'price-check') return;
+    if (!content || !section) return revealPopup(); // no item to check: a message at the default size
     // The stash panel opens where the user left it (the host centres it on each fit).
     const offset = this.target() === 'stash-search' ? settings().stashOffset : { x: 0, y: 0 };
     const chrome = section.offsetHeight - (content.parentElement?.clientHeight ?? 0);
@@ -255,6 +257,7 @@ export class PopupWindow {
     this.variants.set([]);
     this.parsed.set(item);
     this.item.set(toItemView(item));
+    popupHasCheck();
   }
 
   protected close(): void {

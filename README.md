@@ -5,20 +5,23 @@ stash search presets and chat commands. Downloads: [Releases](https://github.com
 
 ## Screenshots
 
-A unique ring in the default **Graphite** look: the base price from poe.ninja with its 7 day trend, trade
-listings, the card of a listed item when the pointer is on the eye next to its price, and related items
-with their poe.ninja prices beside the price check.
+A rare axe in the default **Game** look: every line of the item is a switch, its tier on the left, the property it is
+part of on the right, its min / max in the panel beside the card. Left of it, the card of a listed item, shown while
+the pointer is on the eye next to its price. (The listings in these pictures are test data.)
 
-![Price check with the card of a listing and related items](docs/readme/price-check-rare.png)
+![Price check of a rare axe with the card of a listing](docs/readme/price-check-rare.png)
 
 Fragments and currency: bulk offers from the currency exchange with the market ratio from poe.ninja, what your
 stack is worth, and related items.
 
-![The Maven's Writ: bulk offers and related items](docs/readme/related-items-bulk.png)
+![Fragment of the Chimera: bulk offers and related items](docs/readme/related-items-bulk.png)
 
-A unique: links decide the price; the disenchanting value is under the listings, related items beside them.
+A unique: searched with every mod that can differ, its poe.ninja price, the disenchanting value under the listings and
+related items beside them; below in the **Graphite** theme.
 
-![Tabula Rasa with related items](docs/readme/unique-related.png)
+![Farrul's Fur with related items](docs/readme/price-check-unique.png)
+
+![The same in Graphite](docs/readme/graphite-unique.png)
 
 Divine Orb bulk offers.
 

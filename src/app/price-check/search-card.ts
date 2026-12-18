@@ -100,17 +100,19 @@ export function createCardPresets(item: ParsedItem, opts: CardOptions): CardPres
   return { active: CARD_PRESET_IDS[active], presets };
 }
 
-function cardFilters(item: ParsedItem, opts: CardOptions): ItemFilters {
-  const filters = createFilters(item, { ...opts, exact: false });
+function cardFilters(item: ParsedItem, opts: CardOptions, exact = false): ItemFilters {
+  const filters = createFilters(item, { ...opts, exact });
   setOwnRarity(item, filters);
+  // A corrupted item starts on corrupted ones; APT's filter takes both.
   if (item.isCorrupted && filters.corrupted) filters.corrupted.exact = true;
   return filters;
 }
 
-/** A magic or rare item searches its own rarity; APT searches any non-unique one. */
+/** An item searches its own rarity; APT searches any non-unique one. */
 function setOwnRarity(item: ParsedItem, filters: ItemFilters): void {
   if (!filters.rarity) return;
-  if (item.rarity === ItemRarity.Magic) filters.rarity = { value: 'magic', disabled: false };
+  if (item.rarity === ItemRarity.Normal) filters.rarity = { value: 'normal', disabled: false };
+  else if (item.rarity === ItemRarity.Magic) filters.rarity = { value: 'magic', disabled: false };
   else if (item.rarity === ItemRarity.Rare) filters.rarity = { value: 'rare', disabled: false };
 }
 
@@ -150,10 +152,18 @@ function exact(item: ParsedItem, opts: CardOptions): FilterPreset {
   return { id: CARD_PRESET_IDS.exact, filters: cardFilters(item, opts), stats };
 }
 
+/** APT's data calls a higher mana cost better: harmless over the whole range, but at the own value it would leave out the better rolls. */
+const LOWER_IS_BETTER = /^\+# to Total Mana Cost of Skills/;
+
 /** The bound APT set goes to the item's own value; a mod searched from both sides (no better or worse) keeps them. */
 function atOwnValue(filter: StatFilter): void {
   const roll = filter.roll;
   if (!roll) return;
+  if (LOWER_IS_BETTER.test(filter.statRef)) {
+    roll.min = undefined;
+    roll.max = roll.value;
+    return;
+  }
   if (typeof roll.min === 'number' && typeof roll.max !== 'number') roll.min = roll.value;
   else if (typeof roll.max === 'number' && typeof roll.min !== 'number') roll.max = roll.value;
 }
@@ -167,7 +177,7 @@ const BASE_PROPERTIES = new Set(['item.base_percentile', 'item.memory_strands'])
  * but unique, its fractured mods searched as fractured and its synthesised implicits on, every other mod off.
  */
 function base(item: ParsedItem, opts: CardOptions): FilterPreset {
-  const filters = createFilters(item, { ...opts, exact: true });
+  const filters = cardFilters(item, opts, true);
   if (filters.rarity) filters.rarity = { value: 'nonunique', disabled: false };
   const rows = cardStats(item, opts);
   const own = createExactStatFilters(item, item.statsByType, opts) as StatFilter[];
@@ -182,8 +192,7 @@ function base(item: ParsedItem, opts: CardOptions): FilterPreset {
 
 /** A white base: APT's own "Exact" preset, and the implicit it leaves out (on an influenced base) as a line, off. */
 function normalBase(item: ParsedItem, opts: CardOptions): FilterPreset {
-  const filters = createFilters(item, { ...opts, exact: true });
-  if (filters.rarity) filters.rarity = { value: 'normal', disabled: false };
+  const filters = cardFilters(item, opts, true);
   const stats = createExactStatFilters(item, item.statsByType, opts);
   const left = item.statsByType.filter((calc) => !stats.some((filter) => filter.statRef === calc.stat.ref));
   stats.push(...left.map((calc) => ({ ...calculatedStatToFilter(calc, opts.searchStatRange, item), disabled: true })));

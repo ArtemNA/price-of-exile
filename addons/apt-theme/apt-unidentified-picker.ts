@@ -36,7 +36,7 @@ export class AptUnidentifiedPicker {
   readonly variants = input.required<BaseType[]>();
   /** The popup's callback. */
   readonly pick = input.required<(unique: BaseType) => void>();
-  protected readonly side = fitColumn(() => this.variants());
+  protected readonly side = fitColumn();
 
   /** A click beside the column is a click into the game: it closes. */
   protected backdropDown(event: MouseEvent): void {

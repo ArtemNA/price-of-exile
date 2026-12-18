@@ -116,6 +116,8 @@ pub const FOREGROUND_WATCHDOG_PERIOD: Duration = Duration::from_millis(250);
 
 /// Second attempt to give the keyboard back to the game if the first one was intercepted.
 pub const FOCUS_RETRY_DELAY: Duration = Duration::from_millis(150);
+/// The price check's column (addons/apt-theme/window-width.ts): the window is never narrower.
+pub const PRICE_CHECK_COLUMN_LOGICAL: f64 = 480.0;
 /// How long the popup window stays after its page was told to blank (about three frames).
 pub const HIDE_AFTER_BLANK: Duration = Duration::from_millis(50);
 
