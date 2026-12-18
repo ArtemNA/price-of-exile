@@ -5,6 +5,7 @@ Each release takes its "What's new" from the section of its tag.
 ## Unreleased
 
 - Game data for the patch of 17 December: legacy unique quivers on the Ornate Quiver base (they were not recognised), new mods "Socketed Gems are Supported by Level # Cull the Weak Support", "Gain # Rage on Hit with Axes or Swords" and "#% increased Damage for each Trap and Mine you have", more trade ids for two mods.
+- The app's windows no longer open the browser menu on a right click (Back, Refresh, Save as, Print, More tools, Inspect), and browser keys do nothing there: F5 / Ctrl+R reload, Ctrl+P print, Ctrl+F find, Alt+Left back, the mouse back and forward buttons, Ctrl + wheel zoom. Copy and paste still work.
 
 ## v0.1.34
 

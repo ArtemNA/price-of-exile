@@ -392,3 +392,20 @@ export const DEFAULT_MAP_CHECK = {
     { matcher: 'Area contains two Unique Bosses', decision: 'g--' },
   ],
 };
+
+/**
+ * Browser keys the app windows swallow (`KeyboardEvent.code`, so they work in any keyboard layout):
+ * reload, print, save, find, view source, history, downloads, devtools, caret browsing, back and
+ * forward, page zoom. Editing keys (copy, paste, cut, undo, select all) stay.
+ */
+export const BLOCKED_BROWSER_KEYS = [
+  'F3', 'F5', 'F7', 'F12', 'BrowserBack', 'BrowserForward', 'BrowserRefresh',
+  'Ctrl+F5', 'Shift+F5', 'Shift+F3',
+  'Ctrl+KeyR', 'Ctrl+Shift+KeyR', 'Ctrl+KeyP', 'Ctrl+Shift+KeyP', 'Ctrl+KeyS', 'Ctrl+KeyF', 'Ctrl+KeyG', 'Ctrl+Shift+KeyG',
+  'Ctrl+KeyU', 'Ctrl+KeyH', 'Ctrl+KeyJ', 'Ctrl+Shift+KeyI', 'Ctrl+Shift+KeyJ', 'Ctrl+Shift+KeyC',
+  'Alt+ArrowLeft', 'Alt+ArrowRight', 'Alt+Home',
+  'Ctrl+Equal', 'Ctrl+Shift+Equal', 'Ctrl+Minus', 'Ctrl+Digit0', 'Ctrl+NumpadAdd', 'Ctrl+NumpadSubtract', 'Ctrl+Numpad0',
+];
+
+/** Mouse buttons that make the browser go back (3) and forward (4). */
+export const BLOCKED_MOUSE_BUTTONS = [3, 4];
