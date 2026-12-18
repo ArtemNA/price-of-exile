@@ -159,7 +159,7 @@ export class PopupWindow {
         case 'wiki':
           return openUrl(wikiUrl(item));
         case 'poedb':
-          return openUrl(poedbUrl(item));
+          return openUrl(poedbUrl(item, settings().language));
         case 'craft-of-exile':
           return openUrl(craftOfExileUrl(item));
         case 'stash-search':

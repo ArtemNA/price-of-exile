@@ -8,6 +8,11 @@ import {
   weaponDps,
   wikiUrl,
 } from '../src/app/core/item-links';
+import { poedbPath } from '../src/app/core/poedb-pages';
+import type { BaseType } from '@/assets/data';
+import { ItemRarity } from '@/parser';
+import { ItemCategory } from '@/parser/meta';
+import { readFileSync } from 'node:fs';
 import { loadGameDataFromDisk } from './game-data';
 import * as items from './items';
 
@@ -44,6 +49,43 @@ describe('item check', () => {
     const promise = parse(ATZIRIS_PROMISE);
     expect(wikiUrl(promise)).toBe("https://www.poewiki.net/wiki/Atziri's_Promise");
     expect(poedbUrl(promise)).toBe('https://poedb.tw/us/Atziris_Promise');
+  });
+
+  it('opens the modifiers the item can have on PoEDB, in the game language', () => {
+    expect(poedbUrl(parse(items.RARE_RING))).toBe('https://poedb.tw/us/Rings#ModifiersCalc');
+    expect(poedbUrl(parse(items.RARE_RING), 'ru')).toBe('https://poedb.tw/ru/Rings#ModifiersCalc');
+    expect(poedbUrl(parse(items.RARE_BOW))).toBe('https://poedb.tw/us/Bows#ModifiersCalc');
+    expect(poedbUrl(parse(items.CURRENCY_CHAOS))).toBe('https://poedb.tw/us/Chaos_Orb');
+  });
+
+  const kind = (refName: string, category: ItemCategory, defences: Partial<ParsedItem> = {}) =>
+    poedbPath({ rarity: ItemRarity.Rare, category, info: { refName }, ...defences } as ParsedItem);
+
+  it('tells apart the kinds with modifiers of their own', () => {
+    expect(kind('Jewelled Foil', ItemCategory.OneHandedSword)).toBe('Thrusting_One_Hand_Swords#ModifiersCalc');
+    expect(kind('Corsair Sword', ItemCategory.OneHandedSword)).toBe('One_Hand_Swords#ModifiersCalc');
+    expect(kind('Two-Toned Boots', ItemCategory.Boots, { armourAR: 130, armourES: 28 })).toBe('Boots_str_int#ModifiersCalc');
+    expect(kind('Divine Life Flask', ItemCategory.Flask)).toBe('Life_Flasks#ModifiersCalc');
+    expect(kind('Granite Flask', ItemCategory.Flask)).toBe('Utility_Flasks#ModifiersCalc');
+    expect(kind('Sacred Hybrid Flask', ItemCategory.Flask)).toBe('Sacred_Hybrid_Flask');
+    expect(kind('Bone Ring', ItemCategory.Ring)).toBe('Bone_Ring#ModifiersCalc');
+  });
+
+  it('never opens a modifiers page PoEDB does not have, for any base in the game data', async () => {
+    const pages = new Set<string>((await import('./fixtures/poedb-modifier-pages.json')).default);
+    const missing: string[] = [];
+    let found = 0;
+    for (const line of readFileSync(new URL('../public/data/en/items.ndjson', import.meta.url), 'utf8').split('\n').filter(Boolean)) {
+      const base = JSON.parse(line) as BaseType;
+      const category = base.craftable?.category as ItemCategory | undefined;
+      if (base.namespace !== 'ITEM' || !category) continue;
+      const path = kind(base.refName, category, { armourAR: base.armour?.ar?.[0], armourEV: base.armour?.ev?.[0], armourES: base.armour?.es?.[0] });
+      if (!path.endsWith('#ModifiersCalc')) continue;
+      found += 1;
+      if (!pages.has(decodeURIComponent(path.split('#')[0]))) missing.push(`${base.refName}: ${path}`);
+    }
+    expect(missing).toEqual([]);
+    expect(found).toBeGreaterThan(900);
   });
 
   it('offers Craft of Exile only for craftable, uncorrupted items', () => {

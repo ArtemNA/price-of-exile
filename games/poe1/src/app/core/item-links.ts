@@ -4,6 +4,7 @@
 import type { ParsedItem } from '@/parser';
 import { getPropQuality, propAt20Quality, QUALITY_STATS } from '@/parser/calc-q20';
 import { CRAFT_OF_EXILE_SITE, DEFAULT_LANG, Lang, POE_WIKI_SITE, POEDB_LANGS, POEDB_SITE } from '../constants';
+import { poedbPath } from './poedb-pages';
 
 export function wikiUrl(item: ParsedItem): string {
   // APT passes the raw name to window.open; the opener plugin needs a valid URL.
@@ -11,8 +12,7 @@ export function wikiUrl(item: ParsedItem): string {
 }
 
 export function poedbUrl(item: ParsedItem, lang: Lang = DEFAULT_LANG): string {
-  const slug = encodeURIComponent(item.info.refName.replaceAll("'", '').replaceAll(' ', '_'));
-  return `${POEDB_SITE}/${POEDB_LANGS[lang]}/${slug}`;
+  return `${POEDB_SITE}/${POEDB_LANGS[lang]}/${poedbPath(item)}`;
 }
 
 export function craftOfExileUrl(item: ParsedItem): string {
