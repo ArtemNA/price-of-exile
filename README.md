@@ -11,6 +11,10 @@ The item reads as the game's tooltip and every line is a switch; the searched on
 the property a mod is part of on the right, its min / max in the panel beside the card. Left of it, the card of a
 listed item, shown while the pointer is on the eye next to its price.
 
+The price check opens on its own choice of lines (**Auto**); **All mods** searches every mod at the item's own value,
+**No mods** just the base and its item level. Drag it by its title bar and it opens there again; the strip under it sets
+its bottom edge.
+
 ![Price check of a rare body armour with the card of a listing](docs/readme/price-check-rare.png)
 
 | A weapon: its DPS and the mods behind it | An amulet: the oils of its anointment and their price |
