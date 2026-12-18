@@ -121,7 +121,7 @@ describe('poe fetch when something is off', () => {
 describe('User-Agent', () => {
   it('names the app, its released version and the contact', async () => {
     const { readFile } = await import('node:fs/promises');
-    const { version } = JSON.parse(await readFile(new URL('../src-tauri/tauri.conf.json', import.meta.url), 'utf-8'));
-    expect(USER_AGENT).toBe(`PriceOfExile2/${version} (+https://github.com/ArtemNA/price-of-exile-2)`);
+    const { version } = JSON.parse(await readFile(new URL('../../../src-tauri/tauri.conf.json', import.meta.url), 'utf-8'));
+    expect(USER_AGENT).toBe(`PriceOfExile2/${version} (+https://github.com/ArtemNA/price-of-exile)`);
   });
 });

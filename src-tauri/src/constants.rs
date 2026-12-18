@@ -3,6 +3,8 @@
 
 use std::time::Duration;
 
+use crate::platform::vk;
+
 /// Exact title of the game window until the settings arrive (`set_host_config`).
 /// Override with the `ENV_GAME_TITLE` variable, which then wins over the settings.
 pub const DEFAULT_GAME_TITLE: &str = "Path of Exile";
@@ -16,6 +18,12 @@ pub const ENV_KEEP_POPUP: &str = "POE_KEEP_POPUP";
 /// Debug builds only: the folder a test on a hidden desktop drives the app through (`test_instance.rs`).
 pub const ENV_TEST_DIR: &str = "POE_TEST_DIR";
 pub const TEST_COMMANDS_PERIOD: Duration = Duration::from_millis(30);
+
+/// Dev, debug builds only: `=1` makes a test instance for a hidden desktop (`platform::is_test_instance`),
+/// driven by the PoE 2 checks: `ENV_TEST_TRIGGER` is a file of commands (`poe2/test_trigger.rs`).
+pub const ENV_TEST_INSTANCE: &str = "POE_TEST_INSTANCE";
+pub const ENV_TEST_TRIGGER: &str = "POE_TEST_TRIGGER";
+pub const TEST_TRIGGER_PERIOD: Duration = Duration::from_millis(50);
 
 /// Debug builds must run under the dev identifier (`npm run dev`, `tauri.dev.conf.json`), so their
 /// settings file, WebView data and log never touch those of an installed release.
@@ -36,14 +44,16 @@ pub const BROWSER_WINDOW: &str = "browser";
 pub const BROWSER_HOSTS: [&str; 2] = ["www.pathofexile.com", "ru.pathofexile.com"];
 /// Until the settings tell the game language's site (`set_trade_host`).
 pub const DEFAULT_TRADE_HOST: &str = "www.pathofexile.com";
-/// Page the browser opens on its host.
-pub const BROWSER_HOME_PATH: &str = "/trade";
+/// Title of the built-in browser window.
+pub const BROWSER_TITLE: &str = "pathofexile.com — Price of Exile";
 pub const BROWSER_WIDTH_LOGICAL: f64 = 1100.0;
 pub const BROWSER_HEIGHT_LOGICAL: f64 = 800.0;
 /// Global of the page where request results wait to be collected.
 pub const BROWSER_REPLIES_GLOBAL: &str = "__poeTradeOverlayReplies";
 /// Request paths in the log are cut to this length (fetch URLs carry long id lists).
 pub const BROWSER_LOG_URL_CHARS: usize = 80;
+/// A failed trade request's message in the log is cut to this length.
+pub const TRADE_LOG_ERROR_CHARS: usize = 120;
 /// How often we look for a result in the page.
 pub const BROWSER_POLL_DELAY: Duration = Duration::from_millis(25);
 pub const BROWSER_LOAD_TIMEOUT: Duration = Duration::from_secs(20);
@@ -82,6 +92,53 @@ pub const CARD_WIDTH_LOGICAL: f64 = 460.0;
 pub const CARD_EVENT: &str = "listing-card";
 /// Awakened PoE Trade's settings, under %APPDATA%: read for the import buttons (stash search, map check).
 pub const APT_CONFIG_PATH: &str = "awakened-poe-trade/apt-data/config.json";
+/// Exiled Exchange 2's, for the same in PoE 2.
+pub const EE2_CONFIG_PATH: &str = "exiled-exchange-2/apt-data/config.json";
+
+/// The Expedition rune tier overlay (`runes.rs`): built when it is turned on, destroyed when
+/// turned off, so it costs nothing while off. Size in logical pixels; in move mode it is taller by
+/// the row of buttons. By default it stands at the game's right edge, this share of the game
+/// height below its top (the price reader of the Expedition panel goes to the left).
+pub const RUNES_WINDOW: &str = "runes";
+pub const RUNES_WIDTH_LOGICAL: f64 = 236.0;
+pub const RUNES_HEIGHT_LOGICAL: f64 = 240.0;
+pub const RUNES_MOVE_EXTRA_LOGICAL: f64 = 34.0;
+pub const RUNES_MARGIN_LOGICAL: f64 = 24.0;
+pub const RUNES_TOP_RATIO: f64 = 0.5;
+
+/// The Expedition price reader (`reader.rs`): its window of prices, built on the first read; where
+/// the "Runeshape Combinations" panel stands (left, top, right, bottom: left and right as shares of
+/// the game height from its left edge, top and bottom as shares of its height; measured on 16:9
+/// pictures of the panel); how much the picture is enlarged before the OCR; the price column's width.
+pub const READER_WINDOW: &str = "reader";
+pub const READER_REGION: [f64; 4] = [0.03, 0.09, 0.56, 0.70];
+/// 2× (2026-12-15, 8 pictures, release build): OCR about half the time of 3× (77–112 ms against
+/// 107–208 ms); its slips ("Cemcutter's", "гуна") are left to the name matcher.
+pub const READER_SCALE: u32 = 2;
+pub const READER_LABEL_WIDTH_LOGICAL: f64 = 190.0;
+/// While prices show, the panel's area is looked at this often; darker than this share of its
+/// brightness when read (the light parchment gone), twice in a row, it closed and the prices hide.
+pub const READER_WATCH_PERIOD: Duration = Duration::from_millis(400);
+pub const READER_CLOSED_RATIO: f64 = 0.6;
+/// Watch mode: how often the panel's area is looked at (one BitBlt of it: ~6 ms measured on a
+/// 570×660 area); frames whose mean difference is below READER_STILL_DIFF (0..255) count as the
+/// same; an area darker than READER_MIN_BRIGHTNESS holds no panel (the parchment is light).
+pub const READER_LIVE_PERIOD: Duration = Duration::from_millis(300);
+pub const READER_STILL_DIFF: f64 = 4.0;
+pub const READER_MIN_BRIGHTNESS: f64 = 70.0;
+/// Watch mode, once the panel was read: only its columns are looked at, found as a run of light
+/// columns covering at least this share of the region, widened by this margin (px) on each side.
+pub const READER_PANEL_MIN_SHARE: f64 = 0.4;
+pub const READER_PANEL_MARGIN: i32 = 12;
+/// ...and only after a read with at least this many lines (two once came from a light scene).
+pub const READER_PANEL_MIN_LINES: usize = 3;
+/// Watch mode writes what it cost into the log this often (looks, reads, their times, how busy).
+pub const READER_STATS_PERIOD: Duration = Duration::from_secs(60);
+pub const READER_STATS_PERIOD_TEST: Duration = Duration::from_secs(5);
+
+/// Width of the game's side panels (stash, inventory) as a share of the game height, for
+/// "opposite the cursor": as in Path of Exile until measured in PoE2 (F-58 of Price of Exile).
+pub const POE_PANEL_WIDTH_RATIO: f64 = 986.0 / 1600.0;
 
 /// Price check window size in logical pixels (shrinks to fit a smaller game window).
 pub const POPUP_WIDTH_LOGICAL: f64 = 960.0;
@@ -100,6 +157,10 @@ pub const DPI_REPOSITION_DELAY: Duration = Duration::from_millis(80);
 pub const POPUP_MARGIN_LOGICAL: f64 = 24.0;
 /// The popup's top edge sits this share of the game height below the game's top.
 pub const POPUP_TOP_RATIO: f64 = 0.1;
+
+/// A theme whose price check is as tall as the game asks this height or more (the page's
+/// PRICE_CHECK_FULL_HEIGHT); any other asked height keeps the top above.
+pub const PRICE_CHECK_FULL_HEIGHT_LOGICAL: f64 = 100_000.0;
 
 /// Chat commands (APT `text-box.ts`): the last whisper partner, at the start or end of a command.
 pub const CHAT_PLACEHOLDER_LAST: &str = "@last";
@@ -125,5 +186,26 @@ pub const FOCUS_RETRY_DELAY: Duration = Duration::from_millis(150);
 /// How long the popup window stays after its page was told to blank (about three frames).
 pub const HIDE_AFTER_BLANK: Duration = Duration::from_millis(50);
 
-/// First line of copied item text, per game language (APT `HostClipboard.ts`): EN and RU.
-pub const ITEM_FIRST_LINES: &[&str] = &["Item Class: ", "Класс предмета: "];
+/// Clipboard text is item text when it starts with one of these, per game language (APT `HostClipboard.ts`).
+pub const POE1_ITEM_FIRST_LINES: &[&str] = &["Item Class: ", "Класс предмета: "];
+/// In PoE 2 uncut gems start with the rarity, not the item class (EE2 `HostClipboard.ts`).
+pub const POE2_ITEM_FIRST_LINES: &[&str] = &["Item Class: ", "Rarity: ", "Класс предмета: ", "Редкость: "];
+
+/// PoE2 copies the advanced item descriptions (mod headers, tiers) only while their key is held
+/// with Ctrl+C. The key is read from the game config (EE2 `GameConfig.ts`), relative to the
+/// user's Documents folder; Alt (Ctrl+Alt+C) when the file or the action is missing.
+pub const GAME_CONFIG_FILE: &str = r"My Games\Path of Exile 2\poe2_production_Config.ini";
+pub const GAME_CONFIG_SECTION: &str = "ACTION_KEYS";
+pub const ADVANCED_DESCRIPTIONS_ACTION: &str = "show_advanced_item_descriptions";
+pub const DEFAULT_ADVANCED_DESCRIPTIONS_KEYS: &[u16] = &[vk::MENU];
+/// Advanced descriptions keys the settings may set instead of the game config's, for players whose
+/// config cannot be read (`set_host_config` `copy_key`; `COPY_KEY_OVERRIDES` in `constants.ts`).
+pub const COPY_KEY_OVERRIDES: [(&str, u16); 3] = [
+    ("Alt", vk::MENU),
+    ("Shift", vk::SHIFT),
+    ("Ctrl", vk::CONTROL),
+];
+/// The modifiers of the copy keys are released this long after C (EE2: "Game was dropping the
+/// release inputs").
+pub const COPY_RELEASE_DELAY: Duration = Duration::from_millis(10);
+

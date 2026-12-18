@@ -123,7 +123,7 @@ export class PopupWindow {
     });
     void this.leagues.load();
     effect(() => trackCurrencyRates(settings().leagueId));
-    installPriceReader(this.injector, () => dataReady.then(() => undefined));
+    const readerListens = installPriceReader(this.injector, () => dataReady.then(() => undefined));
 
     // Hidden: nothing of this item may show when the window is shown for the next one.
     const unlistenHidden = listen('popup-hidden', () => concealPopup());
@@ -196,6 +196,7 @@ export class PopupWindow {
       const content = this.fitContent()?.nativeElement;
       if (content) resizes.observe(content);
     });
+    void Promise.all([unlisten, unlistenAction, unlistenHidden, readerListens]).then(() => host.popupReady());
     inject(DestroyRef).onDestroy(() => {
       resizes.disconnect();
       void unlisten.then((fn) => fn());

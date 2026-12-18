@@ -10,7 +10,7 @@ use tauri::utils::config::WebviewUrl;
 use tauri::{AppHandle, Config, Manager, Url};
 
 use crate::constants::{
-    CARD_WINDOW, DEFAULT_GAME_TITLE, DEFAULT_GAME2_TITLE, ENV_GAME_TITLE, ENV_GAME2_TITLE, LAST_GAME_KEY, MAIN_WINDOW,
+    CARD_WINDOW, DEFAULT_GAME_TITLE, POE1_ITEM_FIRST_LINES, POE2_ITEM_FIRST_LINES, DEFAULT_GAME2_TITLE, ENV_GAME_TITLE, ENV_GAME2_TITLE, LAST_GAME_KEY, MAIN_WINDOW,
     POPUP_WINDOW, SETTINGS_FILE,
 };
 use crate::state::AppState;
@@ -44,7 +44,15 @@ impl Game {
     pub fn name(self) -> &'static str {
         ["PoE 1", "PoE 2"][self.index()]
     }
-    fn page(self) -> &'static str {
+    /// Page of the trade site the built-in browser opens.
+    pub fn trade_path(self) -> &'static str {
+        ["/trade", "/trade2"][self.index()]
+    }
+    /// Copied text is an item when it starts with one of these.
+    pub fn item_first_lines(self) -> &'static [&'static str] {
+        [POE1_ITEM_FIRST_LINES, POE2_ITEM_FIRST_LINES][self.index()]
+    }
+    pub fn page(self) -> &'static str {
         ["poe1/index.html", "poe2/index.html"][self.index()]
     }
 }

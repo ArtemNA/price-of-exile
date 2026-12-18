@@ -91,25 +91,25 @@
 .Rare-title, .Rare-runic { color: #ffff77; }
 .Unique-title, .Unique-runic { color: #af6025; }
 .Normal-title, .Normal-runic {
-  background-image: url('/images/item-display/normal-left.png'), url('/images/item-display/normal-right.png'), url('/images/item-display/normal-middle.png');
+  background-image: url('/poe2/images/item-display/normal-left.png'), url('/poe2/images/item-display/normal-right.png'), url('/poe2/images/item-display/normal-middle.png');
 }
 .Magic-title {
-  background-image: url('/images/item-display/magic-left.png'), url('/images/item-display/magic-right.png'), url('/images/item-display/magic-middle.png');
+  background-image: url('/poe2/images/item-display/magic-left.png'), url('/poe2/images/item-display/magic-right.png'), url('/poe2/images/item-display/magic-middle.png');
 }
 .Rare-title {
-  background-image: url('/images/item-display/rare-double-left.png'), url('/images/item-display/rare-double-right.png'), url('/images/item-display/rare-double-middle.png');
+  background-image: url('/poe2/images/item-display/rare-double-left.png'), url('/poe2/images/item-display/rare-double-right.png'), url('/poe2/images/item-display/rare-double-middle.png');
 }
 .Unique-title {
-  background-image: url('/images/item-display/unique-double-left.png'), url('/images/item-display/unique-double-right.png'), url('/images/item-display/unique-double-middle.png');
+  background-image: url('/poe2/images/item-display/unique-double-left.png'), url('/poe2/images/item-display/unique-double-right.png'), url('/poe2/images/item-display/unique-double-middle.png');
 }
 .Magic-runic {
-  background-image: url('/images/item-display/runic-magic-left.png'), url('/images/item-display/runic-magic-right.png'), url('/images/item-display/runic-magic-middle.png');
+  background-image: url('/poe2/images/item-display/runic-magic-left.png'), url('/poe2/images/item-display/runic-magic-right.png'), url('/poe2/images/item-display/runic-magic-middle.png');
 }
 .Rare-runic {
-  background-image: url('/images/item-display/runic-rare-double-left.png'), url('/images/item-display/runic-rare-double-right.png'), url('/images/item-display/runic-rare-double-middle.png');
+  background-image: url('/poe2/images/item-display/runic-rare-double-left.png'), url('/poe2/images/item-display/runic-rare-double-right.png'), url('/poe2/images/item-display/runic-rare-double-middle.png');
 }
 .Unique-runic {
-  background-image: url('/images/item-display/runic-unique-double-left.png'), url('/images/item-display/runic-unique-double-right.png'), url('/images/item-display/runic-unique-double-middle.png');
+  background-image: url('/poe2/images/item-display/runic-unique-double-left.png'), url('/poe2/images/item-display/runic-unique-double-right.png'), url('/poe2/images/item-display/runic-unique-double-middle.png');
 }
 
 .body {
@@ -144,9 +144,9 @@
   background-position: center;
   background-repeat: no-repeat;
 }
-.separator-Magic { background-image: url('/images/item-display/separator-magic.png'); }
-.separator-Rare { background-image: url('/images/item-display/separator-rare.png'); }
-.separator-Unique { background-image: url('/images/item-display/separator-unique.png'); }
+.separator-Magic { background-image: url('/poe2/images/item-display/separator-magic.png'); }
+.separator-Rare { background-image: url('/poe2/images/item-display/separator-rare.png'); }
+.separator-Unique { background-image: url('/poe2/images/item-display/separator-unique.png'); }
 .separator-plain {
   height: 2px;
   margin: 0.25rem 0;

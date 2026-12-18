@@ -105,11 +105,11 @@ export function rowLabel(row: PricedRow): ReaderLabel {
 
 /**
  * In the popup page (it has the game data and the prices): the host's lines become labels, sent back
- * to show; they are sent again as prices still loading come in.
+ * to show; they are sent again as prices still loading come in. Resolves once the page listens.
  */
-export function installPriceReader(injector: Injector, dataReady: () => Promise<void>): void {
+export function installPriceReader(injector: Injector, dataReady: () => Promise<void>): Promise<unknown> {
   const lines = signal<ReaderLine[] | null>(null);
-  void listen<LinesEvent>(READER_LINES_EVENT, async ({ payload }) => {
+  const listening = listen<LinesEvent>(READER_LINES_EVENT, async ({ payload }) => {
     try {
       await dataReady();
     } catch {
@@ -146,4 +146,5 @@ export function installPriceReader(injector: Injector, dataReady: () => Promise<
     },
     { injector },
   );
+  return listening;
 }

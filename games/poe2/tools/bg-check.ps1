@@ -7,11 +7,11 @@
 # What only a real press and the user's desktop can show (RegisterHotKey delivering a key, the copy
 # keys reaching the game) is a separate check with the user's permission (CLAUDE.md).
 #
-#   npx tauri build --debug --no-bundle --config src-tauri/tauri.dev.conf.json
+#   npx tauri build --debug --no-bundle --config src-tauri/tauri.test.conf.json   (in the root of the joint app)
 #   powershell -NoProfile -ExecutionPolicy Bypass -File tools/bg-check.ps1 [-Out <folder for screenshots>] [-Theme graphite|ee2|price-of-exile-2]
 #
-# Uses the dev settings (%APPDATA%\com.artemna.price-of-exile-2.dev\settings.json): backs them up,
-# puts test hotkeys there and restores them at the end.
+# Uses the test instance's own settings (the identifier of tauri.test.conf.json): backs them up, writes
+# the defaults with test hotkeys there and restores them at the end.
 
 param(
   [string]$Out = (Join-Path $env:TEMP 'poe2-bg-check'),
@@ -60,10 +60,11 @@ public delegate bool EnumProc(IntPtr h, IntPtr l);
 [StructLayout(LayoutKind.Sequential)] public struct RECT { public int L, T, R, B; }
 '@
 
-$exe = Join-Path $root 'src-tauri\target\debug\price-of-exile-2.exe'
-if (-not (Test-Path $exe)) { throw "No debug build: $exe" }
-$settingsFile = Join-Path $env:APPDATA 'com.artemna.price-of-exile-2.dev\settings.json'
-$logFile = Join-Path $env:LOCALAPPDATA 'com.artemna.price-of-exile-2.dev\logs\Price of Exile 2 Dev.log'
+$id = 'com.artemna.poe-trade-overlay.popup-shots.dev'
+$exe = Join-Path $root '..\..\src-tauri\target\debug\price-of-exile.exe' | Resolve-Path -ErrorAction SilentlyContinue | ForEach-Object Path
+if (-not $exe) { throw 'No debug build of the joint app' }
+$settingsFile = Join-Path $env:APPDATA "$id\settings.json"
+$logFile = Join-Path $env:LOCALAPPDATA "$id\logs\Price of Exile Test.log"
 $work = Join-Path $env:TEMP "poe2-bg-check-$PID"
 New-Item -ItemType Directory -Force $work, $Out | Out-Null
 $trigger = Join-Path $work 'trigger.txt'
@@ -128,7 +129,7 @@ function Windows {
 # `backdrop`), then its snapshot goes onto the game's, cropped to the overlay and some of the scene.
 function SceneShot([string]$Name, [int]$Margin = 80, [int[]]$Span = $null) {
   $game = WindowNamed 'PoE Fake Game'
-  $pop = Windows | Where-Object { $_.Title -like 'Price of Exile 2*popup' } | Select-Object -First 1
+  $pop = Windows | Where-Object { $_.Title -like 'Price of Exile*popup' } | Select-Object -First 1
   if (-not $game -or -not $pop) { return }
   $g = New-Object BgCheck.Win+RECT; [void][BgCheck.Win]::GetWindowRect($game.Hwnd, [ref]$g)
   $p = New-Object BgCheck.Win+RECT; [void][BgCheck.Win]::GetWindowRect($pop.Hwnd, [ref]$p)
@@ -175,7 +176,7 @@ $procs = @()
 try {
   # Test hotkeys in the dev settings; chat commands and stash presets keep theirs and are not
   # registered (not F13-F24).
-  $json = if ($backup) { $backup | ConvertFrom-Json } else { [pscustomobject]@{ settings = [pscustomobject]@{} } }
+  $json = [pscustomobject]@{ settings = [pscustomobject]@{ startMessage = $false; autoUpdate = $false } }
   $hk = [ordered]@{ 'price-check' = $keys.price; 'item-check' = $keys.item; wiki = $null; poedb = $null; 'craft-of-exile' = $null
     'stash-search' = $null; 'stash-panel' = $keys.stash; browser = $null; settings = $keys.settings; runes = $keys.runes; 'price-reader' = $keys.reader; 'price-reader-watch' = $keys.watch }
   $json.settings | Add-Member -Force -NotePropertyName hotkeys -NotePropertyValue ([pscustomobject]$hk)
@@ -189,20 +190,32 @@ try {
   # The listed item's card starts from the default (the eye), whatever the dev settings had.
   if ($json.settings.priceCheck) { $json.settings.priceCheck.PSObject.Properties.Remove('listingCard') }
   New-Item -ItemType Directory -Force (Split-Path $settingsFile) | Out-Null
-  [IO.File]::WriteAllText($settingsFile, ($json | ConvertTo-Json -Depth 32))
+  # The joint app's file: what both games share apart from PoE 2's own, and PoE 2 as the game played last.
+  $common = [pscustomobject]@{}
+  foreach ($key in 'hotkeys', 'theme', 'uiLanguage', 'startMessage', 'autoUpdate') {
+    if ($null -ne $json.settings.$key) { $common | Add-Member -NotePropertyName $key -NotePropertyValue $json.settings.$key; $json.settings.PSObject.Properties.Remove($key) }
+  }
+  [IO.File]::WriteAllText($settingsFile, ([pscustomobject]@{ lastGame = 'poe2'; common = $common; poe2 = $json.settings } | ConvertTo-Json -Depth 32))
 
   $ps = (Get-Command powershell).Source
   $gameArgs = if ($Backdrop) { ' -Background "' + $Backdrop + '" -HideText' } else { '' }
   $procs += Start-BgHidden -Exe $ps -Arguments "-NoProfile -STA -ExecutionPolicy Bypass -File `"$root\scripts\fake-game.ps1`" -X 0 -Y 0$gameArgs" -WorkingDirectory $root
-  $env:POE_TEST_INSTANCE = '1'; $env:POE_TEST_TRIGGER = $trigger; $env:POE_GAME_TITLE = $game; $env:POE_KEEP_POPUP = '1'
+  $env:POE_TEST_INSTANCE = '1'; $env:POE_TEST_TRIGGER = $trigger; $env:POE_GAME2_TITLE = $game; $env:POE_KEEP_POPUP = '1'
   $procs += Start-BgHidden -Exe $exe -Arguments '' -WorkingDirectory $root
-  Remove-Item Env:POE_TEST_INSTANCE, Env:POE_TEST_TRIGGER, Env:POE_GAME_TITLE, Env:POE_KEEP_POPUP
+  Remove-Item Env:POE_TEST_INSTANCE, Env:POE_TEST_TRIGGER, Env:POE_GAME2_TITLE, Env:POE_KEEP_POPUP
 
   $ready = WaitLog 'not registered, only F13' 30000
   Check 'test instance started, hotkeys outside F13-F24 skipped' ($null -ne $ready) "$($ready.Line)"
   Start-Sleep -Seconds 3 # the pages load and send the settings
-  $main = WindowNamed 'Price of Exile 2'
+  # From the first check on the trade site's answers come from files: no check here searches the site.
+  $n = LogCount
+  Send @("trade $(Join-Path $root 'tests\fixtures\trade2-search-listing-card.json') $(Join-Path $root 'tests\fixtures\trade2-fetch-listing-card.json')")
+  if ($null -eq (WaitLog 'trade answers from files' 5000 $n)) { throw 'The popup did not take the saved trade answers: stopped, so nothing is searched on the site' }
+  $main = WindowNamed 'Price of Exile'
   Check 'settings window renders on the hidden desktop' ($null -ne $main -and $main.Visible)
+  $n = LogCount; Send @('text main [aria-pressed=true]')
+  $tab = (WaitLog '\[test\] text \[aria-pressed=true\]: ' 3000 $n).Line
+  Check 'the settings window starts on PoE 2, the game played last' ($tab -match ': PoE 2') "$tab"
   if ($main) { $p = Shot $main.Hwnd 'settings-start'; Write-Host "  $p" }
   $gameWin = WindowNamed $game
   Check 'fake game on the hidden desktop' ($null -ne $gameWin)
@@ -226,7 +239,7 @@ try {
   Send @("item $itemFile", "hotkey $($keys.price)")
   $read = WaitLog 'Item text read' 3000 $n
   Start-Sleep -Milliseconds 1500
-  $popup = Windows | Where-Object { $_.Title -like 'Price of Exile 2*popup' } | Select-Object -First 1
+  $popup = Windows | Where-Object { $_.Title -like 'Price of Exile*popup' } | Select-Object -First 1
   Check 'price check after the fix' ($null -ne $read -and $popup.Visible) "$($read.Line)"
   if ($popup) { $p = Shot $popup.Hwnd 'popup-after-watchdog'; Write-Host "  $p" }
 
@@ -285,7 +298,7 @@ if ([X.H]::RegisterHotKey([IntPtr]::Zero, 1, $MODS, $F20)) { Start-Sleep -Second
     Start-Sleep -Milliseconds 1500
   }
   function PopupShot([string]$Name) {
-    $w = Windows | Where-Object { $_.Title -like 'Price of Exile 2*popup' } | Select-Object -First 1
+    $w = Windows | Where-Object { $_.Title -like 'Price of Exile*popup' } | Select-Object -First 1
     if ($w) { $p = Shot $w.Hwnd $Name; Write-Host "  $p" }
   }
   Popup $bow
@@ -540,7 +553,7 @@ if ([X.H]::RegisterHotKey([IntPtr]::Zero, 1, $MODS, $F20)) { Start-Sleep -Second
   Send @("focus popup $min"); Start-Sleep -Milliseconds 400
   $focused = FieldValue
   Check 'number field: keeps its number on focus' ($before -match '^\d' -and $focused -eq $before) "before '$before', focused '$focused'"
-  $pop = Windows | Where-Object { $_.Title -like 'Price of Exile 2*popup' } | Select-Object -First 1
+  $pop = Windows | Where-Object { $_.Title -like 'Price of Exile*popup' } | Select-Object -First 1
   # WebView2's page window, a few levels down: the one Chromium reads keys from.
   function FindChild([IntPtr]$Parent, [string]$Class, [int]$Depth = 0) {
     $child = [IntPtr]::Zero
@@ -592,7 +605,7 @@ if ([X.H]::RegisterHotKey([IntPtr]::Zero, 1, $MODS, $F20)) { Start-Sleep -Second
   Send @("blur popup $min"); Start-Sleep -Milliseconds 200
   Popup $jewel
   $old = FieldValue
-  $pop = Windows | Where-Object { $_.Title -like 'Price of Exile 2*popup' } | Select-Object -First 1
+  $pop = Windows | Where-Object { $_.Title -like 'Price of Exile*popup' } | Select-Object -First 1
   Send @("front-missed $($pop.Title)")
   $box = Rect $min
   if ($box) { Send @("press popup $([int](($box[0] + $box[2]) / 2)) $([int](($box[1] + $box[3]) / 2))") }
@@ -612,7 +625,7 @@ if ([X.H]::RegisterHotKey([IntPtr]::Zero, 1, $MODS, $F20)) { Start-Sleep -Second
   # check's late size squeezed it), and the fitted map check has its scrollbar back.
   $waystone = Join-Path $root 'tests\fixtures\items\waystone.txt'
   function PopupHeight {
-    $w = Windows | Where-Object { $_.Title -like 'Price of Exile 2*popup' } | Select-Object -First 1
+    $w = Windows | Where-Object { $_.Title -like 'Price of Exile*popup' } | Select-Object -First 1
     $r = New-Object BgCheck.Win+RECT; if ($w) { [void][BgCheck.Win]::GetWindowRect($w.Hwnd, [ref]$r) }; $r.B - $r.T
   }
   Popup $itemFile
@@ -645,7 +658,7 @@ if ([X.H]::RegisterHotKey([IntPtr]::Zero, 1, $MODS, $F20)) { Start-Sleep -Second
     $n10 = LogCount
     $tall = foreach ($i in 1..8) {
       if ($i % 2) { Send @('click popup .ee2-titlebar-close'); Start-Sleep -Milliseconds 500 }
-      $vis = [BgCheck.Win]::IsWindowVisible((Windows | Where-Object { $_.Title -like 'Price of Exile 2*popup' } | Select-Object -First 1).Hwnd)
+      $vis = [BgCheck.Win]::IsWindowVisible((Windows | Where-Object { $_.Title -like 'Price of Exile*popup' } | Select-Object -First 1).Hwnd)
       Send @("front $game", "item $(if ($i % 3) { $itemFile } else { $bow })", "hotkey $($keys.price)"); Start-Sleep -Milliseconds 1500
       "$(if ($vis) { 'shown' } else { 'hidden' }):$(PopupHeight)"
     }
@@ -659,7 +672,7 @@ if ([X.H]::RegisterHotKey([IntPtr]::Zero, 1, $MODS, $F20)) { Start-Sleep -Second
   # (PoE1 0.1.26: a plain spacer left of a centred column took the click). `press` clicks whatever a
   # real click at that point hits, and the log names it.
   if ($ee2Layout) {
-    function PopupShown { [BgCheck.Win]::IsWindowVisible((Windows | Where-Object { $_.Title -like 'Price of Exile 2*popup' } | Select-Object -First 1).Hwnd) }
+    function PopupShown { [BgCheck.Win]::IsWindowVisible((Windows | Where-Object { $_.Title -like 'Price of Exile*popup' } | Select-Object -First 1).Hwnd) }
     function Press([int]$X, [int]$Y) {
       $n = LogCount
       Send @("press popup $X $Y")
@@ -747,7 +760,7 @@ if ([X.H]::RegisterHotKey([IntPtr]::Zero, 1, $MODS, $F20)) { Start-Sleep -Second
       }
       '<no result>'
     }
-    function RollingEntries { @(([IO.File]::ReadAllText($settingsFile) | ConvertFrom-Json).settings.stashSearch | Where-Object title -eq 'Map rolling' | ForEach-Object { $_.entries }) }
+    function RollingEntries { @(([IO.File]::ReadAllText($settingsFile) | ConvertFrom-Json).poe2.stashSearch | Where-Object title -eq 'Map rolling' | ForEach-Object { $_.entries }) }
     $before = (RollingEntries).Count
     $deadly1 = RegexClick 'regex-no-deadly'
     $warn1 = RegexClick 'regex-no-warning'
@@ -797,7 +810,7 @@ if ([X.H]::RegisterHotKey([IntPtr]::Zero, 1, $MODS, $F20)) { Start-Sleep -Second
   function Flash([string]$Name, [string]$Item, [string]$Click, [string]$Action = 'click', [string]$Sels = '', [scriptblock]$Before = $null) {
     Popup $Item
     if ($Before) { & $Before }
-    $w = Windows | Where-Object { $_.Title -like 'Price of Exile 2*popup' } | Select-Object -First 1
+    $w = Windows | Where-Object { $_.Title -like 'Price of Exile*popup' } | Select-Object -First 1
     $wr = New-Object BgCheck.Win+RECT; [void][BgCheck.Win]::GetWindowRect($w.Hwnd, [ref]$wr)
     # (PowerShell names ignore case: not $sels, that is the parameter.)
     $tracked = if ($Sels) { $Sels } elseif ($ee2Layout) { '.ee2-column;.ee2-editor.ee2-tippy' } else { 'body;[data-test=filters]' }
@@ -879,7 +892,7 @@ if ([X.H]::RegisterHotKey([IntPtr]::Zero, 1, $MODS, $F20)) { Start-Sleep -Second
   # 14. The rune overlay: the hotkey turns it on (the window is built then) and off (destroyed); it
   # stands at the game's right edge, takes no clicks, hides with the game out of front and under the
   # popup; move mode shows it anyway, takes clicks and is taller; "Default place" puts it back.
-  function RunesWin { Windows | Where-Object { $_.Title -like 'Price of Exile 2*runes' } | Select-Object -First 1 }
+  function RunesWin { Windows | Where-Object { $_.Title -like 'Price of Exile*runes' } | Select-Object -First 1 }
   function WinRect([IntPtr]$H) { $r = New-Object BgCheck.Win+RECT; [void][BgCheck.Win]::GetWindowRect($H, [ref]$r); $r }
   function ClickThrough([IntPtr]$H) { ([BgCheck.Win]::GetWindowLong($H, -20) -band 0x20) -ne 0 } # GWL_EXSTYLE, WS_EX_TRANSPARENT
   # tao rewrites the extended style on set_ignore_cursor_events and keeps WS_EX_NOACTIVATE only for a
@@ -921,7 +934,7 @@ if ([X.H]::RegisterHotKey([IntPtr]::Zero, 1, $MODS, $F20)) { Start-Sleep -Second
     Check 'runes: hidden while the game is not in front, back with it' ($hiddenAway -and [BgCheck.Win]::IsWindowVisible($rw.Hwnd)) "hidden away: $hiddenAway"
     # Centred price check: the overlay at the right edge stays; dragged under the popup, it hides.
     Send @("item $itemFile", "hotkey $($keys.price)"); Start-Sleep -Milliseconds 1800
-    $popupWin = Windows | Where-Object { $_.Title -like 'Price of Exile 2*popup' } | Select-Object -First 1
+    $popupWin = Windows | Where-Object { $_.Title -like 'Price of Exile*popup' } | Select-Object -First 1
     $pr = WinRect $popupWin.Hwnd; $gr = WinRect $gameWin.Hwnd; $rr = WinRect $rw.Hwnd
     # The popup window (with the transparent room beside the column) may reach the right edge in
     # a small game: then the overlay must hide, else stay.
@@ -941,7 +954,7 @@ if ([X.H]::RegisterHotKey([IntPtr]::Zero, 1, $MODS, $F20)) { Start-Sleep -Second
     $p = Shot $rw.Hwnd "$shotPrefix-runes-move"; Write-Host "  $p"
     Send @('click runes [data-test=runes-reset]'); Start-Sleep -Milliseconds 700
     $rr = WinRect $rw.Hwnd; $gr = WinRect $gameWin.Hwnd
-    $saved = ([IO.File]::ReadAllText($settingsFile) | ConvertFrom-Json).settings.runes
+    $saved = ([IO.File]::ReadAllText($settingsFile) | ConvertFrom-Json).poe2.runes
     Check 'runes: Default place puts it back at the right edge' ($rr.L -gt ($gr.L + $gr.R) / 2 -and $null -eq $saved.position) "runes $($rr.L)..$($rr.R), saved $($saved | ConvertTo-Json -Compress)"
     Send @('click runes [data-test=runes-done]'); Start-Sleep -Milliseconds 700
     Check 'runes: Done leaves move mode, hidden with the game out of front, never takes the focus' ((ClickThrough $rw.Hwnd) -and (NoActivate $rw.Hwnd) -and -not [BgCheck.Win]::IsWindowVisible($rw.Hwnd)) "exstyle $(ExStyle $rw.Hwnd)"
@@ -970,7 +983,7 @@ if ([X.H]::RegisterHotKey([IntPtr]::Zero, 1, $MODS, $F20)) { Start-Sleep -Second
     $g.DrawString($rowsDrawn[$i], $font, $ink, (New-Object Drawing.RectangleF ([single](0.06 * $ph)), ([single]((0.14 + 0.05 * $i) * $ph)), ([single](0.46 * $ph)), ([single](0.04 * $ph))), $right)
   }
   $g.Dispose(); $bmp.Save($panel, [Drawing.Imaging.ImageFormat]::Png); $bmp.Dispose()
-  function ReaderWin { Windows | Where-Object { $_.Title -like 'Price of Exile 2*price reader' } | Select-Object -First 1 }
+  function ReaderWin { Windows | Where-Object { $_.Title -like 'Price of Exile*price reader' } | Select-Object -First 1 }
   Send @("front $game", 'popup-hide', "reader-image $panel"); Start-Sleep -Milliseconds 400
   $n = LogCount
   Send @("hotkey $($keys.reader)")
@@ -980,7 +993,7 @@ if ([X.H]::RegisterHotKey([IntPtr]::Zero, 1, $MODS, $F20)) { Start-Sleep -Second
   $rd = ReaderWin
   Check 'reader: OCR reads the panel picture' ($null -ne $read) "$($read.Line)"
   Check 'reader: the four rows matched to items' ($rows.Line -match "3x Gemcutter's Prism \| 2x Orb of Augmentation \| 1x Lesser Jeweller's Orb \| 1x Uncut Spirit Gem$") "$($rows.Line)"
-  $readerWins = @(Windows | Where-Object { $_.Title -like 'Price of Exile 2*price reader' }).Count
+  $readerWins = @(Windows | Where-Object { $_.Title -like 'Price of Exile*price reader' }).Count
   Check 'reader: one prices window, however many label updates came' ($readerWins -eq 1) "windows: $readerWins"
   Check 'reader: prices shown right of the panel, click-through' ($rd.Visible -and (ClickThrough $rd.Hwnd) -and (WinRect $rd.Hwnd).L -ge $gr.L + [int](0.5 * $ph)) "window $((WinRect $rd.Hwnd).L)..$((WinRect $rd.Hwnd).R)"
   if ($rd) {
@@ -1138,7 +1151,7 @@ if ([X.H]::RegisterHotKey([IntPtr]::Zero, 1, $MODS, $F20)) { Start-Sleep -Second
   Send @('drag popup -200 120 [data-test=title-bar]'); Start-Sleep -Milliseconds 700
   $moved = ColumnRect
   Check 'drag: the title bar moves the column by the pointer' ($before.Count -eq 4 -and $moved.Count -eq 4 -and ($moved[0] - $before[0]) -eq -200 -and ($moved[1] - $before[1]) -eq 120) "$($before -join ' ') -> $($moved -join ' ')"
-  $saved = ([IO.File]::ReadAllText($settingsFile) | ConvertFrom-Json).settings.columnOffsets
+  $saved = ([IO.File]::ReadAllText($settingsFile) | ConvertFrom-Json).poe2.columnOffsets
   Check 'drag: the place is saved in the settings' ($null -ne $saved -and (@($saved.PSObject.Properties | Where-Object { $_.Value.x -eq -200 -and $_.Value.y -eq 120 })).Count -eq 1) "$($saved | ConvertTo-Json -Compress)"
   Popup $ring
   $again = ColumnRect
@@ -1150,13 +1163,13 @@ if ([X.H]::RegisterHotKey([IntPtr]::Zero, 1, $MODS, $F20)) { Start-Sleep -Second
   $full = ColumnRect
   Send @('drag popup 0 -200 [data-test=resize-edge]'); Start-Sleep -Milliseconds 700
   $limited = ColumnRect
-  $saved = ([IO.File]::ReadAllText($settingsFile) | ConvertFrom-Json).settings.columnOffsets
+  $saved = ([IO.File]::ReadAllText($settingsFile) | ConvertFrom-Json).poe2.columnOffsets
   $height = @($saved.PSObject.Properties | ForEach-Object { $_.Value.height } | Where-Object { $_ })
   Check 'resize: the bottom edge sets the height, saved, and the column ends above it' ($full.Count -eq 4 -and $height.Count -eq 1 -and [math]::Abs($height[0] - ($full[3] - $full[1] - 200)) -le 2 -and $limited.Count -eq 4 -and $limited[3] -le $full[1] + $height[0] + 1) "full $($full -join ' '); saved $($height -join ','); now $($limited -join ' ')"
   # The stash search panel moves by its title bar: the window itself moves (host move_popup), the place
   # is kept (settings stashOffset) and the next panel opens there; a drag back returns it.
   function PopupWinRect {
-    $w = Windows | Where-Object { $_.Title -like 'Price of Exile 2*popup' } | Select-Object -First 1
+    $w = Windows | Where-Object { $_.Title -like 'Price of Exile*popup' } | Select-Object -First 1
     if (-not $w) { return @() }
     $r = New-Object BgCheck.Win+RECT; [void][BgCheck.Win]::GetWindowRect($w.Hwnd, [ref]$r); @($r.L, $r.T, $r.R, $r.B)
   }
@@ -1165,7 +1178,7 @@ if ([X.H]::RegisterHotKey([IntPtr]::Zero, 1, $MODS, $F20)) { Start-Sleep -Second
   $s0 = PopupWinRect
   Send @('drag popup 150 -60 [data-test=popup-header]'); Start-Sleep -Milliseconds 900
   $s1 = PopupWinRect
-  $kept = ([IO.File]::ReadAllText($settingsFile) | ConvertFrom-Json).settings.stashOffset
+  $kept = ([IO.File]::ReadAllText($settingsFile) | ConvertFrom-Json).poe2.stashOffset
   Check 'stash panel: the title bar moves the window, the place is saved' ($s0.Count -eq 4 -and $s1.Count -eq 4 -and ($s1[0] - $s0[0]) -eq 150 -and ($s1[1] - $s0[1]) -eq -60 -and $kept.x -eq 150 -and $kept.y -eq -60) "$($s0 -join ' ') -> $($s1 -join ' '); saved $($kept | ConvertTo-Json -Compress)"
   Send @("front $game", 'popup-hide'); Start-Sleep -Milliseconds 500
   StashPanel
@@ -1195,7 +1208,7 @@ if ([X.H]::RegisterHotKey([IntPtr]::Zero, 1, $MODS, $F20)) { Start-Sleep -Second
   Check 'slow trade site: the window says so, only while it waits' ($note -match ': [3-6] ' -and $after -eq 'no such element') "$note; then $after"
   Check 'slow trade site: the log has the time of the answer' ($timed -match '-> 200: site 7\d{3} ms, queue \d+ ms, limit') "$timed"
   # Settings -> price check: when the exchange's data last came, on this computer's clock (not UTC).
-  $cacheFile = Get-Item (Join-Path $env:LOCALAPPDATA 'com.artemna.price-of-exile-2.dev\exchange-prices.json') -ErrorAction SilentlyContinue
+  $cacheFile = Get-Item (Join-Path $env:LOCALAPPDATA "$id\exchange-prices.json") -ErrorAction SilentlyContinue
   Send @('click main [data-test=section-price-check]'); Start-Sleep -Milliseconds 700
   $n = LogCount
   Send @('text main [data-test=exchange-synced]')
@@ -1203,7 +1216,7 @@ if ([X.H]::RegisterHotKey([IntPtr]::Zero, 1, $MODS, $F20)) { Start-Sleep -Second
   $inv = [Globalization.CultureInfo]::InvariantCulture
   $clock = if ($cacheFile) { @($cacheFile.LastWriteTime.ToString('HH:mm', $inv), $cacheFile.LastWriteTime.ToString('hh:mm', $inv)) } else { @() }
   Check 'settings: the last exchange update, in local time' (@($clock | Where-Object { $synced -match "\b$_\b" }).Count -gt 0) "$synced (file: $($clock -join ' / '))"
-  $w = WindowNamed 'Price of Exile 2'; if ($w) { $p = Shot $w.Hwnd "$shotPrefix-exchange-synced"; Write-Host "  $p" }
+  $w = WindowNamed 'Price of Exile'; if ($w) { $p = Shot $w.Hwnd "$shotPrefix-exchange-synced"; Write-Host "  $p" }
   # The user may switch windows meanwhile: what matters is that none of ours came to the front.
   $front = [BgCheck.Win]::GetForegroundWindow(); $frontPid = 0; [void][BgCheck.Win]::GetWindowThreadProcessId($front, [ref]$frontPid)
   Check 'no window of the test came to the front of the user' (-not ($procs | Where-Object { $_.Id -eq $frontPid })) "front pid $frontPid"

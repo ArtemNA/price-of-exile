@@ -3,6 +3,10 @@ import { appConfig } from './app/app.config';
 import { App } from './app/app';
 import { loadUiLanguage } from './app/core/i18n';
 import { initSettings, settings } from './app/core/settings';
+import { installNoBrowserUi } from './app/core/no-browser-ui';
+
+// Every window: no browser menu or browser keys.
+installNoBrowserUi(window);
 
 // Settings first: the hotkeys, the league and the price check options depend on them.
 initSettings()

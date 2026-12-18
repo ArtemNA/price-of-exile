@@ -66,13 +66,17 @@ try {
   Check 'PoE 2 in front: the popup goes to its page' (Page-Is popup 'location.pathname' '/poe2/index.html')
   Check 'and the card too' (Page-Is card 'location.pathname' '/poe2/index.html')
   Check 'the settings window stays where it was' (Page-Is main 'location.pathname' '/poe1/index.html')
+  Send "check item-check $root\games\poe2\tests\fixtures\items\rare-ring.txt"
+  # Not a price check: that needs the league list from the site.
+  Check 'item check over PoE 2' (Page-Is popup "/rune loop/i.test(document.body.innerText) && location.pathname" '/poe2/index.html')
   Send 'front PoE Fake One', $check
   Check 'back in PoE 1, a hotkey pressed before its page loaded still works' (Page-Is popup $item 'visible true')
 
   Send "eval main [...document.querySelectorAll('nav li button')][2].click()"
   Send "eval main [...document.querySelectorAll('nav [role=group] button')][1].click()"
   Check 'the PoE 2 tab opens its settings' (Page-Is main 'location.pathname' '/poe2/index.html')
-  Send "eval main document.querySelector('button').click()"
+  Check 'on the same section' (Page-Is main "document.querySelector('[aria-current=page]')?.textContent.trim()" 'Hotkeys')
+  Send "eval main [...document.querySelectorAll('nav [role=group] button')][0].click()"
   Check 'back to PoE 1, on the same section' (Page-Is main "location.pathname + ' ' + document.querySelector('[aria-current=page]')?.textContent" '/poe1/index.html Hotkeys')
 
   Send "eval main [...document.querySelectorAll('nav li button')][1].click()"
@@ -90,7 +94,7 @@ try {
 } finally {
   if ($script:failed) { "last value: $($script:last)"; (ReadLog) -split "`n" | Where-Object { $_ -notmatch 'value \d+' } | Select-Object -Last 25 }
   Stop-App; foreach ($p in $games) { & taskkill /PID $p /T /F 2>&1 | Out-Null }
-  for ($i = 0; $i -lt $names.Count; $i++) { [Environment]::SetEnvironmentVariable($names[$i], $saved[$i]) }
+  for ($i = 0; $i -lt $names.Count; $i++) { if ($null -eq $saved[$i]) { Remove-Item "Env:$($names[$i])" -ErrorAction SilentlyContinue } else { Set-Item "Env:$($names[$i])" $saved[$i] } }
   [void][PopupShots]::CloseDesktop($desk)
   "failed: $script:failed, processes left: $(@(Get-Process | Where-Object { $_.Path -eq $exe }).Count)"
 }

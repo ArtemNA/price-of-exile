@@ -46,6 +46,7 @@
               "base": "dist/app",
               "browser": "poe1"
             },
+            "deleteOutputPath": false,
             "baseHref": "/poe1/",
             "browser": "src/main.ts",
             "tsConfig": "tsconfig.app.json",

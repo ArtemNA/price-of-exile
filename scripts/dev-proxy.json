@@ -1,0 +1,3 @@
+{
+  "/poe2": { "target": "http://localhost:4201", "ws": true }
+}

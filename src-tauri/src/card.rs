@@ -211,9 +211,12 @@ mod tests {
             };
             let popup = crate::popup::geometry(
                 game,
+                crate::platform::Point { x: 0, y: 0 },
                 1.0,
                 CheckTarget::PriceCheck,
                 (COLUMN + 2.0 * BESIDE, 100_000.0),
+                true,
+                crate::constants::POE_PANEL_WIDTH_RATIO,
             );
             let room = f64::from(popup.width) - COLUMN;
             for dragged in [-200.0, 0.0, 200.0] {

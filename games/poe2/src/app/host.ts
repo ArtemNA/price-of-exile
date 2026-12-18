@@ -1,5 +1,6 @@
 import { invoke } from '@tauri-apps/api/core';
-import type { CopyKey, HotkeyAction, PopupPosition } from './constants';
+import type { Game } from '../../../../src/shared/game';
+import { GAME, type CopyKey, type HotkeyAction, type PopupPosition } from './constants';
 import type { ChatCommand, Settings } from './core/settings';
 import type { ItemAction } from './core/item-links';
 
@@ -46,7 +47,8 @@ export interface ItemActionEvent {
 
 export interface ForegroundEvent {
   title: string;
-  isGame: boolean;
+  /** The game in front, if any. */
+  game: Game | null;
 }
 
 export interface Status {
@@ -139,11 +141,18 @@ export interface TradeTiming {
 }
 
 export const host = {
-  getStatus: () => invoke<Status>('get_status'),
+  /** Title and state of this page's game. */
+  getStatus: () => invoke<Status>('get_status', { game: GAME }),
+  /** True for the first settings page of this run: it does the work of the app's start. */
+  claimStart: () => invoke<boolean>('claim_start'),
+  /** The popup's page listens for checks: the host sends the ones that waited for it. */
+  popupReady: () => invoke<void>('popup_ready', { game: GAME }),
+  /** The settings window goes to the settings of `game`: its page loads instead of this one. */
+  selectSettingsGame: (game: Game) => invoke<void>('select_settings_game', { game }),
   /** Exiled Exchange 2's settings file as text, or null when it is not on this computer. */
   readEe2Config: () => invoke<string | null>('read_ee2_config'),
   /** Game window title, hotkeys and copy key from the settings; returns a message per unusable hotkey. */
-  setHostConfig: (config: HostConfig) => invoke<string[]>('set_host_config', { ...config }),
+  setHostConfig: (config: HostConfig) => invoke<string[]>('set_host_config', { game: GAME, ...config }),
   /** Reads the copy keys again (from the game config unless the settings set them). */
   getCopyKeys: () => invoke<CopyKeysStatus>('get_copy_keys'),
   hidePopup: () => invoke<void>('hide_popup'),
@@ -173,7 +182,7 @@ export const host = {
   toastMessage: () => invoke<ToastMessage>('toast_message'),
   openSettings: () => invoke<void>('open_settings'),
   /** The trade site of the game language: the built-in browser opens and makes requests there. */
-  setTradeHost: (host: string) => invoke<void>('set_trade_host', { host }),
+  setTradeHost: (host: string) => invoke<void>('set_trade_host', { game: GAME, host }),
   /** Tray menu labels in the interface language. */
   setTrayLabels: (labels: { settings: string; browser: string; quit: string }) => invoke<void>('set_tray_labels', { labels }),
   /** Never fails: a lost log line must not lose the answer it is about. */

@@ -36,7 +36,9 @@ pub fn is_test_instance() -> bool {
 #[tauri::command]
 pub fn test_log(text: String) {
     if platform::is_test_instance() {
-        log::info!("[test] {text}");
+        // The PoE 2 page marks its lines itself.
+        let mark = if text.starts_with("[test]") { "" } else { "[test] " };
+        log::info!("{mark}{text}");
     }
 }
 
@@ -84,7 +86,7 @@ fn run(app: &AppHandle, line: &str) -> Result<(), String> {
             let action = HotkeyAction::deserialize(serde_json::Value::from(action)).map_err(|e| e.to_string())?;
             let text = std::fs::read_to_string(path).map_err(|e| e.to_string())?;
             let game = app.state::<AppState>().game_hwnd().ok_or("the game is not in front")?;
-            hotkeys::act_on_text(app, game, action, text, 0);
+            hotkeys::act_on_text(app, game, action, text, platform::cursor_pos(), 0);
         }
         "stash" => hotkeys::open_stash_panel(app),
         "hide" => popup::hide(app, false),

@@ -6,7 +6,7 @@ import { ToastWindow } from './toast-window/toast-window';
 import { RunesWindow } from './runes/runes-window';
 import { ReaderWindow } from './reader/reader-window';
 import { interfaceLanguage, loadUiLanguage, tr } from './core/i18n';
-import { host } from './host';
+import { host, hostConfig } from './host';
 import { poeWebApi } from '@/web/Config';
 import { settings } from './core/settings';
 import { themeById } from './themes';
@@ -30,6 +30,8 @@ import { installTestHooks } from './test-hooks';
       @defer (on immediate) {
         <app-reader-window />
       }
+    } @else if (label === 'card') {
+      <!-- PoE 1's item card window: PoE 2 shows its card inside the popup. -->
     } @else {
       <app-settings-window />
     }
@@ -40,7 +42,7 @@ export class App {
 
   constructor() {
     void installTestHooks();
-    const overlay = ['popup', 'toast', 'runes', 'reader'].includes(this.label);
+    const overlay = ['popup', 'toast', 'runes', 'reader', 'card'].includes(this.label);
     if (overlay) {
       document.documentElement.classList.add('popup');
     }
@@ -59,6 +61,9 @@ export class App {
         interfaceLanguage();
         void host.setTrayLabels({ settings: tr('Settings'), browser: tr('Built-in browser'), quit: tr('Quit') });
       });
+    }
+    // The host's part of this game's settings, from both windows: the settings window may show the other game.
+    if (!overlay || this.label === 'popup') {
       effect(() => {
         settings();
         void host.setTradeHost(poeWebApi());
@@ -71,6 +76,10 @@ export class App {
       effect(() => {
         void host.readerSetConfig(settings().language, null);
       });
+    }
+    if (this.label === 'popup') {
+      // The settings window shows what is wrong with a hotkey.
+      effect(() => void host.setHostConfig(hostConfig(settings())).catch((e) => console.error('Sending the hotkeys to the host failed', e)));
     }
   }
 }

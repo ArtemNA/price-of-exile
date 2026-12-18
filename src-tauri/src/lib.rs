@@ -5,6 +5,7 @@ mod constants;
 mod game;
 mod hotkeys;
 mod platform;
+mod poe2;
 mod popup;
 mod shortcuts;
 mod stash;
@@ -18,8 +19,12 @@ use std::collections::HashMap;
 
 use tauri::{AppHandle, Emitter, Manager, WindowEvent};
 
-use constants::{BROWSER_WINDOW, DEV_IDENTIFIER_SUFFIX, FOREGROUND_WATCHDOG_PERIOD, LOG_MAX_BYTES, MAIN_WINDOW};
+use constants::{
+    BROWSER_WINDOW, DEV_IDENTIFIER_SUFFIX, ENV_TEST_INSTANCE, ENV_TEST_TRIGGER, FOREGROUND_WATCHDOG_PERIOD, LOG_MAX_BYTES,
+    MAIN_WINDOW,
+};
 use game::Game;
+use poe2::{exchange, game_config, reader, runes, test_trigger};
 use platform::ForegroundInfo;
 use state::AppState;
 
@@ -43,7 +48,7 @@ struct Status {
     game_active: bool,
 }
 
-fn on_foreground(app: &AppHandle, info: ForegroundInfo) {
+pub(crate) fn on_foreground(app: &AppHandle, info: ForegroundInfo) {
     let state = app.state::<AppState>();
     if info.is_own_process && info.hwnd == state.popup_hwnd() {
         // Expected only while the user types into the popup; otherwise it is WS_EX_NOACTIVATE.
@@ -95,6 +100,10 @@ fn on_foreground(app: &AppHandle, info: ForegroundInfo) {
     if !is_game && state.popup_visible() && !state.keep_popup_on_blur {
         popup::hide_now(app, false);
     }
+    if front_game != Some(Game::Poe2) && reader::shown() {
+        reader::hide(app);
+    }
+    runes::sync(app);
 }
 
 /// Whether the game state the app keeps no longer matches the window in front, i.e. a
@@ -174,8 +183,10 @@ fn select_settings_game(app: AppHandle, game: Game) {
 
 /// Settings of `game` the host needs (APT `update-host-config`): game window title, hotkeys, chat commands
 /// and stash search presets.
-/// Returns a message for every hotkey that cannot be used.
+/// PoE 2 also sends where the popup goes and the advanced descriptions key that overrides its game config
+/// ("Alt", "Shift", "Ctrl"; none: read the config). Returns a message for every hotkey that cannot be used.
 #[tauri::command]
+#[allow(clippy::too_many_arguments)] // the page's named arguments
 fn set_host_config(
     app: AppHandle,
     game: Game,
@@ -183,13 +194,69 @@ fn set_host_config(
     hotkeys: HashMap<hotkeys::HotkeyAction, Option<String>>,
     commands: Vec<hotkeys::ChatHotkey>,
     stash_presets: Vec<hotkeys::StashHotkey>,
+    popup_position: Option<String>,
+    copy_key: Option<String>,
 ) -> Vec<String> {
     let state = app.state::<AppState>();
     state.set_game_title(game, game_title.trim().to_string());
-    let errors = hotkeys::set_hotkeys(&app, game, &hotkeys, &commands, &stash_presets);
+    let mut errors = Vec::new();
+    if game == Game::Poe2 {
+        state.set_popup_centred(popup_position.as_deref() != Some("opposite-cursor"));
+        let copy_key_override = copy_key.and_then(|name| {
+            let key = game_config::override_key(&name);
+            if key.is_none() {
+                errors.push(format!("Copy key {name:?}: unknown, the game config is used"));
+            }
+            key
+        });
+        state.set_copy_key_override(copy_key_override);
+        // The user may have changed the key in the game since.
+        refresh_copy_keys(&app, false);
+    }
+    errors.extend(hotkeys::set_hotkeys(&app, game, &hotkeys, &commands, &stash_presets));
     // The title may now match (or no longer match) the window in front.
     on_foreground(&app, platform::current_foreground());
     errors
+}
+
+/// Reads the copy keys (the settings' override, else the game config) and logs them on the first
+/// read and when they changed. Returns whether the keys changed.
+fn refresh_copy_keys(app: &AppHandle, first: bool) -> bool {
+    let state = app.state::<AppState>();
+    let copy = game_config::copy_keys(state.copy_key_override());
+    let description = copy.describe();
+    let previous = state.set_copy_keys(copy.clone());
+    if previous != copy || first {
+        log_to_ui(app, format!("Copy keys: {description}"));
+    }
+    previous.keys != copy.keys
+}
+
+/// The copy keys for the settings page.
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+struct CopyKeysStatus {
+    /// "Ctrl+Alt+C".
+    keys: String,
+    source: game_config::CopyKeysSource,
+    /// The config file, or why it was not read.
+    detail: String,
+    /// They differ from the last read: the page sends its hotkeys again, so the new copy keys are
+    /// refused as a hotkey and the old ones allowed.
+    changed: bool,
+}
+
+/// Reads the copy keys again (the user may have rebound the key in the game) and returns them.
+#[tauri::command]
+fn get_copy_keys(app: AppHandle) -> CopyKeysStatus {
+    let changed = refresh_copy_keys(&app, false);
+    let copy = app.state::<AppState>().copy_keys_info();
+    CopyKeysStatus {
+        keys: game_config::describe(&copy.keys),
+        source: copy.source,
+        detail: copy.detail,
+        changed,
+    }
 }
 
 #[tauri::command]
@@ -213,16 +280,96 @@ fn popup_release_focus(app: AppHandle) {
     popup::release_focus(&app, true);
 }
 
-/// The popup page asks for a size that fits its content of `target`, in logical pixels.
+/// The popup page asks for a size that fits its content, in logical pixels, for the check it
+/// measured (`target`); returns the popup's side of the game ("left", "right", "center") for a
+/// theme laying things out beside its column.
 #[tauri::command]
-fn fit_popup(app: AppHandle, target: hotkeys::CheckTarget, width: f64, height: f64) {
-    popup::fit(&app, target, width, height);
+fn fit_popup(app: AppHandle, target: hotkeys::CheckTarget, width: f64, height: f64) -> &'static str {
+    popup::fit(&app, target, width, height)
 }
 
 /// The stash search panel dragged by its title bar: moves the shown popup (`popup::nudge`).
 #[tauri::command]
 fn move_popup(app: AppHandle, dx: f64, dy: f64) -> (f64, f64) {
     popup::nudge(&app, dx, dy)
+}
+
+/// The rune overlay: on or off, and move mode (`runes.rs`).
+#[tauri::command]
+fn runes_state() -> runes::RunesState {
+    runes::state()
+}
+
+/// Async: a sync command runs on the main thread, where building the window would wait on itself.
+#[tauri::command]
+async fn runes_set_enabled(app: AppHandle, enabled: bool) {
+    runes::set_enabled(&app, enabled);
+}
+
+#[tauri::command]
+async fn runes_set_moving(app: AppHandle, moving: bool) {
+    runes::set_moving(&app, moving);
+}
+
+/// The place the settings keep, as a share of the game window; None: the default place.
+#[tauri::command]
+fn runes_set_position(app: AppHandle, position: Option<(f64, f64)>) {
+    runes::set_position(&app, position);
+}
+
+#[tauri::command]
+fn runes_reset_position(app: AppHandle) {
+    runes::reset_position(&app);
+}
+
+/// The overlay page drags itself by (dx, dy) CSS pixels; returns its new place for the settings.
+#[tauri::command]
+fn runes_drag(app: AppHandle, dx: f64, dy: f64) -> Option<(f64, f64)> {
+    runes::drag(&app, dx, dy)
+}
+
+/// The price reader: the game language and the panel's place (None: the default one).
+#[tauri::command]
+fn reader_set_config(lang: String, region: Option<[f64; 4]>) {
+    reader::set_config(lang, region);
+}
+
+/// The popup page priced the lines read: show them beside the panel's rows.
+/// Async: building the reader window on the main thread would wait on itself.
+#[tauri::command]
+async fn reader_show(app: AppHandle, labels: Vec<reader::Label>) -> Result<(), String> {
+    reader::show_labels(&app, labels)
+}
+
+#[tauri::command]
+fn reader_labels() -> Option<serde_json::Value> {
+    reader::last_labels()
+}
+
+#[tauri::command]
+fn reader_hide(app: AppHandle) {
+    reader::hide(&app);
+}
+
+/// Item prices from the game's Currency Exchange, for the price reader.
+#[tauri::command]
+async fn exchange_prices(app: AppHandle, league: String) -> Result<exchange::Prices, String> {
+    exchange::load(&app, league).await
+}
+
+/// When those prices were last fetched, for the settings window.
+#[tauri::command]
+async fn exchange_synced(app: AppHandle) -> Option<exchange::Synced> {
+    exchange::synced(&app)
+}
+
+/// Exiled Exchange 2's settings file (`%APPDATA%\exiled-exchange-2\apt-data\config.json`), for the
+/// "Import from Exiled Exchange 2" buttons; None when EE2 is not installed. Only read, never written.
+#[tauri::command]
+fn read_ee2_config() -> Option<String> {
+    let dir = std::env::var_os("APPDATA")?;
+    let path = std::path::Path::new(&dir).join(constants::EE2_CONFIG_PATH);
+    std::fs::read_to_string(path).ok()
 }
 
 /// The popup page: the pointer is over a listing row whose card should show (see `card.rs`).
@@ -269,6 +416,39 @@ async fn browser_fetch(
         .map_err(|e| e.to_string())?
 }
 
+/// How long a trade request of the page took (`trade-request.ts`).
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct TradeTiming {
+    kind: String,
+    status: Option<u16>,
+    error: Option<String>,
+    queue_ms: i64,
+    site_ms: i64,
+    limit: String,
+}
+
+/// "[trade] search -> 200: site 840 ms, queue 0 ms, limit 3/15".
+fn trade_line(timing: &TradeTiming) -> String {
+    let answer = match (&timing.status, &timing.error) {
+        (_, Some(error)) => {
+            let error: String = error.chars().take(constants::TRADE_LOG_ERROR_CHARS).collect();
+            format!("failed ({error})")
+        }
+        (Some(status), None) => status.to_string(),
+        (None, None) => "no answer".into(),
+    };
+    format!(
+        "[trade] {} -> {answer}: site {} ms, queue {} ms, limit {}",
+        timing.kind, timing.site_ms, timing.queue_ms, timing.limit
+    )
+}
+
+#[tauri::command]
+fn log_trade(timing: TradeTiming) {
+    log::info!("{}", trade_line(&timing));
+}
+
 /// The portable build is the bare exe, without the installer's uninstaller next to it:
 /// it cannot update itself, so the page only links to the new release.
 #[tauri::command]
@@ -285,10 +465,7 @@ fn is_portable() -> bool {
 /// The start message in the screen corner.
 #[tauri::command]
 fn show_toast(app: AppHandle, message: Option<serde_json::Value>) {
-    toast::show_when_ready(
-        &app,
-        message.unwrap_or_else(|| serde_json::json!({ "kind": "start" })),
-    );
+    toast::show_when_ready(&app, message.unwrap_or_else(toast::start_message));
 }
 
 /// What the toast page shows (it may load after `show_toast` asked for it).
@@ -344,7 +521,8 @@ fn stash_search(app: AppHandle, text: String) -> Result<(), String> {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     // Before the windows exist: their pages ask for it as soon as they load.
-    if test_instance::dir().is_some() {
+    let poe2_test = cfg!(debug_assertions) && std::env::var(ENV_TEST_INSTANCE).is_ok_and(|v| v == "1");
+    if test_instance::dir().is_some() || poe2_test {
         platform::set_test_instance();
     }
     let mut context = tauri::generate_context!();
@@ -392,11 +570,26 @@ pub fn run() {
             listing_card_ready,
             listing_card_hide,
             read_apt_config,
+            read_ee2_config,
+            get_copy_keys,
+            log_trade,
+            runes_state,
+            runes_set_enabled,
+            runes_set_moving,
+            runes_set_position,
+            runes_reset_position,
+            runes_drag,
+            reader_set_config,
+            reader_show,
+            reader_labels,
+            reader_hide,
+            exchange_prices,
+            exchange_synced,
             test_instance::is_test_instance,
             test_instance::test_log,
             test_instance::test_fetch
         ])
-        .setup(|app| {
+        .setup(move |app| {
             let identifier = &app.config().identifier;
             if cfg!(debug_assertions) && !identifier.ends_with(DEV_IDENTIFIER_SUFFIX) {
                 return Err(format!(
@@ -416,6 +609,7 @@ pub fn run() {
             }
             let handle = app.handle().clone();
             game::init(&handle)?;
+            refresh_copy_keys(&handle, true);
             popup::init(&handle)?;
             // A test instance must not show an icon on the user's taskbar.
             if !platform::is_test_instance() {
@@ -425,7 +619,7 @@ pub fn run() {
             card::init(&handle)?;
             // Every window that exists now (main, popup, toast, card); the browser sets its own.
             for window in handle.webview_windows().values() {
-                platform::low_memory_target(window);
+                platform::tune_webview(window);
             }
             // The settings window starts hidden (the app lives in the tray); the page shows it on
             // the first start. Dev builds show it right away.
@@ -439,6 +633,9 @@ pub fn run() {
             watch_game_state(handle.clone());
             if let Some(dir) = test_instance::dir() {
                 test_instance::watch(handle.clone(), dir);
+            }
+            if let Some(path) = std::env::var_os(ENV_TEST_TRIGGER).filter(|_| poe2_test) {
+                test_trigger::watch(handle.clone(), path.into());
             }
             Ok(())
         })
@@ -468,6 +665,22 @@ mod tests {
 
     fn front(hwnd: platform::RawHwnd, own: bool) -> ForegroundInfo {
         ForegroundInfo { hwnd, title: String::new(), is_own_process: own }
+    }
+
+    #[test]
+    fn a_trade_request_is_logged_with_the_site_and_the_queue_apart() {
+        let read = |text: &str| trade_line(&serde_json::from_str(text).unwrap());
+        // As `host.logTrade` sends it.
+        assert_eq!(
+            read(r#"{"kind":"search","status":200,"error":null,"queueMs":12,"siteMs":840,"limit":"3/15"}"#),
+            "[trade] search -> 200: site 840 ms, queue 12 ms, limit 3/15"
+        );
+        let failed = read(&format!(
+            r#"{{"kind":"fetch","status":null,"error":"{}","queueMs":0,"siteMs":5,"limit":"-"}}"#,
+            "\u{456}".repeat(500)
+        ));
+        assert!(failed.starts_with("[trade] fetch -> failed ("));
+        assert_eq!(failed.matches('\u{456}').count(), constants::TRADE_LOG_ERROR_CHARS);
     }
 
     #[test]

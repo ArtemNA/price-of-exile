@@ -4,13 +4,17 @@
  * Ported EE2 code (src/lib/ee2) keeps its own constants, identical to upstream.
  */
 
-import tauriConfig from '../../src-tauri/tauri.conf.json';
+import type { Game } from '../../../../src/shared/game';
+import tauriConfig from '../../../../src-tauri/tauri.conf.json';
+
+/** The game this page is for; the other game has a page of its own (src/shared/game.ts of the joint app). */
+export const GAME: Game = 'poe2';
 
 /** Identifies the app to GGG and other APIs (name, version, contact, as GGG asks of third-party tools). */
 export const APP_NAME = 'PriceOfExile2';
 /** The released version, read from tauri.conf.json at build time, so it cannot fall behind. */
 export const APP_VERSION: string = tauriConfig.version;
-export const APP_CONTACT = 'https://github.com/ArtemNA/price-of-exile-2';
+export const APP_CONTACT = 'https://github.com/ArtemNA/price-of-exile';
 export const USER_AGENT = `${APP_NAME}/${APP_VERSION} (+${APP_CONTACT})`;
 
 /**
@@ -475,8 +479,8 @@ export const CURRENCY_COLOR_OTHER = '#8f887c';
 
 /** Settings file of `tauri-plugin-store`, in the app config folder. */
 export const SETTINGS_FILE = 'settings.json';
-/** Key of the whole settings object inside the store file. */
-export const SETTINGS_STORE_KEY = 'settings';
+/** Key of the game played last in the settings file, beside the settings (src/shared/settings-file.ts of the joint app). */
+export const LAST_GAME_STORE_KEY = 'lastGame';
 /** Current settings format; `upgradeSettings` brings older files up to it. */
 export const SETTINGS_VERSION = 6;
 /**
@@ -514,12 +518,15 @@ export const DEFAULT_POPUP_POSITION: PopupPosition = 'center';
 
 /** Window labels, as in `tauri.conf.json`. */
 export const MAIN_WINDOW_LABEL = 'main';
+/** sessionStorage key: the settings section the other game's page opens on. */
+export const SETTINGS_SECTION_KEY = 'settings-section';
+export const POPUP_WINDOW_LABEL = 'popup';
 export const TOAST_WINDOW_LABEL = 'toast';
 
 /** Where the portable build sends the user for a new version. */
-export const RELEASES_URL = 'https://github.com/ArtemNA/price-of-exile-2/releases/latest';
+export const RELEASES_URL = 'https://github.com/ArtemNA/price-of-exile/releases/latest';
 /** A version's release page, with its "What's new" (the tag's CHANGELOG section) and files. */
-export const releaseUrl = (version: string) => `https://github.com/ArtemNA/price-of-exile-2/releases/tag/v${version}`;
+export const releaseUrl = (version: string) => `https://github.com/ArtemNA/price-of-exile/releases/tag/v${version}`;
 
 /** Identifier suffix of dev builds (`tauri.dev.conf.json`), see `src-tauri/src/constants.rs`. */
 export const DEV_IDENTIFIER_SUFFIX = '.dev';
@@ -713,3 +720,20 @@ export const MAIN_RATES: ReadonlyArray<readonly [from: string, to: string]> = [
   ['divine', 'chaos'],
   ['chaos', 'exalted'],
 ];
+
+/**
+ * Browser keys the app windows swallow (`KeyboardEvent.code`, so they work in any keyboard layout):
+ * reload, print, save, find, view source, history, downloads, devtools, caret browsing, back and
+ * forward, page zoom. Editing keys (copy, paste, cut, undo, select all) stay.
+ */
+export const BLOCKED_BROWSER_KEYS = [
+  'F3', 'F5', 'F7', 'F12', 'BrowserBack', 'BrowserForward', 'BrowserRefresh',
+  'Ctrl+F5', 'Shift+F5', 'Shift+F3',
+  'Ctrl+KeyR', 'Ctrl+Shift+KeyR', 'Ctrl+KeyP', 'Ctrl+Shift+KeyP', 'Ctrl+KeyS', 'Ctrl+KeyF', 'Ctrl+KeyG', 'Ctrl+Shift+KeyG',
+  'Ctrl+KeyU', 'Ctrl+KeyH', 'Ctrl+KeyJ', 'Ctrl+Shift+KeyI', 'Ctrl+Shift+KeyJ', 'Ctrl+Shift+KeyC',
+  'Alt+ArrowLeft', 'Alt+ArrowRight', 'Alt+Home',
+  'Ctrl+Equal', 'Ctrl+Shift+Equal', 'Ctrl+Minus', 'Ctrl+Digit0', 'Ctrl+NumpadAdd', 'Ctrl+NumpadSubtract', 'Ctrl+Numpad0',
+];
+
+/** Mouse buttons that make the browser go back (3) and forward (4). */
+export const BLOCKED_MOUSE_BUTTONS = [3, 4];

@@ -6,10 +6,14 @@
     "main",
     "popup",
     "toast",
-    "card"
+    "card",
+    "runes",
+    "reader"
   ],
   "permissions": [
     "core:default",
+    "core:window:allow-show",
+    "core:window:allow-set-focus",
     {
       "identifier": "http:default",
       "allow": [

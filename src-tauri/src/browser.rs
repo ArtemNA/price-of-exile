@@ -7,20 +7,21 @@
 //! The page keeps the result in a global; we collect it with `eval_with_callback`, which needs
 //! no Tauri IPC permission for the remote site.
 
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::mpsc;
 use std::time::Instant;
 
 use tauri::webview::PageLoadEvent;
 use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 
+use crate::game::Game;
 use crate::platform;
 use crate::state::AppState;
 
 use crate::constants::{
-    BROWSER_HEIGHT_LOGICAL, BROWSER_HOME_PATH, BROWSER_HOSTS, BROWSER_LOAD_TIMEOUT,
+    BROWSER_HEIGHT_LOGICAL, BROWSER_HOSTS, BROWSER_LOAD_TIMEOUT,
     BROWSER_LOG_URL_CHARS, BROWSER_POLL_DELAY, BROWSER_REPLIES_GLOBAL, BROWSER_REQUEST_TIMEOUT,
-    BROWSER_WIDTH_LOGICAL, BROWSER_WINDOW as LABEL,
+    BROWSER_TITLE, BROWSER_WIDTH_LOGICAL, BROWSER_WINDOW as LABEL,
 };
 
 #[derive(serde::Deserialize)]
@@ -47,11 +48,13 @@ enum PageResult {
 }
 
 static LOADED: AtomicBool = AtomicBool::new(false);
+/// The game whose trade site the browser was opened for.
+static SHOWN_GAME: AtomicUsize = AtomicUsize::new(0);
 static NEXT_ID: AtomicU64 = AtomicU64::new(1);
 
-/// The trade page on `host` (www. or ru.pathofexile.com).
-fn home(host: &str) -> Result<tauri::Url, String> {
-    format!("https://{host}{BROWSER_HOME_PATH}")
+/// The trade page of `game` on `host` (one of `BROWSER_HOSTS`).
+fn home(game: Game, host: &str) -> Result<tauri::Url, String> {
+    format!("https://{host}{}", game.trade_path())
         .parse()
         .map_err(|e| format!("{e}"))
 }
@@ -65,9 +68,12 @@ fn window(app: &AppHandle) -> Result<WebviewWindow, String> {
     if let Some(window) = app.get_webview_window(LABEL) {
         return Ok(window);
     }
-    let url = home(&app.state::<AppState>().trade_host())?;
+    let state = app.state::<AppState>();
+    let game = state.game();
+    let url = home(game, &state.trade_host())?;
+    SHOWN_GAME.store(game.index(), Ordering::SeqCst);
     let window = WebviewWindowBuilder::new(app, LABEL, WebviewUrl::External(url))
-        .title("pathofexile.com — Price of Exile")
+        .title(BROWSER_TITLE)
         .inner_size(BROWSER_WIDTH_LOGICAL, BROWSER_HEIGHT_LOGICAL)
         .visible(false)
         .on_page_load(|_, payload| {
@@ -75,7 +81,7 @@ fn window(app: &AppHandle) -> Result<WebviewWindow, String> {
         })
         .build()
         .map_err(|e| e.to_string())?;
-    crate::platform::low_memory_target(&window);
+    crate::platform::tune_webview(&window);
     Ok(window)
 }
 
@@ -134,16 +140,17 @@ fn json<T: serde::Serialize + ?Sized>(value: &T) -> String {
 
 /// Runs `request` inside the browser page. Blocks: call from a worker thread.
 pub fn fetch(app: &AppHandle, request: BrowserRequest) -> Result<BrowserResponse, String> {
+    let hosts = BROWSER_HOSTS;
     let host = tauri::Url::parse(&request.url)
         .ok()
         .and_then(|url| url.host_str().map(str::to_string))
-        .filter(|host| BROWSER_HOSTS.contains(&host.as_str()))
+        .filter(|host| hosts.contains(&host.as_str()))
         .ok_or("the built-in browser makes requests only for pathofexile.com")?;
     let window = window(app)?;
     // The request goes out from a page on its own host (cookies, Cloudflare clearance).
     if page_host(&window).as_deref() != Some(host.as_str()) {
         LOADED.store(false, Ordering::SeqCst);
-        window.navigate(home(&host)?).map_err(|e| e.to_string())?;
+        window.navigate(home(app.state::<AppState>().game(), &host)?).map_err(|e| e.to_string())?;
     }
     let started = Instant::now();
     while !LOADED.load(Ordering::SeqCst) {
@@ -182,14 +189,15 @@ pub fn hwnd(app: &AppHandle) -> Option<platform::RawHwnd> {
 
 /// The browser hotkey: show the browser, or, when it is in front, hide it and go back to the game.
 pub fn toggle(app: &AppHandle, game: Option<platform::RawHwnd>) -> Result<(), String> {
-    if let Some(window) = app.get_webview_window(LABEL) {
-        if window.is_visible().unwrap_or(false) && window.is_focused().unwrap_or(false) {
-            window.hide().map_err(|e| e.to_string())?;
-            if let Some(game) = game {
-                platform::focus(game);
-            }
-            return Ok(());
+    if let Some(window) = app.get_webview_window(LABEL)
+        && window.is_visible().unwrap_or(false)
+        && window.is_focused().unwrap_or(false)
+    {
+        window.hide().map_err(|e| e.to_string())?;
+        if let Some(game) = game {
+            platform::focus(game);
         }
+        return Ok(());
     }
     open(app, None)
 }
@@ -201,10 +209,12 @@ pub fn open(app: &AppHandle, url: Option<&str>) -> Result<(), String> {
         let url = url.parse().map_err(|e| format!("{e}"))?;
         window.navigate(url).map_err(|e| e.to_string())?;
     } else {
-        // The game language changed since: go to its trade site.
-        let host = app.state::<AppState>().trade_host();
-        if page_host(&window).as_deref() != Some(host.as_str()) {
-            window.navigate(home(&host)?).map_err(|e| e.to_string())?;
+        // The game language or the game changed since: go to its trade site.
+        let state = app.state::<AppState>();
+        let (game, host) = (state.game(), state.trade_host());
+        let other_game = SHOWN_GAME.swap(game.index(), Ordering::SeqCst) != game.index();
+        if other_game || page_host(&window).as_deref() != Some(host.as_str()) {
+            window.navigate(home(game, &host)?).map_err(|e| e.to_string())?;
         }
     }
     window.show().map_err(|e| e.to_string())?;
@@ -221,7 +231,7 @@ mod tests {
         let script = fetch_script(
             7,
             &BrowserRequest {
-                url: "https://www.pathofexile.com/api/trade/search/Standard".into(),
+                url: "https://www.pathofexile.com/api/trade2/search/Standard".into(),
                 method: "POST".into(),
                 headers: vec![("Content-Type".into(), "application/json".into())],
                 body: Some(r#"{"query":"it's \"quoted\""}"#.into()),
@@ -230,7 +240,7 @@ mod tests {
         );
         assert!(script.contains("replies[7] = reply"));
         assert!(
-            script.contains(r#"fetch("https://www.pathofexile.com/api/trade/search/Standard""#)
+            script.contains(r#"fetch("https://www.pathofexile.com/api/trade2/search/Standard""#)
         );
         assert!(script.contains(r#"headers: [["Content-Type","application/json"]]"#));
         assert!(script.contains(r#"body: "{\"query\":\"it's \\\"quoted\\\"\"}""#));

@@ -11,10 +11,11 @@ use tauri::{AppHandle, Emitter, Manager, Wry};
 use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
 
 use crate::chat::{self, ChatCommand};
-use crate::constants::{MAIN_WINDOW, POPUP_WINDOW};
+use crate::constants::{COPY_RELEASE_DELAY, MAIN_WINDOW, POPUP_WINDOW};
 use crate::game::Game;
-use crate::platform::{self, KeyAction, Rect, vk};
+use crate::platform::{self, KeyAction, Point, Rect, vk};
 use crate::state::AppState;
+use crate::poe2::{reader, runes};
 use crate::{browser, clipboard, log_to_ui, popup, stash, tray};
 
 /// What a hotkey does with the hovered item.
@@ -26,7 +27,7 @@ use crate::{browser, clipboard, log_to_ui, popup, stash, tray};
 pub enum HotkeyAction {
     PriceCheck,
     ItemCheck,
-    /// Open the item on poewiki.net, PoEDB or Craft of Exile, or type it into the stash
+    /// Open the item on the game wiki, PoEDB or Craft of Exile, or type it into the stash
     /// search, without showing the popup (APT `wikiKey` and the like).
     Wiki,
     Poedb,
@@ -36,11 +37,22 @@ pub enum HotkeyAction {
     StashPanel,
     /// Show the built-in browser, or hide it and go back to the game; copies nothing.
     Browser,
-    /// Open the settings window (APT opens its overlay with Shift+Space); copies nothing.
+    /// Open the settings window (APT and EE2 open their overlay with Shift+Space); copies nothing.
     Settings,
+    /// Turn the Expedition rune overlay on or off; copies nothing.
+    Runes,
+    /// Read the prices of the Expedition "Runeshape Combinations" panel (OCR), or hide them.
+    PriceReader,
+    /// The price reader's watch mode on or off: it follows the panel (open, scroll, close).
+    PriceReaderWatch,
 }
 
 impl HotkeyAction {
+    /// Whether `game` has it. Both games share their hotkeys, so each gets the other's too.
+    fn is_in(self, game: Game) -> bool {
+        game == Game::Poe2 || !matches!(self, HotkeyAction::Runes | HotkeyAction::PriceReader | HotkeyAction::PriceReaderWatch)
+    }
+
     /// The popup the action shows, if any.
     fn target(self) -> Option<CheckTarget> {
         match self {
@@ -78,7 +90,7 @@ pub struct StashHotkey {
 
 /// Which popup a hotkey opens: a check of the hovered item (APT `copy-item` targets) or the
 /// stash search panel.
-#[derive(Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum CheckTarget {
     PriceCheck,
@@ -125,18 +137,55 @@ fn held_keys(shortcut: &Shortcut) -> Vec<u16> {
         .collect()
 }
 
-/// Release the hotkey, then press Ctrl+C (APT `pressKeysToCopyItemText`).
-fn copy_sequence(shortcut: &Shortcut) -> Vec<KeyAction> {
-    held_keys(shortcut)
+/// Release the hotkey, then press `copy_keys` and C: Ctrl+C, or Ctrl+Alt+C in Path of Exile 2
+/// (APT and EE2 `pressKeysToCopyItemText`). Returns the presses and the release of `copy_keys`
+/// apart, for `COPY_RELEASE_DELAY` between them.
+/// The copy keys always go down and up around C, so a pressed Alt is never a lone Alt tap that
+/// would open the window menu, and is never left held.
+fn copy_sequence(shortcut: &Shortcut, copy_keys: &[u16]) -> (Vec<KeyAction>, Vec<KeyAction>) {
+    let press = held_keys(shortcut)
         .into_iter()
         .map(KeyAction::Up)
-        .chain([
-            KeyAction::Down(vk::CONTROL),
-            KeyAction::Down(vk::C),
-            KeyAction::Up(vk::C),
-            KeyAction::Up(vk::CONTROL),
-        ])
-        .collect()
+        .chain(copy_keys.iter().map(|&key| KeyAction::Down(key)))
+        .chain([KeyAction::Down(vk::C), KeyAction::Up(vk::C)])
+        .collect();
+    let release = copy_keys
+        .iter()
+        .rev()
+        .map(|&key| KeyAction::Up(key))
+        .collect();
+    (press, release)
+}
+
+/// The copy keys as a hotkey, when they are modifiers only: such a hotkey would catch the copy
+/// itself, so it is reserved (EE2 `Shortcuts.updateActions`).
+pub fn copy_shortcut(copy_keys: &[u16]) -> Option<Shortcut> {
+    let mut mods = Modifiers::empty();
+    for &key in copy_keys {
+        mods |= match key {
+            vk::CONTROL => Modifiers::CONTROL,
+            vk::MENU => Modifiers::ALT,
+            vk::SHIFT => Modifiers::SHIFT,
+            _ => return None,
+        };
+    }
+    Some(Shortcut::new(Some(mods), Code::KeyC))
+}
+
+/// Presses the copy keys, releasing them after `COPY_RELEASE_DELAY` (EE2: "Game was dropping the
+/// release inputs").
+fn press_copy_keys(app: &AppHandle, shortcut: &Shortcut) {
+    let state = app.state::<AppState>();
+    let game = state.game();
+    let (mut press, release) = copy_sequence(shortcut, &state.copy_keys(game));
+    if game == Game::Poe1 {
+        press.extend(release);
+        platform::send_keys(&press);
+        return;
+    }
+    platform::send_keys(&press);
+    std::thread::sleep(COPY_RELEASE_DELAY);
+    platform::send_keys(&release);
 }
 
 #[derive(Clone, serde::Serialize)]
@@ -144,6 +193,7 @@ fn copy_sequence(shortcut: &Shortcut) -> Vec<KeyAction> {
 struct ItemTextPayload {
     target: CheckTarget,
     text: String,
+    cursor: Point,
     game_rect: Rect,
     elapsed_ms: u128,
 }
@@ -158,60 +208,94 @@ struct ItemActionPayload {
 pub fn plugin() -> TauriPlugin<Wry> {
     tauri_plugin_global_shortcut::Builder::new()
         .with_handler(|app, shortcut, event| {
-            if event.state() != ShortcutState::Pressed {
-                return;
-            }
-            let found = app
-                .state::<AppState>()
-                .hotkeys()
-                .into_iter()
-                .find(|(s, _)| s == shortcut);
-            if let Some((shortcut, binding)) = found {
-                warn_if_exclusive_fullscreen(app);
-                // While the built-in browser is in front only its own hotkey acts: the others
-                // would copy from or type into the page.
-                let state = app.state::<AppState>();
-                let game_in_front = state
-                    .game_hwnd()
-                    .is_some_and(|game| platform::current_foreground().hwnd == game);
-                if !game_in_front && !matches!(binding, Binding::Item(HotkeyAction::Browser)) {
-                    return;
-                }
-                let app = app.clone();
-                // Clipboard polling and typing sleep, keep them off the event loop.
-                std::thread::spawn(move || match binding {
-                    Binding::Item(HotkeyAction::StashPanel) => open_stash_panel(&app),
-                    Binding::Item(HotkeyAction::Settings) => tray::show_game_settings(&app),
-                    Binding::Item(HotkeyAction::Browser) => {
-                        let game = app.state::<AppState>().game_hwnd();
-                        if let Err(e) = browser::toggle(&app, game) {
-                            log_to_ui(&app, format!("Built-in browser: {e}"));
-                        }
-                    }
-                    Binding::Item(action) => check_item(&app, &shortcut, action),
-                    Binding::Chat(command) => chat_command(&app, &shortcut, &command),
-                    Binding::Stash(text) => preset_search(&app, &shortcut, &text),
-                });
+            if event.state() == ShortcutState::Pressed {
+                on_hotkey(app, shortcut);
             }
         })
         .build()
 }
 
-/// RegisterHotKey binds to a window owned by the main thread, so (un)register there.
-/// A failure (another app holds the keys, e.g. APT with the same price check key) is logged
-/// once; the next sync retries it.
-fn set_registered(app: &AppHandle, shortcuts: Vec<Shortcut>, enabled: bool) {
-    // RegisterHotKey is shared by every desktop of the session: a test instance takes no key at all.
-    if platform::is_test_instance() {
+/// A hotkey from the settings was pressed (or a test instance says so, `test_trigger`).
+pub fn on_hotkey(app: &AppHandle, shortcut: &Shortcut) {
+    let found = app
+        .state::<AppState>()
+        .hotkeys()
+        .into_iter()
+        .find(|(s, _)| s == shortcut);
+    let Some((shortcut, binding)) = found else {
+        return;
+    };
+    warn_if_exclusive_fullscreen(app);
+    // While the built-in browser is in front only its own hotkey acts: the others
+    // would copy from or type into the page.
+    let state = app.state::<AppState>();
+    let game_in_front = state
+        .game_hwnd()
+        .is_some_and(|game| platform::current_foreground().hwnd == game);
+    if !game_in_front && !matches!(binding, Binding::Item(HotkeyAction::Browser)) {
+        // Said, so a press that did nothing can be told apart from one never received.
+        log_to_ui(
+            app,
+            format!(
+                "Hotkey {shortcut} ignored: the game is not in front ({:?} is)",
+                platform::current_foreground().title
+            ),
+        );
         return;
     }
+    let app = app.clone();
+    // Clipboard polling and typing sleep, keep them off the event loop.
+    std::thread::spawn(move || match binding {
+        Binding::Item(HotkeyAction::StashPanel) => open_stash_panel(&app),
+        Binding::Item(HotkeyAction::Settings) => tray::show_game_settings(&app),
+        Binding::Item(HotkeyAction::Runes) => runes::toggle(&app),
+        Binding::Item(HotkeyAction::PriceReader) => reader::toggle(&app),
+        Binding::Item(HotkeyAction::PriceReaderWatch) => reader::toggle_watch(&app),
+        Binding::Item(HotkeyAction::Browser) => {
+            let game = app.state::<AppState>().game_hwnd();
+            if let Err(e) = browser::toggle(&app, game) {
+                log_to_ui(&app, format!("Built-in browser: {e}"));
+            }
+        }
+        Binding::Item(action) => check_item(&app, &shortcut, action),
+        Binding::Chat(command) => chat_command(&app, &shortcut, &command),
+        Binding::Stash(text) => preset_search(&app, &shortcut, &text),
+    });
+}
+
+/// A test instance registers only F13–F24 (with any modifiers): RegisterHotKey is shared by
+/// every desktop of the session, so its Ctrl+D would take the key from the user's game (F-37).
+pub fn is_test_safe(shortcut: &Shortcut) -> bool {
+    matches!(
+        shortcut.key,
+        Code::F13
+            | Code::F14
+            | Code::F15
+            | Code::F16
+            | Code::F17
+            | Code::F18
+            | Code::F19
+            | Code::F20
+            | Code::F21
+            | Code::F22
+            | Code::F23
+            | Code::F24
+    )
+}
+
+/// RegisterHotKey binds to a window owned by the main thread, so (un)register there.
+/// A failure (another app holds the keys, e.g. EE2 with the same price check key) is logged
+/// once; the next sync retries it.
+fn set_registered(app: &AppHandle, shortcuts: Vec<Shortcut>, enabled: bool) {
     let handle = app.clone();
     let _ = app.run_on_main_thread(move || {
         let gs = handle.global_shortcut();
         let state = handle.state::<AppState>();
         for shortcut in shortcuts {
             if enabled {
-                if gs.is_registered(shortcut) {
+                if gs.is_registered(shortcut)
+                    || (platform::is_test_instance() && !is_test_safe(&shortcut))
+                {
                     continue;
                 }
                 match gs.register(shortcut) {
@@ -269,12 +353,14 @@ fn removed_shortcuts(old: &[(Shortcut, Binding)], new: &[(Shortcut, Binding)]) -
 }
 
 /// Parses the hotkeys from the settings. Returns the usable ones and a message for each
-/// that does not parse. A hotkey set twice works for the first use only (item actions in
-/// declaration order, then chat commands, then stash presets); the settings page marks such pairs itself.
+/// that does not parse or is `reserved`. A hotkey set twice works for the first use only (item
+/// actions in declaration order, then chat commands, then stash presets); the settings page marks
+/// such pairs itself.
 pub fn parse_hotkeys(
     config: &HashMap<HotkeyAction, Option<String>>,
     commands: &[ChatHotkey],
     stash_presets: &[StashHotkey],
+    reserved: Option<Shortcut>,
 ) -> (Vec<(Shortcut, Binding)>, Vec<String>) {
     let mut list: Vec<(Shortcut, Binding)> = Vec::new();
     let mut errors = Vec::new();
@@ -300,6 +386,9 @@ pub fn parse_hotkeys(
     for (text, binding) in bindings {
         match Shortcut::from_str(text) {
             Err(e) => errors.push(format!("{text}: {e}")),
+            Ok(shortcut) if Some(shortcut) == reserved => {
+                errors.push(format!("{text}: the game copies the item with it"));
+            }
             Ok(shortcut) if list.iter().any(|(s, _)| *s == shortcut) => {}
             Ok(shortcut) => list.push((shortcut, binding)),
         }
@@ -315,8 +404,30 @@ pub fn set_hotkeys(
     commands: &[ChatHotkey],
     stash_presets: &[StashHotkey],
 ) -> Vec<String> {
-    let (list, errors) = parse_hotkeys(config, commands, stash_presets);
     let state = app.state::<AppState>();
+    let reserved = copy_shortcut(&state.copy_keys(game));
+    let config: HashMap<_, _> = config
+        .iter()
+        .filter(|(action, _)| action.is_in(game))
+        .map(|(action, hotkey)| (*action, hotkey.clone()))
+        .collect();
+    let (list, errors) = parse_hotkeys(&config, commands, stash_presets, reserved);
+    if platform::is_test_instance() {
+        let skipped: Vec<String> = list
+            .iter()
+            .filter(|(s, _)| !is_test_safe(s))
+            .map(|(s, _)| s.to_string())
+            .collect();
+        if !skipped.is_empty() {
+            log_to_ui(
+                app,
+                format!(
+                    "[test] not registered, only F13–F24 are: {}",
+                    skipped.join(", ")
+                ),
+            );
+        }
+    }
     let old = state.replace_hotkeys(game, list.clone());
     let removed = removed_shortcuts(&old, &list);
     for shortcut in &removed {
@@ -369,13 +480,15 @@ pub fn open_stash_panel(app: &AppHandle) {
     let Some(game_rect) = platform::client_rect(game) else {
         return;
     };
+    let cursor = platform::cursor_pos();
     let payload = ItemTextPayload {
         target: CheckTarget::StashSearch,
         text: String::new(),
+        cursor,
         game_rect,
         elapsed_ms: 0,
     };
-    popup::show_check(app, game_rect, CheckTarget::StashSearch, payload);
+    popup::show_check(app, game_rect, cursor, CheckTarget::StashSearch, payload);
 }
 
 fn check_item(app: &AppHandle, shortcut: &Shortcut, action: HotkeyAction) {
@@ -387,8 +500,17 @@ fn check_item(app: &AppHandle, shortcut: &Shortcut, action: HotkeyAction) {
         return;
     }
 
+    let cursor = platform::cursor_pos();
     let started = Instant::now();
-    let result = clipboard::read_item_text(|| platform::send_keys(&copy_sequence(shortcut)));
+    // A test instance takes the text the test gave (`test_trigger`): the copy keys would go to
+    // the user's game and the clipboard is the user's.
+    let result = if platform::is_test_instance() {
+        state
+            .take_test_item_text()
+            .ok_or_else(|| "[test] no item text given".to_string())
+    } else {
+        clipboard::read_item_text(state.game().item_first_lines(), || press_copy_keys(app, shortcut))
+    };
     let elapsed_ms = started.elapsed().as_millis();
     state.end_check();
 
@@ -400,7 +522,7 @@ fn check_item(app: &AppHandle, shortcut: &Shortcut, action: HotkeyAction) {
         }
     };
     log_to_ui(app, format!("Item text read in {elapsed_ms} ms"));
-    act_on_text(app, game, action, text, elapsed_ms);
+    act_on_text(app, game, action, text, cursor, elapsed_ms);
 }
 
 /// Waits for the popup's page; false when it does not come or the user left `game` meanwhile.
@@ -419,6 +541,7 @@ pub fn act_on_text(
     game: platform::RawHwnd,
     action: HotkeyAction,
     text: String,
+    cursor: Point,
     elapsed_ms: u128,
 ) {
     if !page_ready_for(app, game) {
@@ -439,10 +562,11 @@ pub fn act_on_text(
     let payload = ItemTextPayload {
         target,
         text,
+        cursor,
         game_rect,
         elapsed_ms,
     };
-    popup::show_check(app, game_rect, target, payload);
+    popup::show_check(app, game_rect, cursor, target, payload);
 }
 
 #[cfg(test)]
@@ -479,6 +603,7 @@ mod tests {
                 hotkey: "Alt+Digit1".into(),
                 text: "\"Map Tier\"".into(),
             }],
+            None,
         );
         assert!(errors.is_empty(), "{errors:?}");
         assert_eq!(list.len(), 4);
@@ -497,19 +622,14 @@ mod tests {
     }
 
     #[test]
-    fn skips_bad_and_repeated_hotkeys() {
-        let (list, errors) = parse_hotkeys(
-            &config(&[
-                (HotkeyAction::PriceCheck, Some("Ctrl+KeyD")),
-                (HotkeyAction::ItemCheck, Some("Ctrl+KeyD")),
-                (HotkeyAction::Wiki, Some("Ctrl+Nonsense")),
-            ]),
-            &[chat(Some("Ctrl+KeyD"), "/hideout")],
-            &[],
-        );
-        assert_eq!(list.len(), 1);
-        assert!(matches!(list[0].1, Binding::Item(HotkeyAction::PriceCheck)));
-        assert_eq!(errors.len(), 1, "{errors:?}");
+    fn a_test_instance_registers_only_f13_to_f24() {
+        assert!(is_test_safe(
+            &Shortcut::from_str("Ctrl+Alt+Shift+F20").unwrap()
+        ));
+        assert!(is_test_safe(&Shortcut::from_str("F13").unwrap()));
+        assert!(!is_test_safe(&Shortcut::from_str("Ctrl+KeyD").unwrap()));
+        assert!(!is_test_safe(&Shortcut::from_str("F12").unwrap()));
+        assert!(!is_test_safe(&Shortcut::from_str("Shift+Space").unwrap()));
     }
 
     #[test]
@@ -522,10 +642,130 @@ mod tests {
             (HotkeyAction::PriceCheck, Some("Ctrl+KeyD")),
             (HotkeyAction::ItemCheck, Some("Alt+KeyE")),
         ]);
-        let (old, _) = parse_hotkeys(&old, &[], &[]);
-        let (new, _) = parse_hotkeys(&new, &[], &[]);
+        let (old, _) = parse_hotkeys(&old, &[], &[], None);
+        let (new, _) = parse_hotkeys(&new, &[], &[], None);
         let removed = removed_shortcuts(&old, &new);
         assert_eq!(removed, vec![Shortcut::from_str("Alt+KeyD").unwrap()]);
+    }
+
+    #[test]
+    fn parses_the_settings_hotkey() {
+        let (list, errors) = parse_hotkeys(
+            &config(&[(HotkeyAction::Settings, Some("Shift+Space"))]),
+            &[],
+            &[],
+            None,
+        );
+        assert!(errors.is_empty());
+        assert_eq!(
+            list[0].0,
+            Shortcut::new(Some(Modifiers::SHIFT), Code::Space)
+        );
+        assert!(matches!(list[0].1, Binding::Item(HotkeyAction::Settings)));
+    }
+
+    #[test]
+    fn skips_bad_and_repeated_hotkeys() {
+        let (list, errors) = parse_hotkeys(
+            &config(&[
+                (HotkeyAction::PriceCheck, Some("Ctrl+KeyD")),
+                (HotkeyAction::ItemCheck, Some("Ctrl+KeyD")),
+                (HotkeyAction::Wiki, Some("Ctrl+Nonsense")),
+            ]),
+            &[chat(Some("Ctrl+KeyD"), "/hideout")],
+            &[],
+            None,
+        );
+        assert_eq!(list.len(), 1);
+        assert!(matches!(list[0].1, Binding::Item(HotkeyAction::PriceCheck)));
+        assert_eq!(errors.len(), 1, "{errors:?}");
+    }
+
+    #[test]
+    fn releases_every_held_key() {
+        let shortcut = Shortcut::new(Some(Modifiers::CONTROL | Modifiers::ALT), Code::KeyD);
+        assert_eq!(held_keys(&shortcut), vec![0x44, 0x11, 0x12]);
+        assert_eq!(code_vk(Code::Digit7), Some(0x37));
+        assert_eq!(code_vk(Code::F5), Some(0x74));
+        assert_eq!(code_vk(Code::Numpad3), Some(0x63));
+        assert_eq!(code_vk(Code::Space), None);
+    }
+
+    #[test]
+    fn copy_sequence_poe1_is_ctrl_c() {
+        use KeyAction::{Down, Up};
+        let shortcut = Shortcut::new(Some(Modifiers::CONTROL), Code::KeyD);
+        let (press, release) = copy_sequence(&shortcut, &[vk::CONTROL]);
+        assert_eq!(
+            [press, release].concat(),
+            vec![
+                Up(0x44),
+                Up(vk::CONTROL),
+                Down(vk::CONTROL),
+                Down(vk::C),
+                Up(vk::C),
+                Up(vk::CONTROL)
+            ]
+        );
+    }
+
+    #[test]
+    fn copy_sequence_poe2_holds_the_advanced_key() {
+        use KeyAction::{Down, Up};
+        let shortcut = Shortcut::new(Some(Modifiers::ALT), Code::KeyD);
+        let (press, release) = copy_sequence(&shortcut, &[vk::CONTROL, vk::MENU]);
+        assert_eq!(
+            press,
+            vec![
+                Up(0x44),
+                Up(vk::MENU),
+                Down(vk::CONTROL),
+                Down(vk::MENU),
+                Down(vk::C),
+                Up(vk::C)
+            ]
+        );
+        assert_eq!(release, vec![Up(vk::MENU), Up(vk::CONTROL)]);
+    }
+
+    #[test]
+    fn the_copy_keys_are_reserved() {
+        let ctrl_alt_c = Shortcut::new(Some(Modifiers::CONTROL | Modifiers::ALT), Code::KeyC);
+        assert_eq!(copy_shortcut(&[vk::CONTROL, vk::MENU]), Some(ctrl_alt_c));
+        assert_eq!(
+            copy_shortcut(&[vk::CONTROL]),
+            Some(Shortcut::new(Some(Modifiers::CONTROL), Code::KeyC))
+        );
+        assert_eq!(copy_shortcut(&[vk::CONTROL, 0x5A]), None);
+        // The Shift override of the settings reserves Ctrl+Shift+C instead.
+        let shift = crate::game_config::read_copy_keys(Some(vk::SHIFT), None);
+        assert_eq!(
+            copy_shortcut(&shift.keys),
+            Some(Shortcut::new(
+                Some(Modifiers::CONTROL | Modifiers::SHIFT),
+                Code::KeyC
+            ))
+        );
+
+        let (list, errors) = parse_hotkeys(
+            &config(&[
+                (HotkeyAction::PriceCheck, Some("Ctrl+Alt+KeyC")),
+                (HotkeyAction::ItemCheck, Some("Ctrl+KeyC")),
+            ]),
+            &[],
+            &[],
+            Some(ctrl_alt_c),
+        );
+        assert_eq!(list.len(), 1);
+        assert!(matches!(list[0].1, Binding::Item(HotkeyAction::ItemCheck)));
+        assert_eq!(errors.len(), 1, "{errors:?}");
+    }
+
+    #[test]
+    fn the_rune_overlay_and_the_reader_are_poe2_only() {
+        assert!(!HotkeyAction::PriceReader.is_in(Game::Poe1));
+        assert!(HotkeyAction::PriceReader.is_in(Game::Poe2));
+        assert!(Game::ALL.into_iter().all(|game| HotkeyAction::PriceCheck.is_in(game)));
     }
 
     #[test]
@@ -537,23 +777,5 @@ mod tests {
         let (hold, drop) = wanted_shortcuts(false, &one, &two);
         assert!(hold.is_empty());
         assert_eq!(drop.len(), 4);
-    }
-
-    #[test]
-    fn parses_the_settings_hotkey() {
-        let (list, errors) = parse_hotkeys(&config(&[(HotkeyAction::Settings, Some("Shift+Space"))]), &[], &[]);
-        assert!(errors.is_empty());
-        assert_eq!(list[0].0, Shortcut::new(Some(Modifiers::SHIFT), Code::Space));
-        assert!(matches!(list[0].1, Binding::Item(HotkeyAction::Settings)));
-    }
-
-    #[test]
-    fn releases_every_held_key() {
-        let shortcut = Shortcut::new(Some(Modifiers::CONTROL | Modifiers::ALT), Code::KeyD);
-        assert_eq!(held_keys(&shortcut), vec![0x44, 0x11, 0x12]);
-        assert_eq!(code_vk(Code::Digit7), Some(0x37));
-        assert_eq!(code_vk(Code::F5), Some(0x74));
-        assert_eq!(code_vk(Code::Numpad3), Some(0x63));
-        assert_eq!(code_vk(Code::Space), None);
     }
 }

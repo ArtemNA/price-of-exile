@@ -119,10 +119,10 @@ fn run(app: &AppHandle, line: &str) -> Result<(), String> {
                 None if arg == "none" => None,
                 None => return Err("expected: <x> <y> | none".into()),
             };
-            crate::runes::set_position(app, position);
+            crate::poe2::runes::set_position(app, position);
         }
         "popup-hide" => crate::popup::hide(app, false),
-        "reader-image" => crate::reader::set_test_image(arg.into()),
+        "reader-image" => crate::poe2::reader::set_test_image(arg.into()),
         "backdrop" => {
             let (window, path) = arg.split_once(' ').ok_or("expected: <window> <file>")?;
             let url = std::fs::read_to_string(path).map_err(|e| format!("{path}: {e}"))?;

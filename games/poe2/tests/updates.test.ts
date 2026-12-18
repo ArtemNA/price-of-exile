@@ -47,6 +47,15 @@ describe('updates', () => {
     expect(relaunched).toHaveBeenCalledOnce();
   });
 
+  it('brings the banner back on the page of the other game without installing or announcing again', async () => {
+    const { updates } = await fresh();
+    await updates.resume();
+    expect(updates.status()).toBe('available');
+    await updates.checkLater();
+    expect(toasts).toEqual([]);
+    expect(installed).not.toHaveBeenCalled();
+  });
+
   it('only tells about it when automatic install is off, once per version', async () => {
     const { updates, updateSettings } = await fresh();
     updateSettings({ autoUpdate: false });

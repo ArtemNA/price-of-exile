@@ -55,7 +55,7 @@ export class ListingCardView {
   }
 
   protected socketImage(socket: { item?: string }): string {
-    return `/images/sockets/${socket.item && SOCKET_IMAGES.has(socket.item) ? socket.item : 'empty-socket'}.png`;
+    return `/poe2/images/sockets/${socket.item && SOCKET_IMAGES.has(socket.item) ? socket.item : 'empty-socket'}.png`;
   }
 
   protected tierClass(tier: string): string {

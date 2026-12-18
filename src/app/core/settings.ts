@@ -9,6 +9,7 @@ import {
   DEFAULT_MAP_CHECK,
   DEFAULT_STASH_SEARCH,
   GAME,
+  HOTKEY_ACTIONS,
   HotkeyAction,
   Lang,
   UiLang,
@@ -144,7 +145,7 @@ export function upgradeSettings(raw: unknown): Settings {
     ...stored,
     ...(version < THEME_RESET_VERSION ? { theme: defaults.theme } : {}),
     configVersion: SETTINGS_VERSION,
-    hotkeys: { ...defaults.hotkeys, ...stored.hotkeys },
+    hotkeys: { ...defaults.hotkeys, ...knownHotkeys(stored.hotkeys) },
     commands: Array.isArray(stored.commands) ? stored.commands : defaults.commands,
     stashSearch: Array.isArray(stored.stashSearch) ? stored.stashSearch : defaults.stashSearch,
     priceCheck: withValidListingCard({ ...defaults.priceCheck, ...stored.priceCheck }, defaults.priceCheck.listingCard),
@@ -152,6 +153,11 @@ export function upgradeSettings(raw: unknown): Settings {
     columnOffset: validOffset(stored.columnOffset) ?? defaults.columnOffset,
     stashOffset: validOffset(stored.stashOffset) ?? defaults.stashOffset,
   };
+}
+
+/** The shared hotkeys hold PoE 2's own actions too (the rune overlay, the price reader): not for this page. */
+function knownHotkeys(stored: Partial<Record<HotkeyAction, string | null>> | undefined): Partial<Record<HotkeyAction, string | null>> {
+  return Object.fromEntries(Object.entries(stored ?? {}).filter(([action]) => (HOTKEY_ACTIONS as readonly string[]).includes(action)));
 }
 
 /** An unknown `listingCard` value (an older or edited settings file) falls back to the default. */

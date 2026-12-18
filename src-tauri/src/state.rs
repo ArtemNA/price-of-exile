@@ -5,6 +5,7 @@ use tauri_plugin_global_shortcut::Shortcut;
 
 use crate::constants::{DEFAULT_TRADE_HOST, ENV_KEEP_POPUP, PAGE_READY_STEP, PAGE_READY_WAIT};
 use crate::game::Game;
+use crate::poe2::game_config::CopyKeys;
 use crate::hotkeys::{Binding, CheckTarget};
 use crate::platform::RawHwnd;
 use crate::popup::Placement;
@@ -55,6 +56,14 @@ pub struct AppState {
     popup_focused: AtomicBool,
     /// Guards against a second price check while the clipboard is still being polled.
     busy: AtomicBool,
+    /// Test instance: the item text the next check takes instead of copying it.
+    test_item_text: Mutex<Option<String>>,
+    /// Popup centred on the game rather than opposite to the cursor (settings).
+    popup_centred: AtomicBool,
+    /// PoE 2: keys held down while C copies the item and where they came from (`game_config::copy_keys`).
+    copy_keys: Mutex<CopyKeys>,
+    /// Advanced descriptions key the settings set instead of the game config's.
+    copy_key_override: Mutex<Option<u16>>,
     placement: Mutex<Option<Placement>>,
     /// The size each kind of check last fitted itself to: the next one shows at it at once.
     fitted: Mutex<HashMap<CheckTarget, (f64, f64)>>,
@@ -77,6 +86,10 @@ impl Default for AppState {
             popup_shows: AtomicU64::new(0),
             popup_focused: AtomicBool::new(false),
             busy: AtomicBool::new(false),
+            test_item_text: Mutex::new(None),
+            popup_centred: AtomicBool::new(true),
+            copy_keys: Mutex::new(CopyKeys::initial()),
+            copy_key_override: Mutex::new(None),
             placement: Mutex::new(None),
             fitted: Mutex::new(HashMap::new()),
             keep_popup_on_blur: std::env::var(ENV_KEEP_POPUP).is_ok_and(|v| v == "1"),
@@ -144,6 +157,9 @@ impl AppState {
     }
     /// The game whose window has this title.
     pub fn game_of_window(&self, title: &str) -> Option<Game> {
+        if title.is_empty() {
+            return None;
+        }
         let games = self.games.lock().unwrap();
         Game::ALL.into_iter().find(|game| games[game.index()].title == title)
     }
@@ -174,6 +190,43 @@ impl AppState {
     pub fn game_hwnd(&self) -> Option<RawHwnd> {
         Some(self.game_hwnd.load(Ordering::SeqCst)).filter(|h| *h != 0)
     }
+    /// The window in front when it is `game`'s.
+    pub fn hwnd_of(&self, game: Game) -> Option<RawHwnd> {
+        self.game_hwnd().filter(|_| self.game() == game)
+    }
+    /// Keys held while C copies the item: Ctrl, in PoE 2 with the advanced descriptions key.
+    pub fn copy_keys(&self, game: Game) -> Vec<u16> {
+        match game {
+            Game::Poe1 => vec![crate::platform::vk::CONTROL],
+            Game::Poe2 => self.copy_keys.lock().unwrap().keys.clone(),
+        }
+    }
+    pub fn copy_keys_info(&self) -> CopyKeys {
+        self.copy_keys.lock().unwrap().clone()
+    }
+    /// Returns the previous ones.
+    pub fn set_copy_keys(&self, keys: CopyKeys) -> CopyKeys {
+        std::mem::replace(&mut *self.copy_keys.lock().unwrap(), keys)
+    }
+    pub fn copy_key_override(&self) -> Option<u16> {
+        *self.copy_key_override.lock().unwrap()
+    }
+    pub fn set_copy_key_override(&self, key: Option<u16>) {
+        *self.copy_key_override.lock().unwrap() = key;
+    }
+    pub fn set_test_item_text(&self, text: String) {
+        *self.test_item_text.lock().unwrap() = Some(text);
+    }
+    pub fn take_test_item_text(&self) -> Option<String> {
+        self.test_item_text.lock().unwrap().take()
+    }
+    pub fn popup_centred(&self) -> bool {
+        self.popup_centred.load(Ordering::SeqCst)
+    }
+    pub fn set_popup_centred(&self, centred: bool) {
+        self.popup_centred.store(centred, Ordering::SeqCst);
+    }
+
     pub fn set_game_hwnd(&self, hwnd: Option<RawHwnd>) {
         self.game_hwnd.store(hwnd.unwrap_or(0), Ordering::SeqCst);
     }
@@ -242,6 +295,9 @@ mod tests {
         assert_eq!(state.game_of_window("One"), Some(Game::Poe1));
         assert_eq!(state.game_of_window("One 2"), Some(Game::Poe2));
         assert_eq!(state.game_of_window("One 3"), None);
+        // No window in front has no title either: never a game, even if its title was left empty.
+        state.set_game_title(Game::Poe1, String::new());
+        assert_eq!(state.game_of_window(""), None);
     }
 
     #[test]

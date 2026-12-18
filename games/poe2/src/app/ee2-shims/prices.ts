@@ -32,8 +32,8 @@ export interface CoreCurrency {
 }
 
 const CORE_CURRENCIES: CoreCurrency[] = [
-  { id: 'exalted', abbrev: 'ex', ref: 'Exalted Orb', text: 'Exalted Orb', icon: '/images/exa.png' },
-  { id: 'chaos', abbrev: 'c', ref: 'Chaos Orb', text: 'Chaos Orb', icon: '/images/chaos.png' },
+  { id: 'exalted', abbrev: 'ex', ref: 'Exalted Orb', text: 'Exalted Orb', icon: '/poe2/images/exa.png' },
+  { id: 'chaos', abbrev: 'c', ref: 'Chaos Orb', text: 'Chaos Orb', icon: '/poe2/images/chaos.png' },
 ];
 
 export const DivCurrency: CoreCurrency = {
@@ -41,7 +41,7 @@ export const DivCurrency: CoreCurrency = {
   abbrev: 'div',
   ref: 'Divine Orb',
   text: 'Divine Orb',
-  icon: '/images/div.png',
+  icon: '/poe2/images/div.png',
 };
 
 /** The core currency (EE2 setting `coreCurrency`): always the first small currency, exalted. */

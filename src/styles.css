@@ -1,4 +1,6 @@
 @import 'tailwindcss';
+/* The other game's page has its own styles. */
+@source not '../games';
 
 /* Design tokens of the price check window (design canvas "R3 · 1 developed — window states"). */
 @theme {

@@ -27,6 +27,7 @@ use crate::constants::{
     READER_WINDOW as LABEL,
 };
 use crate::log_to_ui;
+use crate::game::Game;
 use crate::platform::{self, Rect};
 use crate::state::AppState;
 
@@ -176,7 +177,7 @@ fn winrt() {
 fn read(app: &AppHandle) -> Result<(), String> {
     winrt();
     let state = app.state::<AppState>();
-    let game_hwnd = state.game_hwnd().ok_or("the game is not in front")?;
+    let game_hwnd = state.hwnd_of(Game::Poe2).ok_or("the game is not in front")?;
     let game = platform::client_rect(game_hwnd).ok_or("no game window")?;
     let (lang, region, test_image) = {
         let inner = INNER.lock().unwrap();
@@ -425,14 +426,14 @@ pub fn show_labels(app: &AppHandle, labels: Vec<Label>) -> Result<(), String> {
     let Some(area) = area else {
         return Ok(());
     };
-    if app.state::<AppState>().game_hwnd().is_none() {
+    if app.state::<AppState>().hwnd_of(Game::Poe2).is_none() {
         return Ok(());
     }
     let window = window(app)?;
     let hwnd = window.hwnd().map_err(|e| e.to_string())?.0 as platform::RawHwnd;
     let scale = app
         .state::<AppState>()
-        .game_hwnd()
+        .hwnd_of(Game::Poe2)
         .map_or(1.0, platform::monitor_scale);
     let rect = Rect {
         x: area.x + area.width,
@@ -699,7 +700,7 @@ fn watch_loop(app: AppHandle, run: u64) {
             (inner.lang.clone(), inner.region, inner.test_image.clone())
         };
         let state = app.state::<AppState>();
-        let Some(game) = state.game_hwnd().and_then(platform::client_rect) else {
+        let Some(game) = state.hwnd_of(Game::Poe2).and_then(platform::client_rect) else {
             // The game away: `on_foreground` hid the window; read anew on return.
             previous = None;
             read = None;
@@ -831,8 +832,8 @@ fn window(app: &AppHandle) -> Result<WebviewWindow, String> {
     if let Some(window) = app.get_webview_window(LABEL) {
         return Ok(window);
     }
-    let window = WebviewWindowBuilder::new(app, LABEL, WebviewUrl::App("index.html".into()))
-        .title("Price of Exile 2 — price reader")
+    let window = WebviewWindowBuilder::new(app, LABEL, WebviewUrl::App(Game::Poe2.page().into()))
+        .title("Price of Exile — price reader")
         .inner_size(READER_LABEL_WIDTH_LOGICAL, 400.0)
         .visible(false)
         .focused(false)

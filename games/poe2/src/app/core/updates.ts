@@ -105,6 +105,15 @@ export const updates = {
     setInterval(() => void this.checkLater(), UPDATE_CHECK_INTERVAL_MS);
   },
 
+  /** Another settings page of the same run (the other game's): the banner comes back, nothing is announced again. */
+  async resume(): Promise<void> {
+    if ((await getIdentifier()).endsWith(DEV_IDENTIFIER_SUFFIX)) return;
+    await this.check();
+    const found = version();
+    if (found) announced.add(found);
+    setInterval(() => void this.checkLater(), UPDATE_CHECK_INTERVAL_MS);
+  },
+
   /** The periodic check: never installs by itself in the middle of a session. */
   async checkLater(): Promise<void> {
     if (status() === 'installing' || status() === 'checking') return;

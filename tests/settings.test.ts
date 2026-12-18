@@ -54,6 +54,11 @@ describe('settings', () => {
     expect(upgradeSettings({ configVersion: 1, hotkeys: { settings: null } }).hotkeys.settings).toBeNull();
   });
 
+  it('leaves out the hotkeys only PoE 2 has', () => {
+    const hotkeys = { ...DEFAULT_HOTKEYS, runes: 'Alt+KeyD' };
+    expect(upgradeSettings({ configVersion: SETTINGS_VERSION, hotkeys }).hotkeys).toEqual(DEFAULT_HOTKEYS);
+  });
+
   it('fills missing nested fields and survives a damaged file', () => {
     const settings = upgradeSettings({ configVersion: 1, hotkeys: { wiki: 'Alt+KeyW' }, priceCheck: { searchStatRange: 5 } });
     expect(settings.hotkeys).toEqual({ ...DEFAULT_HOTKEYS, wiki: 'Alt+KeyW' });

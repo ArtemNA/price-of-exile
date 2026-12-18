@@ -1,10 +1,16 @@
 //! All WinAPI calls live here, so other modules stay platform-agnostic.
 
-use std::sync::OnceLock;
+use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicIsize, AtomicU32, Ordering};
+use std::sync::{Mutex, OnceLock};
 
 use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, RECT, WPARAM};
-use windows::Win32::Graphics::Gdi::{ClientToScreen, MONITOR_DEFAULTTONEAREST, MonitorFromWindow};
+use windows::Win32::Graphics::Gdi::{
+    BI_RGB, BITMAPINFO, BITMAPINFOHEADER, BitBlt, CAPTUREBLT, ClientToScreen, CreateCompatibleBitmap,
+    CreateCompatibleDC, DIB_RGB_COLORS, DeleteDC, DeleteObject, GetDC, GetDIBits,
+    MONITOR_DEFAULTTONEAREST, MonitorFromWindow, ReleaseDC, SRCCOPY, SelectObject,
+};
+use windows::Win32::System::Com::CoTaskMemFree;
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::System::Threading::{AttachThreadInput, GetCurrentThreadId};
 use windows::Win32::UI::Accessibility::{HWINEVENTHOOK, SetWinEventHook};
@@ -13,10 +19,13 @@ use windows::Win32::UI::Input::KeyboardAndMouse::{
     INPUT, INPUT_0, INPUT_KEYBOARD, KEYBD_EVENT_FLAGS, KEYBDINPUT, KEYEVENTF_EXTENDEDKEY,
     KEYEVENTF_KEYUP, MAPVK_VK_TO_VSC, MapVirtualKeyW, SendInput, VIRTUAL_KEY, VK_ESCAPE,
 };
-use windows::Win32::UI::Shell::{QUNS_RUNNING_D3D_FULL_SCREEN, SHQueryUserNotificationState};
+use windows::Win32::UI::Shell::{
+    FOLDERID_Documents, KNOWN_FOLDER_FLAG, QUNS_RUNNING_D3D_FULL_SCREEN, SHGetKnownFolderPath,
+    SHQueryUserNotificationState,
+};
 use windows::Win32::UI::WindowsAndMessaging::{
-    BringWindowToTop, CallNextHookEx, DispatchMessageW, EVENT_SYSTEM_FOREGROUND, FindWindowW, GWL_EXSTYLE,
-    GetClientRect, GetForegroundWindow, GetMessageW, GetWindowLongPtrW,
+    BringWindowToTop, CallNextHookEx, DispatchMessageW, EVENT_SYSTEM_FOREGROUND, FindWindowW,
+    GWL_EXSTYLE, GetClientRect, GetCursorPos, GetForegroundWindow, GetMessageW, GetWindowLongPtrW,
     GetWindowRect, GetWindowTextW, GetWindowThreadProcessId, HC_ACTION, HWND_TOPMOST,
     KBDLLHOOKSTRUCT, MSG, MSLLHOOKSTRUCT, SW_HIDE, SWP_NOACTIVATE, SWP_SHOWWINDOW,
     SetForegroundWindow, SetWindowLongPtrW, SetWindowPos, SetWindowsHookExW, ShowWindow,
@@ -78,11 +87,19 @@ fn foreground_info(raw: RawHwnd) -> ForegroundInfo {
     }
 }
 
-/// A test instance (`test_instance.rs`) runs on a hidden desktop next to a user who may be playing:
-/// it sends no input, takes no focus and installs no hooks; the window "in front" is what
-/// the test says. Never set in a release.
+pub fn current_foreground() -> ForegroundInfo {
+    if is_test_instance() {
+        return foreground_info(*TEST_FOREGROUND.lock().unwrap());
+    }
+    foreground_info(unsafe { GetForegroundWindow() }.0 as RawHwnd)
+}
+
+/// A test instance (`ENV_TEST_INSTANCE`) runs on a hidden desktop next to a user who may be
+/// playing: it sends no input, takes no focus and installs no keyboard or mouse hooks, and the
+/// window "in front" is whatever the test says (`set_test_foreground`), since on a hidden
+/// desktop GetForegroundWindow is always 0 (FINDINGS F-37).
 static TEST_INSTANCE: AtomicBool = AtomicBool::new(false);
-static TEST_FOREGROUND: AtomicIsize = AtomicIsize::new(0);
+static TEST_FOREGROUND: Mutex<RawHwnd> = Mutex::new(0);
 
 pub fn set_test_instance() {
     TEST_INSTANCE.store(true, Ordering::SeqCst);
@@ -90,8 +107,16 @@ pub fn set_test_instance() {
 pub fn is_test_instance() -> bool {
     TEST_INSTANCE.load(Ordering::SeqCst)
 }
+/// Test instance only: the window `current_foreground` reports.
 pub fn set_test_foreground(raw: RawHwnd) {
-    TEST_FOREGROUND.store(raw, Ordering::SeqCst);
+    *TEST_FOREGROUND.lock().unwrap() = raw;
+}
+
+/// Test instance only: where `cursor_pos` says the pointer is (the user's real pointer would pick
+/// the popup's side; a test may not move it).
+static TEST_CURSOR: Mutex<Option<Point>> = Mutex::new(None);
+pub fn set_test_cursor(point: Point) {
+    *TEST_CURSOR.lock().unwrap() = Some(point);
 }
 
 /// The top-level window with exactly this title on our desktop, if any.
@@ -100,13 +125,6 @@ pub fn find_window(title: &str) -> Option<RawHwnd> {
     unsafe { FindWindowW(None, windows::core::PCWSTR(wide.as_ptr())) }
         .ok()
         .map(|h| h.0 as RawHwnd)
-}
-
-pub fn current_foreground() -> ForegroundInfo {
-    if is_test_instance() {
-        return foreground_info(TEST_FOREGROUND.load(Ordering::SeqCst));
-    }
-    foreground_info(unsafe { GetForegroundWindow() }.0 as RawHwnd)
 }
 
 static FOREGROUND_CB: OnceLock<Box<dyn Fn(ForegroundInfo) + Send + Sync>> = OnceLock::new();
@@ -128,7 +146,11 @@ unsafe extern "system" fn on_win_event(
 /// Calls `cb` every time the foreground window changes.
 /// The hook needs a message loop, so it runs on its own thread.
 pub fn watch_foreground(cb: impl Fn(ForegroundInfo) + Send + Sync + 'static) {
-    if is_test_instance() || FOREGROUND_CB.set(Box::new(cb)).is_err() {
+    // A test instance would see the user's desktop switching windows: the test drives it instead.
+    if is_test_instance() {
+        return;
+    }
+    if FOREGROUND_CB.set(Box::new(cb)).is_err() {
         return;
     }
     std::thread::spawn(|| {
@@ -205,7 +227,30 @@ pub fn exclusive_fullscreen() -> bool {
 static ESCAPE_CB: OnceLock<Box<dyn Fn() + Send + Sync>> = OnceLock::new();
 static ESCAPE_ENABLED: AtomicBool = AtomicBool::new(false);
 
+/// Esc for the price reader: it hides the prices and still reaches the game (it closes the panel).
+static ESCAPE_PASS_CB: OnceLock<Box<dyn Fn() + Send + Sync>> = OnceLock::new();
+static ESCAPE_PASS_ENABLED: AtomicBool = AtomicBool::new(false);
+
+/// `cb` runs on Esc while `set_escape_pass_enabled(true)`, before the key goes on to the game.
+/// Uses the hook `watch_escape` installs. `cb` must return quickly.
+pub fn watch_escape_pass(cb: impl Fn() + Send + Sync + 'static) {
+    let _ = ESCAPE_PASS_CB.set(Box::new(cb));
+}
+
+pub fn set_escape_pass_enabled(enabled: bool) {
+    ESCAPE_PASS_ENABLED.store(enabled, Ordering::SeqCst);
+}
+
 unsafe extern "system" fn on_keyboard(code: i32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
+    if code == HC_ACTION as i32 && ESCAPE_PASS_ENABLED.load(Ordering::SeqCst) {
+        let kb = unsafe { &*(lparam.0 as *const KBDLLHOOKSTRUCT) };
+        if kb.vkCode == VK_ESCAPE.0 as u32
+            && wparam.0 as u32 == WM_KEYDOWN
+            && let Some(cb) = ESCAPE_PASS_CB.get()
+        {
+            cb();
+        }
+    }
     if code == HC_ACTION as i32 && ESCAPE_ENABLED.load(Ordering::SeqCst) {
         let kb = unsafe { &*(lparam.0 as *const KBDLLHOOKSTRUCT) };
         if kb.vkCode == VK_ESCAPE.0 as u32 && wparam.0 as u32 == WM_KEYDOWN {
@@ -222,7 +267,11 @@ unsafe extern "system" fn on_keyboard(code: i32, wparam: WPARAM, lparam: LPARAM)
 /// Esc via a low-level keyboard hook rather than RegisterHotKey: such a common key
 /// is often already taken by other software. `cb` must return quickly.
 pub fn watch_escape(cb: impl Fn() + Send + Sync + 'static) {
-    if is_test_instance() || ESCAPE_CB.set(Box::new(cb)).is_err() {
+    // A low-level hook sees the user's keys and clicks on every desktop.
+    if is_test_instance() {
+        return;
+    }
+    if ESCAPE_CB.set(Box::new(cb)).is_err() {
         return;
     }
     std::thread::spawn(|| {
@@ -279,7 +328,11 @@ unsafe extern "system" fn on_mouse(code: i32, wparam: WPARAM, lparam: LPARAM) ->
 /// Mouse button presses while enabled (`set_click_watch_enabled`): `cb` gets the screen point and
 /// returns true to swallow the click (press and release). `cb` must return quickly.
 pub fn watch_clicks(cb: impl Fn(Point) -> bool + Send + Sync + 'static) {
-    if is_test_instance() || CLICK_CB.set(Box::new(cb)).is_err() {
+    // A low-level hook sees the user's keys and clicks on every desktop.
+    if is_test_instance() {
+        return;
+    }
+    if CLICK_CB.set(Box::new(cb)).is_err() {
         return;
     }
     std::thread::spawn(|| {
@@ -322,6 +375,43 @@ pub fn monitor_scale(raw: RawHwnd) -> f64 {
 }
 
 /// Client area of a window in screen coordinates (physical pixels).
+/// A picture of this part of the screen as the user sees it (BGRA, rows from the top): the game in
+/// a window or borderless; exclusive fullscreen gives black. One BitBlt of the screen, no hooks.
+pub fn capture(rect: Rect) -> Option<Vec<u8>> {
+    if rect.width <= 0 || rect.height <= 0 {
+        return None;
+    }
+    unsafe {
+        let screen = GetDC(None);
+        if screen.is_invalid() {
+            return None;
+        }
+        let memory = CreateCompatibleDC(Some(screen));
+        let bitmap = CreateCompatibleBitmap(screen, rect.width, rect.height);
+        let old = SelectObject(memory, bitmap.into());
+        let copied = BitBlt(memory, 0, 0, rect.width, rect.height, Some(screen), rect.x, rect.y, SRCCOPY | CAPTUREBLT).is_ok();
+        let mut info = BITMAPINFO {
+            bmiHeader: BITMAPINFOHEADER {
+                biSize: std::mem::size_of::<BITMAPINFOHEADER>() as u32,
+                biWidth: rect.width,
+                biHeight: -rect.height,
+                biPlanes: 1,
+                biBitCount: 32,
+                biCompression: BI_RGB.0,
+                ..Default::default()
+            },
+            ..Default::default()
+        };
+        let mut pixels = vec![0u8; (rect.width * rect.height * 4) as usize];
+        let rows = GetDIBits(memory, bitmap, 0, rect.height as u32, Some(pixels.as_mut_ptr().cast()), &mut info, DIB_RGB_COLORS);
+        SelectObject(memory, old);
+        let _ = DeleteObject(bitmap.into());
+        let _ = DeleteDC(memory);
+        ReleaseDC(None, screen);
+        (copied && rows == rect.height).then_some(pixels)
+    }
+}
+
 pub fn client_rect(raw: RawHwnd) -> Option<Rect> {
     let mut rc = RECT::default();
     let mut origin = POINT::default();
@@ -337,6 +427,25 @@ pub fn client_rect(raw: RawHwnd) -> Option<Rect> {
         width: rc.right - rc.left,
         height: rc.bottom - rc.top,
     })
+}
+
+/// The user's Documents folder, wherever it is redirected (game configs live under it).
+pub fn documents_dir() -> Option<PathBuf> {
+    unsafe {
+        let path = SHGetKnownFolderPath(&FOLDERID_Documents, KNOWN_FOLDER_FLAG(0), None).ok()?;
+        let dir = path.to_string().ok();
+        CoTaskMemFree(Some(path.0 as _));
+        dir.map(PathBuf::from)
+    }
+}
+
+pub fn cursor_pos() -> Point {
+    if let Some(p) = *TEST_CURSOR.lock().unwrap() {
+        return p;
+    }
+    let mut p = POINT::default();
+    let _ = unsafe { GetCursorPos(&mut p) };
+    Point { x: p.x, y: p.y }
 }
 
 pub mod vk {
@@ -355,7 +464,7 @@ pub mod vk {
     pub const V: u16 = 0x56;
 }
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum KeyAction {
     Down(u16),
     Up(u16),
@@ -365,7 +474,9 @@ pub enum KeyAction {
 const EXTENDED_KEYS: [u16; 10] = [0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27, 0x28, 0x2D, 0x2E];
 
 pub fn send_keys(actions: &[KeyAction]) {
+    // SendInput types into the user's active window, whatever desktop we are on.
     if is_test_instance() {
+        log::info!("[test] {} key events not sent", actions.len());
         return;
     }
     let inputs: Vec<INPUT> = actions
@@ -431,7 +542,7 @@ pub fn set_no_activate(raw: RawHwnd, enabled: bool) {
 /// window's thread, which lifts that restriction.
 pub fn focus(raw: RawHwnd) -> bool {
     if is_test_instance() {
-        return false;
+        return current_foreground().hwnd == raw;
     }
     unsafe {
         let target = hwnd(raw);
@@ -473,23 +584,71 @@ pub fn hide(raw: RawHwnd) {
 }
 
 /// Asks WebView2 to keep a small working set (MemoryUsageTargetLevel = Low): the browser processes
-/// trim memory they do not use right now. Measured on v0.1.32: 156 -> 53 MB private working set
-/// between checks, a check's page side +1.2-1.6 ms. Runtimes older than ICoreWebView2_19 keep the default.
-pub fn low_memory_target(window: &tauri::WebviewWindow) {
+/// trim memory they do not use right now. Measured in the PoE1 app (v0.1.32): 156 -> 53 MB private
+/// working set between checks, a check's page side +1.2-1.6 ms. Runtimes older than
+/// ICoreWebView2_19 keep the default. A test instance reads the level back into the log, so the
+/// hidden-desktop check (tools/bg-check.ps1) sees that the call reached WebView2.
+/// Also turns off the browser's own context menu and keys (see below), read back the same way.
+pub fn tune_webview(window: &tauri::WebviewWindow) {
     use webview2_com::Microsoft::Web::WebView2::Win32::{
-        COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_LOW, ICoreWebView2_19,
+        COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL, COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_LOW,
+        ICoreWebView2_19, ICoreWebView2Settings3,
     };
     use windows::core::Interface;
 
     let label = window.label().to_string();
     let scheduled = window.with_webview(move |webview| unsafe {
-        let result = webview
+        let core = webview
             .controller()
             .CoreWebView2()
-            .and_then(|core| core.cast::<ICoreWebView2_19>())
-            .and_then(|core| core.SetMemoryUsageTargetLevel(COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_LOW));
+            .and_then(|core| core.cast::<ICoreWebView2_19>());
+        let result = core.as_ref().map_err(Clone::clone).and_then(|core| {
+            core.SetMemoryUsageTargetLevel(COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_LOW)
+        });
         if let Err(e) = result {
             log::warn!("WebView2 low memory target for {label}: {e}");
+        }
+        if is_test_instance()
+            && let Ok(core) = &core
+        {
+            let mut level = COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL::default();
+            let read = core.MemoryUsageTargetLevel(&mut level);
+            let name = if level == COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_LOW {
+                "Low"
+            } else {
+                "Normal"
+            };
+            log::info!("[test] memory target {label}: {name} ({read:?})");
+        }
+        // No browser context menu (Back, Refresh, Print, Inspect...) and no browser keys (F5,
+        // Ctrl+R, Ctrl+P, Ctrl+F...): the app is not a browser. Editing keys in inputs still work.
+        let settings = webview
+            .controller()
+            .CoreWebView2()
+            .and_then(|core| core.Settings());
+        let result = settings.as_ref().map_err(Clone::clone).and_then(|settings| {
+            settings.SetAreDefaultContextMenusEnabled(false)?;
+            settings
+                .cast::<ICoreWebView2Settings3>()
+                .and_then(|settings| settings.SetAreBrowserAcceleratorKeysEnabled(false))
+        });
+        if let Err(e) = result {
+            log::warn!("WebView2 browser menu and keys for {label}: {e}");
+        }
+        if is_test_instance()
+            && let Ok(settings) = &settings
+        {
+            let mut menu = windows::core::BOOL::default();
+            let _ = settings.AreDefaultContextMenusEnabled(&mut menu);
+            let mut keys = windows::core::BOOL::default();
+            let _ = settings
+                .cast::<ICoreWebView2Settings3>()
+                .and_then(|settings| settings.AreBrowserAcceleratorKeysEnabled(&mut keys));
+            log::info!(
+                "[test] browser menu {label}: {} keys: {}",
+                if menu.as_bool() { "on" } else { "off" },
+                if keys.as_bool() { "on" } else { "off" }
+            );
         }
     });
     if let Err(e) = scheduled {

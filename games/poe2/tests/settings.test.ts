@@ -236,7 +236,7 @@ describe('settings', () => {
       copyKey: 'Shift',
     });
     await host.setHostConfig(config);
-    expect(invoke).toHaveBeenLastCalledWith('set_host_config', config);
+    expect(invoke).toHaveBeenLastCalledWith('set_host_config', { game: 'poe2', ...config });
     // Null asks the host to read the game config.
     await host.setHostConfig(hostConfig(defaultSettings()));
     expect(invoke).toHaveBeenLastCalledWith('set_host_config', expect.objectContaining({ copyKey: null, popupPosition: 'center' }));

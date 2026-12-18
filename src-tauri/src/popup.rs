@@ -4,11 +4,12 @@ use tauri::{AppHandle, Emitter, Manager};
 
 use crate::constants::{
     DPI_REPOSITION_DELAY, FOCUS_RETRY_DELAY, HIDE_AFTER_BLANK, ITEM_CHECK_HEIGHT_LOGICAL, ITEM_CHECK_WIDTH_LOGICAL,
-    POPUP_HEIGHT_LOGICAL, POPUP_MARGIN_LOGICAL, POPUP_TOP_RATIO,
-    POPUP_WIDTH_LOGICAL, POPUP_WINDOW as LABEL, STASH_PANEL_HEIGHT_LOGICAL,
-    STASH_PANEL_WIDTH_LOGICAL,
+    POE_PANEL_WIDTH_RATIO, POPUP_HEIGHT_LOGICAL, POPUP_MARGIN_LOGICAL, POPUP_TOP_RATIO,
+    POPUP_WIDTH_LOGICAL, POPUP_WINDOW as LABEL, PRICE_CHECK_FULL_HEIGHT_LOGICAL,
+    STASH_PANEL_HEIGHT_LOGICAL, STASH_PANEL_WIDTH_LOGICAL,
 };
 use crate::hotkeys::CheckTarget;
+use crate::poe2::{reader, runes};
 use crate::platform::{self, Point, Rect};
 use crate::state::AppState;
 
@@ -27,6 +28,13 @@ pub fn init(app: &AppHandle) -> tauri::Result<()> {
         log::info!("[focus] Esc pressed");
         let inner = handle.clone();
         let _ = handle.run_on_main_thread(move || hide(&inner, true));
+    });
+
+    let handle = app.clone();
+    platform::watch_escape_pass(move || {
+        log::info!("[focus] Esc pressed, hiding the price reader");
+        let inner = handle.clone();
+        let _ = handle.run_on_main_thread(move || reader::hide(&inner));
     });
 
     let handle = app.clone();
@@ -76,37 +84,86 @@ fn clicked_outside_in_game(state: &AppState, point: Point) -> bool {
         && !inside(platform::window_rect(state.popup_hwnd()))
 }
 
-/// The popup is always centred across the game (APT's "opposite the cursor" was dropped, owner 18.12.2026).
-/// Vertically the price check hangs from near the top, the smaller ones are centred (APT anchors them at
-/// 50 %). `size` is in logical pixels: the target's default, or what the page asked for (`fit`).
-pub fn geometry(game: Rect, scale: f64, target: CheckTarget, size: (f64, f64)) -> Rect {
+/// Horizontally the popup is centred on the game (the default), or, like APT, sits next to the
+/// game's side panel the item is in (inventory on the right → popup just left of it, stash on the
+/// left → just right of it), within the game. The stash
+/// search panel is always centred: the stash and the inventory are both open then. Vertically
+/// the price check hangs from near the top, the smaller ones are centred (APT anchors them at 50 %).
+/// `size` is in logical pixels: the target's default, or what the page asked for (`fit`).
+/// `panel_ratio`: `POE_PANEL_WIDTH_RATIO`.
+pub fn geometry(
+    game: Rect,
+    cursor: Point,
+    scale: f64,
+    target: CheckTarget,
+    size: (f64, f64),
+    centred: bool,
+    panel_ratio: f64,
+) -> Rect {
     let px = |logical: f64| (logical * scale).round() as i32;
     let (logical_width, logical_height) = size;
     let margin = px(POPUP_MARGIN_LOGICAL);
     let width = px(logical_width).min(game.width - 2 * margin).max(0);
-    // Asked taller than the game (a theme as tall as the game, like APT): the whole game height,
-    // top to bottom, without margins.
-    let full_height = target == CheckTarget::PriceCheck && px(logical_height) >= game.height;
+    // A theme whose price check is as tall as the game: the whole game height, top to bottom,
+    // without margins.
+    let full_height =
+        target == CheckTarget::PriceCheck && logical_height >= PRICE_CHECK_FULL_HEIGHT_LOGICAL;
+    // Any other price check keeps its top and grows downwards only, down to the game's bottom
+    // margin: moving the top up as it grew showed the page's old frame at the new place for a few
+    // frames (FINDINGS F-49).
+    let price_top = ((game.height as f64 * POPUP_TOP_RATIO).round() as i32).max(margin);
     let height = if full_height {
         game.height
+    } else if target == CheckTarget::PriceCheck {
+        px(logical_height)
+            .min(game.height - margin - price_top)
+            .max(0)
     } else {
         px(logical_height).min(game.height - 2 * margin).max(0)
     };
 
-    let top = match target {
-        CheckTarget::PriceCheck => (game.height as f64 * POPUP_TOP_RATIO).round() as i32,
-        CheckTarget::ItemCheck | CheckTarget::StashSearch => (game.height - height) / 2,
-    };
-    let y = if full_height {
-        game.y
+    let cursor_on_right = cursor.x > game.x + game.width / 2;
+    let x = if centred || target == CheckTarget::StashSearch {
+        game.x + (game.width - width) / 2
     } else {
-        game.y + top.min(game.height - margin - height).max(margin)
+        let panel = (game.height as f64 * panel_ratio).round() as i32;
+        let (min, max) = (game.x + margin, game.x + game.width - margin - width);
+        let x = if cursor_on_right {
+            game.x + game.width - panel - width
+        } else {
+            game.x + panel
+        };
+        x.min(max).max(min)
+    };
+    let y = match target {
+        _ if full_height => game.y,
+        CheckTarget::PriceCheck => game.y + price_top,
+        CheckTarget::ItemCheck | CheckTarget::StashSearch => {
+            game.y
+                + ((game.height - height) / 2)
+                    .min(game.height - margin - height)
+                    .max(margin)
+        }
     };
     Rect {
-        x: game.x + (game.width - width) / 2,
+        x,
         y,
         width,
         height,
+    }
+}
+
+/// Which side of the game the popup went to: "right" when the item is in the inventory (the popup
+/// sits just left of that panel, in the right half), "left" for the stash, or "center" (the
+/// setting, or the stash search panel). Same decision as `geometry`. A theme whose window is wider
+/// than its price check (related items beside the column) lays itself out by it.
+pub fn side(game: Rect, cursor: Point, target: CheckTarget, centred: bool) -> &'static str {
+    if centred || target == CheckTarget::StashSearch {
+        "center"
+    } else if cursor.x > game.x + game.width / 2 {
+        "right"
+    } else {
+        "left"
     }
 }
 
@@ -122,55 +179,15 @@ pub fn default_size(target: CheckTarget) -> (f64, f64) {
 mod tests {
     use super::*;
 
+    /// Path of Exile: 986 px at 1600 px tall, as APT measures it.
+    const PANEL: f64 = 986.0 / 1600.0;
+
     const GAME: Rect = Rect {
         x: 0,
         y: 0,
         width: 1920,
         height: 1080,
     };
-
-    fn at(game: Rect, scale: f64, target: CheckTarget, size: (f64, f64)) -> (i32, i32, i32, i32) {
-        let rect = geometry(game, scale, target, size);
-        (rect.x, rect.y, rect.width, rect.height)
-    }
-
-    #[test]
-    fn the_price_check_is_centred_and_as_tall_as_the_game() {
-        // 480 px of column and 520 px beside it on both sides (addons/apt-theme/window-width.ts).
-        let asked = (1520.0, 100_000.0);
-        assert_eq!(at(GAME, 1.0, CheckTarget::PriceCheck, asked), (200, 0, 1520, 1080));
-        // A narrower game takes the room from both sides: the column stays in the middle.
-        let small = Rect {
-            x: 100,
-            y: 50,
-            width: 1280,
-            height: 720,
-        };
-        assert_eq!(at(small, 1.0, CheckTarget::PriceCheck, asked), (124, 50, 1232, 720));
-    }
-
-    #[test]
-    fn scales_with_dpi_and_fits_small_games() {
-        let size = default_size(CheckTarget::PriceCheck);
-        assert_eq!(at(GAME, 1.0, CheckTarget::PriceCheck, size), (480, 108, 960, 590));
-        assert_eq!(at(GAME, 1.25, CheckTarget::PriceCheck, size), (360, 108, 1200, 738));
-        let small = Rect {
-            x: 100,
-            y: 50,
-            width: 800,
-            height: 600,
-        };
-        assert_eq!(at(small, 1.0, CheckTarget::PriceCheck, size), (124, 74, 752, 552));
-    }
-
-    #[test]
-    fn the_smaller_checks_are_in_the_middle_and_inside_the_game() {
-        let size = default_size(CheckTarget::ItemCheck);
-        assert_eq!(at(GAME, 1.0, CheckTarget::ItemCheck, size), (770, 375, 380, 330));
-        assert_eq!(at(GAME, 1.0, CheckTarget::ItemCheck, (440.0, 600.0)), (740, 240, 440, 600));
-        assert_eq!(at(GAME, 1.0, CheckTarget::ItemCheck, (440.0, 2000.0)), (740, 24, 440, 1032));
-        assert_eq!(at(GAME, 1.0, CheckTarget::StashSearch, (360.0, 200.0)), (780, 440, 360, 200));
-    }
 
     #[test]
     fn a_dragged_panel_stays_inside_the_game() {
@@ -189,6 +206,267 @@ mod tests {
         assert_eq!(at(5000.0, 5000.0), (1560, 880, 360, 200));
     }
 
+    #[test]
+    fn side_of_the_popup() {
+        let cursor = |x| Point { x, y: 300 };
+        assert_eq!(
+            side(GAME, cursor(1700), CheckTarget::PriceCheck, false),
+            "right"
+        );
+        assert_eq!(
+            side(GAME, cursor(200), CheckTarget::PriceCheck, false),
+            "left"
+        );
+        assert_eq!(
+            side(GAME, cursor(200), CheckTarget::PriceCheck, true),
+            "center"
+        );
+        assert_eq!(
+            side(GAME, cursor(1700), CheckTarget::StashSearch, false),
+            "center"
+        );
+        // The side matches where `geometry` put the popup: right of the middle for "right".
+        let right = geometry(
+            GAME,
+            cursor(1700),
+            1.0,
+            CheckTarget::PriceCheck,
+            (460.0, 590.0),
+            false,
+            PANEL,
+        );
+        assert_eq!(right.x, 1920 - 666 - 460);
+    }
+
+    #[test]
+    fn full_height_takes_the_whole_game() {
+        for (cursor_x, centred) in [(1700, false), (200, false), (1700, true)] {
+            let rect = geometry(
+                GAME,
+                Point {
+                    x: cursor_x,
+                    y: 300,
+                },
+                1.0,
+                CheckTarget::PriceCheck,
+                (460.0, 100_000.0),
+                centred,
+                PANEL,
+            );
+            assert_eq!((rect.y, rect.width, rect.height), (0, 460, 1080));
+        }
+        let x_of = |cursor_x, centred| {
+            geometry(
+                GAME,
+                Point {
+                    x: cursor_x,
+                    y: 300,
+                },
+                1.0,
+                CheckTarget::PriceCheck,
+                (460.0, 100_000.0),
+                centred,
+                PANEL,
+            )
+            .x
+        };
+        assert_eq!(x_of(1700, false), 1920 - 666 - 460);
+        assert_eq!(x_of(200, false), 666);
+        assert_eq!(x_of(1700, true), (1920 - 460) / 2);
+        // On a game not at the screen origin and with DPI scaling: still exactly the game.
+        let moved = Rect {
+            x: 100,
+            y: 50,
+            width: 1600,
+            height: 900,
+        };
+        let rect = geometry(
+            moved,
+            Point { x: 1500, y: 300 },
+            1.25,
+            CheckTarget::PriceCheck,
+            (460.0, 100_000.0),
+            false,
+            PANEL,
+        );
+        assert_eq!((rect.y, rect.height, rect.width), (50, 900, 575));
+    }
+
+    #[test]
+    fn only_the_full_height_ask_takes_the_whole_game() {
+        // Our own price check asking the game's height or more keeps its top and stops at the
+        // bottom margin (FINDINGS F-49): it grows downwards, never up.
+        for asked in [1079.0, 1080.0, 5000.0] {
+            let ours = geometry(
+                GAME,
+                Point { x: 1700, y: 300 },
+                1.0,
+                CheckTarget::PriceCheck,
+                (960.0, asked),
+                false,
+                PANEL,
+            );
+            assert_eq!((ours.y, ours.height), (108, 1080 - 108 - 24));
+        }
+        let grown = geometry(
+            GAME,
+            Point { x: 1700, y: 300 },
+            1.0,
+            CheckTarget::PriceCheck,
+            (960.0, 900.0),
+            false,
+            PANEL,
+        );
+        assert_eq!((grown.y, grown.height), (108, 900));
+        // The item / map check keeps its margins even when it asks more than the game.
+        let item = geometry(
+            GAME,
+            Point { x: 1700, y: 300 },
+            1.0,
+            CheckTarget::ItemCheck,
+            (440.0, 100_000.0),
+            false,
+            PANEL,
+        );
+        assert_eq!((item.y, item.height), (24, 1080 - 48));
+    }
+
+    #[test]
+    fn opposite_side_of_cursor() {
+        let left = geometry(
+            GAME,
+            Point { x: 1700, y: 300 },
+            1.0,
+            CheckTarget::PriceCheck,
+            default_size(CheckTarget::PriceCheck),
+            false,
+            PANEL,
+        );
+        // Just left of the inventory: 1080 * 986 / 1600 = 666 px wide.
+        assert_eq!(
+            (left.x, left.y, left.width, left.height),
+            (1920 - 666 - 960, 108, 960, 590)
+        );
+        let right = geometry(
+            GAME,
+            Point { x: 200, y: 300 },
+            1.0,
+            CheckTarget::PriceCheck,
+            default_size(CheckTarget::PriceCheck),
+            false,
+            PANEL,
+        );
+        // Just right of the stash.
+        assert_eq!(right.x, 666);
+    }
+
+    #[test]
+    fn scales_with_dpi_and_fits_small_games() {
+        let scaled = geometry(
+            GAME,
+            Point { x: 1700, y: 0 },
+            1.25,
+            CheckTarget::PriceCheck,
+            default_size(CheckTarget::PriceCheck),
+            false,
+            PANEL,
+        );
+        assert_eq!((scaled.width, scaled.height), (1200, 738));
+        let small = Rect {
+            x: 100,
+            y: 50,
+            width: 800,
+            height: 600,
+        };
+        let fitted = geometry(
+            small,
+            Point { x: 700, y: 0 },
+            1.0,
+            CheckTarget::PriceCheck,
+            default_size(CheckTarget::PriceCheck),
+            false,
+            PANEL,
+        );
+        assert_eq!(
+            (fitted.x, fitted.y, fitted.width, fitted.height),
+            (124, 50 + 60, 752, 600 - 60 - 24)
+        );
+    }
+
+    #[test]
+    fn item_check_is_small_and_centred() {
+        let rect = geometry(
+            GAME,
+            Point { x: 1700, y: 300 },
+            1.0,
+            CheckTarget::ItemCheck,
+            default_size(CheckTarget::ItemCheck),
+            false,
+            PANEL,
+        );
+        assert_eq!(
+            (rect.x, rect.y, rect.width, rect.height),
+            (1920 - 666 - 380, (1080 - 330) / 2, 380, 330)
+        );
+    }
+
+    #[test]
+    fn centred_by_default_setting() {
+        let rect = geometry(
+            GAME,
+            Point { x: 1700, y: 300 },
+            1.0,
+            CheckTarget::PriceCheck,
+            default_size(CheckTarget::PriceCheck),
+            true,
+            PANEL,
+        );
+        assert_eq!((rect.x, rect.y), ((1920 - 960) / 2, 108));
+    }
+
+    #[test]
+    fn stash_panel_is_centred() {
+        let rect = geometry(
+            GAME,
+            Point { x: 1700, y: 300 },
+            1.0,
+            CheckTarget::StashSearch,
+            (360.0, 200.0),
+            false,
+            PANEL,
+        );
+        assert_eq!(
+            (rect.x, rect.y, rect.width, rect.height),
+            ((1920 - 360) / 2, (1080 - 200) / 2, 360, 200)
+        );
+    }
+
+    #[test]
+    fn fitted_map_check_stays_centred_and_inside_the_game() {
+        let rect = geometry(
+            GAME,
+            Point { x: 200, y: 300 },
+            1.0,
+            CheckTarget::ItemCheck,
+            (440.0, 600.0),
+            false,
+            PANEL,
+        );
+        assert_eq!(
+            (rect.x, rect.y, rect.width, rect.height),
+            (666, 240, 440, 600)
+        );
+        let tall = geometry(
+            GAME,
+            Point { x: 200, y: 300 },
+            1.0,
+            CheckTarget::ItemCheck,
+            (440.0, 2000.0),
+            false,
+            PANEL,
+        );
+        assert_eq!((tall.y, tall.height), (24, 1080 - 48));
+    }
 }
 
 /// Scale of the game's monitor (the popup may still be on another one), FINDINGS F-51.
@@ -203,6 +481,19 @@ fn place(window: &tauri::WebviewWindow, hwnd: platform::RawHwnd, rect: Rect, sca
         .scale_factor()
         .is_ok_and(|old| (old - scale).abs() > f64::EPSILON);
     platform::show_no_activate(hwnd, rect);
+    // The test's `track` command lines the page's frames up with these moves (same clock).
+    if platform::is_test_instance() {
+        let ms = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_or(0, |d| d.as_millis());
+        log::info!(
+            "[test] place {ms} {} {} {} {}",
+            rect.x,
+            rect.y,
+            rect.width,
+            rect.height
+        );
+    }
     if moved_scale {
         std::thread::spawn(move || {
             std::thread::sleep(DPI_REPOSITION_DELAY);
@@ -211,28 +502,37 @@ fn place(window: &tauri::WebviewWindow, hwnd: platform::RawHwnd, rect: Rect, sca
     }
 }
 
-fn show(app: &AppHandle, game: Rect, target: CheckTarget) {
+fn show(app: &AppHandle, game: Rect, cursor: Point, target: CheckTarget) {
     let Some(window) = app.get_webview_window(LABEL) else {
         return;
     };
     let state = app.state::<AppState>();
     let scale = game_scale(&state);
-    state.set_placement(Placement { game, target });
+    let placement = Placement {
+        game,
+        cursor,
+        target,
+    };
+    state.set_placement(placement);
     state.count_popup_show();
     place(
         &window,
         state.popup_hwnd(),
         geometry(
             game,
+            cursor,
             scale,
             target,
             // The size this kind of check last fitted itself to, so it does not open at the default
             // and then jump (the page asks for its size only once it has the item).
             state.fitted_size(target).unwrap_or_else(|| default_size(target)),
+            state.popup_centred(),
+            POE_PANEL_WIDTH_RATIO,
         ),
         scale,
     );
     state.set_popup_visible(true);
+    runes::sync(app);
     platform::set_escape_enabled(true);
     platform::set_click_watch_enabled(true);
     platform::set_move_watch(state.game_hwnd());
@@ -244,39 +544,44 @@ fn show(app: &AppHandle, game: Rect, target: CheckTarget) {
 pub fn show_check(
     app: &AppHandle,
     game: Rect,
+    cursor: Point,
     target: CheckTarget,
     payload: impl serde::Serialize + Clone + Send + 'static,
 ) {
     let inner = app.clone();
     let _ = app.run_on_main_thread(move || {
-        show(&inner, game, target);
+        show(&inner, game, cursor, target);
         let _ = inner.emit_to(LABEL, "item-text", payload);
     });
 }
 
 /// The page measured its content (the map check grows with the mods): resize the shown popup to it,
-/// keeping its side and anchor. Ignored once the popup is hidden.
-/// Fits the shown popup to `width` × `height`, measured for `asked` (the check the page shows).
-///
-/// A size for another check than the one shown is ignored: when a price check opened right after a
-/// map check, the host widened the window, the old map check content reflowed, and the page, not yet
-/// told about the new check, asked for the map check's height, which squeezed the price check
-/// (owner, 21.11.2026: «вікно сжате по висоті там все якось перекривилось»).
-pub fn fit(app: &AppHandle, asked: CheckTarget, width: f64, height: f64) {
+/// keeping its side and anchor. Ignored once the popup is hidden. Returns the side the popup is on
+/// (see `side`); "center" when there is nothing to fit.
+pub fn fit(app: &AppHandle, asked: CheckTarget, width: f64, height: f64) -> &'static str {
     let Some(window) = app.get_webview_window(LABEL) else {
-        return;
+        return "center";
     };
     let state = app.state::<AppState>();
-    let Some(Placement { game, target }) = state.placement() else {
-        return;
+    let Some(Placement {
+        game,
+        cursor,
+        target,
+    }) = state.placement()
+    else {
+        return "center";
     };
     if !state.popup_visible() {
         log::info!("[fit] ignored a size while the popup is hidden");
-        return;
+        return "center";
     }
+    let centred = state.popup_centred();
+    // The page measured a check other than the one now shown: a map check's content reflowing in
+    // the window just widened for a price check whose item text has not reached the page yet.
+    // Its height would squeeze the price check.
     if asked != target {
-        log::info!("[fit] ignored a size for another check than the one shown");
-        return;
+        log::info!("[fit] ignored a size for another check than the one shown ({asked:?}, shown {target:?})");
+        return side(game, cursor, target, centred);
     }
     let scale = game_scale(&state);
     state.set_fitted_size(target, (width, height));
@@ -285,12 +590,17 @@ pub fn fit(app: &AppHandle, asked: CheckTarget, width: f64, height: f64) {
         state.popup_hwnd(),
         geometry(
             game,
+            cursor,
             scale,
             target,
             (width, height),
+            centred,
+            POE_PANEL_WIDTH_RATIO,
         ),
         scale,
     );
+    runes::sync(app);
+    side(game, cursor, target, centred)
 }
 
 /// The stash search panel dragged by its title bar (the page sends each step): moves the shown popup by
@@ -299,7 +609,7 @@ pub fn fit(app: &AppHandle, asked: CheckTarget, width: f64, height: f64) {
 /// price check has already opened over it.
 pub fn nudge(app: &AppHandle, dx: f64, dy: f64) -> (f64, f64) {
     let state = app.state::<AppState>();
-    let (Some(window), Some(Placement { game, target }), Some(now)) = (
+    let (Some(window), Some(Placement { game, target, .. }), Some(now)) = (
         app.get_webview_window(LABEL),
         state.placement(),
         platform::window_rect(state.popup_hwnd()),
@@ -334,6 +644,7 @@ fn nudged(game: Rect, rect: Rect, (dx, dy): (f64, f64)) -> Rect {
 #[derive(Clone, Copy)]
 pub struct Placement {
     pub game: Rect,
+    pub cursor: Point,
     pub target: CheckTarget,
 }
 
@@ -383,6 +694,7 @@ fn hide_windows(app: &AppHandle, return_focus: bool) {
     // focused text field let the Windows text input host grab the foreground instead.
     platform::hide(app.state::<AppState>().popup_hwnd());
     crate::card::hide_window(app);
+    runes::sync(app);
     release_focus(app, return_focus);
 }
 
@@ -417,16 +729,15 @@ pub fn release_focus(app: &AppHandle, return_focus: bool) {
     platform::set_no_activate(state.popup_hwnd(), true);
     state.set_popup_focused(false);
     log::info!("[focus] popup released the keyboard (return to game: {return_focus})");
-    if return_focus {
-        if let Some(game) = state.game_hwnd() {
-            if !platform::focus(game) {
-                log::info!("[focus] game refocus intercepted, retrying");
-                // Something (e.g. "Windows Input Experience") took the foreground in between: retry once.
-                std::thread::spawn(move || {
-                    std::thread::sleep(FOCUS_RETRY_DELAY);
-                    platform::focus(game);
-                });
-            }
-        }
+    if return_focus
+        && let Some(game) = state.game_hwnd()
+        && !platform::focus(game)
+    {
+        log::info!("[focus] game refocus intercepted, retrying");
+        // Something (e.g. "Windows Input Experience") took the foreground in between: retry once.
+        std::thread::spawn(move || {
+            std::thread::sleep(FOCUS_RETRY_DELAY);
+            platform::focus(game);
+        });
     }
 }

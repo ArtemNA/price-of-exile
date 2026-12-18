@@ -8,6 +8,8 @@ import { poeWebApi } from '@/web/Config';
 import {
   APP_CONTACT,
   COPY_KEYS,
+  GAME,
+  SETTINGS_SECTION_KEY,
   CopyKey,
   DEFAULT_CURRENCY_OPTIONS,
   LISTING_TYPES,
@@ -26,6 +28,7 @@ import {
   UI_LANGS,
   UiLang,
 } from '../constants';
+import { GAMES, type Game } from '../../../../../src/shared/game';
 import { type ExchangeSynced, exchangeSynced, syncedTimes } from '../core/exchange-prices';
 import { interfaceLanguage, TrErrorPipe, TrPipe, tr } from '../core/i18n';
 import { Leagues } from '../core/leagues';
@@ -121,7 +124,10 @@ export class SettingsWindow {
   protected readonly tradeSite = computed(() => (settings(), poeWebApi()));
   /** The chat placeholder for the last whisperer (an `@` cannot stand in template text). */
   protected readonly lastTarget = '@last';
-  protected readonly section = signal<Section>('general');
+  /** The other game's page opens on the same section (`selectGame`). */
+  protected readonly section = signal<Section>(SECTIONS.find(({ id }) => id === sessionStorage.getItem(SETTINGS_SECTION_KEY))?.id ?? 'general');
+  protected readonly games = GAMES;
+  protected readonly game = GAME;
   protected readonly settings = settings;
   protected readonly leagues = inject(Leagues);
   protected readonly gameActive = signal(false);
@@ -158,11 +164,15 @@ export class SettingsWindow {
 
   constructor() {
     this.readSynced();
-    // The window starts hidden (the app lives in the tray): show it once after installing.
-    if (isFirstStart()) void getCurrentWindow().show().then(() => getCurrentWindow().setFocus());
-    if (settings().startMessage) void host.showToast();
+    void host.claimStart().then((first) => {
+      // A later page of this run: the user went to this game's settings.
+      if (!first) return updates.resume();
+      // The window starts hidden (the app lives in the tray): show it once after installing.
+      if (isFirstStart()) void getCurrentWindow().show().then(() => getCurrentWindow().setFocus());
+      if (settings().startMessage) void host.showToast();
+      return updates.checkOnStart();
+    });
     void getVersion().then((version) => this.version.set(version));
-    void updates.checkOnStart();
     void this.loadLeagues();
     host.getStatus().then((status) => this.gameActive.set(status.gameActive));
 
@@ -171,8 +181,8 @@ export class SettingsWindow {
 
     const unlisteners = [
       listen<ForegroundEvent>('foreground', ({ payload }) => {
-        this.gameActive.set(payload.isGame);
-        this.append(`Foreground: "${payload.title}"${payload.isGame ? ' → game' : ''}`);
+        this.gameActive.set(payload.game === GAME);
+        this.append(`Foreground: "${payload.title}"${payload.game ? ` → ${payload.game}` : ''}`);
       }),
       listen(EXCHANGE_SYNCED_EVENT, () => this.readSynced()),
       listen<string>('log', ({ payload }) => this.append(payload)),
@@ -183,6 +193,13 @@ export class SettingsWindow {
       }),
     ];
     inject(DestroyRef).onDestroy(() => unlisteners.forEach((p) => p.then((unlisten) => unlisten())));
+  }
+
+  /** The settings of `game`: another page, opened on the section shown now. */
+  protected selectGame(game: Game): void {
+    if (game === GAME) return;
+    sessionStorage.setItem(SETTINGS_SECTION_KEY, this.section());
+    void host.selectSettingsGame(game);
   }
 
   private pushHostConfig(): void {

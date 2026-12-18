@@ -12,6 +12,7 @@ use crate::constants::{
     MAIN_WINDOW, RUNES_HEIGHT_LOGICAL, RUNES_MARGIN_LOGICAL, RUNES_MOVE_EXTRA_LOGICAL,
     RUNES_TOP_RATIO, RUNES_WIDTH_LOGICAL, RUNES_WINDOW as LABEL,
 };
+use crate::game::Game;
 use crate::platform::{self, Rect};
 use crate::state::AppState;
 use crate::log_to_ui;
@@ -193,7 +194,7 @@ pub fn drag(app: &AppHandle, dx: f64, dy: f64) -> Option<(f64, f64)> {
 /// else the primary monitor.
 fn game_rect(app: &AppHandle) -> Option<Rect> {
     let state = app.state::<AppState>();
-    if let Some(rect) = state.game_hwnd().and_then(platform::client_rect) {
+    if let Some(rect) = state.hwnd_of(Game::Poe2).and_then(platform::client_rect) {
         INNER.lock().unwrap().last_game = Some(rect);
         return Some(rect);
     }
@@ -221,12 +222,12 @@ pub fn sync(app: &AppHandle) {
     };
     let hwnd = hwnd.0 as platform::RawHwnd;
     let app_state = app.state::<AppState>();
-    let game_in_front = app_state.game_hwnd().is_some();
+    let game_in_front = app_state.hwnd_of(Game::Poe2).is_some();
     let Some(game) = game_rect(app) else {
         return;
     };
     let scale = app_state
-        .game_hwnd()
+        .hwnd_of(Game::Poe2)
         .map_or_else(|| window.scale_factor().unwrap_or(1.0), platform::monitor_scale);
     let popup = app_state
         .popup_visible()
@@ -252,8 +253,8 @@ fn window(app: &AppHandle) -> Result<WebviewWindow, String> {
     if let Some(window) = app.get_webview_window(LABEL) {
         return Ok(window);
     }
-    let window = WebviewWindowBuilder::new(app, LABEL, WebviewUrl::App("index.html".into()))
-        .title("Price of Exile 2 — runes")
+    let window = WebviewWindowBuilder::new(app, LABEL, WebviewUrl::App(Game::Poe2.page().into()))
+        .title("Price of Exile — runes")
         .inner_size(RUNES_WIDTH_LOGICAL, RUNES_HEIGHT_LOGICAL)
         .visible(false)
         .focused(false)
