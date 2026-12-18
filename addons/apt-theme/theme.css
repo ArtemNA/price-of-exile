@@ -213,3 +213,6 @@ html[data-theme='game'] .apt-price-check .apt-filter-name.apt-plain-block[data-r
   background-image: url('/images/item-display/magic-left.png'), url('/images/item-display/magic-right.png'), url('/images/item-display/magic-middle.png');
 }
 html[data-theme='game'] .apt-price-check .apt-filter-name.apt-plain-block button { border-color: transparent; color: #e8d9b0; }
+/* The normal and magic plates are made for one line: with the base under the name they are as tall as a rare's, or the
+   second line stands on the plate's lower edge. */
+html[data-theme='game'] .apt-price-check .apt-card-head:has(.apt-card-base) { min-height: 58px; }
