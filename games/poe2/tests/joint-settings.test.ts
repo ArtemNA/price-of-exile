@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { SETTINGS_VERSION } from '../src/app/constants';
 import { defaultSettings, storedSettings, upgradeSettings } from '../src/app/core/settings';
 
-// The settings file of the joint app (src/shared/settings-file.ts) as the PoE 2 page reads it.
+// The settings file of the joint app (shared/settings-file.ts) as the PoE 2 page reads it.
 const open = (file: Parameters<typeof storedSettings>[0]) => upgradeSettings(storedSettings(file));
 
 describe('PoE 2 settings in the file of both games', () => {

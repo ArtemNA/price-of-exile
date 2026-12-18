@@ -4,10 +4,10 @@
  * Ported APT code (src/lib/apt) keeps its own constants, identical to upstream.
  */
 
-import type { Game } from '../shared/game';
-import tauriConfig from '../../src-tauri/tauri.conf.json';
+import type { Game } from '../../../../shared/game';
+import tauriConfig from '../../../../src-tauri/tauri.conf.json';
 
-/** The game this page is for; the other game has a page of its own (src/shared/game.ts). */
+/** The game this page is for; the other game has a page of its own (shared/game.ts). */
 export const GAME: Game = 'poe1';
 
 /** Identifies the app to GGG and other APIs (name, version, contact, as GGG asks of third-party tools). */
@@ -212,7 +212,7 @@ export const RARITY_COLORS: Record<string, { text: string; plate: string; rule: 
 export const LEGACY_SETTINGS_STORAGE_KEY = 'poe-trade-overlay.settings';
 /** Settings file of `tauri-plugin-store`, in the app config folder. */
 export const SETTINGS_FILE = 'settings.json';
-/** Key of the game played last in the settings file, beside the settings (src/shared/settings-file.ts). */
+/** Key of the game played last in the settings file, beside the settings (shared/settings-file.ts). */
 export const LAST_GAME_STORE_KEY = 'lastGame';
 /**
  * Current settings format; `upgradeSettings` brings older files up to it.

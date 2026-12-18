@@ -21,7 +21,7 @@ import {
   UI_LANGS,
   UiLang,
 } from '../constants';
-import { GAMES, type Game } from '../../shared/game';
+import { GAMES, type Game } from '../../../../../shared/game';
 import { pushHostConfig } from '../core/host-config';
 import { tr, TrPipe } from '../core/i18n';
 import { Leagues } from '../core/leagues';

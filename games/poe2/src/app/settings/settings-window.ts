@@ -28,7 +28,7 @@ import {
   UI_LANGS,
   UiLang,
 } from '../constants';
-import { GAMES, type Game } from '../../../../../src/shared/game';
+import { GAMES, type Game } from '../../../../../shared/game';
 import { type ExchangeSynced, exchangeSynced, syncedTimes } from '../core/exchange-prices';
 import { interfaceLanguage, TrErrorPipe, TrPipe, tr } from '../core/i18n';
 import { Leagues } from '../core/leagues';

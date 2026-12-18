@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyChange, isEmptyFile, joinSettings, type SettingsFile, splitSettings } from '../src/shared/settings-file';
+import { applyChange, isEmptyFile, joinSettings, type SettingsFile, splitSettings } from '../settings-file';
 
 const legacy = { configVersion: 3, leagueId: 'L1', theme: 'graphite', hotkeys: { 'price-check': 'Ctrl+KeyQ' }, commands: [{ text: '/hideout' }] };
 

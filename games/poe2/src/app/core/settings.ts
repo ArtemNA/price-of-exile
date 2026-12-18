@@ -42,8 +42,8 @@ import {
 
 /** The Expedition rune overlay: where the user dragged it and how opaque its background is. */
 import { type ColumnOffsets, upgradeColumnOffsets } from '../price-check/column-drag';
-import { applyChange, isEmptyFile, joinSettings, type SettingsFile, splitSettings } from '../../../../../src/shared/settings-file';
-import type { Game } from '../../../../../src/shared/game';
+import { applyChange, isEmptyFile, joinSettings, type SettingsFile, splitSettings } from '../../../../../shared/settings-file';
+import type { Game } from '../../../../../shared/game';
 
 export interface RunesSettings {
   /** Left and top as a share of the game window (0..1); null = the default place at the right edge. */

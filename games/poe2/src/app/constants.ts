@@ -4,10 +4,10 @@
  * Ported EE2 code (src/lib/ee2) keeps its own constants, identical to upstream.
  */
 
-import type { Game } from '../../../../src/shared/game';
+import type { Game } from '../../../../shared/game';
 import tauriConfig from '../../../../src-tauri/tauri.conf.json';
 
-/** The game this page is for; the other game has a page of its own (src/shared/game.ts of the joint app). */
+/** The game this page is for; the other game has a page of its own (shared/game.ts of the joint app). */
 export const GAME: Game = 'poe2';
 
 /** Identifies the app to GGG and other APIs (name, version, contact, as GGG asks of third-party tools). */
@@ -479,7 +479,7 @@ export const CURRENCY_COLOR_OTHER = '#8f887c';
 
 /** Settings file of `tauri-plugin-store`, in the app config folder. */
 export const SETTINGS_FILE = 'settings.json';
-/** Key of the game played last in the settings file, beside the settings (src/shared/settings-file.ts of the joint app). */
+/** Key of the game played last in the settings file, beside the settings (shared/settings-file.ts of the joint app). */
 export const LAST_GAME_STORE_KEY = 'lastGame';
 /** Current settings format; `upgradeSettings` brings older files up to it. */
 export const SETTINGS_VERSION = 6;

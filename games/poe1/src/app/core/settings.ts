@@ -24,8 +24,8 @@ import {
   MAIN_WINDOW_LABEL,
 } from '../constants';
 import { type ColumnOffset, validOffset } from '../price-check/column-drag';
-import { applyChange, isEmptyFile, joinSettings, type SettingsFile, splitSettings } from '../../shared/settings-file';
-import type { Game } from '../../shared/game';
+import { applyChange, isEmptyFile, joinSettings, type SettingsFile, splitSettings } from '../../../../../shared/settings-file';
+import type { Game } from '../../../../../shared/game';
 
 /** Price check options the user can change (APT `PriceCheckWidget`, the subset ported so far). */
 export interface PriceCheckSettings {

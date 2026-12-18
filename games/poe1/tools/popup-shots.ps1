@@ -4,7 +4,7 @@
 # (item pictures still come from web.poecdn.com). It has its own identifier, so the dev settings stay as they are.
 #
 #   npx tauri build --debug --no-bundle --config src-tauri/tauri.test.conf.json
-#   & .\tools\popup-shots.ps1 -Steps <file.json> -Out <folder> [-Theme game|graphite] [-Width 1920 -Height 1080]
+#   & .\games\poe1\tools\popup-shots.ps1 -Steps <file.json> -Out <folder> [-Theme game|graphite] [-Width 1920 -Height 1080]
 #
 # Steps: [{ "name": "rare", "item": "rare-axe", "fetch": "rare-chest-crafted" (or "none"), "js": "...", "wait": 300, "shot": ["popup", "card"] }]
 #   item  a file of tests/fixtures/items, or a path from the project's root (none: the popup stays as it is); js: run in the popup page after it is drawn
@@ -15,10 +15,11 @@
 param([Parameter(Mandatory)][string]$Steps, [Parameter(Mandatory)][string]$Out, [string]$Theme = '', [int]$Width = 1920, [int]$Height = 1080, [string]$Settings = '{}')
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
-$exe = Join-Path $root 'src-tauri\target\debug\price-of-exile.exe'
+$app = Split-Path (Split-Path $root -Parent) -Parent # the joint app
+$exe = Join-Path $app 'src-tauri\target\debug\price-of-exile.exe'
 $id = 'com.artemna.poe-trade-overlay.popup-shots.dev'
 Add-Type -AssemblyName System.Drawing
-. "$PSScriptRoot\hidden-desktop.ps1"
+. "$PSScriptRoot\..\..\..\tools\hidden-desktop.ps1"
 $work = Join-Path $root '.scratch\popup-shots'
 New-Item -ItemType Directory -Force $work, $Out | Out-Null
 $fixtures = Join-Path $root 'tests\fixtures'
@@ -75,7 +76,7 @@ $started = @()
 try {
   $env:POE_GAME_TITLE = 'PoE Fake Game'; $env:POE_TEST_DIR = $work; $env:HTTPS_PROXY = $env:HTTP_PROXY = 'http://127.0.0.1:9'
   Answers 'rare-chest-crafted'
-  $started += [PopupShots]::Start('popup-shots', "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe", "-NoProfile -ExecutionPolicy Bypass -STA -File `"$root\scripts\fake-game.ps1`" -X 0 -Y 0 -Width $Width -Height $Height -HideText")
+  $started += [PopupShots]::Start('popup-shots', "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe", "-NoProfile -ExecutionPolicy Bypass -STA -File `"$app\scripts\fake-game.ps1`" -X 0 -Y 0 -Width $Width -Height $Height -HideText")
   $started += [PopupShots]::Start('popup-shots', $exe, '')
   $sw = [Diagnostics.Stopwatch]::StartNew()
   while ([PopupShots]::Find($desk, 'PoE Fake Game') -eq 0) { if ($sw.ElapsedMilliseconds -gt 15000) { throw 'No fake game' }; Start-Sleep -Milliseconds 100 }

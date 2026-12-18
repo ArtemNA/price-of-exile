@@ -6,7 +6,7 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 if (-not $Exe) { $Exe = Join-Path $root 'src-tauri\target\debug\price-of-exile.exe' }
 $id = 'com.artemna.poe-trade-overlay.popup-shots.dev'
-$work = Join-Path $root '.scratch\two-games'; $fixtures = Join-Path $root 'tests\fixtures'
+$work = Join-Path $root '.scratch\two-games'; $fixtures = Join-Path $root 'games\poe1\tests\fixtures'
 $settings = Join-Path $env:APPDATA "$id\settings.json"
 $log = Join-Path $env:LOCALAPPDATA "$id\logs\Price of Exile Test.log"
 $utf8 = New-Object Text.UTF8Encoding $false
