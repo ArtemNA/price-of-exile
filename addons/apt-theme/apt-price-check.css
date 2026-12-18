@@ -453,9 +453,8 @@
   border: 1px solid var(--card-panel-line, var(--apt-700));
   border-radius: 0.25rem;
 }
-/* Beside the card: clear of the column on the panel's side. Beside the exchange the place is its parent's. */
+/* Beside the card: clear of the column. Beside the exchange the place is its parent's. */
 .apt-price-check .apt-card-related-anchor > .apt-card-related { left: calc(100% + var(--card-gap)); }
-.apt-price-check .apt-card[data-rail='left'] .apt-card-related-anchor > .apt-card-related { left: auto; right: calc(100% + var(--card-gap)); }
 .apt-price-check .apt-card-related .apt-card-price-title { text-align: center; margin-bottom: 0.2rem; }
 .apt-price-check .apt-card-related-list { max-height: 45vh; overflow-y: auto; }
 .apt-price-check .apt-card-related-row { display: grid; grid-template-columns: 1.75rem minmax(0, 1fr) auto; align-items: center; gap: 0.4rem; padding: 0.1rem 0.25rem; border-radius: 0.2rem; }
@@ -562,12 +561,6 @@
 .apt-price-check .apt-card-choices { display: flex; gap: 0.25rem; }
 /* The rail as a side panel of its own beside the card (as the listing preview stands beside the column): its own
    ground and edges from the first row under the name plate to the card's last row. */
-/* A column on the screen's right puts the rail on its left. */
-.apt-price-check .apt-card[data-rail='left'] .apt-card-row {
-  direction: rtl;
-  margin-left: calc(-1 * (var(--card-gap) + var(--card-rail)));
-}
-.apt-price-check .apt-card[data-rail='left'] .apt-card-row > * { direction: ltr; }
 .apt-price-check .apt-card-row > .apt-card-rail {
   align-self: stretch;
   align-content: center;

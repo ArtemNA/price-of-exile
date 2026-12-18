@@ -1,38 +1,29 @@
-import { afterEveryRender, Component, computed, DestroyRef, effect, ElementRef, inject, input, type Signal, signal } from '@angular/core';
+import { afterEveryRender, Component, computed, DestroyRef, effect, ElementRef, inject, signal } from '@angular/core';
 import { PRICE_CHECK_FULL_HEIGHT } from '../../src/app/constants';
 import { TrPipe } from '../../src/app/core/i18n';
 import { settings, updateSettings } from '../../src/app/core/settings';
-import { host, type PopupSide } from '../../src/app/host';
+import { host } from '../../src/app/host';
 import { popupCheck, revealPopup } from '../../src/app/popup-window/reveal';
 import { type ColumnOffset, columnHeight, dragColumn, keepInside, resizeColumn } from '../../src/app/price-check/column-drag';
 import { listingCardHover } from '../../src/app/price-check/listing-card-hover';
 import { AptTitleBar } from './apt-title-bar';
-import { COLUMN_WIDTH, windowWidth } from './window-width';
+import { COLUMN_WIDTH, WINDOW_WIDTH } from './window-width';
 
 /** Under the last block: the ground's padding and the strip that sets the bottom, CSS px. */
 const BELOW_CARD = 14;
 
-/**
- * Fits the window to the column and the room beside it, again for each check, and shows the popup once the
- * window has its size for the side it is on. Returns that side.
- */
-export function fitColumn(): Signal<PopupSide> {
-  const side = signal<PopupSide>('centre');
+/** Fits the window to the column and the room beside it, again for each check, and shows the popup once it has its size. */
+export function fitColumn(): void {
   effect(() => {
     popupCheck();
-    const asked = side();
-    void host.fitPopup('price-check', windowWidth(asked), PRICE_CHECK_FULL_HEIGHT).then((now) => {
-      if (now === asked) revealPopup();
-      else side.set(now); // fits once more, with the room on the right sides
-    });
+    void host.fitPopup('price-check', WINDOW_WIDTH, PRICE_CHECK_FULL_HEIGHT).then(() => revealPopup());
   });
-  return side.asReadonly();
 }
 
 /**
  * The price check's column: the title bar, which drags it inside the (transparent) window, its content, and a
  * strip at the bottom that sets how far down it reaches. The window itself does not move: what stands beside
- * the column moves with it. The place is kept per side of the game.
+ * the column moves with it.
  */
 @Component({
   selector: 'apt-column',
@@ -52,16 +43,15 @@ export function fitColumn(): Signal<PopupSide> {
   },
 })
 export class AptColumn {
-  readonly side = input.required<PopupSide>();
   protected readonly width = COLUMN_WIDTH;
   private readonly element = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
   /** The page's size: a place kept in a larger game is brought back inside this one. */
   private readonly window = signal({ width: window.innerWidth, height: window.innerHeight });
 
-  /** While the column is dragged: its place so far (saved on release); else the one saved for this side. */
+  /** While the column is dragged: its place so far (saved on release); else the saved one. */
   private readonly dragged = signal<ColumnOffset | null>(null);
-  readonly offset = computed<ColumnOffset>(() => this.dragged() ?? keepInside(settings().columnOffsets[this.side()] ?? { x: 0, y: 0 }, this.side(), this.width, this.window()));
+  readonly offset = computed<ColumnOffset>(() => this.dragged() ?? keepInside(settings().columnOffset, this.width, this.window()));
   /** For what stands beside the column without being inside it. */
   readonly transform = computed(() => {
     const { x, y } = this.offset();
@@ -148,18 +138,15 @@ export class AptColumn {
   protected dragReset(event: MouseEvent): void {
     if (AptColumn.ownControl(event)) return;
     const { height } = this.offset();
-    this.save(height ? { x: 0, y: 0, height } : null);
+    this.save({ x: 0, y: 0, ...(height ? { height } : {}) });
   }
 
   protected resizeReset(): void {
     const { x, y } = this.offset();
-    this.save(x || y ? { x, y } : null);
+    this.save({ x, y });
   }
 
-  private save(offset: ColumnOffset | null): void {
-    const columnOffsets = { ...settings().columnOffsets };
-    if (offset) columnOffsets[this.side()] = offset;
-    else delete columnOffsets[this.side()];
-    updateSettings({ columnOffsets });
+  private save(columnOffset: ColumnOffset): void {
+    updateSettings({ columnOffset });
   }
 }

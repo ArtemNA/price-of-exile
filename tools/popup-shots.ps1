@@ -10,7 +10,7 @@
 #   item  a file of tests/fixtures/items, or a path from the project's root (none: the popup stays as it is); js: run in the popup page after it is drawn
 #   click  selectors clicked one after another at their place on the screen, before js: unlike element.click() the
 #          click goes to whatever covers the element
-#   cursor [x, y] for this and the next steps; command: a raw line for test_instance.rs
+#   command: a raw line for test_instance.rs
 param([Parameter(Mandatory)][string]$Steps, [Parameter(Mandatory)][string]$Out, [string]$Theme = '', [int]$Width = 1920, [int]$Height = 1080, [string]$Settings = '{}')
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
@@ -63,7 +63,7 @@ $utf8 = New-Object Text.UTF8Encoding $false
 
 # The settings: the defaults at the current version, the theme asked for.
 $version = [int]([regex]::Match([IO.File]::ReadAllText("$root\src\app\constants.ts"), 'SETTINGS_VERSION = (\d+)').Groups[1].Value)
-$set = [ordered]@{ configVersion = $version; leagueId = 'Standard'; theme = $Theme; startMessage = $false; autoUpdate = $false; popupPosition = 'center' }
+$set = [ordered]@{ configVersion = $version; leagueId = 'Standard'; theme = $Theme; startMessage = $false; autoUpdate = $false }
 foreach ($p in ($Settings | ConvertFrom-Json).PSObject.Properties) { $set[$p.Name] = $p.Value }
 New-Item -ItemType Directory -Force $settingsDir | Out-Null
 [IO.File]::WriteAllText("$settingsDir\settings.json", (@{ settings = $set } | ConvertTo-Json -Depth 20), $utf8)
@@ -115,10 +115,9 @@ try {
   $sw = [Diagnostics.Stopwatch]::StartNew()
   while ([PopupShots]::Find($desk, 'PoE Fake Game') -eq 0) { if ($sw.ElapsedMilliseconds -gt 15000) { throw 'No fake game' }; Start-Sleep -Milliseconds 100 }
   WaitLog 'poe.ninja' 15000
-  Send 'front PoE Fake Game', "cursor $($Width - 200) 400"
+  Send 'front PoE Fake Game'
   foreach ($step in (Get-Content $Steps -Raw | ConvertFrom-Json)) {
     if ($step.fetch) { Answers $step.fetch }
-    if ($step.cursor) { Send "cursor $($step.cursor[0]) $($step.cursor[1])" }
     if ($step.command) { Send $step.command }
     if ($step.item) { Send "check price-check $(if ($step.item -match '[\\/]') { Join-Path $root $step.item } else { "$fixtures\items\$($step.item).txt" })"; Page '' }
     foreach ($selector in @($step.click | Where-Object { $_ })) {

@@ -2,7 +2,6 @@
 //! real keys and a real foreground window exist only on the user's desktop. The app reads and deletes
 //! `commands.txt` in that folder, one command per line:
 //!   front <window title>          that window (the fake game) is now in front
-//!   cursor <x> <y>                the pointer is here, screen px: picks the popup's side
 //!   check <action> <item file>    the action's hotkey was pressed over this item (`price-check`)
 //!   stash                         the stash search panel's hotkey
 //!   hide                          the popup hides as its close button hides it
@@ -17,7 +16,7 @@ use tauri::{AppHandle, Manager};
 
 use crate::constants::{ENV_TEST_DIR, TEST_COMMANDS_PERIOD};
 use crate::hotkeys::{self, HotkeyAction};
-use crate::platform::{self, Point};
+use crate::platform;
 use crate::state::AppState;
 use crate::{on_foreground, popup};
 
@@ -80,17 +79,12 @@ fn run(app: &AppHandle, line: &str) -> Result<(), String> {
             platform::set_test_foreground(platform::find_window(arg).ok_or("no such window")?);
             on_foreground(app, platform::current_foreground());
         }
-        "cursor" => {
-            let (x, y) = arg.split_once(' ').ok_or("expected: <x> <y>")?;
-            let parse = |v: &str| v.parse::<i32>().map_err(|e| e.to_string());
-            platform::set_test_cursor(Point { x: parse(x)?, y: parse(y)? });
-        }
         "check" => {
             let (action, path) = arg.split_once(' ').ok_or("expected: <action> <item file>")?;
             let action = HotkeyAction::deserialize(serde_json::Value::from(action)).map_err(|e| e.to_string())?;
             let text = std::fs::read_to_string(path).map_err(|e| e.to_string())?;
             let game = app.state::<AppState>().game_hwnd().ok_or("the game is not in front")?;
-            hotkeys::act_on_text(app, game, platform::cursor_pos(), action, text, 0);
+            hotkeys::act_on_text(app, game, action, text, 0);
         }
         "stash" => hotkeys::open_stash_panel(app),
         "hide" => popup::hide(app, false),

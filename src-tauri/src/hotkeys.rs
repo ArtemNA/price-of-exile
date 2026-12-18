@@ -12,7 +12,7 @@ use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut,
 
 use crate::chat::{self, ChatCommand};
 use crate::constants::{MAIN_WINDOW, POPUP_WINDOW};
-use crate::platform::{self, KeyAction, Point, Rect, vk};
+use crate::platform::{self, KeyAction, Rect, vk};
 use crate::state::AppState;
 use crate::{browser, clipboard, log_to_ui, popup, stash, tray};
 
@@ -143,7 +143,6 @@ fn copy_sequence(shortcut: &Shortcut) -> Vec<KeyAction> {
 struct ItemTextPayload {
     target: CheckTarget,
     text: String,
-    cursor: Point,
     game_rect: Rect,
     elapsed_ms: u128,
 }
@@ -351,15 +350,13 @@ pub fn open_stash_panel(app: &AppHandle) {
     let Some(game_rect) = platform::client_rect(game) else {
         return;
     };
-    let cursor = platform::cursor_pos();
     let payload = ItemTextPayload {
         target: CheckTarget::StashSearch,
         text: String::new(),
-        cursor,
         game_rect,
         elapsed_ms: 0,
     };
-    popup::show_check(app, game_rect, cursor, CheckTarget::StashSearch, payload);
+    popup::show_check(app, game_rect, CheckTarget::StashSearch, payload);
 }
 
 fn check_item(app: &AppHandle, shortcut: &Shortcut, action: HotkeyAction) {
@@ -371,7 +368,6 @@ fn check_item(app: &AppHandle, shortcut: &Shortcut, action: HotkeyAction) {
         return;
     }
 
-    let cursor = platform::cursor_pos();
     let started = Instant::now();
     let result = clipboard::read_item_text(|| platform::send_keys(&copy_sequence(shortcut)));
     let elapsed_ms = started.elapsed().as_millis();
@@ -385,14 +381,13 @@ fn check_item(app: &AppHandle, shortcut: &Shortcut, action: HotkeyAction) {
         }
     };
     log_to_ui(app, format!("Item text read in {elapsed_ms} ms"));
-    act_on_text(app, game, cursor, action, text, elapsed_ms);
+    act_on_text(app, game, action, text, elapsed_ms);
 }
 
 /// The copied text goes to the popup page: a check shows the popup, a link or search action does not.
 pub fn act_on_text(
     app: &AppHandle,
     game: platform::RawHwnd,
-    cursor: Point,
     action: HotkeyAction,
     text: String,
     elapsed_ms: u128,
@@ -412,11 +407,10 @@ pub fn act_on_text(
     let payload = ItemTextPayload {
         target,
         text,
-        cursor,
         game_rect,
         elapsed_ms,
     };
-    popup::show_check(app, game_rect, cursor, target, payload);
+    popup::show_check(app, game_rect, target, payload);
 }
 
 #[cfg(test)]

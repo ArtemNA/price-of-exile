@@ -13,7 +13,6 @@ import {
   HotkeyAction,
   Lang,
   POE_INTL_WEB_API,
-  PopupPosition,
   releaseUrl,
   SEARCH_STAT_RANGE_MAX,
   STASH_SEARCH_MAX_LENGTH,
@@ -75,10 +74,6 @@ export class SettingsWindow {
   protected readonly hotkeyRows = HOTKEYS;
   protected readonly currencies = DEFAULT_CURRENCY_OPTIONS;
   protected readonly statRangeMax = SEARCH_STAT_RANGE_MAX;
-  protected readonly positions: Array<{ value: PopupPosition; label: string }> = [
-    { value: 'center', label: 'Centre of the game' },
-    { value: 'opposite-cursor', label: 'Opposite the cursor' },
-  ];
   protected readonly stashTextMax = STASH_SEARCH_MAX_LENGTH;
   protected readonly uiLangs = UI_LANGS;
   protected readonly gameLangs = GAME_LANGS;
@@ -127,14 +122,14 @@ export class SettingsWindow {
 
     // The host keeps no settings of its own: every change of the title or the hotkeys goes there.
     effect(() => {
-      const { gameTitle, hotkeys, commands, stashSearch, popupPosition } = settings();
+      const { gameTitle, hotkeys, commands, stashSearch } = settings();
       const stashPresets = stashSearch
         .filter((group) => group.enableHotkeys)
         .flatMap((group) => group.entries)
         .filter((entry) => entry.hotkey && entry.text.trim())
         .map((entry) => ({ hotkey: entry.hotkey!, text: entry.text }));
       host
-        .setHostConfig(gameTitle, hotkeys, commands.filter((command) => command.text.trim()), stashPresets, popupPosition)
+        .setHostConfig(gameTitle, hotkeys, commands.filter((command) => command.text.trim()), stashPresets)
         .then((errors) => {
           this.hotkeyErrors.set(errors);
           return host.getStatus();
@@ -196,10 +191,6 @@ export class SettingsWindow {
 
   protected setTheme(theme: string): void {
     updateSettings({ theme });
-  }
-
-  protected setPopupPosition(popupPosition: PopupPosition): void {
-    updateSettings({ popupPosition });
   }
 
   protected setAccountName(name: string): void {

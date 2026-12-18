@@ -1,6 +1,6 @@
 //! All WinAPI calls live here, so other modules stay platform-agnostic.
 
-use std::sync::{Mutex, OnceLock};
+use std::sync::OnceLock;
 use std::sync::atomic::{AtomicBool, AtomicIsize, AtomicU32, Ordering};
 
 use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, RECT, WPARAM};
@@ -16,7 +16,7 @@ use windows::Win32::UI::Input::KeyboardAndMouse::{
 use windows::Win32::UI::Shell::{QUNS_RUNNING_D3D_FULL_SCREEN, SHQueryUserNotificationState};
 use windows::Win32::UI::WindowsAndMessaging::{
     BringWindowToTop, CallNextHookEx, DispatchMessageW, EVENT_SYSTEM_FOREGROUND, FindWindowW, GWL_EXSTYLE,
-    GetClientRect, GetCursorPos, GetForegroundWindow, GetMessageW, GetWindowLongPtrW,
+    GetClientRect, GetForegroundWindow, GetMessageW, GetWindowLongPtrW,
     GetWindowRect, GetWindowTextW, GetWindowThreadProcessId, HC_ACTION, HWND_TOPMOST,
     KBDLLHOOKSTRUCT, MSG, MSLLHOOKSTRUCT, SW_HIDE, SWP_NOACTIVATE, SWP_SHOWWINDOW,
     SetForegroundWindow, SetWindowLongPtrW, SetWindowPos, SetWindowsHookExW, ShowWindow,
@@ -79,11 +79,10 @@ fn foreground_info(raw: RawHwnd) -> ForegroundInfo {
 }
 
 /// A test instance (`test_instance.rs`) runs on a hidden desktop next to a user who may be playing:
-/// it sends no input, takes no focus and installs no hooks; the window "in front" and the pointer
-/// are what the test says. Never set in a release.
+/// it sends no input, takes no focus and installs no hooks; the window "in front" is what
+/// the test says. Never set in a release.
 static TEST_INSTANCE: AtomicBool = AtomicBool::new(false);
 static TEST_FOREGROUND: AtomicIsize = AtomicIsize::new(0);
-static TEST_CURSOR: Mutex<Option<Point>> = Mutex::new(None);
 
 pub fn set_test_instance() {
     TEST_INSTANCE.store(true, Ordering::SeqCst);
@@ -93,9 +92,6 @@ pub fn is_test_instance() -> bool {
 }
 pub fn set_test_foreground(raw: RawHwnd) {
     TEST_FOREGROUND.store(raw, Ordering::SeqCst);
-}
-pub fn set_test_cursor(point: Point) {
-    *TEST_CURSOR.lock().unwrap() = Some(point);
 }
 
 /// The top-level window with exactly this title on our desktop, if any.
@@ -341,15 +337,6 @@ pub fn client_rect(raw: RawHwnd) -> Option<Rect> {
         width: rc.right - rc.left,
         height: rc.bottom - rc.top,
     })
-}
-
-pub fn cursor_pos() -> Point {
-    if let Some(point) = *TEST_CURSOR.lock().unwrap() {
-        return point;
-    }
-    let mut p = POINT::default();
-    let _ = unsafe { GetCursorPos(&mut p) };
-    Point { x: p.x, y: p.y }
 }
 
 pub mod vk {

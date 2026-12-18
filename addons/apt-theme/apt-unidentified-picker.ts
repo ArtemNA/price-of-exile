@@ -9,10 +9,8 @@ import { AptColumn, fitColumn } from './apt-column';
   selector: 'app-apt-unidentified-picker',
   imports: [TranslatePipe, AptColumn],
   template: `
-    @if (side() !== 'left') {
-      <div class="flex-1" data-apt-backdrop></div>
-    }
-    <apt-column [side]="side()">
+    <div class="flex-1" data-apt-backdrop></div>
+    <apt-column>
       <div class="apt-checks flex min-h-0 flex-col">
         <div class="apt-card-block apt-plain-block apt-card-question">{{ 'item.identification' | t: baseName() }}</div>
         <div class="grid grid-cols-2 gap-2 overflow-auto">
@@ -25,9 +23,7 @@ import { AptColumn, fitColumn } from './apt-column';
         </div>
       </div>
     </apt-column>
-    @if (side() !== 'right') {
-      <div class="flex-1" data-apt-backdrop></div>
-    }
+    <div class="flex-1" data-apt-backdrop></div>
   `,
   host: { class: 'apt-price-check relative flex min-h-0 flex-1 flex-row', '(mousedown)': 'backdropDown($event)' },
 })
@@ -36,7 +32,10 @@ export class AptUnidentifiedPicker {
   readonly variants = input.required<BaseType[]>();
   /** The popup's callback. */
   readonly pick = input.required<(unique: BaseType) => void>();
-  protected readonly side = fitColumn();
+
+  constructor() {
+    fitColumn();
+  }
 
   /** A click beside the column is a click into the game: it closes. */
   protected backdropDown(event: MouseEvent): void {

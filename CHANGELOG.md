@@ -9,7 +9,8 @@ Each release takes its "What's new" from the section of its tag.
 - Which search an item opens on: a unique or a corrupted item with every mod (a unique that finds nothing that way is searched once more with the card's choice), a normal or fractured item and one with quality over 20 as a crafting base, the rest with Auto. No mod of a fractured item shows twice any more; its F switches between fractured and regular.
 - The rarity is the item's own and can be changed: any, not unique, normal, magic, rare. Corrupted is a click on its line: not corrupted, corrupted, either (a corrupted item starts on corrupted).
 - Two themes: Game, new and the default, in the game's tooltip colours with its header art, and Graphite. The Awakened PoE Trade theme is gone. Everyone starts on Game once; Graphite can be picked again in Settings → Overlay.
-- The price check can be moved by its title bar and opens there again (kept for each side of the game); the strip under it sets how far down it reaches. A double click on either puts it back. By default it takes at most 80% of the game's height. The stash search panel moves by its title bar too.
+- The price check can be moved by its title bar and opens there again; the strip under it sets how far down it reaches. A double click on either puts it back. By default it takes at most 80% of the game's height. The stash search panel moves by its title bar too.
+- The "Popup position" setting is gone: every popup opens in the centre of the game, the min / max panel is always on the right of the price check.
 - Search stays above the listings and lights up when they are older than the filters. Related items stand in a panel beside the card. Anointments show their oils and price under the line.
 - The popup no longer shows the previous item or its default size for a moment when it opens.
 - The card of a listed item is in the same look and stands left of the price check when there is room, also when that was moved.

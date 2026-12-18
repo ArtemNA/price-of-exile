@@ -31,7 +31,7 @@ pub fn init(app: &AppHandle) -> tauri::Result<()> {
 }
 
 /// Which side the card goes and the card window's rect. The side: the left of the listing
-/// `column` when the card fits there (the min / max panel is on the right of a centred one), else the side
+/// `column` when the card fits there (the min / max panel is on its right), else the side
 /// with more room. Measured from the column, not from the popup window, which has transparent room around it
 /// and may reach the game's edges: so the card follows a column the user dragged. The position: right against
 /// the column; the card covers the min / max panel and related items while it shows rather than stand
@@ -62,8 +62,8 @@ fn card_hwnd(app: &AppHandle) -> Option<platform::RawHwnd> {
 
 /// The listing column's rect on screen: the popup's rows span `row_left`..`row_right` (logical px of
 /// the page). The card goes beside the column, not beside the window: the APT layout's window also
-/// holds related items left or right of the column (owner's bug report 21.11.2026: with "Opposite the
-/// cursor" and related items shown, the card landed beyond them, away from its row).
+/// has room beside the column (owner's bug report 21.11.2026: the card landed beyond the related items,
+/// away from its row).
 pub fn column_rect(popup: Rect, row_left: f64, row_right: f64, scale: f64) -> Rect {
     let left = (row_left * scale).round() as i32;
     let right = (row_right * scale).round() as i32;
@@ -162,12 +162,9 @@ mod tests {
 
     #[test]
     fn goes_left_of_the_column_where_it_fits() {
-        // Next to the inventory (column 774..1254).
-        let (rect, side) = placement(GAME, column(774, 480), 460);
-        assert_eq!((side, rect.x, rect.width, rect.height), ("left", 314, 460, 1080));
-        // Next to the stash (666..1146): over the stash. Centred, a pixel off the middle: left too.
-        let (rect, side) = placement(GAME, column(666, 480), 460);
-        assert_eq!((side, rect.x), ("left", 206));
+        let (rect, side) = placement(GAME, column(720, 480), 460);
+        assert_eq!((side, rect.x, rect.width, rect.height), ("left", 260, 460, 1080));
+        // A pixel or two off the middle (the rows leave room for the scroll bar): left too.
         assert_eq!(placement(GAME, column(718, 480), 460).1, "left");
     }
 
@@ -204,7 +201,6 @@ mod tests {
     #[test]
     fn the_card_never_covers_the_column_in_any_position() {
         use crate::hotkeys::CheckTarget;
-        use crate::platform::Point;
         const COLUMN: f64 = 480.0;
         const BESIDE: f64 = 520.0;
         for (width, height) in [(1920, 1080), (2560, 1440), (3440, 1440), (1280, 720)] {
@@ -213,37 +209,23 @@ mod tests {
                 height,
                 ..GAME
             };
-            for (centred, cursor_x, left, rooms) in [
-                (true, width / 4, BESIDE, 2.0),
-                (false, width / 4, 0.0, 1.0),
-                (false, width * 3 / 4, BESIDE, 1.0),
-            ] {
-                let cursor = Point {
-                    x: cursor_x,
-                    y: height / 2,
-                };
-                let asked = COLUMN + rooms * BESIDE;
-                let popup = crate::popup::geometry(
-                    game,
-                    cursor,
-                    1.0,
-                    CheckTarget::PriceCheck,
-                    (asked, 100_000.0),
-                    centred,
-                );
-                // A narrower window takes the room from beside the column: evenly when centred.
-                let left = (left - (asked - f64::from(popup.width)) / rooms).max(0.0).min(left);
-                for dragged in [-200.0, 0.0, 200.0] {
-                    let at = (left + dragged).clamp(0.0, f64::from(popup.width) - COLUMN);
-                    let column = column_rect(popup, at, at + COLUMN, 1.0);
-                    let (card, side) = placement(game, column, 460);
-                    let case = format!("game {width} centred {centred} cursor {cursor_x} dragged {dragged}: column {}..{}, card {side} {}", column.x, column.x + column.width, card.x);
-                    let apart = card.x + card.width <= column.x || card.x >= column.x + column.width;
-                    let room = column.x.max(game.width - column.x - column.width);
-                    // Only a game too narrow for both has the card over the column; its window lets the pointer through.
-                    assert!(apart || room < 460, "the card covers the column: {case}");
-                    assert_eq!(placement(game, column, 460), (card, side), "{case}");
-                }
+            let popup = crate::popup::geometry(
+                game,
+                1.0,
+                CheckTarget::PriceCheck,
+                (COLUMN + 2.0 * BESIDE, 100_000.0),
+            );
+            let room = f64::from(popup.width) - COLUMN;
+            for dragged in [-200.0, 0.0, 200.0] {
+                let at = (room / 2.0 + dragged).clamp(0.0, room);
+                let column = column_rect(popup, at, at + COLUMN, 1.0);
+                let (card, side) = placement(game, column, 460);
+                let case = format!("game {width} dragged {dragged}: column {}..{}, card {side} {}", column.x, column.x + column.width, card.x);
+                let apart = card.x + card.width <= column.x || card.x >= column.x + column.width;
+                let room = column.x.max(game.width - column.x - column.width);
+                // Only a game too narrow for both has the card over the column; its window lets the pointer through.
+                assert!(apart || room < 460, "the card covers the column: {case}");
+                assert_eq!(placement(game, column, 460), (card, side), "{case}");
             }
         }
     }

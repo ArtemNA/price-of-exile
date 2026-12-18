@@ -7,12 +7,10 @@ import {
   DEFAULT_LANG,
   DEFAULT_UI_LANG,
   DEFAULT_MAP_CHECK,
-  DEFAULT_POPUP_POSITION,
   DEFAULT_STASH_SEARCH,
   HotkeyAction,
   Lang,
   UiLang,
-  PopupPosition,
   LEGACY_SETTINGS_STORAGE_KEY,
   PRICE_CHECK_DEFAULTS,
   SETTINGS_CHANGED_EVENT,
@@ -22,7 +20,7 @@ import {
   THEME_RESET_VERSION,
   MAIN_WINDOW_LABEL,
 } from '../constants';
-import { type ColumnOffsets, validOffset, validOffsets } from '../price-check/column-drag';
+import { type ColumnOffset, validOffset } from '../price-check/column-drag';
 
 /** Price check options the user can change (APT `PriceCheckWidget`, the subset ported so far). */
 export interface PriceCheckSettings {
@@ -68,7 +66,6 @@ export interface Settings {
   startMessage: boolean;
   /** Install a new version when the overlay starts (never in the middle of a session, F-62). */
   autoUpdate: boolean;
-  popupPosition: PopupPosition;
   /** The app's look (src/app/themes.ts); '' = the default. */
   theme: string;
   hotkeys: Record<HotkeyAction, string | null>;
@@ -77,8 +74,8 @@ export interface Settings {
   priceCheck: PriceCheckSettings;
   /** Map check profile and marked map mods (APT `ItemCheckWidget.maps`). */
   mapCheck: MapCheckConfig;
-  /** Where the user dragged the price check's column, per side of the game it opens on (column-drag.ts). */
-  columnOffsets: ColumnOffsets;
+  /** Where the user dragged the price check's column (column-drag.ts). */
+  columnOffset: ColumnOffset;
   /** Where the user dragged the stash search panel from the game's centre, CSS px. */
   stashOffset: { x: number; y: number };
 }
@@ -103,7 +100,6 @@ export function defaultSettings(): Settings {
     gameTitle: DEFAULT_GAME_TITLE,
     startMessage: true,
     autoUpdate: true,
-    popupPosition: DEFAULT_POPUP_POSITION,
     theme: '',
     hotkeys: { ...DEFAULT_HOTKEYS },
     commands: DEFAULT_CHAT_COMMANDS.map((command) => ({ ...command })),
@@ -119,7 +115,7 @@ export function defaultSettings(): Settings {
       listingCard,
     },
     mapCheck: DEFAULT_MAP_CHECK,
-    columnOffsets: {},
+    columnOffset: { x: 0, y: 0 },
     stashOffset: { x: 0, y: 0 },
   };
 }
@@ -146,7 +142,7 @@ export function upgradeSettings(raw: unknown): Settings {
     stashSearch: Array.isArray(stored.stashSearch) ? stored.stashSearch : defaults.stashSearch,
     priceCheck: withValidListingCard({ ...defaults.priceCheck, ...stored.priceCheck }, defaults.priceCheck.listingCard),
     mapCheck: { ...defaults.mapCheck, ...stored.mapCheck },
-    columnOffsets: validOffsets(stored.columnOffsets),
+    columnOffset: validOffset(stored.columnOffset) ?? defaults.columnOffset,
     stashOffset: validOffset(stored.stashOffset) ?? defaults.stashOffset,
   };
 }

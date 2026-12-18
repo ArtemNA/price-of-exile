@@ -1,10 +1,21 @@
 <!-- The price check: one column of blocks on a dark ground. The name plate; the item as the game's tooltip, each
-     line its own switch; the poe.ninja price; Search; the listings. Beside the column, on the side facing the
-     screen centre: the min / max panel, related items, the "Rate limiting" tab. -->
-@if (popupSide() !== 'left') {
-  <ng-container *ngTemplateOutlet="side; context: { tab: true, towards: 'left' }" />
-}
-<apt-column #column [side]="popupSide()">
+     line its own switch; the poe.ninja price; Search; the listings. On its right: the min / max panel and
+     related items. -->
+<!-- Left of the column: the "Rate limiting" tab -->
+<div class="relative min-w-0 flex-1" data-apt-backdrop>
+  <button class="apt-rate-tab right-0" [class.apt-rate-limited]="isLimited()" (click)="showRateLimits.set(!showRateLimits())">Rate limiting</button>
+  @if (showRateLimits()) {
+    <div class="apt-sans absolute right-0 bottom-0 z-20 mb-8 border-4 border-(--apt-900) bg-(--apt-800) p-4 text-(--apt-400)">
+      @for (limit of rateLimits(); track limit.policy) {
+        <div [class.text-[#fc8181]]="limit.hasQueue">Policy: {{ limit.policy }}</div>
+        @for (rule of limit.rules; track $index) {
+          <div>{{ rule.active }} / {{ rule.max }} over {{ rule.window }}s{{ rule.queue ? ' (queue: ' + rule.queue + ')' : '' }}</div>
+        }
+      }
+    </div>
+  }
+</div>
+<apt-column #column>
   @if (error(); as message) {
     <div class="apt-error-box m-2">{{ message | tr }}</div>
   }
@@ -79,35 +90,16 @@
     </div>
   }
 </apt-column>
-@if (popupSide() !== 'right') {
-  <ng-container *ngTemplateOutlet="side; context: { tab: popupSide() === 'left', towards: 'right' }" />
-}
-
-<!-- The transparent rest of the window beside the column; `towards`: which side of the column it is. -->
-<ng-template #side let-tab="tab" let-towards="towards">
-  <div class="relative min-w-0 flex-1" data-apt-backdrop>
-    @if (activeTab() === 'bulk' && towards === relatedSide()) {
-      <div class="absolute top-6" [class]="towards === 'left' ? 'right-2' : 'left-2'" [style.transform]="column.transform()"><ng-container *ngTemplateOutlet="relatedPanel" /></div>
-    }
-    @if (tab) {
-      <button class="apt-rate-tab" [class]="towards === 'left' ? 'right-0' : 'left-0'" [class.apt-rate-limited]="isLimited()" (click)="showRateLimits.set(!showRateLimits())">Rate limiting</button>
-      @if (showRateLimits()) {
-        <div class="apt-sans absolute bottom-0 z-20 mb-8 border-4 border-(--apt-900) bg-(--apt-800) p-4 text-(--apt-400)" [class]="towards === 'left' ? 'right-0' : 'left-0'">
-          @for (limit of rateLimits(); track limit.policy) {
-            <div [class.text-[#fc8181]]="limit.hasQueue">Policy: {{ limit.policy }}</div>
-            @for (rule of limit.rules; track $index) {
-              <div>{{ rule.active }} / {{ rule.max }} over {{ rule.window }}s{{ rule.queue ? ' (queue: ' + rule.queue + ')' : '' }}</div>
-            }
-          }
-        </div>
-      }
-    }
-  </div>
-</ng-template>
+<!-- Right of it, under the min / max panel of the card: the exchange's related items -->
+<div class="relative min-w-0 flex-1" data-apt-backdrop>
+  @if (activeTab() === 'bulk') {
+    <div class="absolute top-6 left-2" [style.transform]="column.transform()"><ng-container *ngTemplateOutlet="relatedPanel" /></div>
+  }
+</div>
 
 <!-- The card -->
 <ng-template #searchCard>
-  <div class="apt-card" data-test="card" [attr.data-rarity]="rarityKey()" [attr.data-rail]="relatedSide()">
+  <div class="apt-card" data-test="card" [attr.data-rarity]="rarityKey()">
     <div class="apt-card-block apt-card-block-head">
       <div class="apt-card-head" [attr.data-rarity]="rarityKey()">
         <div class="apt-card-name" [style.font-size]="nameSize()" [title]="view().name">{{ view().name }}</div>

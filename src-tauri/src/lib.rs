@@ -146,7 +146,7 @@ fn get_status(state: tauri::State<AppState>) -> Status {
 }
 
 /// Settings the host needs (APT `update-host-config`): game window title, hotkeys, chat commands
-/// and stash search presets, and where the popup goes ("center" or "opposite-cursor").
+/// and stash search presets.
 /// Returns a message for every hotkey that cannot be used.
 #[tauri::command]
 fn set_host_config(
@@ -155,11 +155,9 @@ fn set_host_config(
     hotkeys: HashMap<hotkeys::HotkeyAction, Option<String>>,
     commands: Vec<hotkeys::ChatHotkey>,
     stash_presets: Vec<hotkeys::StashHotkey>,
-    popup_position: String,
 ) -> Vec<String> {
     let state = app.state::<AppState>();
     state.set_game_title(game_title.trim().to_string());
-    state.set_popup_centred(popup_position != "opposite-cursor");
     let errors = hotkeys::set_hotkeys(&app, &hotkeys, &commands, &stash_presets);
     // The title may now match (or no longer match) the window in front.
     on_foreground(&app, platform::current_foreground());
@@ -189,8 +187,8 @@ fn popup_release_focus(app: AppHandle) {
 
 /// The popup page asks for a size that fits its content of `target`, in logical pixels.
 #[tauri::command]
-fn fit_popup(app: AppHandle, target: hotkeys::CheckTarget, width: f64, height: f64) -> &'static str {
-    popup::fit(&app, target, width, height)
+fn fit_popup(app: AppHandle, target: hotkeys::CheckTarget, width: f64, height: f64) {
+    popup::fit(&app, target, width, height);
 }
 
 /// The stash search panel dragged by its title bar: moves the shown popup (`popup::nudge`).

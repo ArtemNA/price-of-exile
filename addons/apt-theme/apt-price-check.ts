@@ -83,8 +83,6 @@ export function numberParts(text: string): TextPart[] {
   },
 })
 export class AptPriceCheck extends PriceCheckPanel {
-  /** The side of the game the popup is on. */
-  protected readonly popupSide = fitColumn();
 
   /** Price of Exile: a click anywhere but the online or currency popover closes them, as tippy does (owner, 30.11.2026). */
   protected closeFilterPopovers(event: MouseEvent): void {
@@ -99,9 +97,6 @@ export class AptPriceCheck extends PriceCheckPanel {
     if (target === event.currentTarget || target.hasAttribute('data-apt-backdrop')) void host.hidePopup();
   }
 
-  /** The side of the column the min / max panel and related items are on: the one facing the screen centre. */
-  protected readonly relatedSide = computed(() => (this.popupSide() === 'right' ? 'left' : 'right'));
-
   protected readonly showRateLimits = signal(false);
   protected readonly onlineOpen = signal(false);
   /** Price of Exile: the price currency popover, a button of its own next to the online one (owner, 30.11.2026). */
@@ -109,6 +104,7 @@ export class AptPriceCheck extends PriceCheckPanel {
 
   constructor() {
     super();
+    fitColumn();
     effect(() => {
       this.item();
       untracked(() => {

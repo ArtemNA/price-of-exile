@@ -1,7 +1,5 @@
 // Where the user left the price check's column inside its window: dragged by the title bar, its bottom by the
-// strip under it. Kept per side of the game the popup opens on (addons/apt-theme/apt-column.ts draws it).
-
-import type { PopupSide } from '../host';
+// strip under it (addons/apt-theme/apt-column.ts draws it).
 
 /** How far the column stands from where the popup puts it, CSS px. */
 export interface ColumnOffset {
@@ -11,25 +9,12 @@ export interface ColumnOffset {
   height?: number;
 }
 
-export type ColumnOffsets = Partial<Record<PopupSide, ColumnOffset>>;
-
-const SIDES: readonly PopupSide[] = ['left', 'right', 'centre'];
-
 /** A stored place as the app can use it: finite numbers, or nothing. */
 export function validOffset(stored: unknown): ColumnOffset | null {
   const value = stored as Partial<ColumnOffset> | null | undefined;
   if (!value || !Number.isFinite(value.x) || !Number.isFinite(value.y)) return null;
   const height = Number.isFinite(value.height) && value.height! > 0 ? { height: value.height } : {};
   return { x: value.x!, y: value.y!, ...height };
-}
-
-export function validOffsets(stored: unknown): ColumnOffsets {
-  const offsets: ColumnOffsets = {};
-  for (const side of SIDES) {
-    const offset = validOffset((stored as ColumnOffsets | null | undefined)?.[side]);
-    if (offset) offsets[side] = offset;
-  }
-  return offsets;
 }
 
 /** The column's box where the popup puts it (no offset), and the window's size, CSS px. */
@@ -61,9 +46,8 @@ export function dragColumn(start: ColumnOffset, dx: number, dy: number, bounds: 
 export const TITLE_HEIGHT = 24;
 
 /** A kept place inside this window, which may be smaller than the one it was left in (another resolution or scale). */
-export function keepInside(offset: ColumnOffset, side: PopupSide, width: number, window: { width: number; height: number }): ColumnOffset {
-  const room = Math.max(0, window.width - width);
-  const left = side === 'left' ? 0 : side === 'right' ? room : room / 2;
+export function keepInside(offset: ColumnOffset, width: number, window: { width: number; height: number }): ColumnOffset {
+  const left = Math.max(0, window.width - width) / 2;
   return dragColumn(offset, 0, 0, { left, top: 0, width, titleHeight: TITLE_HEIGHT, windowWidth: window.width, windowHeight: window.height });
 }
 

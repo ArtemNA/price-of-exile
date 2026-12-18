@@ -88,10 +88,6 @@ pub const STASH_PANEL_HEIGHT_LOGICAL: f64 = 300.0;
 pub const DPI_REPOSITION_DELAY: Duration = Duration::from_millis(80);
 /// Gap between the popup and the game window edge, logical pixels.
 pub const POPUP_MARGIN_LOGICAL: f64 = 24.0;
-/// Width of the game's own side panels (stash on the left, inventory on the right) as a share
-/// of the game height: 986 px at 1600 px tall, as APT measures it. "Opposite the cursor" puts the
-/// popup right next to the panel the item is in, not at the far edge of the game.
-pub const POE_PANEL_WIDTH_RATIO: f64 = 986.0 / 1600.0;
 /// The popup's top edge sits this share of the game height below the game's top.
 pub const POPUP_TOP_RATIO: f64 = 0.1;
 
@@ -116,8 +112,6 @@ pub const FOREGROUND_WATCHDOG_PERIOD: Duration = Duration::from_millis(250);
 
 /// Second attempt to give the keyboard back to the game if the first one was intercepted.
 pub const FOCUS_RETRY_DELAY: Duration = Duration::from_millis(150);
-/// The price check's column (addons/apt-theme/window-width.ts): the window is never narrower.
-pub const PRICE_CHECK_COLUMN_LOGICAL: f64 = 480.0;
 /// How long the popup window stays after its page was told to blank (about three frames).
 pub const HIDE_AFTER_BLANK: Duration = Duration::from_millis(50);
 

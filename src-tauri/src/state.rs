@@ -24,8 +24,6 @@ pub struct AppState {
     popup_shows: AtomicU64,
     /// The popup temporarily has keyboard focus (the user is typing into it).
     popup_focused: AtomicBool,
-    /// Popup centred on the game rather than opposite to the cursor (settings).
-    popup_centred: AtomicBool,
     /// Guards against a second price check while the clipboard is still being polled.
     busy: AtomicBool,
     placement: Mutex<Option<Placement>>,
@@ -50,7 +48,6 @@ impl Default for AppState {
             popup_visible: AtomicBool::new(false),
             popup_shows: AtomicU64::new(0),
             popup_focused: AtomicBool::new(false),
-            popup_centred: AtomicBool::new(true),
             busy: AtomicBool::new(false),
             placement: Mutex::new(None),
             fitted: Mutex::new(HashMap::new()),
@@ -149,12 +146,6 @@ impl AppState {
         *self.placement.lock().unwrap() = Some(placement);
     }
 
-    pub fn popup_centred(&self) -> bool {
-        self.popup_centred.load(Ordering::SeqCst)
-    }
-    pub fn set_popup_centred(&self, centred: bool) {
-        self.popup_centred.store(centred, Ordering::SeqCst);
-    }
 
     /// Returns false if a check is already running.
     pub fn try_begin_check(&self) -> bool {
