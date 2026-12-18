@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
-import { namedPrices, nextRequestAt } from '../src/app/core/exchange-prices';
+import { Settings as LuxonSettings } from 'luxon';
+import { afterEach, describe, expect, it } from 'vitest';
+import { namedPrices, nextRequestAt, syncedTimes } from '../src/app/core/exchange-prices';
 
 const HOUR = 3600;
 const at = (hour: number, minute: number) => (hour * HOUR + minute * 60) * 1000;
@@ -25,5 +26,23 @@ describe('Currency Exchange prices', () => {
   it('has the ids of the three main currencies', () => {
     const ids = JSON.parse(readFileSync(new URL('../public/data/exchange-ids.json', import.meta.url), 'utf-8')) as Record<string, string>;
     expect([ids['Currency/CurrencyAddModToRare'], ids['Currency/CurrencyModValues'], ids['Currency/CurrencyRerollRare']]).toEqual(['Exalted Orb', 'Divine Orb', 'Chaos Orb']);
+  });
+});
+
+describe('when the exchange was last updated', () => {
+  const synced = { league: 'A', at: Date.UTC(2026, 11, 18, 22, 1) / 1000, until: Date.UTC(2026, 11, 18, 22) / 1000 };
+  afterEach(() => void (LuxonSettings.defaultZone = 'system'));
+
+  it('is told in the time zone of the computer, not in UTC', () => {
+    LuxonSettings.defaultZone = 'Europe/Kyiv'; // past midnight there: the date is the next one too
+    expect(syncedTimes(synced, 'A', 'uk')).toEqual({ at: expect.stringMatching(/^19 груд.*00:01$/), until: '00:00' });
+    LuxonSettings.defaultZone = 'America/New_York';
+    expect(syncedTimes(synced, 'A', 'ru')).toEqual({ at: expect.stringMatching(/^18 дек.*17:01$/), until: '17:00' });
+  });
+
+  it('is nothing before the first update and for another league', () => {
+    expect(syncedTimes(null, 'A', 'en')).toBeNull();
+    expect(syncedTimes(synced, 'B', 'en')).toBeNull();
+    expect(syncedTimes(synced, undefined, 'en')).not.toBeNull();
   });
 });

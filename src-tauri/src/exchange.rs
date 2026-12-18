@@ -15,7 +15,7 @@ use std::sync::Mutex;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use serde::{Deserialize, Serialize};
-use tauri::{AppHandle, Manager};
+use tauri::{AppHandle, Emitter, Manager};
 use tauri_plugin_http::reqwest;
 
 const API: &str = "https://web.poecdn.com/api/currency-exchange/poe2";
@@ -75,6 +75,19 @@ pub struct Prices {
     /// By the item's id without `Metadata/Items/`: its price in exalted and how many were traded in a day.
     items: HashMap<String, (f64, u64)>,
 }
+
+/// What the kept trades are from, for the settings window.
+#[derive(Serialize, Debug, PartialEq)]
+pub struct Synced {
+    league: String,
+    /// When the last hours were fetched, unix time: the cache file is written only then.
+    at: u64,
+    /// When the newest hour kept ended, unix time.
+    until: u64,
+}
+
+/// Sent to the pages after new hours were fetched (`EXCHANGE_SYNCED_EVENT` in constants.ts).
+const SYNCED_EVENT: &str = "exchange-synced";
 
 static CACHE: Mutex<Option<Cache>> = Mutex::new(None);
 
@@ -206,6 +219,18 @@ fn read_cache(path: &Path, league: &str) -> Cache {
         .unwrap_or_else(|| Cache { league: league.to_string(), ..Cache::default() })
 }
 
+fn synced_from(path: &Path) -> Option<Synced> {
+    let at = std::fs::metadata(path).ok()?.modified().ok()?.duration_since(UNIX_EPOCH).ok()?.as_secs();
+    let cache: Cache = serde_json::from_slice(&std::fs::read(path).ok()?).ok()?;
+    let newest = *cache.hours.keys().next_back()?;
+    Some(Synced { league: cache.league, at, until: newest + HOUR })
+}
+
+/// When the prices were last fetched, also before a restart; None when never.
+pub fn synced(app: &AppHandle) -> Option<Synced> {
+    synced_from(&app.path().app_local_data_dir().ok()?.join(CACHE_FILE))
+}
+
 /// The league's prices; fetches the hours of the last day not kept yet.
 pub async fn load(app: &AppHandle, league: String) -> Result<Prices, String> {
     let path = app.path().app_local_data_dir().map_err(|e| e.to_string())?.join(CACHE_FILE);
@@ -246,6 +271,7 @@ pub async fn load(app: &AppHandle, league: String) -> Result<Prices, String> {
             if let Err(e) = saved {
                 log::warn!("exchange prices not saved: {e}");
             }
+            let _ = app.emit(SYNCED_EVENT, ());
         }
         log::info!("exchange prices: {fetched} of {} hours fetched{}", missing.len(), failed.as_ref().map_or(String::new(), |e| format!(" ({e})")));
     }
@@ -312,6 +338,20 @@ mod tests {
         )
         .unwrap();
         assert_eq!(league_trades(&digest, "A"), vec![trade("Rune", 4, DIVINE, 2)]);
+    }
+
+    #[test]
+    fn the_last_fetch_is_read_from_the_cache_file() {
+        let path = std::env::temp_dir().join(format!("poe2-exchange-synced-{}.json", std::process::id()));
+        assert_eq!(synced_from(&path), None);
+        let cache = Cache { league: "A".into(), hours: BTreeMap::from([(5 * HOUR, vec![]), (6 * HOUR, vec![])]) };
+        std::fs::write(&path, serde_json::to_vec(&cache).unwrap()).unwrap();
+        let found = synced_from(&path);
+        std::fs::remove_file(&path).unwrap();
+        let found = found.unwrap();
+        let now = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_secs();
+        assert_eq!((found.league.as_str(), found.until), ("A", 7 * HOUR));
+        assert!(now.abs_diff(found.at) < 60, "{} against {now}", found.at);
     }
 
     #[test]

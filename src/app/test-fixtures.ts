@@ -20,6 +20,13 @@ export function testReport(text: string): void {
   testLog?.(text);
 }
 
+/** A saved answer file may say how slow the site is: `"testDelayMs": 8000` at its top level. */
+export async function testTradeDelay(url: string): Promise<void> {
+  const file = url.includes('/api/trade2/fetch/') ? trade?.fetch : trade?.search;
+  const ms = (JSON.parse(file ?? '{}') as { testDelayMs?: number }).testDelayMs;
+  if (ms) await new Promise((resolve) => setTimeout(resolve, ms));
+}
+
 /**
  * The saved answer for a trade search, fetch or bulk exchange URL, or null to ask the site. Bulk
  * exchange answers come from the search file's `exchange`, keyed by the currencies paid with

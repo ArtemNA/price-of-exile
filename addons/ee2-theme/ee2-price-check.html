@@ -597,6 +597,7 @@
           <ng-container *ngTemplateOutlet="onlineFilter; context: { api: 'trade' }" />
         }
         <div class="flex-1"></div>
+        <ng-container *ngTemplateOutlet="tradeWait" />
         @if (search.searchResult() && !cardLayout()) {
           <ng-container *ngTemplateOutlet="tradeLinks" />
         }
@@ -721,6 +722,15 @@
   }
 </ng-template>
 
+<!-- Price of Exile 2: what a long wait is for, the site or its limits; the counts of the limits in the tooltip -->
+<ng-template #tradeWait>
+  @if (tradeWaitNote(); as note) {
+    <span class="ee2-sans min-w-0 truncate text-xs text-(--ee2-400)" data-test="trade-wait" [title]="limits()">
+      {{ (note.reason === 'site' ? 'The trade site is still answering: {0} s' : 'Request limit of the trade site: {0} s left') | tr: note.seconds }}
+    </span>
+  }
+</ng-template>
+
 <!-- TradeBulk.vue: exalted / chaos / divine, no Market Ratio row -->
 <ng-template #bulkResults>
   @if (bulk.error(); as message) {
@@ -747,6 +757,8 @@
         </div>
         @if (bulk.current()) {
           <ng-container *ngTemplateOutlet="tradeLinks" />
+        } @else {
+          <ng-container *ngTemplateOutlet="tradeWait" />
         }
       </div>
       <div class="ee2-scroll flex min-h-0 flex-col overflow-x-hidden overflow-y-auto">

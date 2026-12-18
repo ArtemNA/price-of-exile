@@ -15,6 +15,7 @@ import {
 import { TRADE_LISTING } from '../constants';
 import { settings } from '../core/settings';
 import { requestFilters } from './filter-view';
+import { startTradeWaits } from './trade-request';
 
 export type GroupedResult = PricingResult & { listedTimes: number };
 
@@ -55,6 +56,7 @@ export class TradeSearch {
 
   reset(): void {
     this.searchId += 1;
+    startTradeWaits();
     this.error.set(null);
     this.searchResult.set(null);
     this.fetchResults.set([]);

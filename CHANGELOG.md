@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Price check: when the prices take long, the window says why: "The trade site is still answering: 8 s" or "Request limit of the trade site: 40 s left". The log has a line per request to the trade site with how long the site took and how long the request waited for the limits ("[trade] search -> 200: site 840 ms, queue 0 ms, limit 3/15").
+- Settings → price check: with the Currency Exchange chosen, when its data was last updated, in your own time zone.
+
 ## v0.4.1
 
 - Mods with a sign inside their text are recognized and searchable: "Expeditions have +36% Surpassing chance to contain an additional Verisium Remnant" on tablets, "+# to Limit" and "+# Cooldown Uses" of skills, "Spells Chain +# times", "-# seconds to base Energy Shield Recharge delay" and others (19 wordings in English, 13 in Russian). They were "not recognized".

@@ -1,5 +1,5 @@
 import { DateTime } from "luxon";
-import { Host } from "@/web/background/IPC";
+import { tradeRequest } from "../../../../../app/price-check/trade-request"; // [port]
 import {
   TradeResponse,
   Account,
@@ -9,7 +9,6 @@ import {
   tradeTag,
   preventQueueCreation,
 } from "./common";
-import { RateLimiter } from "./RateLimiter";
 import { ItemFilters } from "../filters/interfaces";
 import { ParsedItem } from "@/parser";
 import { Cache } from "./Cache";
@@ -73,9 +72,10 @@ async function requestTradeResultList(
   if (!data) {
     preventQueueCreation([{ count: 1, limiters: RATE_LIMIT_RULES.EXCHANGE }]);
 
-    await RateLimiter.waitMulti(RATE_LIMIT_RULES.EXCHANGE);
-
-    const response = await Host.proxy(
+    // [port] `waitMulti` + `Host.proxy`, timed (trade-request.ts)
+    const response = await tradeRequest(
+      "exchange",
+      RATE_LIMIT_RULES.EXCHANGE,
       `${getTradeEndpoint()}/api/trade2/exchange/${leagueId}`,
       {
         method: "POST",

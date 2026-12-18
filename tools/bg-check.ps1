@@ -1175,6 +1175,35 @@ if ([X.H]::RegisterHotKey([IntPtr]::Zero, 1, $MODS, $F20)) { Start-Sleep -Second
   $s3 = PopupWinRect
   Check 'stash panel: a drag back puts it in the centre again' ($s3.Count -eq 4 -and $s3[0] -eq $s0[0] -and $s3[1] -eq $s0[1]) "$($s3 -join ' ')"
   Send @("front $game", 'popup-hide'); Start-Sleep -Milliseconds 400
+  # A slow trade site: the window says what it waits for, and stops saying it once the answer is here;
+  # the log has the time. The saved answer waits by itself (`testDelayMs`, test-fixtures.ts).
+  $slow = Join-Path $work 'trade-search-slow.json'
+  $answer = Get-Content (Join-Path $root 'tests\fixtures\trade2-search-listing-card.json') -Raw | ConvertFrom-Json
+  $answer | Add-Member -Force -NotePropertyName testDelayMs -NotePropertyValue 7000
+  [IO.File]::WriteAllText($slow, ($answer | ConvertTo-Json -Depth 32 -Compress))
+  $n = LogCount
+  Send @("trade $slow $(Join-Path $root 'tests\fixtures\trade2-fetch-listing-card.json')"); [void](WaitLog 'trade answers from files' 3000 $n)
+  Popup $bow
+  $n = LogCount
+  Send @('click popup [data-test=search]'); Start-Sleep -Milliseconds 4500
+  function WaitNote { $n = LogCount; Send @('text popup [data-test=trade-wait]'); (WaitLog '\[test\] text \[data-test=trade-wait\]: ' 3000 $n).Line -replace '^.*\[data-test=trade-wait\]: ', '' }
+  $note = WaitNote
+  PopupShot "$shotPrefix-trade-wait"
+  $timed = (WaitLog '\[trade\] search -> ' 6000 $n).Line
+  Start-Sleep -Milliseconds 800
+  $after = WaitNote
+  Check 'slow trade site: the window says so, only while it waits' ($note -match ': [3-6] ' -and $after -eq 'no such element') "$note; then $after"
+  Check 'slow trade site: the log has the time of the answer' ($timed -match '-> 200: site 7\d{3} ms, queue \d+ ms, limit') "$timed"
+  # Settings -> price check: when the exchange's data last came, on this computer's clock (not UTC).
+  $cacheFile = Get-Item (Join-Path $env:LOCALAPPDATA 'com.artemna.price-of-exile-2.dev\exchange-prices.json') -ErrorAction SilentlyContinue
+  Send @('click main [data-test=section-price-check]'); Start-Sleep -Milliseconds 700
+  $n = LogCount
+  Send @('text main [data-test=exchange-synced]')
+  $synced = (WaitLog '\[test\] text \[data-test=exchange-synced\]: ' 3000 $n).Line -replace '^.*\[data-test=exchange-synced\]: ', ''
+  $inv = [Globalization.CultureInfo]::InvariantCulture
+  $clock = if ($cacheFile) { @($cacheFile.LastWriteTime.ToString('HH:mm', $inv), $cacheFile.LastWriteTime.ToString('hh:mm', $inv)) } else { @() }
+  Check 'settings: the last exchange update, in local time' (@($clock | Where-Object { $synced -match "\b$_\b" }).Count -gt 0) "$synced (file: $($clock -join ' / '))"
+  $w = WindowNamed 'Price of Exile 2'; if ($w) { $p = Shot $w.Hwnd "$shotPrefix-exchange-synced"; Write-Host "  $p" }
   # The user may switch windows meanwhile: what matters is that none of ours came to the front.
   $front = [BgCheck.Win]::GetForegroundWindow(); $frontPid = 0; [void][BgCheck.Win]::GetWindowThreadProcessId($front, [ref]$frontPid)
   Check 'no window of the test came to the front of the user' (-not ($procs | Where-Object { $_.Id -eq $frontPid })) "front pid $frontPid"

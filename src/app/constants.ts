@@ -268,6 +268,16 @@ export const TRADE_LISTING = {
   minGrouped: 10,
 };
 
+/** When the price check says what a trade request is waiting for (trade-request.ts). */
+export const TRADE_WAIT = {
+  /** The site has not answered for this long. */
+  siteNoteMs: 3000,
+  /** The request has been in our queue for the site's limits for this long. */
+  limitNoteMs: 1000,
+  /** The seconds shown are renewed this often. */
+  tickMs: 500,
+};
+
 /**
  * poe.ninja's official PoE2 economy API (docs/analysis/poe2-services.md §3): host + path without
  * scheme, `?league=<id>&type=<type>` follows. League ids are the trade site's ("Forbidden Rites").
@@ -284,6 +294,8 @@ export const POE_NINJA_API = {
 export const POE_NINJA_REFRESH_MS = 60 * 60 * 1000;
 /** After a failed request, the type may be asked for again this much later. */
 export const POE_NINJA_RETRY_MS = 4 * 60 * 1000;
+/** The host fetched new hours of the Currency Exchange (`SYNCED_EVENT` in exchange.rs). */
+export const EXCHANGE_SYNCED_EVENT = 'exchange-synced';
 /** Currency Exchange item ids (without `Metadata/Items/`) → English names. */
 export const EXCHANGE_IDS_URL = 'data/exchange-ids.json';
 /**

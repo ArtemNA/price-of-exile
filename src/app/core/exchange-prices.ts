@@ -3,6 +3,7 @@
 // here they get the items' names.
 import { computed, signal } from '@angular/core';
 import { invoke } from '@tauri-apps/api/core';
+import { DateTime } from 'luxon';
 import { EXCHANGE_ERROR_RETRY_MS, EXCHANGE_IDS_URL, EXCHANGE_MAX_AGE_MS, EXCHANGE_MIN_TRADED, EXCHANGE_PATIENCE_MS, EXCHANGE_PUBLISH_DELAY_MS, EXCHANGE_RETRY_MS } from '../constants';
 import { currencyRates } from './currency-rates';
 import { type MainRate, mainRates, type NinjaRates } from './ninja-prices';
@@ -53,6 +54,28 @@ export function namedPrices(found: HostPrices, names: Readonly<Record<string, st
 export function nextRequestAt(newest: number, now: number): number {
   const next = newest * 1000 + 2 * HOUR_MS + EXCHANGE_PUBLISH_DELAY_MS;
   return Math.max(next, now + (now - next > HOUR_MS ? EXCHANGE_ERROR_RETRY_MS : EXCHANGE_RETRY_MS));
+}
+
+/** What the host last fetched (`exchange::Synced`); times in unix seconds. */
+export interface ExchangeSynced {
+  league: string;
+  at: number;
+  until: number;
+}
+
+export const exchangeSynced = () => invoke<ExchangeSynced | null>('exchange_synced');
+
+/**
+ * Both times on the user's own clock: the computer's time zone, written as `locale` does. Null when
+ * nothing was fetched for `league` yet.
+ */
+export function syncedTimes(synced: ExchangeSynced | null, league: string | undefined, locale: string): { at: string; until: string } | null {
+  if (!synced || (league && synced.league !== league)) return null;
+  const local = (seconds: number) => DateTime.fromSeconds(seconds).setLocale(locale);
+  return {
+    at: local(synced.at).toLocaleString({ day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }),
+    until: local(synced.until).toLocaleString({ hour: '2-digit', minute: '2-digit' }),
+  };
 }
 
 const loaded = signal<ExchangePrices | null>(null);

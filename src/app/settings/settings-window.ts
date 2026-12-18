@@ -13,6 +13,7 @@ import {
   LISTING_TYPES,
   type ListingCardMode,
   type ReaderPriceSource,
+  EXCHANGE_SYNCED_EVENT,
   GAME_LANGS,
   HotkeyAction,
   Lang,
@@ -25,7 +26,8 @@ import {
   UI_LANGS,
   UiLang,
 } from '../constants';
-import { TrErrorPipe, TrPipe, tr } from '../core/i18n';
+import { type ExchangeSynced, exchangeSynced, syncedTimes } from '../core/exchange-prices';
+import { interfaceLanguage, TrErrorPipe, TrPipe, tr } from '../core/i18n';
 import { Leagues } from '../core/leagues';
 import { type ChatCommand, isFirstStart, type PriceCheckSettings, settings, type StashSearchGroup, updateSettings } from '../core/settings';
 import { updates } from '../core/updates';
@@ -146,7 +148,16 @@ export class SettingsWindow {
   protected readonly updates = updates;
   protected readonly version = signal('');
 
+  private readonly synced = signal<ExchangeSynced | null>(null);
+  /** When the Currency Exchange's data last came, on the user's clock. */
+  protected readonly exchangeTimes = computed(() => syncedTimes(this.synced(), settings().leagueId, interfaceLanguage()));
+
+  private readSynced(): void {
+    void exchangeSynced().then((synced) => this.synced.set(synced)).catch(() => undefined);
+  }
+
   constructor() {
+    this.readSynced();
     // The window starts hidden (the app lives in the tray): show it once after installing.
     if (isFirstStart()) void getCurrentWindow().show().then(() => getCurrentWindow().setFocus());
     if (settings().startMessage) void host.showToast();
@@ -163,6 +174,7 @@ export class SettingsWindow {
         this.gameActive.set(payload.isGame);
         this.append(`Foreground: "${payload.title}"${payload.isGame ? ' → game' : ''}`);
       }),
+      listen(EXCHANGE_SYNCED_EVENT, () => this.readSynced()),
       listen<string>('log', ({ payload }) => this.append(payload)),
       listen<boolean>('exclusive-fullscreen', ({ payload }) => this.exclusiveFullscreen.set(payload)),
       // The settings window opened from the tray: the key may have been rebound in the game since.

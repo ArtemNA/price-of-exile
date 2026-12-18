@@ -124,6 +124,20 @@ export interface RunesState {
 /** The corner message: the start message, or a new version found (being installed or not). */
 export type ToastMessage = { kind: 'start' } | { kind: 'update'; version: string; installing: boolean };
 
+/** How long a trade request took (trade-request.ts), for the log. */
+export interface TradeTiming {
+  kind: string;
+  /** HTTP status; null when no answer came. */
+  status: number | null;
+  error: string | null;
+  /** In our queue for the site's limits. */
+  queueMs: number;
+  /** From sending the request to its whole answer. */
+  siteMs: number;
+  /** The fullest of the site's limits after it, "12/50". */
+  limit: string;
+}
+
 export const host = {
   getStatus: () => invoke<Status>('get_status'),
   /** Exiled Exchange 2's settings file as text, or null when it is not on this computer. */
@@ -162,6 +176,8 @@ export const host = {
   setTradeHost: (host: string) => invoke<void>('set_trade_host', { host }),
   /** Tray menu labels in the interface language. */
   setTrayLabels: (labels: { settings: string; browser: string; quit: string }) => invoke<void>('set_tray_labels', { labels }),
+  /** Never fails: a lost log line must not lose the answer it is about. */
+  logTrade: (timing: TradeTiming) => void invoke<void>('log_trade', { timing }).catch(() => undefined),
   /** The bare exe without the installer: no self-update. */
   isPortable: () => invoke<boolean>('is_portable'),
   /** Shows the built-in browser (pathofexile.com), on `url` if given. */

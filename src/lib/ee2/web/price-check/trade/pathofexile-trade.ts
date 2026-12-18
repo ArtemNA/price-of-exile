@@ -9,7 +9,7 @@ import {
 } from "../filters/interfaces";
 import { setProperty as propSet } from "dot-prop";
 import { DateTime } from "luxon";
-import { Host } from "@/web/background/IPC";
+import { tradeRequest } from "../../../../../app/price-check/trade-request"; // [port]
 import {
   TradeResponse,
   Account,
@@ -19,7 +19,6 @@ import {
   preventQueueCreation,
 } from "./common";
 import { STAT_BY_REF, CLIENT_STRINGS as _$ } from "@/assets/data";
-import { RateLimiter } from "./RateLimiter";
 import { ModifierType } from "@/parser/modifiers";
 import { Cache } from "./Cache";
 import { parseAffixStrings } from "@/parser/Parser";
@@ -1267,9 +1266,10 @@ export async function requestTradeResultList(
       { count: 1, limiters: RATE_LIMIT_RULES.FETCH },
     ]);
 
-    await RateLimiter.waitMulti(RATE_LIMIT_RULES.SEARCH);
-
-    const response = await Host.proxy(
+    // [port] `waitMulti` + `Host.proxy`, timed (trade-request.ts)
+    const response = await tradeRequest(
+      "search",
+      RATE_LIMIT_RULES.SEARCH,
       `${getTradeEndpoint()}/api/trade2/search/${leagueId}`,
       {
         method: "POST",
@@ -1311,9 +1311,10 @@ export async function requestResults(
   let data = cache.get<FetchResult[]>(resultIds);
 
   if (!data) {
-    await RateLimiter.waitMulti(RATE_LIMIT_RULES.FETCH);
-
-    const response = await Host.proxy(
+    // [port] `waitMulti` + `Host.proxy`, timed (trade-request.ts)
+    const response = await tradeRequest(
+      "fetch",
+      RATE_LIMIT_RULES.FETCH,
       `${getTradeEndpoint()}/api/trade2/fetch/${resultIds.join(",")}?query=${queryId}`,
     );
     adjustRateLimits(RATE_LIMIT_RULES.FETCH, response.headers);

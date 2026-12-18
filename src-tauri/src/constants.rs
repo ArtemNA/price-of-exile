@@ -66,6 +66,8 @@ pub const BROWSER_HEIGHT_LOGICAL: f64 = 800.0;
 pub const BROWSER_REPLIES_GLOBAL: &str = "__poeTradeOverlayReplies";
 /// Request paths in the log are cut to this length (fetch URLs carry long id lists).
 pub const BROWSER_LOG_URL_CHARS: usize = 80;
+/// A failed trade request's message in the log is cut to this length.
+pub const TRADE_LOG_ERROR_CHARS: usize = 120;
 /// How often we look for a result in the page.
 pub const BROWSER_POLL_DELAY: Duration = Duration::from_millis(25);
 pub const BROWSER_LOAD_TIMEOUT: Duration = Duration::from_secs(20);

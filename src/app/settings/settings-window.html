@@ -402,6 +402,15 @@
                 }
               </div>
               <span class="text-[12px] text-muted">{{ 'The game\'s own exchange: prices follow the last hour\'s trades. Hardly traded items take poe.ninja\'s price.' | tr }}</span>
+              @if (settings().priceCheck.readerPrices === 'exchange') {
+                <span class="text-[11px] text-muted" data-test="exchange-synced">
+                  @if (exchangeTimes(); as times) {
+                    {{ 'Last updated: {0}, with trades up to {1}' | tr: times.at : times.until }}
+                  } @else {
+                    {{ 'Not updated yet: it happens with the next price check.' | tr }}
+                  }
+                </span>
+              }
             </div>
 
             <div class="flex flex-col gap-3">

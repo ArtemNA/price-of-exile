@@ -17,6 +17,7 @@ import {
 import { BULK_BAIT_RATIO } from '../constants';
 import { formatValue, type NinjaRates, priceOf } from '../core/ninja-prices';
 import { settings } from '../core/settings';
+import { startTradeWaits } from './trade-request';
 
 export type BulkHave = 'exalted' | 'divine' | 'chaos';
 
@@ -150,6 +151,7 @@ export class BulkSearch {
 
   reset(): void {
     this.searchId += 1;
+    startTradeWaits();
     this.error.set(null);
     this.results.set({});
     this.haves.set([]);

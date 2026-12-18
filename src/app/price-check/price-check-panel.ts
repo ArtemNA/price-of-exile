@@ -88,6 +88,7 @@ import { activePreset, createItemPresets, Presets, setPresetsLeague, shouldSearc
 import { CARD_PRESET_IDS, CARD_PRESET_LABELS, cardProfile, heldBy, sameSearch } from './search-card';
 import { HOLDER_SHORT } from './card-view';
 import { revealPopup } from '../popup-window/reveal';
+import { tradeWaitNote } from './trade-request';
 import { GroupedResult, TradeSearch, tradeSiteUrl } from './trade-search';
 
 type Tab = 'trade' | 'bulk' | 'ninja' | 'wiki';
@@ -468,6 +469,9 @@ export class PriceCheckPanel {
     [...(this.listingEye() ? ['18px'] : []), 'minmax(0,1fr)', ...this.equivalentColumns().map(() => '62px'), '48px', '76px'].join(' '),
   );
 
+  /** What a long wait for prices is for (trade-request.ts). */
+  protected readonly tradeWaitNote = tradeWaitNote;
+  /** The tooltip of that note. */
   protected readonly limits = computed(() => {
     RATE_LIMIT_RULES_REVISION();
     const format = (usage?: { used: number; max: number }) => (usage ? `${usage.used}/${usage.max}` : '—');

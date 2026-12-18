@@ -343,6 +343,12 @@ async fn exchange_prices(app: AppHandle, league: String) -> Result<exchange::Pri
     exchange::load(&app, league).await
 }
 
+/// When those prices were last fetched, for the settings window.
+#[tauri::command]
+async fn exchange_synced(app: AppHandle) -> Option<exchange::Synced> {
+    exchange::synced(&app)
+}
+
 /// Exiled Exchange 2's settings file (`%APPDATA%\exiled-exchange-2\apt-data\config.json`), for the
 /// "Import from Exiled Exchange 2" buttons; None when EE2 is not installed. Only read, never written.
 #[tauri::command]
@@ -377,6 +383,39 @@ fn test_log(app: AppHandle, text: String) {
     if platform::is_test_instance() {
         log_to_ui(&app, text);
     }
+}
+
+/// How long a trade request of the page took (`trade-request.ts`).
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct TradeTiming {
+    kind: String,
+    status: Option<u16>,
+    error: Option<String>,
+    queue_ms: i64,
+    site_ms: i64,
+    limit: String,
+}
+
+/// "[trade] search -> 200: site 840 ms, queue 0 ms, limit 3/15".
+fn trade_line(timing: &TradeTiming) -> String {
+    let answer = match (&timing.status, &timing.error) {
+        (_, Some(error)) => {
+            let error: String = error.chars().take(constants::TRADE_LOG_ERROR_CHARS).collect();
+            format!("failed ({error})")
+        }
+        (Some(status), None) => status.to_string(),
+        (None, None) => "no answer".into(),
+    };
+    format!(
+        "[trade] {} -> {answer}: site {} ms, queue {} ms, limit {}",
+        timing.kind, timing.site_ms, timing.queue_ms, timing.limit
+    )
+}
+
+#[tauri::command]
+fn log_trade(timing: TradeTiming) {
+    log::info!("{}", trade_line(&timing));
 }
 
 #[tauri::command]
@@ -487,6 +526,7 @@ pub fn run() {
             is_portable,
             is_test_instance,
             test_log,
+            log_trade,
             open_settings,
             browser_fetch,
             browser_open,
@@ -507,7 +547,8 @@ pub fn run() {
             reader_show,
             reader_labels,
             reader_hide,
-            exchange_prices
+            exchange_prices,
+            exchange_synced
         ])
         .setup(|app| {
             let identifier = &app.config().identifier;
@@ -576,6 +617,22 @@ mod tests {
             title: String::new(),
             is_own_process: own,
         }
+    }
+
+    #[test]
+    fn a_trade_request_is_logged_with_the_site_and_the_queue_apart() {
+        let read = |text: &str| trade_line(&serde_json::from_str(text).unwrap());
+        // As `host.logTrade` sends it.
+        assert_eq!(
+            read(r#"{"kind":"search","status":200,"error":null,"queueMs":12,"siteMs":840,"limit":"3/15"}"#),
+            "[trade] search -> 200: site 840 ms, queue 12 ms, limit 3/15"
+        );
+        let failed = read(&format!(
+            r#"{{"kind":"fetch","status":null,"error":"{}","queueMs":0,"siteMs":5,"limit":"-"}}"#,
+            "\u{456}".repeat(500)
+        ));
+        assert!(failed.starts_with("[trade] fetch -> failed ("));
+        assert_eq!(failed.matches('\u{456}').count(), constants::TRADE_LOG_ERROR_CHARS);
     }
 
     #[test]
