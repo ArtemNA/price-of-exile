@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Mods with a sign inside their text are recognized and searchable: "Expeditions have +36% Surpassing chance to contain an additional Verisium Remnant" on tablets, "+# to Limit" and "+# Cooldown Uses" of skills, "Spells Chain +# times", "-# seconds to base Energy Shield Recharge delay" and others (19 wordings in English, 13 in Russian). They were "not recognized".
+
 ## v0.4.0
 
 - Expedition price reader: the prices come from the game's own Currency Exchange, made of your league's trades and renewed right after each hour ends: the newest hours for what trades a lot, up to a day for the rest. poe.ninja steps in for items hardly traded at all and when the exchange data cannot be had. The rates in the price check's title bar come from there too (their week still from poe.ninja). Settings → price check switches both back to poe.ninja alone; everything else keeps using poe.ninja.

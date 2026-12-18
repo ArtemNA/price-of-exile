@@ -167,6 +167,44 @@ function* _statPlaceholderGenerator(stat: string) {
     }
   }
 
+  // [port] Stats whose text has the sign outside the placeholder: "Expeditions have +#% Surpassing
+  // chance…", "-# seconds to base Energy Shield Recharge delay". The roll above takes its sign with
+  // it ("#%"), so these were never found. After the forms above, so "+#"/"-#" never wins over "#";
+  // the game prints that "-" itself before a positive value, and the trade site wants the positive.
+  if (
+    matches.length < PLACEHOLDER_MAP.length &&
+    matches.some((m) => /^[+-]/.test(m.rollStr))
+  ) {
+    for (const replacements of PLACEHOLDER_MAP[matches.length]) {
+      const kept = matches.filter((_, idx) => !replacements.includes(idx));
+      if (!kept.some((m) => /^[+-]/.test(m.rollStr))) continue;
+
+      let idx = -1;
+      const replaced = withPlaceholders.replace(/#/gm, () => {
+        idx += 1;
+        const { rollStr } = matches[idx];
+        if (replacements.includes(idx)) return rollStr;
+        return /^[+-]/.test(rollStr) ? `${rollStr[0]}#` : "#";
+      });
+
+      yield {
+        stat: replaced,
+        values: kept.map((m) =>
+          m.rollStr.startsWith("-")
+            ? {
+                ...m,
+                roll: Math.abs(m.roll),
+                bounds: m.bounds && {
+                  min: Math.abs(m.bounds.min),
+                  max: Math.abs(m.bounds.max),
+                },
+              }
+            : m,
+        ),
+      };
+    }
+  }
+
   // fallback to exact stat text, without any placeholders
   // N # -> max 0 #
   yield { stat, values: [] };
