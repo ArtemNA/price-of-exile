@@ -13,7 +13,6 @@ import {
 } from '../../lib/apt/web/price-check/trade/pathofexile-bulk';
 import { BULK_BAIT_RATIO } from '../constants';
 import { settings } from '../core/settings';
-import { formatChaos } from './listing-summary';
 
 export type BulkHave = 'divine' | 'chaos';
 
@@ -52,11 +51,6 @@ export function priceOffers(
     const isBait = chaosPerItem != null && ninjaChaos != null && chaosPerItem < ninjaChaos * BULK_BAIT_RATIO;
     return { ...row, chaosPerItem, isBait };
   });
-}
-
-/** The cheapest offer that is not bait. */
-export function bestOffer(rows: BulkRow[]): BulkRow | undefined {
-  return rows.find((row) => !row.isBait);
 }
 
 /** Port of APT `useMarketRatioFinder`: a round "pay → get" pair close to the poe.ninja price. */
@@ -144,16 +138,6 @@ export class BulkSearch {
       if (searchId === this.searchId) this.isSearching.set(false);
     }
   }
-}
-
-/**
- * Worth of `amount` items at the poe.ninja price (APT StackValue): chaos, or divines once it
- * reaches a divine. Divine Orbs themselves are always shown in chaos.
- */
-export function stackWorth(amount: number, ninjaChaos: number, divineChaos: number | undefined, isDivine: boolean): string {
-  const chaos = amount * ninjaChaos;
-  if (!isDivine && divineChaos && chaos >= divineChaos) return `${formatChaos(chaos / divineChaos)} div`;
-  return `${formatChaos(chaos)} chaos`;
 }
 
 /** The same exchange on the trade site. */

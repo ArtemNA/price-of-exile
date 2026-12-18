@@ -45,6 +45,14 @@ export class PopupWindow {
   protected readonly priceCheckView = computed(() => themeById(settings().theme).priceCheck);
   /** The theme's unidentified unique picker; `pick` is its callback. */
   protected readonly themePicker = computed(() => themeById(settings().theme).unidentifiedPicker);
+  protected readonly messageView = computed(() => themeById(settings().theme).priceCheckMessage);
+  /** Why there is no item to check, for the window's target. */
+  protected readonly message = computed(() => {
+    const lang = this.languageMismatch();
+    if (lang) return tr('The game copied this item in {0}, but the game language in the settings is {1}. Change it in Settings → General → Game language.', lang.copied, lang.chosen);
+    const error = this.error();
+    return error ? tr('Cannot read this item: {0}', error) : null;
+  });
   protected readonly pick = (unique: BaseType) => this.identify(unique);
   protected readonly languageMismatch = signal<{ copied: string; chosen: string } | null>(null);
   /** Uniques an unidentified unique can be, while the user has not picked one (price check only). */

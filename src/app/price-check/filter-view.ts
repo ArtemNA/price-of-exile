@@ -1,99 +1,17 @@
-// How the price check shows APT's filter objects (design A+B, FINDINGS F-54): stat filters in
-// groups by kind with tiers, the mods behind pseudo totals, hidden filters apart, and the item
-// header's base / corrupted switches. The filter objects stay APT's; only the view is ours.
+// What the price check shows and switches on APT's filter objects (FINDINGS F-54): the base, corrupted and
+// rarity choices, the groups of a mercenary warrant, mod texts. The filter objects stay APT's; only the view
+// is ours.
 
-import { STAT_GROUP_OTHER, STAT_GROUPS } from '../constants';
 import { t, tr } from '../core/i18n';
 import { ItemCategory, type ParsedItem } from '@/parser';
 import {
   type FilterGroup,
-  type FilterOrGroup,
   INTERNAL_TRADE_IDS,
   type ItemFilters,
   type StatFilter,
 } from '../../lib/apt/web/price-check/filters/interfaces';
 
 export type CorruptedState = 'any' | 'not' | 'only';
-
-export interface StatGroup {
-  name: string;
-  entries: FilterOrGroup[];
-}
-
-export interface SourceLine {
-  text: string;
-  /** "crafted", "implicit", …: the mod's kind when it is not a plain explicit. */
-  kind?: string;
-  /** What the mod adds to the total when it differs from its own roll ("+18 to Strength" → 9 life). */
-  adds?: number;
-}
-
-
-function tagOf(entry: FilterOrGroup): string {
-  return entry.group ? entry.meta.tag : entry.tag;
-}
-
-function isHidden(entry: FilterOrGroup): boolean {
-  return entry.group ? entry.meta.hidden != null : entry.hidden != null;
-}
-
-/** Visible filters in groups; hidden ones (APT `hidden`: "rarely moves the price") on their own. */
-export function groupStats(stats: FilterOrGroup[]): { groups: StatGroup[]; hidden: FilterOrGroup[] } {
-  const groups = new Map<string, FilterOrGroup[]>();
-  const hidden: FilterOrGroup[] = [];
-  for (const entry of stats) {
-    if (isHidden(entry)) {
-      hidden.push(entry);
-      continue;
-    }
-    const tag = tagOf(entry);
-    const name = STAT_GROUPS.find((group) => group.tags.includes(tag))?.name ?? STAT_GROUP_OTHER;
-    groups.set(name, [...(groups.get(name) ?? []), entry]);
-  }
-  const order = [...STAT_GROUPS.map((group) => group.name), STAT_GROUP_OTHER];
-  return {
-    groups: order.filter((name) => groups.has(name)).map((name) => ({ name, entries: groups.get(name)! })),
-    hidden,
-  };
-}
-
-/** Best (lowest) tier among the mods behind a filter: T1 is the top roll range. */
-export function statTier(filter: StatFilter): number | null {
-  const tiers = filter.sources.map((source) => source.modifier.info?.tier).filter((tier): tier is number => tier != null);
-  return tiers.length ? Math.min(...tiers) : null;
-}
-
-/**
- * A stat line with its roll: "+# to maximum Life" and 68 → "+68 to maximum Life". Filter texts drop
- * the leading "+" of the stat ref, so it comes back from the ref.
- */
-export function statLine(template: string, ref: string, value: number | undefined): string {
-  const text = template.trim();
-  const signed = ref.startsWith('+#') && text.startsWith('#') ? `+${text}` : text;
-  return value != null && signed.split('#').length === 2 ? signed.replace('#', String(value)) : signed;
-}
-
-/** The mods a pseudo total adds up (APT "Mods" toggle, `SourceInfo.vue`). */
-export function sourceLines(filter: StatFilter): SourceLine[] {
-  if (filter.tag !== 'pseudo') return [];
-  return filter.sources.map((source) => {
-    const roll = source.stat.roll?.value;
-    const text = statLine(source.stat.translation.string, source.stat.stat.ref, roll);
-    const type = source.modifier.info?.type;
-    const adds = source.contributes?.value;
-    return {
-      text,
-      kind: type === 'explicit' ? undefined : type,
-      adds: adds != null && adds !== roll ? adds : undefined,
-    };
-  });
-}
-
-/** Number of stat filters that are on, and of all of them (APT "3 of 10, stats"). */
-export function statCounts(stats: FilterOrGroup[]): { on: number; all: number } {
-  const flat = stats.map((entry) => (entry.group ? entry.meta : entry));
-  return { on: flat.filter((filter) => !filter.disabled).length, all: flat.length };
-}
 
 /**
  * APT's corrupted filter has three meanings: `value: false` = not corrupted, `value: true` with
@@ -123,7 +41,7 @@ export function baseSwitch(filters: ItemFilters): { category: string; base: stri
   if (!relaxed) return null;
   const base = filters.searchExact.baseType ?? filters.searchExact.name ?? tr('This base');
   // The category is game data and stays as the trade site names it.
-  return { category: relaxed.category ? tr('Any {0}', relaxed.category) : tr('Any'), base, exact: relaxed.disabled };
+  return { category: relaxed.category ?? '', base, exact: relaxed.disabled };
 }
 
 export function setExactBase(filters: ItemFilters, exact: boolean): void {
@@ -218,4 +136,54 @@ export function mercLinks(group: FilterGroup): MercLink[] {
       checked: metaOn && !gem.disabled,
     })),
   ];
+}
+
+// Rarity
+
+/** The card's rarity choice: any rarity, any but unique, or one rarity. */
+export type RarityChoice = 'any' | 'nonunique' | 'normal' | 'magic' | 'rare';
+
+export const RARITY_CHOICES: ReadonlyArray<{ value: RarityChoice; label: string }> = [
+  { value: 'any', label: 'Any' },
+  { value: 'nonunique', label: 'Not unique' },
+  { value: 'normal', label: 'Normal' },
+  { value: 'magic', label: 'Magic' },
+  { value: 'rare', label: 'Rare' },
+];
+
+/** APT's rarity filter turned off still asks for a non-unique item. */
+export function rarityChoice(filters: ItemFilters): RarityChoice | null {
+  if (!filters.rarity) return null;
+  return filters.rarity.disabled ? 'nonunique' : (filters.rarity.value as RarityChoice);
+}
+
+export function setRarityChoice(filters: ItemFilters, choice: RarityChoice): void {
+  if (filters.rarity) filters.rarity = { value: choice, disabled: false };
+}
+
+/** The filters a search sends: APT's, without a rarity when the user wants any. */
+export function requestFilters(filters: ItemFilters): ItemFilters {
+  return rarityChoice(filters) === 'any' ? { ...filters, rarity: undefined } : filters;
+}
+
+// Mod texts
+
+/**
+ * A mod with two numbers ("Adds # to # Physical Damage") as the item has it ("Adds 36 to 79 Physical Damage"):
+ * its filter holds one roll, their average. The line of the item text must read the same and its numbers must
+ * average to one of the filter's mods. Null for other filters, for mods that add up, or when no line fits.
+ */
+export function ownLine(filter: StatFilter, rawText: string): string | null {
+  if (filter.sources.length !== 1 || filter.tag === 'pseudo' || filter.tag === 'property') return null;
+  const { translation, roll } = filter.sources[0].stat;
+  if ((translation.string.match(/#/g) ?? []).length < 2 || !roll) return null;
+  const number = '([+-]?\\d+(?:\\.\\d+)?)(?:\\([^)]*\\))?';
+  const pattern = translation.string.split('#').map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join(number);
+  for (const match of rawText.replace(/\r/g, '').matchAll(new RegExp(`^${pattern}(?: \\([a-z]+\\))?\\s*$`, 'gm'))) {
+    const numbers = match.slice(1).map(Number);
+    if (Math.abs(numbers.reduce((a, b) => a + b, 0) / numbers.length - roll.value) > 1) continue;
+    let i = 0;
+    return translation.string.replace(/#/g, () => String(numbers[i++]));
+  }
+  return null;
 }

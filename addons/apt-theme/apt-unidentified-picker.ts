@@ -1,45 +1,44 @@
 import { Component, effect, input } from '@angular/core';
 import { PRICE_CHECK_FULL_HEIGHT } from '../../src/app/constants';
-import { settings } from '../../src/app/core/settings';
 import { host } from '../../src/app/host';
-import { themeById } from '../../src/app/themes';
 import type { BaseType } from '@/assets/data';
 import { TranslatePipe } from '../../src/app/core/i18n';
 import { AptTitleBar } from './apt-title-bar';
+import { COLUMN_WIDTH } from './window-width';
 
-/** "Which one?" for an unidentified unique, as APT asks it (`UnidentifiedResolver.vue`). */
+/** "Which one?" for an unidentified unique (APT `UnidentifiedResolver.vue`) in the card's blocks. */
 @Component({
   selector: 'app-apt-unidentified-picker',
   imports: [TranslatePipe, AptTitleBar],
   template: `
-    <apt-title-bar />
-    <div class="flex min-h-0 grow flex-col bg-(--apt-800)">
-      <div class="m-4 rounded bg-(--apt-900) px-2 py-1">{{ 'item.identification' | t: baseName() }}</div>
-      <div class="grid grid-cols-2 gap-2 overflow-auto px-4 pb-4">
-        @for (unique of variants(); track unique.refName) {
-          <div class="flex">
-            <button class="flex w-full items-center gap-x-3 rounded bg-(--apt-700) p-2" (click)="pick()(unique)">
+    <div class="apt-column flex min-h-0 flex-none flex-col self-start" [style.width.px]="width">
+      <apt-title-bar />
+      <div class="apt-body apt-checks flex min-h-0 flex-col bg-(--apt-800)">
+        <div class="apt-card-block apt-plain-block apt-card-question">{{ 'item.identification' | t: baseName() }}</div>
+        <div class="grid grid-cols-2 gap-2 overflow-auto">
+          @for (unique of variants(); track unique.refName) {
+            <button class="apt-card-block apt-card-pick flex w-full items-center gap-x-3 p-2" data-test="pick" (click)="pick()(unique)">
               <img [src]="unique.icon" alt="" class="w-12" />
               <div class="text-left leading-tight">{{ unique.name }}</div>
             </button>
-          </div>
-        }
+          }
+        </div>
       </div>
     </div>
   `,
-  host: { class: 'apt-price-check relative flex min-h-0 flex-1 flex-col' },
+  host: { class: 'apt-price-check relative flex min-h-0 flex-1 flex-row' },
 })
 export class AptUnidentifiedPicker {
+  protected readonly width = COLUMN_WIDTH;
   readonly baseName = input.required<string>();
   readonly variants = input.required<BaseType[]>();
-  /** The popup's callback: the theme's picker is created with NgComponentOutlet, which has no outputs. */
+  /** The popup's callback. */
   readonly pick = input.required<(unique: BaseType) => void>();
 
   constructor() {
-    // The same window as the price check: 460 px wide, as tall as the game.
     effect(() => {
       this.variants();
-      void host.fitPopup('price-check', themeById(settings().theme).priceCheckSize.width, PRICE_CHECK_FULL_HEIGHT);
+      void host.fitPopup('price-check', COLUMN_WIDTH, PRICE_CHECK_FULL_HEIGHT);
     });
   }
 }

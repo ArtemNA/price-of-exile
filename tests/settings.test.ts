@@ -1,6 +1,8 @@
+import '@angular/compiler';
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_HOTKEYS, DEFAULT_MAP_CHECK, SETTINGS_VERSION } from '../src/app/constants';
 import { defaultSettings, upgradeSettings } from '../src/app/core/settings';
+import { themeById } from '../src/app/themes';
 import { hotkeyConflicts, hotkeyLabel, recordHotkey } from '../src/app/settings/hotkey';
 
 function key(code: string, mods: { ctrl?: boolean; alt?: boolean; shift?: boolean } = {}, key = code) {
@@ -117,21 +119,20 @@ describe('settings version 2 (0.1.20)', () => {
   });
 
   it('keeps a theme chosen after the reset', () => {
-    expect(upgradeSettings({ ...v1, configVersion: SETTINGS_VERSION, theme: 'apt' }).theme).toBe('apt');
+    expect(upgradeSettings({ ...v1, configVersion: SETTINGS_VERSION, theme: 'graphite' }).theme).toBe('graphite');
   });
 });
 
-describe('Vaal replaced by Graphite (0.1.21)', () => {
-  it('moves a stored Vaal choice to Graphite and keeps everything else', () => {
-    const settings = upgradeSettings({ configVersion: SETTINGS_VERSION, theme: 'vaal', accountName: 'me', leagueId: 'Keepers' });
-    expect(settings.theme).toBe('graphite');
-    expect(settings.accountName).toBe('me');
-    expect(settings.leagueId).toBe('Keepers');
+describe('settings version 3: the look of the game, no Awakened PoE Trade theme', () => {
+  it('opens whatever theme was saved, without an error, on the look of the game', () => {
+    for (const theme of ['', 'apt', 'graphite', 'price-of-exile', 'vaal']) {
+      const settings = upgradeSettings({ configVersion: 2, theme, accountName: 'me', leagueId: 'Keepers' });
+      expect(settings).toMatchObject({ configVersion: SETTINGS_VERSION, accountName: 'me', leagueId: 'Keepers' });
+      expect(themeById(settings.theme).id).toBe('game');
+    }
   });
 
-  it('leaves other choices and the default alone', () => {
-    for (const theme of ['', 'apt', 'price-of-exile', 'graphite']) {
-      expect(upgradeSettings({ configVersion: SETTINGS_VERSION, theme }).theme).toBe(theme);
-    }
+  it('shows the default for a dropped theme named in a current file', () => {
+    expect(themeById(upgradeSettings({ configVersion: SETTINGS_VERSION, theme: 'apt' }).theme).id).toBe('game');
   });
 });

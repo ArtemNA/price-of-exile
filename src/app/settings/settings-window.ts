@@ -134,7 +134,7 @@ export class SettingsWindow {
         .filter((entry) => entry.hotkey && entry.text.trim())
         .map((entry) => ({ hotkey: entry.hotkey!, text: entry.text }));
       host
-        .setHostConfig(gameTitle, hotkeys, commands.filter((command) => command.text.trim()), stashPresets, themeById(settings().theme).popupPosition ?? popupPosition)
+        .setHostConfig(gameTitle, hotkeys, commands.filter((command) => command.text.trim()), stashPresets, popupPosition)
         .then((errors) => {
           this.hotkeyErrors.set(errors);
           return host.getStatus();

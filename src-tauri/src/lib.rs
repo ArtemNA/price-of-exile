@@ -311,6 +311,10 @@ fn stash_search(app: AppHandle, text: String) -> Result<(), String> {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    // Before the windows exist: their pages ask for it as soon as they load.
+    if test_instance::dir().is_some() {
+        platform::set_test_instance();
+    }
     tauri::Builder::default()
         // First: a second launch only brings up the settings of the running one.
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
@@ -373,10 +377,6 @@ pub fn run() {
                 });
             }
             let handle = app.handle().clone();
-            let test_dir = test_instance::dir();
-            if test_dir.is_some() {
-                platform::set_test_instance();
-            }
             popup::init(&handle)?;
             // A test instance must not show an icon on the user's taskbar.
             if !platform::is_test_instance() {
@@ -398,7 +398,7 @@ pub fn run() {
             platform::watch_foreground(move |info| on_foreground(&watcher_handle, info));
             on_foreground(&handle, platform::current_foreground());
             watch_game_state(handle.clone());
-            if let Some(dir) = test_dir {
+            if let Some(dir) = test_instance::dir() {
                 test_instance::watch(handle.clone(), dir);
             }
             Ok(())

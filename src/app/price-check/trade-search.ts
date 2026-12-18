@@ -13,6 +13,7 @@ import {
 } from '../../lib/apt/web/price-check/trade/pathofexile-trade';
 import { TRADE_LISTING } from '../constants';
 import { settings } from '../core/settings';
+import { requestFilters } from './filter-view';
 import { listingCardHover } from './listing-card-hover';
 
 export type GroupedResult = PricingResult & { listedTimes: number };
@@ -74,7 +75,7 @@ export class TradeSearch {
 
     this.isSearching.set(true);
     try {
-      const searchResult = await requestTradeResultList(createTradeRequest(filters, stats), filters.trade.league);
+      const searchResult = await requestTradeResultList(createTradeRequest(requestFilters(filters), stats), filters.trade.league);
       if (!isCurrent()) return;
       this.searchResult.set(searchResult);
       this.collapseMerchant = filters.trade.collapseMerchant;
@@ -111,5 +112,5 @@ export class TradeSearch {
 /** Link to the same search on the trade site. */
 export function tradeSiteUrl(filters: ItemFilters, stats: FilterOrGroup[], searchId?: string): string {
   const base = `https://${getTradeEndpoint()}/trade/search/${filters.trade.league}`;
-  return searchId ? `${base}/${searchId}` : `${base}?q=${JSON.stringify(createTradeRequest(filters, stats))}`;
+  return searchId ? `${base}/${searchId}` : `${base}?q=${JSON.stringify(createTradeRequest(requestFilters(filters), stats))}`;
 }

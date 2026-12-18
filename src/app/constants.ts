@@ -82,42 +82,8 @@ export const POE_OFFICIAL_HOSTS: readonly string[] = ['www.pathofexile.com', 'ru
 /** Error text when pathofexile.com answers with a Cloudflare check instead of data; the UI offers the browser. */
 export const CLOUDFLARE_CHECK_ERROR = 'pathofexile.com asks to confirm you are human (Cloudflare)';
 
-/** Id and label of the price check preset with every mod on its own (no pseudo totals). */
-export const MODS_PRESET_ID = 'mods';
-export const MODS_PRESET_LABEL = 'Mods';
-
 /** Asked by a theme whose price check is as tall as the game: the host clamps it to the game. */
 export const PRICE_CHECK_FULL_HEIGHT = 100_000;
-
-/** Price check stat filter headings in display order, and which filter tags go under each (F-54). */
-export const STAT_GROUPS: ReadonlyArray<{ name: string; tags: readonly string[] }> = [
-  { name: 'Properties', tags: ['property'] },
-  { name: 'Totals', tags: ['pseudo'] },
-  { name: 'Enchant', tags: ['enchant'] },
-  { name: 'Implicit', tags: ['implicit', 'scourge', 'synthesised', 'foulborn', 'vestigial', 'corrupted'] },
-  { name: 'Eldritch implicits', tags: ['eldritch'] },
-  {
-    name: 'Explicit',
-    tags: ['explicit', 'fractured', 'veiled', 'explicit-shaper', 'explicit-elder', 'explicit-crusader', 'explicit-hunter', 'explicit-redeemer', 'explicit-warlord', 'explicit-delve', 'explicit-incursion', 'explicit-rareonly'],
-  },
-  { name: 'Crafted', tags: ['crafted'] },
-  // Mercenary warrants: a group per skill, and the "None of" group of skills it must not have.
-  { name: 'Mercenary skills', tags: ['mercenary-primary', 'mercenary-secondary', 'mercenary-utility', 'filter-group', 'brick'] },
-];
-export const STAT_GROUP_OTHER = 'Other';
-
-/** Short labels of the item filter chips in the price check header. */
-export const ITEM_CHIP_SHORT_LABELS: Record<string, string> = {
-  itemLevel: 'iLvl',
-  linkedSockets: 'Links',
-  whiteSockets: 'White sockets',
-  gemLevel: 'Gem level',
-  mapTier: 'Tier',
-  areaLevel: 'Area level',
-  stackSize: 'Stack',
-  storedExperience: 'Experience',
-  sentinelCharge: 'Charge',
-};
 
 /** The leagues list is loaded again on a check when it is older than this (ms). */
 export const LEAGUES_REFRESH_AFTER = 3 * 60 * 60 * 1000;
@@ -237,16 +203,6 @@ export const RARITY_COLORS: Record<string, { text: string; plate: string; rule: 
   'Divination Card': { text: '#0ebaff', plate: 'linear-gradient(#0f2a36, #08161d)', rule: '#2a5a70' },
 };
 
-/** Dot color next to listing prices, by trade currency id. */
-export const CURRENCY_COLORS: Record<string, string> = {
-  chaos: '#d6b04c',
-  divine: '#d8d8e8',
-  exalted: '#c9b48a',
-  chrome: '#5aa0d8',
-  vaal: '#b5413a',
-};
-export const CURRENCY_COLOR_OTHER = '#8f887c';
-
 /** localStorage key of the settings before stage 13; read once to move them into the store. */
 // The old name stays: it is where stages 2–10 kept the settings.
 export const LEGACY_SETTINGS_STORAGE_KEY = 'poe-trade-overlay.settings';
@@ -258,12 +214,9 @@ export const SETTINGS_STORE_KEY = 'settings';
  * Current settings format; `upgradeSettings` brings older files up to it.
  * 2 (0.1.20): the theme goes back to the build's default once (then Vaal, Graphite since 0.1.21); later choices stay.
  */
-export const SETTINGS_VERSION = 2;
+export const SETTINGS_VERSION = 3;
 /** Settings older than this get the default theme once (see SETTINGS_VERSION). */
-export const THEME_RESET_VERSION = 2;
-/** The Vaal theme of 0.1.20, replaced by Graphite in 0.1.21: a stored choice of it moves to Graphite. */
-export const RETIRED_THEME_ID = 'vaal';
-export const RETIRED_THEME_REPLACEMENT = 'graphite';
+export const THEME_RESET_VERSION = 3;
 /** Event the window that changed the settings sends to the other windows. */
 export const SETTINGS_CHANGED_EVENT = 'settings-changed';
 

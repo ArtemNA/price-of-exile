@@ -5,7 +5,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { parseClipboard, type ParsedItem } from '@/parser';
 import { createTradeRequest, listedSacrificeCount } from '../src/lib/apt/web/price-check/trade/pathofexile-trade';
 import { activePreset, createItemPresets } from '../src/app/price-check/price-check';
-import { itemFilterChips } from '../src/app/price-check/item-filter-chips';
+import { type ItemLine, itemLines } from '../src/app/price-check/item-filter-chips';
 import { ultimatumItems, type NinjaPrice } from '../src/app/core/ninja-prices';
 import { readFileSync } from 'node:fs';
 import { listingCard } from '../src/app/price-check/listing-card';
@@ -64,12 +64,12 @@ describe('Inscribed Ultimatum', () => {
     expect(request().type).toBe('Inscribed Ultimatum');
     expect(filters.ultimatumSacrifice?.text).toBe('Divine Orb x4');
     expect(filters.ultimatumReward?.text).toBe('Doubles sacrificed Currency');
-    const chips = itemFilterChips(filters);
-    const sacrifice = chips.find((c) => c.key === 'ultimatumSacrifice')!;
-    expect(sacrifice.enabled).toBe(true);
-    sacrifice.toggle();
+    const line = (key: string) => itemLines(filters).find((c) => c.key === key) as Extract<ItemLine, { kind: 'logical' }>;
+    expect(line('ultimatumSacrifice').active).toBe(true);
+    line('ultimatumSacrifice').toggle!();
+    expect(line('ultimatumSacrifice').active).toBe(false);
     expect(request().filters.ultimatum_filters?.filters).toEqual({ ultimatum_reward: { option: 'DoubleCurrency' } });
-    chips.find((c) => c.key === 'ultimatumReward')!.toggle();
+    line('ultimatumReward').toggle!();
     expect(request().filters.ultimatum_filters).toBeUndefined();
   });
 

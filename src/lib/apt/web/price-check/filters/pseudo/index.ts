@@ -374,9 +374,11 @@ export function filterPseudo (ctx: FiltersCreationContext) {
     }
   }
 
-  ctx.statsByType = ctx.statsByType.filter(m =>
-    !appliedRules.some(rule => rule.stats.some(({ ref, keep }) =>
-      m.stat.ref === ref && (!keep || ctx.item.rarity !== ItemRarity.Unique))))
+  const isUsed = (m: StatCalculated) =>
+    appliedRules.some(rule => rule.stats.some(({ ref, keep }) =>
+      m.stat.ref === ref && (!keep || ctx.item.rarity !== ItemRarity.Unique)))
+  ctx.keptStats?.push(...ctx.statsByType.filter(isUsed)) // [port]
+  ctx.statsByType = ctx.statsByType.filter(m => !isUsed(m))
 
   if (filterByGroup.has('to_x_ele_res')) {
     const resFilters = filterByGroup.get('to_x_ele_res')!

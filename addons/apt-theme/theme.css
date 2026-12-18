@@ -1,8 +1,8 @@
 /*
- * The "APT" theme: the colours and fonts of Awakened PoE Trade (its Tailwind v1 palette, read off
- * APT 3.29 and its source, docs/screenshots/apt/STYLE_NOTES.md) over our CSS tokens
- * (src/styles.css). Every window takes them; the price check also gets APT's layout
- * (apt-price-check.html).
+ * The app's two looks over our CSS tokens (src/styles.css), each under html[data-theme='<id>']: the game's
+ * (id 'game', the default) and Graphite. The price check (apt-price-check.html, a layout grown out of Awakened
+ * PoE Trade's) takes its own colours from the --apt-* and --card-* variables each block sets. The Awakened PoE
+ * Trade look itself was dropped on 2026-12-18.
  */
 
 /* The price check's own styles (the APT components' look). */
@@ -22,84 +22,8 @@
   src: url('./fonts/Exo2-SemiBold.ttf') format('truetype');
 }
 
-html[data-theme='apt'] {
-  /* Fontin has no Cyrillic: those letters fall back to Alegreya SC (APT uses a commercial font). */
-  --font-sans: 'FontinSmallCaps', 'Alegreya SC', serif;
-  --font-display: 'FontinSmallCaps', 'Alegreya SC', serif;
-
-  --color-chrome: #1a202c; /* gray-900: title bars, sidebar */
-  --color-panel: #2d3748; /* gray-800: window body */
-  --color-raised: #4a5568; /* gray-700: buttons, active tab */
-  --color-well: #1a202c; /* inputs, chips */
-  --color-line: #4a5568;
-  --color-line-strong: #718096;
-  --color-frame: #1a202c;
-  --color-bronze: #718096;
-  --color-gold: #a0aec0; /* gray-500: active borders, focus */
-  --color-gold-soft: #f7fafc;
-  --color-text: #edf2f7;
-  --color-bright: #f7fafc;
-  --color-muted: #718096;
-  --color-mod: #edf2f7;
-  --color-mod-off: #718096;
-  --color-good: #48bb78;
-  --color-warn: #f6ad55;
-  --color-bad: #f56565;
-
-  --color-selected: #1a202c;
-  --color-selected-hover: #4a5568;
-  --color-error-bg: #742a2a;
-  --color-gold-hover: #cbd5e0;
-  --color-warn-bg: #7b341e;
-  --color-warn-line: #c05621;
-  --color-row-line: #4a5568;
-  --color-primary-from: #4a5568;
-  --color-primary-to: #4a5568;
-  --color-primary-text: #cbd5e0;
-  --color-ink: #1a202c;
-  --color-deadly: #c53030;
-  --color-bad-line: #c53030;
-  --color-menu: #1a202c;
-  --color-bait-text: #fbd38d;
-  --color-bait-line: #dd6b20;
-  --color-unique: #edf2f7;
-  --color-positive: #48bb78;
-  --color-positive-bg: #1a202c;
-  --color-corrupted-bg: #1a202c;
-  --color-heist: #c53030;
-  --color-deadly-bg: #c53030;
-  --color-deadly-hover: #e53e3e;
-  --color-warning-bg: #dd6b20;
-  --color-warning-hover: #ed8936;
-  --color-good-bg: #22543d;
-  --color-good-line: #2f855a;
-  --color-good-row-bg: #2f855a;
-  --color-good-row-hover: #38a169;
-  --color-tier1: #ecc94b;
-  --color-tier1-text: #1a202c;
-  --color-tier2: #2d3748;
-  --color-tier2-text: #ecc94b;
-  --color-fractured: #f6e05e;
-  --color-fractured-text: #1a202c;
-  --color-fractured-line: #b7791f;
-
-  /* The APT layout's own palette (apt-price-check.*), Tailwind v1 gray scale. */
-  --apt-900: #1a202c;
-  --apt-800: #2d3748;
-  --apt-700: #4a5568;
-  --apt-600: #718096;
-  --apt-500: #a0aec0;
-  --apt-400: #cbd5e0;
-  --apt-300: #e2e8f0;
-  --apt-200: #edf2f7;
-  --apt-stripe: #353f52;
-  --apt-yellow: #ecc94b;
-  --apt-yellow-ink: #000;
-  --apt-700-ink: #000;
-}
-
 /*
- * "Graphite": the APT layout on neutral graphite with ice-blue tiers, the default theme since 0.1.21.
+ * "Graphite": neutral graphite with an ice-blue accent, the default theme from 0.1.21 to 0.1.34.
  * Chosen by the owner from the mock-ups of 21.11.2026 (variant 10; 4 of 6 model reviewers too) after
  * Vaal (0.1.20): its crimson base swallowed the red, orange and green signals (map check, price drops).
  * A hue-free base leaves those the only saturated colours. Tier 1 is a toned-down blue fill, tier 2 a
@@ -164,29 +88,128 @@ html[data-theme='graphite'] {
 
 
 /* APT rounds its buttons, fields and chips. */
-html:is([data-theme='apt'], [data-theme='graphite']) button,
-html:is([data-theme='apt'], [data-theme='graphite']) input,
-html:is([data-theme='apt'], [data-theme='graphite']) select {
+html[data-theme='graphite'] button,
+html[data-theme='graphite'] input,
+html[data-theme='graphite'] select {
   border-radius: 0.25rem;
 }
 
 /* The price check brings APT's own title bar (apt-title-bar.ts) and has no window frame. */
-html:is([data-theme='apt'], [data-theme='graphite']) section:has(> app-apt-price-check, > app-apt-unidentified-picker) {
+html:is([data-theme='graphite'], [data-theme='game']) section:has(> app-apt-price-check, > app-apt-unidentified-picker, > app-apt-price-check-message) {
   border: 0;
   box-shadow: none;
   /* Transparent beside the column: related items stand there over the game, as in APT. */
   background: transparent;
 }
-html:is([data-theme='apt'], [data-theme='graphite']) section:has(> app-apt-price-check, > app-apt-unidentified-picker) > header {
+html:is([data-theme='graphite'], [data-theme='game']) section:has(> app-apt-price-check, > app-apt-unidentified-picker, > app-apt-price-check-message) > header {
   display: none;
 }
 
 /* APT (Tailwind 1–3) shows a hand over everything clickable; Tailwind 4 does not by default. */
-html:is([data-theme='apt'], [data-theme='graphite']) button:not(:disabled),
-html:is([data-theme='apt'], [data-theme='graphite']) [role='button'],
-html:is([data-theme='apt'], [data-theme='graphite']) select:not(:disabled),
-html:is([data-theme='apt'], [data-theme='graphite']) input[type='checkbox']:not(:disabled),
-html:is([data-theme='apt'], [data-theme='graphite']) input[type='radio']:not(:disabled),
-html:is([data-theme='apt'], [data-theme='graphite']) label:has(> input[type='checkbox'], > input[type='radio']) {
+html[data-theme='graphite'] button:not(:disabled),
+html[data-theme='graphite'] [role='button'],
+html[data-theme='graphite'] select:not(:disabled),
+html[data-theme='graphite'] input[type='checkbox']:not(:disabled),
+html[data-theme='graphite'] input[type='radio']:not(:disabled),
+html[data-theme='graphite'] label:has(> input[type='checkbox'], > input[type='radio']) {
   cursor: pointer;
 }
+
+/* The game's look: the colours of its tooltip (near-black, bronze lines, grey text, gold accents), its header
+   art and separators per rarity (GGG art, public/images/item-display) and Fontin. Only the price check takes
+   it: the other windows keep the app's own palette (src/styles.css). */
+html[data-theme='game'] {
+  --apt-900: #050505; /* title bar, inputs */
+  --apt-800: #15130f; /* window ground, the card's blocks stand on it */
+  --apt-700: #2b241b; /* lines, buttons (bronze) */
+  --apt-600: #7f7f7f; /* dim text */
+  --apt-500: #9a9a9a; /* muted text, borders */
+  --apt-400: #e2c48d; /* button text (gold) */
+  --apt-300: #f0e2c4; /* input text */
+  --apt-200: #c8c8c8; /* text */
+  --apt-stripe: #100e0c;
+  --apt-yellow: #e2c48d;
+  --apt-tier1-bg: #a8874f;
+  --apt-tier2: #e2c48d;
+  --apt-yellow-ink: #0c0b0a;
+  --apt-700-ink: #c8c8c8;
+  --card-box: #080706;
+  --card-block-line: #2b241b;
+  --card-panel: #080808;
+  --card-panel-line: #2b241b;
+  --card-input: #17140f;
+  --card-input-line: #5c4c36; /* lit enough to read over a bright scene behind the window */
+  --card-placeholder: #6e675d;
+  --card-accent: #e2c48d;
+  --card-on-line: rgba(226, 196, 141, 0.4);
+  --card-on-bg: rgba(226, 196, 141, 0.12);
+  --card-tier: #8fb3e8;
+  --card-prefix: #d98c7a;
+  --card-suffix: #8fb3e8;
+}
+html[data-theme='game'] .apt-price-check {
+  font-family: 'FontinSmallCaps', 'Alegreya SC', serif;
+}
+/* Buttons, fields and lists inside the price check: EE2's rounding and pointer, as in its own themes. */
+html[data-theme='game'] .apt-price-check :is(button, input, select) { border-radius: 0.2rem; }
+html[data-theme='game'] .apt-price-check :is(button:not(:disabled), select:not(:disabled), [role='button']) { cursor: pointer; }
+html[data-theme='game'] .apt-price-check .apt-card-block-head { background: none; border: 0; padding: 0; }
+html[data-theme='game'] .apt-price-check .apt-card-head {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 46px;
+  margin: 0 0 0.1rem;
+  /* Room above and below: the plate's art stretches with two lines (a normal item's name and base). */
+  padding: 0.3rem 2.75rem;
+  background-repeat: no-repeat, no-repeat, repeat-x;
+  background-position: left center, right center, center;
+  background-size: auto 100%, auto 100%, auto 100%;
+}
+html[data-theme='game'] .apt-price-check .apt-card-head :is(.apt-card-name, .apt-card-base) { line-height: 1.25rem; }
+html[data-theme='game'] .apt-price-check .apt-card-head[data-rarity='normal'] {
+  background-image: url('/images/item-display/normal-left.png'), url('/images/item-display/normal-right.png'), url('/images/item-display/normal-middle.png');
+}
+html[data-theme='game'] .apt-price-check .apt-card-head[data-rarity='magic'] {
+  background-image: url('/images/item-display/magic-left.png'), url('/images/item-display/magic-right.png'), url('/images/item-display/magic-middle.png');
+}
+html[data-theme='game'] .apt-price-check .apt-card-head[data-rarity='rare'] {
+  min-height: 58px;
+  background-image: url('/images/item-display/rare-double-left.png'), url('/images/item-display/rare-double-right.png'), url('/images/item-display/rare-double-middle.png');
+}
+html[data-theme='game'] .apt-price-check .apt-card-head[data-rarity='unique'] {
+  min-height: 58px;
+  background-image: url('/images/item-display/unique-double-left.png'), url('/images/item-display/unique-double-right.png'), url('/images/item-display/unique-double-middle.png');
+}
+/* The game's separator, per rarity (normal and magic share the magic one, as the companion card does). */
+html[data-theme='game'] .apt-price-check .apt-card-sep {
+  height: 8px;
+  margin: 0.15rem 0;
+  background: url('/images/item-display/separator-magic.png') center / 221px 8px no-repeat;
+}
+html[data-theme='game'] .apt-price-check .apt-card[data-rarity='rare'] .apt-card-sep { background-image: url('/images/item-display/separator-rare.png'); }
+html[data-theme='game'] .apt-price-check .apt-card[data-rarity='unique'] .apt-card-sep { background-image: url('/images/item-display/separator-unique.png'); }
+html[data-theme='game'] .apt-price-check :is(.apt-card-search, .apt-card-trade) {
+  color: #e2c48d;
+  background: linear-gradient(180deg, #1d1710, #0f0c08);
+  border: 1px solid #6e5634;
+  letter-spacing: 0.06em;
+}
+html[data-theme='game'] .apt-price-check :is(.apt-card-search, .apt-card-trade):hover { border-color: #a8874f; color: #f6e2b5; }
+/* Listings and the small print in a plain face, as the companion card has them. */
+html[data-theme='game'] .apt-price-check :is(table, .apt-sans) { font-family: 'Inter', 'Segoe UI', system-ui, sans-serif; }
+/* Checks without the card (currency, waystones, gems): the name on the game's plain plate, centred. */
+html[data-theme='game'] .apt-price-check .apt-filter-name.apt-plain-block {
+  justify-content: center;
+  min-height: 46px;
+  padding: 0 2.75rem;
+  background: url('/images/item-display/normal-left.png') left center / auto 100% no-repeat,
+    url('/images/item-display/normal-right.png') right center / auto 100% no-repeat,
+    url('/images/item-display/normal-middle.png') center / auto 100% repeat-x;
+  border: 0;
+  font-size: 1.15rem;
+}
+html[data-theme='game'] .apt-price-check .apt-filter-name.apt-plain-block[data-rarity='magic'] {
+  background-image: url('/images/item-display/magic-left.png'), url('/images/item-display/magic-right.png'), url('/images/item-display/magic-middle.png');
+}
+html[data-theme='game'] .apt-price-check .apt-filter-name.apt-plain-block button { border-color: transparent; color: #e8d9b0; }

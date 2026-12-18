@@ -32,7 +32,7 @@ public static class PopupShots {
   [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr h, IntPtr dc, uint f);
   public static int Start(string desk, string exe, string args) {
     var si = new SI(); si.cb = Marshal.SizeOf(si); si.desk = "WinSta0\\" + desk; PI pi;
-    if (!CreateProcess(exe, new StringBuilder("\"" + exe + "\" " + args), IntPtr.Zero, IntPtr.Zero, false, 0, IntPtr.Zero, null, ref si, out pi)) throw new System.ComponentModel.Win32Exception(Marshal.GetLastWin32Error());
+    if (!CreateProcess(exe, new StringBuilder("\"" + exe + "\" " + args), IntPtr.Zero, IntPtr.Zero, false, 0x08000000 /* no console: ours would get the app's log */, IntPtr.Zero, null, ref si, out pi)) throw new System.ComponentModel.Win32Exception(Marshal.GetLastWin32Error());
     CloseHandle(pi.ht); CloseHandle(pi.hp); return pi.pid;
   }
   public static IntPtr Find(IntPtr desk, string part) {
@@ -67,7 +67,7 @@ function Answers([string]$Fetch) {
   [IO.File]::WriteAllText("$work\answers.json", $json, $utf8)
 }
 function ReadLog { if (-not (Test-Path $log)) { return '' }; $f = [IO.File]::Open($log, 'Open', 'Read', 'ReadWrite'); try { (New-Object IO.StreamReader $f).ReadToEnd() } finally { $f.Close() } }
-function WaitLog([string]$Text, [int]$Ms = 10000) {
+function WaitLog([string]$Text, [int]$Ms = 8000) {
   $sw = [Diagnostics.Stopwatch]::StartNew()
   while ($sw.ElapsedMilliseconds -lt $Ms) { if ((ReadLog).Contains($Text)) { return }; Start-Sleep -Milliseconds 40 }
   throw "Not in the log after $Ms ms: $Text`n" + ((ReadLog) -split "`n" | Select-Object -Last 15 | Out-String)
@@ -101,7 +101,7 @@ try {
   $started += [PopupShots]::Start('popup-shots', $exe, '')
   $sw = [Diagnostics.Stopwatch]::StartNew()
   while ([PopupShots]::Find($desk, 'PoE Fake Game') -eq 0) { if ($sw.ElapsedMilliseconds -gt 15000) { throw 'No fake game' }; Start-Sleep -Milliseconds 100 }
-  WaitLog 'poe.ninja' 20000
+  WaitLog 'poe.ninja' 15000
   Send 'front PoE Fake Game', "cursor $($Width - 200) 400"
   foreach ($step in (Get-Content $Steps -Raw | ConvertFrom-Json)) {
     if ($step.fetch) { Answers $step.fetch }
@@ -113,7 +113,10 @@ try {
     foreach ($w in @($step.shot | Where-Object { $_ })) { Shot $(if ($w -eq 'card') { 'item card' } else { 'popup' }) (Join-Path $Out "$($step.name)$(if ($w -eq 'card') { '-card' }).png") }
   }
 } finally {
-  (ReadLog) -split "`n" | Where-Object { $_ -notmatch '\] eval ' -and $_ -match '\[test\] say|script failed|\[ERROR\]|\[WARN\]|request refused' } | ForEach-Object { $_ -replace '^.*?\[test\] ', '' }
+  foreach ($line in (ReadLog) -split "`n") {
+    $text = ($line -replace '^(\[[^\]]*\]){4} (\[test\] )?', '').Trim()
+    if ($text -cmatch '^(say|script failed|page error|request refused)' -or $line -cmatch '\[(ERROR|WARN)\]') { $text }
+  }
   foreach ($p in $started) { & taskkill /PID $p /T /F 2>&1 | Out-Null }
   $env:POE_GAME_TITLE, $env:POE_TEST_DIR, $env:HTTPS_PROXY, $env:HTTP_PROXY, $env:POE_KEEP_POPUP = $saved
   [void][PopupShots]::CloseDesktop($desk)
