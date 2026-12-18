@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.3.0
+
+- Price check: the title bar shows the divine in both exalted and chaos, with the game's icons. A click lists all the main rates (mirror, divine and chaos) with their change over the last 7 days, in the window's colours; the tenths of a divine are gone from it.
+
 ## v0.2.0
 
 - A right click in the app no longer opens the browser's menu (Back, Refresh, Print, More tools…), and browser keys such as F5, Ctrl+R, Ctrl+P and Ctrl+F do nothing, in every window. Copy and paste in text fields still work.
