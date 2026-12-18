@@ -9,6 +9,7 @@
     "start": "ng serve",
     "prebuild": "npm run data:index",
     "build": "ng build",
+    "postbuild": "node scripts/copy-poe2-page.mjs",
     "watch": "ng build --watch --configuration development",
     "pretest": "npm run data:index",
     "test": "vitest run",

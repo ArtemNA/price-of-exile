@@ -12,6 +12,7 @@ use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut,
 
 use crate::chat::{self, ChatCommand};
 use crate::constants::{MAIN_WINDOW, POPUP_WINDOW};
+use crate::game::Game;
 use crate::platform::{self, KeyAction, Rect, vk};
 use crate::state::AppState;
 use crate::{browser, clipboard, log_to_ui, popup, stash, tray};
@@ -180,7 +181,7 @@ pub fn plugin() -> TauriPlugin<Wry> {
                 // Clipboard polling and typing sleep, keep them off the event loop.
                 std::thread::spawn(move || match binding {
                     Binding::Item(HotkeyAction::StashPanel) => open_stash_panel(&app),
-                    Binding::Item(HotkeyAction::Settings) => tray::show_settings(&app),
+                    Binding::Item(HotkeyAction::Settings) => tray::show_game_settings(&app),
                     Binding::Item(HotkeyAction::Browser) => {
                         let game = app.state::<AppState>().game_hwnd();
                         if let Err(e) = browser::toggle(&app, game) {
@@ -235,13 +236,27 @@ fn set_registered(app: &AppHandle, shortcuts: Vec<Shortcut>, enabled: bool) {
     });
 }
 
-/// Registers every hotkey while the game is the active window and none otherwise. Level-based,
+/// The shortcuts to hold and the ones to let go: those of the game in front, if any, and the rest.
+/// `other`: the game that is not the current one.
+fn wanted_shortcuts(active: bool, current: &[Shortcut], other: &[Shortcut]) -> (Vec<Shortcut>, Vec<Shortcut>) {
+    if active {
+        let drop = other.iter().filter(|s| !current.contains(s)).copied().collect();
+        (current.to_vec(), drop)
+    } else {
+        (Vec::new(), current.iter().chain(other).copied().collect())
+    }
+}
+
+/// Registers the hotkeys of the game in front and no others; none while no game is. Level-based,
 /// not on a change only: a registration that failed or was lost is put right by the next call.
 pub fn sync_game_hotkeys(app: &AppHandle) {
     let state = app.state::<AppState>();
-    let enabled = state.game_hwnd().is_some();
-    let shortcuts = state.hotkeys().into_iter().map(|(s, _)| s).collect();
-    set_registered(app, shortcuts, enabled);
+    let shortcuts = |game: Game| -> Vec<Shortcut> { state.hotkeys_of(game).into_iter().map(|(s, _)| s).collect() };
+    let current = state.game();
+    let other: Vec<_> = Game::ALL.into_iter().filter(|game| *game != current).flat_map(shortcuts).collect();
+    let (hold, drop) = wanted_shortcuts(state.game_hwnd().is_some(), &shortcuts(current), &other);
+    set_registered(app, drop, false);
+    set_registered(app, hold, true);
 }
 
 /// Shortcuts of `old` that `new` no longer has: only these are unregistered when the settings
@@ -292,16 +307,17 @@ pub fn parse_hotkeys(
     (list, errors)
 }
 
-/// New hotkeys from the settings: unregister the ones that are gone, register the rest if the game is active.
+/// New hotkeys of `game` from its settings: unregister the ones that are gone, register the rest if it is in front.
 pub fn set_hotkeys(
     app: &AppHandle,
+    game: Game,
     config: &HashMap<HotkeyAction, Option<String>>,
     commands: &[ChatHotkey],
     stash_presets: &[StashHotkey],
 ) -> Vec<String> {
     let (list, errors) = parse_hotkeys(config, commands, stash_presets);
     let state = app.state::<AppState>();
-    let old = state.replace_hotkeys(list.clone());
+    let old = state.replace_hotkeys(game, list.clone());
     let removed = removed_shortcuts(&old, &list);
     for shortcut in &removed {
         state.set_hotkey_failed(*shortcut, false);
@@ -347,6 +363,9 @@ pub fn open_stash_panel(app: &AppHandle) {
     let Some(game) = app.state::<AppState>().game_hwnd() else {
         return;
     };
+    if !page_ready_for(app, game) {
+        return;
+    }
     let Some(game_rect) = platform::client_rect(game) else {
         return;
     };
@@ -384,6 +403,16 @@ fn check_item(app: &AppHandle, shortcut: &Shortcut, action: HotkeyAction) {
     act_on_text(app, game, action, text, elapsed_ms);
 }
 
+/// Waits for the popup's page; false when it does not come or the user left `game` meanwhile.
+fn page_ready_for(app: &AppHandle, game: platform::RawHwnd) -> bool {
+    let state = app.state::<AppState>();
+    if !state.wait_page_ready() {
+        log_to_ui(app, "The price check page did not load in time".into());
+        return false;
+    }
+    state.game_hwnd() == Some(game)
+}
+
 /// The copied text goes to the popup page: a check shows the popup, a link or search action does not.
 pub fn act_on_text(
     app: &AppHandle,
@@ -392,6 +421,9 @@ pub fn act_on_text(
     text: String,
     elapsed_ms: u128,
 ) {
+    if !page_ready_for(app, game) {
+        return;
+    }
     let Some(target) = action.target() else {
         let _ = app.emit_to(
             POPUP_WINDOW,
@@ -494,6 +526,17 @@ mod tests {
         let (new, _) = parse_hotkeys(&new, &[], &[]);
         let removed = removed_shortcuts(&old, &new);
         assert_eq!(removed, vec![Shortcut::from_str("Alt+KeyD").unwrap()]);
+    }
+
+    #[test]
+    fn holds_only_the_hotkeys_of_the_game_in_front() {
+        let keys = |list: &[&str]| -> Vec<Shortcut> { list.iter().map(|s| Shortcut::from_str(s).unwrap()).collect() };
+        let (one, two) = (keys(&["Ctrl+KeyD", "F5"]), keys(&["Alt+KeyD", "F5"]));
+        assert_eq!(wanted_shortcuts(true, &one, &two), (one.clone(), keys(&["Alt+KeyD"])));
+        assert_eq!(wanted_shortcuts(true, &two, &one), (two.clone(), keys(&["Ctrl+KeyD"])));
+        let (hold, drop) = wanted_shortcuts(false, &one, &two);
+        assert!(hold.is_empty());
+        assert_eq!(drop.len(), 4);
     }
 
     #[test]

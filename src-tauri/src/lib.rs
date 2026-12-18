@@ -2,6 +2,7 @@ mod browser;
 mod chat;
 mod clipboard;
 mod constants;
+mod game;
 mod hotkeys;
 mod platform;
 mod popup;
@@ -18,6 +19,7 @@ use std::collections::HashMap;
 use tauri::{AppHandle, Emitter, Manager, WindowEvent};
 
 use constants::{BROWSER_WINDOW, DEV_IDENTIFIER_SUFFIX, FOREGROUND_WATCHDOG_PERIOD, LOG_MAX_BYTES, MAIN_WINDOW};
+use game::Game;
 use platform::ForegroundInfo;
 use state::AppState;
 
@@ -30,7 +32,8 @@ pub(crate) fn log_to_ui(app: &AppHandle, message: String) {
 #[serde(rename_all = "camelCase")]
 struct ForegroundPayload {
     title: String,
-    is_game: bool,
+    /// The game in front, if any.
+    game: Option<Game>,
 }
 
 #[derive(serde::Serialize)]
@@ -67,7 +70,12 @@ fn on_foreground(app: &AppHandle, info: ForegroundInfo) {
         return;
     }
 
-    let is_game = !info.is_own_process && state.is_game_window(&info.title);
+    let front_game = state.game_of_window(&info.title).filter(|_| !info.is_own_process);
+    let is_game = front_game.is_some();
+    if let Some(game) = front_game {
+        // Before the hotkeys: they are the current game's.
+        game::switch_to(app, game);
+    }
     state.set_game_hwnd(is_game.then_some(info.hwnd));
     if is_game {
         // Clicked back into the game while typing in the popup: popup stops taking focus.
@@ -79,7 +87,7 @@ fn on_foreground(app: &AppHandle, info: ForegroundInfo) {
         "foreground",
         ForegroundPayload {
             title: info.title,
-            is_game,
+            game: front_game,
         },
     );
     // Every time, not only when the game state flips: a registration that failed is retried.
@@ -113,7 +121,7 @@ fn watch_game_state(app: AppHandle) {
         std::thread::sleep(FOREGROUND_WATCHDOG_PERIOD);
         let state = app.state::<AppState>();
         let front = platform::current_foreground();
-        let front_is_game = state.is_game_window(&front.title);
+        let front_is_game = state.game_of_window(&front.title).is_some();
         let stale = game_state_is_stale(
             state.game_hwnd(),
             &front,
@@ -138,27 +146,47 @@ fn watch_game_state(app: AppHandle) {
 }
 
 #[tauri::command]
-fn get_status(state: tauri::State<AppState>) -> Status {
+fn get_status(state: tauri::State<AppState>, game: Game) -> Status {
     Status {
-        game_title: state.game_title(),
-        game_active: state.game_hwnd().is_some(),
+        game_title: state.game_title(game),
+        game_active: state.game_hwnd().is_some() && state.game() == game,
     }
 }
 
-/// Settings the host needs (APT `update-host-config`): game window title, hotkeys, chat commands
+/// True once per run: the settings page that gets it does the work of the app's start (the start message,
+/// the update check). The window loads a page again for each game.
+#[tauri::command]
+fn claim_start(state: tauri::State<AppState>) -> bool {
+    !state.start_claimed.swap(true, std::sync::atomic::Ordering::SeqCst)
+}
+
+/// The popup's page of `game` listens for checks now.
+#[tauri::command]
+fn popup_ready(state: tauri::State<AppState>, game: Game) {
+    state.set_page_ready(game);
+}
+
+/// A game's tab in the settings window.
+#[tauri::command]
+fn select_settings_game(app: AppHandle, game: Game) {
+    tray::select_settings(&app, game);
+}
+
+/// Settings of `game` the host needs (APT `update-host-config`): game window title, hotkeys, chat commands
 /// and stash search presets.
 /// Returns a message for every hotkey that cannot be used.
 #[tauri::command]
 fn set_host_config(
     app: AppHandle,
+    game: Game,
     game_title: String,
     hotkeys: HashMap<hotkeys::HotkeyAction, Option<String>>,
     commands: Vec<hotkeys::ChatHotkey>,
     stash_presets: Vec<hotkeys::StashHotkey>,
 ) -> Vec<String> {
     let state = app.state::<AppState>();
-    state.set_game_title(game_title.trim().to_string());
-    let errors = hotkeys::set_hotkeys(&app, &hotkeys, &commands, &stash_presets);
+    state.set_game_title(game, game_title.trim().to_string());
+    let errors = hotkeys::set_hotkeys(&app, game, &hotkeys, &commands, &stash_presets);
     // The title may now match (or no longer match) the window in front.
     on_foreground(&app, platform::current_foreground());
     errors
@@ -271,11 +299,11 @@ fn toast_message() -> serde_json::Value {
 
 /// The trade site of the game language (www. or ru.pathofexile.com) for the built-in browser.
 #[tauri::command]
-fn set_trade_host(app: AppHandle, host: String) -> Result<(), String> {
+fn set_trade_host(app: AppHandle, game: Game, host: String) -> Result<(), String> {
     if !constants::BROWSER_HOSTS.contains(&host.as_str()) {
         return Err(format!("not a trade site: {host}"));
     }
-    app.state::<AppState>().set_trade_host(host);
+    app.state::<AppState>().set_trade_host(game, host);
     Ok(())
 }
 
@@ -319,6 +347,8 @@ pub fn run() {
     if test_instance::dir().is_some() {
         platform::set_test_instance();
     }
+    let mut context = tauri::generate_context!();
+    let game = game::set_start_pages(context.config_mut());
     tauri::Builder::default()
         // First: a second launch only brings up the settings of the running one.
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
@@ -329,7 +359,7 @@ pub fn run() {
         .plugin(tauri_plugin_process::init())
         .plugin(tauri_plugin_http::init())
         .plugin(tauri_plugin_store::Builder::default().build())
-        .manage(AppState::default())
+        .manage(AppState::starting_with(game))
         .plugin(
             tauri_plugin_log::Builder::default()
                 .level(log::LevelFilter::Info)
@@ -340,6 +370,9 @@ pub fn run() {
         .plugin(hotkeys::plugin())
         .invoke_handler(tauri::generate_handler![
             get_status,
+            claim_start,
+            popup_ready,
+            select_settings_game,
             set_host_config,
             show_toast,
             toast_message,
@@ -382,6 +415,7 @@ pub fn run() {
                 });
             }
             let handle = app.handle().clone();
+            game::init(&handle)?;
             popup::init(&handle)?;
             // A test instance must not show an icon on the user's taskbar.
             if !platform::is_test_instance() {
@@ -424,7 +458,7 @@ pub fn run() {
                 }
             }
         })
-        .run(tauri::generate_context!())
+        .run(context)
         .expect("error while building tauri application");
 }
 

@@ -5,6 +5,7 @@ import { PopupWindow } from './popup-window/popup-window';
 import { ToastWindow } from './toast-window/toast-window';
 import { CardWindow } from './card-window/card-window';
 import { interfaceLanguage, loadUiLanguage, tr } from './core/i18n';
+import { pushHostConfig } from './core/host-config';
 import { host } from './host';
 import { poeWebApi } from '@/web/Config';
 import { settings } from './core/settings';
@@ -48,10 +49,17 @@ export class App {
         interfaceLanguage();
         void host.setTrayLabels({ settings: tr('Settings'), browser: tr('Built-in browser'), quit: tr('Quit') });
       });
+    }
+    // The host's part of this game's settings, from both windows: the settings window may show the other game.
+    if (this.label !== 'toast' && this.label !== 'card') {
       effect(() => {
         settings();
         void host.setTradeHost(poeWebApi());
       });
+    }
+    if (this.label === 'popup') {
+      // The settings window shows what is wrong with a hotkey.
+      effect(() => void pushHostConfig().catch((e) => console.error('Sending the hotkeys to the host failed', e)));
     }
   }
 }

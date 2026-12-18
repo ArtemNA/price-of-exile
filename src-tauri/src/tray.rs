@@ -5,10 +5,35 @@ use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent}
 use tauri::{AppHandle, Manager};
 
 use crate::constants::{MAIN_WINDOW, TRAY_ID};
+use crate::game::{self, Game};
+use crate::state::AppState;
 use crate::{browser, log_to_ui};
 
-/// Shows the settings window (tray, a second launch, the first start).
+/// Shows the settings of the game in front (its hotkey).
+pub fn show_game_settings(app: &AppHandle) {
+    game::show_settings_page(app, app.state::<AppState>().game());
+    show_window(app);
+}
+
+/// Shows the settings window without a game in front (tray, a second launch, the corner message): as the
+/// user left it when it is open, else on the game played last. Its tabs switch to the other game.
 pub fn show_settings(app: &AppHandle) {
+    let open = app
+        .get_webview_window(MAIN_WINDOW)
+        .is_some_and(|window| window.is_visible().unwrap_or(false));
+    if open {
+        show_window(app);
+    } else {
+        show_game_settings(app);
+    }
+}
+
+/// The settings window's tab of `game`.
+pub fn select_settings(app: &AppHandle, game: Game) {
+    game::show_settings_page(app, game);
+}
+
+fn show_window(app: &AppHandle) {
     if let Some(window) = app.get_webview_window(MAIN_WINDOW) {
         let _ = window.show();
         let _ = window.unminimize();

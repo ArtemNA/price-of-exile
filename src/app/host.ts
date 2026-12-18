@@ -1,5 +1,6 @@
 import { invoke } from '@tauri-apps/api/core';
-import type { HotkeyAction } from './constants';
+import type { Game } from '../shared/game';
+import { GAME, type HotkeyAction } from './constants';
 import type { ChatCommand } from './core/settings';
 
 /** A stash search preset with a hotkey, for the host. */
@@ -45,7 +46,8 @@ export interface ItemActionEvent {
 
 export interface ForegroundEvent {
   title: string;
-  isGame: boolean;
+  /** The game in front, if any. */
+  game: Game | null;
 }
 
 export interface Status {
@@ -57,14 +59,21 @@ export interface Status {
 export type ToastMessage = { kind: 'start' } | { kind: 'update'; version: string; installing: boolean };
 
 export const host = {
-  getStatus: () => invoke<Status>('get_status'),
+  /** Title and state of this page's game. */
+  getStatus: () => invoke<Status>('get_status', { game: GAME }),
+  /** True for the first settings page of this run: it does the work of the app's start. */
+  claimStart: () => invoke<boolean>('claim_start'),
+  /** The popup's page listens for checks: the host sends the ones that waited for it. */
+  popupReady: () => invoke<void>('popup_ready', { game: GAME }),
+  /** The settings window goes to the settings of `game`: its page loads instead of this one. */
+  selectSettingsGame: (game: Game) => invoke<void>('select_settings_game', { game }),
   /** Game window title and hotkeys from the settings; returns a message per unusable hotkey. */
   setHostConfig: (
     gameTitle: string,
     hotkeys: Record<HotkeyAction, string | null>,
     commands: ChatCommand[],
     stashPresets: StashHotkey[],
-  ) => invoke<string[]>('set_host_config', { gameTitle, hotkeys, commands, stashPresets }),
+  ) => invoke<string[]>('set_host_config', { game: GAME, gameTitle, hotkeys, commands, stashPresets }),
   hidePopup: () => invoke<void>('hide_popup'),
   /** The popup takes the keyboard (for typing into a field); false if Windows refused. */
   popupFocusInput: async () => (popupHasKeyboard = await invoke<boolean>('popup_focus_input')),
@@ -87,7 +96,7 @@ export const host = {
   toastMessage: () => invoke<ToastMessage>('toast_message'),
   openSettings: () => invoke<void>('open_settings'),
   /** The trade site of the game language: the built-in browser opens and makes requests there. */
-  setTradeHost: (host: string) => invoke<void>('set_trade_host', { host }),
+  setTradeHost: (host: string) => invoke<void>('set_trade_host', { game: GAME, host }),
   /** Tray menu labels in the interface language. */
   setTrayLabels: (labels: { settings: string; browser: string; quit: string }) => invoke<void>('set_tray_labels', { labels }),
   /** The bare exe without the installer: no self-update. */

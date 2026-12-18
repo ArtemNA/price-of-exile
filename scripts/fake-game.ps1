@@ -15,6 +15,7 @@ param(
   [int]$Y = 100,
   [int]$Width = 1600,
   [int]$Height = 900,
+  [string]$Title = 'PoE Fake Game',
   [string]$Background = '',
   [switch]$HideText
 )
@@ -32,7 +33,7 @@ Add-Type -AssemblyName System.Drawing
 $item = [IO.File]::ReadAllText($ItemFile)
 
 $form = New-Object Windows.Forms.Form
-$form.Text = 'PoE Fake Game'
+$form.Text = $Title
 $form.StartPosition = 'Manual'
 $form.Location = New-Object Drawing.Point($X, $Y)
 $form.Size = New-Object Drawing.Size($Width, $Height)

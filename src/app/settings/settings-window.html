@@ -4,6 +4,12 @@
       <svg width="22" height="14" viewBox="0 0 64 40" aria-hidden="true"><path d="M3 20 Q32 -6 61 20 Q32 46 3 20 Z" fill="#e0b050" /><circle cx="32" cy="20" r="11" fill="var(--color-chrome)" /><path d="M32 12 L40 20 L32 28 L24 20 Z" fill="#b33a3a" /></svg>
       <span class="font-display text-[17px] leading-none text-bright">Price of Exile</span>
     </div>
+    <div class="flex gap-1 border-b border-line px-3 py-2" role="group" [attr.aria-label]="'Game' | tr">
+      @for (item of games; track item.id) {
+        <button class="h-7 flex-1 border disabled:opacity-60" [class]="item.id === game ? 'border-gold bg-selected text-gold-soft' : 'border-line-strong bg-raised hover:border-gold'"
+          [attr.aria-pressed]="item.id === game" [disabled]="updates.status() === 'installing'" (click)="selectGame(item.id)">{{ item.label }}</button>
+      }
+    </div>
     <ul class="flex flex-col py-2">
       @for (item of sections; track item.id) {
         <li>

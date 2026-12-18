@@ -1,19 +1,48 @@
 use std::collections::HashMap;
 use std::sync::Mutex;
-use std::sync::atomic::{AtomicBool, AtomicIsize, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicIsize, AtomicU64, AtomicUsize, Ordering};
 use tauri_plugin_global_shortcut::Shortcut;
 
-use crate::constants::{DEFAULT_GAME_TITLE, DEFAULT_TRADE_HOST, ENV_GAME_TITLE, ENV_KEEP_POPUP};
+use crate::constants::{DEFAULT_TRADE_HOST, ENV_KEEP_POPUP, PAGE_READY_STEP, PAGE_READY_WAIT};
+use crate::game::Game;
 use crate::hotkeys::{Binding, CheckTarget};
 use crate::platform::RawHwnd;
 use crate::popup::Placement;
 
-pub struct AppState {
-    game_title: Mutex<String>,
-    /// Set from `ENV_GAME_TITLE`: the settings do not change the title then.
-    game_title_fixed: bool,
+/// What the settings of one game tell the host.
+struct GameConfig {
+    title: String,
+    /// Set from the game's dev variable: the settings do not change the title then.
+    title_fixed: bool,
     /// Hotkeys from the settings and what they do.
-    hotkeys: Mutex<Vec<(Shortcut, Binding)>>,
+    hotkeys: Vec<(Shortcut, Binding)>,
+    /// Trade site of the game language, where the built-in browser opens.
+    trade_host: String,
+}
+
+impl GameConfig {
+    fn new(game: Game) -> Self {
+        let env_title = std::env::var(game.title_variable()).ok();
+        Self {
+            title_fixed: env_title.is_some(),
+            title: env_title.unwrap_or_else(|| game.default_title().into()),
+            hotkeys: Vec::new(),
+            trade_host: DEFAULT_TRADE_HOST.into(),
+        }
+    }
+}
+
+pub struct AppState {
+    /// By `Game::index`.
+    games: Mutex<[GameConfig; 2]>,
+    /// The game in front now or last: the popup is on its page, its hotkeys are the ones that work.
+    game: AtomicUsize,
+    /// The popup's page listens for checks; false while it loads.
+    page_ready: AtomicBool,
+    /// The game whose settings the settings window shows.
+    pub settings_game: AtomicUsize,
+    /// The first page of the settings window took the work of the app's start (`claim_start`).
+    pub start_claimed: AtomicBool,
     /// Hotkeys whose registration failed (another app holds them); logged once, retried by the watchdog.
     failed_hotkeys: Mutex<Vec<Shortcut>>,
     /// Foreground game window, 0 when the game is not active.
@@ -29,19 +58,18 @@ pub struct AppState {
     placement: Mutex<Option<Placement>>,
     /// The size each kind of check last fitted itself to: the next one shows at it at once.
     fitted: Mutex<HashMap<CheckTarget, (f64, f64)>>,
-    /// Trade site of the game language, where the built-in browser opens.
-    trade_host: Mutex<String>,
     /// See `ENV_KEEP_POPUP`.
     pub keep_popup_on_blur: bool,
 }
 
 impl Default for AppState {
     fn default() -> Self {
-        let env_title = std::env::var(ENV_GAME_TITLE).ok();
         Self {
-            game_title_fixed: env_title.is_some(),
-            game_title: Mutex::new(env_title.unwrap_or_else(|| DEFAULT_GAME_TITLE.into())),
-            hotkeys: Mutex::new(Vec::new()),
+            games: Mutex::new(Game::ALL.map(GameConfig::new)),
+            game: AtomicUsize::new(0),
+            page_ready: AtomicBool::new(false),
+            settings_game: AtomicUsize::new(0),
+            start_claimed: AtomicBool::new(false),
             failed_hotkeys: Mutex::new(Vec::new()),
             game_hwnd: AtomicIsize::new(0),
             popup_hwnd: AtomicIsize::new(0),
@@ -51,36 +79,85 @@ impl Default for AppState {
             busy: AtomicBool::new(false),
             placement: Mutex::new(None),
             fitted: Mutex::new(HashMap::new()),
-            trade_host: Mutex::new(DEFAULT_TRADE_HOST.into()),
             keep_popup_on_blur: std::env::var(ENV_KEEP_POPUP).is_ok_and(|v| v == "1"),
         }
     }
 }
 
 impl AppState {
-    pub fn trade_host(&self) -> String {
-        self.trade_host.lock().unwrap().clone()
-    }
-    pub fn set_trade_host(&self, host: String) {
-        *self.trade_host.lock().unwrap() = host;
+    /// The app starts on this game's pages.
+    pub fn starting_with(game: Game) -> Self {
+        let state = Self::default();
+        state.game.store(game.index(), Ordering::SeqCst);
+        state.settings_game.store(game.index(), Ordering::SeqCst);
+        state
     }
 
-    pub fn game_title(&self) -> String {
-        self.game_title.lock().unwrap().clone()
+    pub fn game(&self) -> Game {
+        Game::from_index(self.game.load(Ordering::SeqCst))
     }
-    /// Ignored when the title comes from `ENV_GAME_TITLE`.
-    pub fn set_game_title(&self, title: String) {
-        if !self.game_title_fixed {
-            *self.game_title.lock().unwrap() = title;
+    /// The game now in front; returns whether it is another one than before. Its page has to load then.
+    pub fn set_game(&self, game: Game) -> bool {
+        let changed = self.game.swap(game.index(), Ordering::SeqCst) != game.index();
+        if changed {
+            self.page_ready.store(false, Ordering::SeqCst);
+            // Sizes of the other game's checks.
+            self.fitted.lock().unwrap().clear();
+        }
+        changed
+    }
+    /// The popup's page of `game` listens now; a page left meanwhile does not count.
+    pub fn set_page_ready(&self, game: Game) {
+        if game == self.game() {
+            self.page_ready.store(true, Ordering::SeqCst);
         }
     }
+    /// Waits (never on the main thread) until the popup's page listens: an event sent earlier is lost.
+    pub fn wait_page_ready(&self) -> bool {
+        let started = std::time::Instant::now();
+        while !self.page_ready.load(Ordering::SeqCst) {
+            if started.elapsed() > PAGE_READY_WAIT {
+                return false;
+            }
+            std::thread::sleep(PAGE_READY_STEP);
+        }
+        true
+    }
 
+    /// Trade site of the current game.
+    pub fn trade_host(&self) -> String {
+        self.games.lock().unwrap()[self.game().index()].trade_host.clone()
+    }
+    pub fn set_trade_host(&self, game: Game, host: String) {
+        self.games.lock().unwrap()[game.index()].trade_host = host;
+    }
+
+    pub fn game_title(&self, game: Game) -> String {
+        self.games.lock().unwrap()[game.index()].title.clone()
+    }
+    /// Ignored when the title comes from the game's dev variable.
+    pub fn set_game_title(&self, game: Game, title: String) {
+        let config = &mut self.games.lock().unwrap()[game.index()];
+        if !config.title_fixed {
+            config.title = title;
+        }
+    }
+    /// The game whose window has this title.
+    pub fn game_of_window(&self, title: &str) -> Option<Game> {
+        let games = self.games.lock().unwrap();
+        Game::ALL.into_iter().find(|game| games[game.index()].title == title)
+    }
+
+    /// Hotkeys of the current game.
     pub fn hotkeys(&self) -> Vec<(Shortcut, Binding)> {
-        self.hotkeys.lock().unwrap().clone()
+        self.hotkeys_of(self.game())
+    }
+    pub fn hotkeys_of(&self, game: Game) -> Vec<(Shortcut, Binding)> {
+        self.games.lock().unwrap()[game.index()].hotkeys.clone()
     }
     /// Returns the previous list.
-    pub fn replace_hotkeys(&self, list: Vec<(Shortcut, Binding)>) -> Vec<(Shortcut, Binding)> {
-        std::mem::replace(&mut *self.hotkeys.lock().unwrap(), list)
+    pub fn replace_hotkeys(&self, game: Game, list: Vec<(Shortcut, Binding)>) -> Vec<(Shortcut, Binding)> {
+        std::mem::replace(&mut self.games.lock().unwrap()[game.index()].hotkeys, list)
     }
     /// Records whether registering `shortcut` failed; returns true when that changed (log it then).
     pub fn set_hotkey_failed(&self, shortcut: Shortcut, failed: bool) -> bool {
@@ -92,9 +169,6 @@ impl AppState {
             list.retain(|s| *s != shortcut);
         }
         failed != known
-    }
-    pub fn is_game_window(&self, title: &str) -> bool {
-        *self.game_title.lock().unwrap() == title
     }
 
     pub fn game_hwnd(&self) -> Option<RawHwnd> {
@@ -153,5 +227,34 @@ impl AppState {
     }
     pub fn end_check(&self) {
         self.busy.store(false, Ordering::SeqCst);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn tells_the_games_apart_by_their_exact_titles() {
+        let state = AppState::default();
+        state.set_game_title(Game::Poe1, "One".into());
+        state.set_game_title(Game::Poe2, "One 2".into());
+        assert_eq!(state.game_of_window("One"), Some(Game::Poe1));
+        assert_eq!(state.game_of_window("One 2"), Some(Game::Poe2));
+        assert_eq!(state.game_of_window("One 3"), None);
+    }
+
+    #[test]
+    fn a_page_of_the_other_game_is_not_ready() {
+        let state = AppState::starting_with(Game::Poe1);
+        state.set_page_ready(Game::Poe1);
+        assert!(state.wait_page_ready());
+        assert!(!state.set_game(Game::Poe1));
+        assert!(state.page_ready.load(Ordering::SeqCst));
+        assert!(state.set_game(Game::Poe2));
+        state.set_page_ready(Game::Poe1);
+        assert!(!state.page_ready.load(Ordering::SeqCst));
+        state.set_page_ready(Game::Poe2);
+        assert!(state.page_ready.load(Ordering::SeqCst));
     }
 }

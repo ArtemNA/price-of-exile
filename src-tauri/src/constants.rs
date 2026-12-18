@@ -6,9 +6,11 @@ use std::time::Duration;
 /// Exact title of the game window until the settings arrive (`set_host_config`).
 /// Override with the `ENV_GAME_TITLE` variable, which then wins over the settings.
 pub const DEFAULT_GAME_TITLE: &str = "Path of Exile";
+pub const DEFAULT_GAME2_TITLE: &str = "Path of Exile 2";
 
 /// Dev: any window can stand in for the game (e.g. Notepad with item text).
 pub const ENV_GAME_TITLE: &str = "POE_GAME_TITLE";
+pub const ENV_GAME2_TITLE: &str = "POE_GAME2_TITLE";
 /// Dev: `=1` keeps the popup open when the game loses focus (needed for screenshots).
 pub const ENV_KEEP_POPUP: &str = "POE_KEEP_POPUP";
 /// Debug builds only: the folder a test on a hidden desktop drives the app through (`test_instance.rs`).
@@ -18,6 +20,14 @@ pub const TEST_COMMANDS_PERIOD: Duration = Duration::from_millis(30);
 /// Debug builds must run under the dev identifier (`npm run dev`, `tauri.dev.conf.json`), so their
 /// settings file, WebView data and log never touch those of an installed release.
 pub const DEV_IDENTIFIER_SUFFIX: &str = ".dev";
+
+/// The settings file the pages keep (`SETTINGS_FILE` in constants.ts) and its key for the game played last.
+pub const SETTINGS_FILE: &str = "settings.json";
+pub const LAST_GAME_KEY: &str = "lastGame";
+/// A hotkey pressed while the popup's page still loads (the app starts, the other game came to the front)
+/// waits for it this long.
+pub const PAGE_READY_WAIT: Duration = Duration::from_secs(8);
+pub const PAGE_READY_STEP: Duration = Duration::from_millis(20);
 
 /// Built-in browser (FINDINGS F-45): created on first use; trade requests run inside its page.
 pub const BROWSER_WINDOW: &str = "browser";

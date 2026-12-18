@@ -168,27 +168,27 @@ html[data-theme='game'] .apt-price-check .apt-card-head {
 }
 html[data-theme='game'] .apt-price-check .apt-card-head :is(.apt-card-name, .apt-card-base) { line-height: 1.25rem; }
 html[data-theme='game'] .apt-price-check .apt-card-head[data-rarity='normal'] {
-  background-image: url('/images/item-display/normal-left.png'), url('/images/item-display/normal-right.png'), url('/images/item-display/normal-middle.png');
+  background-image: url('/poe1/images/item-display/normal-left.png'), url('/poe1/images/item-display/normal-right.png'), url('/poe1/images/item-display/normal-middle.png');
 }
 html[data-theme='game'] .apt-price-check .apt-card-head[data-rarity='magic'] {
-  background-image: url('/images/item-display/magic-left.png'), url('/images/item-display/magic-right.png'), url('/images/item-display/magic-middle.png');
+  background-image: url('/poe1/images/item-display/magic-left.png'), url('/poe1/images/item-display/magic-right.png'), url('/poe1/images/item-display/magic-middle.png');
 }
 html[data-theme='game'] .apt-price-check .apt-card-head[data-rarity='rare'] {
   min-height: 58px;
-  background-image: url('/images/item-display/rare-double-left.png'), url('/images/item-display/rare-double-right.png'), url('/images/item-display/rare-double-middle.png');
+  background-image: url('/poe1/images/item-display/rare-double-left.png'), url('/poe1/images/item-display/rare-double-right.png'), url('/poe1/images/item-display/rare-double-middle.png');
 }
 html[data-theme='game'] .apt-price-check .apt-card-head[data-rarity='unique'] {
   min-height: 58px;
-  background-image: url('/images/item-display/unique-double-left.png'), url('/images/item-display/unique-double-right.png'), url('/images/item-display/unique-double-middle.png');
+  background-image: url('/poe1/images/item-display/unique-double-left.png'), url('/poe1/images/item-display/unique-double-right.png'), url('/poe1/images/item-display/unique-double-middle.png');
 }
 /* The game's separator, per rarity (normal and magic share the magic one, as the companion card does). */
 html[data-theme='game'] .apt-price-check .apt-card-sep {
   height: 8px;
   margin: 0.15rem 0;
-  background: url('/images/item-display/separator-magic.png') center / 221px 8px no-repeat;
+  background: url('/poe1/images/item-display/separator-magic.png') center / 221px 8px no-repeat;
 }
-html[data-theme='game'] .apt-price-check .apt-card[data-rarity='rare'] .apt-card-sep { background-image: url('/images/item-display/separator-rare.png'); }
-html[data-theme='game'] .apt-price-check .apt-card[data-rarity='unique'] .apt-card-sep { background-image: url('/images/item-display/separator-unique.png'); }
+html[data-theme='game'] .apt-price-check .apt-card[data-rarity='rare'] .apt-card-sep { background-image: url('/poe1/images/item-display/separator-rare.png'); }
+html[data-theme='game'] .apt-price-check .apt-card[data-rarity='unique'] .apt-card-sep { background-image: url('/poe1/images/item-display/separator-unique.png'); }
 html[data-theme='game'] .apt-price-check :is(.apt-card-search, .apt-card-trade) {
   color: #e2c48d;
   background: linear-gradient(180deg, #1d1710, #0f0c08);
@@ -203,14 +203,14 @@ html[data-theme='game'] .apt-price-check .apt-filter-name.apt-plain-block {
   justify-content: center;
   min-height: 46px;
   padding: 0 2.75rem;
-  background: url('/images/item-display/normal-left.png') left center / auto 100% no-repeat,
-    url('/images/item-display/normal-right.png') right center / auto 100% no-repeat,
-    url('/images/item-display/normal-middle.png') center / auto 100% repeat-x;
+  background: url('/poe1/images/item-display/normal-left.png') left center / auto 100% no-repeat,
+    url('/poe1/images/item-display/normal-right.png') right center / auto 100% no-repeat,
+    url('/poe1/images/item-display/normal-middle.png') center / auto 100% repeat-x;
   border: 0;
   font-size: 1.15rem;
 }
 html[data-theme='game'] .apt-price-check .apt-filter-name.apt-plain-block[data-rarity='magic'] {
-  background-image: url('/images/item-display/magic-left.png'), url('/images/item-display/magic-right.png'), url('/images/item-display/magic-middle.png');
+  background-image: url('/poe1/images/item-display/magic-left.png'), url('/poe1/images/item-display/magic-right.png'), url('/poe1/images/item-display/magic-middle.png');
 }
 html[data-theme='game'] .apt-price-check .apt-filter-name.apt-plain-block button { border-color: transparent; color: #e8d9b0; }
 /* The normal and magic plates are made for one line: with the base under the name they are as tall as a rare's, or the

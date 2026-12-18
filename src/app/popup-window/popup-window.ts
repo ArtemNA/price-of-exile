@@ -166,6 +166,7 @@ export class PopupWindow {
           return host.stashSearch(stashSearchText(item)).catch(() => undefined);
       }
     });
+    void Promise.all([unlisten, unlistenAction, unlistenHidden]).then(() => host.popupReady());
     // Later changes of the content (marks, the stash error) resize the window too.
     const resizes = new ResizeObserver(() => this.fit());
     effect(() => {

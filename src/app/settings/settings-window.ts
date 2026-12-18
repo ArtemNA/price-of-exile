@@ -9,16 +9,20 @@ import { poeWebApi } from '@/web/Config';
 import {
   APP_CONTACT,
   DEFAULT_CURRENCY_OPTIONS,
+  GAME,
   GAME_LANGS,
   HotkeyAction,
   Lang,
   POE_INTL_WEB_API,
   releaseUrl,
   SEARCH_STAT_RANGE_MAX,
+  SETTINGS_SECTION_KEY,
   STASH_SEARCH_MAX_LENGTH,
   UI_LANGS,
   UiLang,
 } from '../constants';
+import { GAMES, type Game } from '../../shared/game';
+import { pushHostConfig } from '../core/host-config';
 import { tr, TrPipe } from '../core/i18n';
 import { Leagues } from '../core/leagues';
 import { type ChatCommand, isFirstStart, type PriceCheckSettings, settings, type StashSearchGroup, updateSettings } from '../core/settings';
@@ -82,7 +86,10 @@ export class SettingsWindow {
   protected readonly tradeSite = computed(() => (settings(), poeWebApi()));
   /** The chat placeholder for the last whisperer (an `@` cannot stand in template text). */
   protected readonly lastTarget = '@last';
-  protected readonly section = signal<Section>('general');
+  /** The other game's page opens on the same section (`selectGame`). */
+  protected readonly section = signal<Section>(SECTIONS.find(({ id }) => id === sessionStorage.getItem(SETTINGS_SECTION_KEY))?.id ?? 'general');
+  protected readonly games = GAMES;
+  protected readonly game = GAME;
   /** "Import from Awakened PoE Trade": what was found, waiting for Replace; or why nothing was. */
   protected readonly aptImport = signal<{ kind: 'stash' | 'map'; text: string; apply?: () => void } | null>(null);
   protected readonly settings = settings;
@@ -112,24 +119,21 @@ export class SettingsWindow {
   protected readonly version = signal('');
 
   constructor() {
-    // The window starts hidden (the app lives in the tray): show it once after installing.
-    if (isFirstStart()) void getCurrentWindow().show().then(() => getCurrentWindow().setFocus());
-    if (settings().startMessage) void host.showToast();
+    void host.claimStart().then((first) => {
+      // A later page of this run: the user went to this game's settings.
+      if (!first) return updates.resume();
+      // The window starts hidden (the app lives in the tray): show it once after installing.
+      if (isFirstStart()) void getCurrentWindow().show().then(() => getCurrentWindow().setFocus());
+      if (settings().startMessage) void host.showToast();
+      return updates.checkOnStart();
+    });
     void getVersion().then((version) => this.version.set(version));
-    void updates.checkOnStart();
     void this.loadLeagues();
     host.getStatus().then((status) => this.gameActive.set(status.gameActive));
 
     // The host keeps no settings of its own: every change of the title or the hotkeys goes there.
     effect(() => {
-      const { gameTitle, hotkeys, commands, stashSearch } = settings();
-      const stashPresets = stashSearch
-        .filter((group) => group.enableHotkeys)
-        .flatMap((group) => group.entries)
-        .filter((entry) => entry.hotkey && entry.text.trim())
-        .map((entry) => ({ hotkey: entry.hotkey!, text: entry.text }));
-      host
-        .setHostConfig(gameTitle, hotkeys, commands.filter((command) => command.text.trim()), stashPresets)
+      pushHostConfig()
         .then((errors) => {
           this.hotkeyErrors.set(errors);
           return host.getStatus();
@@ -142,13 +146,20 @@ export class SettingsWindow {
 
     const unlisteners = [
       listen<ForegroundEvent>('foreground', ({ payload }) => {
-        this.gameActive.set(payload.isGame);
-        this.append(`Foreground: "${payload.title}"${payload.isGame ? ' → game' : ''}`);
+        this.gameActive.set(payload.game === GAME);
+        this.append(`Foreground: "${payload.title}"${payload.game ? ` → ${payload.game}` : ''}`);
       }),
       listen<string>('log', ({ payload }) => this.append(payload)),
       listen<boolean>('exclusive-fullscreen', ({ payload }) => this.exclusiveFullscreen.set(payload)),
     ];
     inject(DestroyRef).onDestroy(() => unlisteners.forEach((p) => p.then((unlisten) => unlisten())));
+  }
+
+  /** The settings of `game`: another page, opened on the section shown now. */
+  protected selectGame(game: Game): void {
+    if (game === GAME) return;
+    sessionStorage.setItem(SETTINGS_SECTION_KEY, this.section());
+    void host.selectSettingsGame(game);
   }
 
   protected setGameTitle(title: string): void {

@@ -177,15 +177,15 @@ const CELL = 47;
     .title { padding: 4px 2rem; font-size: 16px; background-repeat: no-repeat, no-repeat, repeat-x; background-position: top left, top right, top center; }
     .title:is([data-rarity='Normal'], [data-rarity='Magic']) { display: flex; align-items: center; justify-content: center; min-height: 34px; background-size: auto 100%; }
     .title:is([data-rarity='Rare'], [data-rarity='Unique']) { display: flex; flex-direction: column; justify-content: center; min-height: 56px; background-size: auto 100%; }
-    .title[data-rarity='Normal'] { background-image: url('/images/item-display/normal-left.png'), url('/images/item-display/normal-right.png'), url('/images/item-display/normal-middle.png'); }
-    .title[data-rarity='Magic'] { background-image: url('/images/item-display/magic-left.png'), url('/images/item-display/magic-right.png'), url('/images/item-display/magic-middle.png'); }
-    .title[data-rarity='Rare'] { background-image: url('/images/item-display/rare-double-left.png'), url('/images/item-display/rare-double-right.png'), url('/images/item-display/rare-double-middle.png'); }
-    .title[data-rarity='Unique'] { background-image: url('/images/item-display/unique-double-left.png'), url('/images/item-display/unique-double-right.png'), url('/images/item-display/unique-double-middle.png'); }
+    .title[data-rarity='Normal'] { background-image: url('/poe1/images/item-display/normal-left.png'), url('/poe1/images/item-display/normal-right.png'), url('/poe1/images/item-display/normal-middle.png'); }
+    .title[data-rarity='Magic'] { background-image: url('/poe1/images/item-display/magic-left.png'), url('/poe1/images/item-display/magic-right.png'), url('/poe1/images/item-display/magic-middle.png'); }
+    .title[data-rarity='Rare'] { background-image: url('/poe1/images/item-display/rare-double-left.png'), url('/poe1/images/item-display/rare-double-right.png'), url('/poe1/images/item-display/rare-double-middle.png'); }
+    .title[data-rarity='Unique'] { background-image: url('/poe1/images/item-display/unique-double-left.png'), url('/poe1/images/item-display/unique-double-right.png'), url('/poe1/images/item-display/unique-double-middle.png'); }
     .block { padding: 3px 10px; }
     .sep { height: 1px; margin: 4px 24px; background: linear-gradient(to right, transparent, currentColor, transparent); }
-    .sep:is([data-rarity='Normal'], [data-rarity='Magic'], [data-rarity='Rare'], [data-rarity='Unique']) { height: 4px; margin: 2px 0; background: url('/images/item-display/separator-magic.png') center no-repeat; }
-    .sep[data-rarity='Rare'] { background-image: url('/images/item-display/separator-rare.png'); }
-    .sep[data-rarity='Unique'] { background-image: url('/images/item-display/separator-unique.png'); }
+    .sep:is([data-rarity='Normal'], [data-rarity='Magic'], [data-rarity='Rare'], [data-rarity='Unique']) { height: 4px; margin: 2px 0; background: url('/poe1/images/item-display/separator-magic.png') center no-repeat; }
+    .sep[data-rarity='Rare'] { background-image: url('/poe1/images/item-display/separator-rare.png'); }
+    .sep[data-rarity='Unique'] { background-image: url('/poe1/images/item-display/separator-unique.png'); }
     .sep:last-child { display: none; }
     .mod { display: flex; align-items: baseline; gap: 8px; }
     .mod .lines { flex: 1 1 auto; }

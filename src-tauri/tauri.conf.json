@@ -4,7 +4,7 @@
   "version": "0.2.0",
   "identifier": "com.artemna.poe-trade-overlay",
   "build": {
-    "frontendDist": "../dist/price-of-exile/browser",
+    "frontendDist": "../dist/app",
     "devUrl": "http://localhost:4200",
     "beforeDevCommand": "npm run start",
     "beforeBuildCommand": "npm run build"
