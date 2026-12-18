@@ -69,4 +69,4 @@ anyone who wants to make another one.
 `npm run dev`, pick the theme in Settings → Overlay, and check every window: price check (a rare item, a unique,
 currency with bulk offers, a fragment with related items), item check, map check, stash search, settings, the start
 message. Pictures of the real popup without the game, on a hidden desktop and without requests to the trade site:
-`games/poe1/tools/popup-shots.ps1` (its head says how). By hand: `scripts/fake-game.ps1` and `POE_GAME_TITLE="PoE Fake Game"`.
+`tools/popup-shots.ps1` (its head says how). By hand: `scripts/fake-game.ps1` and `POE_GAME_TITLE="PoE Fake Game"`.

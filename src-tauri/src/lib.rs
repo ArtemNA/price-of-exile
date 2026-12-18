@@ -595,6 +595,7 @@ pub fn run() {
             exchange_prices,
             exchange_synced,
             test_instance::is_test_instance,
+            test_instance::has_test_answers,
             test_instance::test_log,
             test_instance::test_fetch
         ])

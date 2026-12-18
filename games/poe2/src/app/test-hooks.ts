@@ -3,6 +3,7 @@ import { getCurrentWindow } from '@tauri-apps/api/window';
 import { setTestUpdate } from './core/updates';
 import { trackCurrencyRates } from './core/currency-rates';
 import { setTestLog, setTestTrade } from './test-fixtures';
+import { installTestPage } from '@shared/core/test-page';
 
 /**
  * Test instance only (debug builds, POE_TEST_INSTANCE=1, FINDINGS F-37): a test on a hidden desktop
@@ -12,6 +13,7 @@ import { setTestLog, setTestTrade } from './test-fixtures';
  */
 export async function installTestHooks(): Promise<void> {
   if (!(await invoke<boolean>('is_test_instance'))) return;
+  await installTestPage();
   const log = (text: string) => invoke<void>('test_log', { text });
   setTestLog((text) => void log(text));
   // This window's events only: a plain `listen` hears the events sent to every window.

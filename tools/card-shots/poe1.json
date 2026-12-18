@@ -1,0 +1,21 @@
+[
+  { "name": "01-rare", "item": "rare-axe", "shot": ["popup"] },
+  { "name": "02-rare-searched", "js": "document.querySelector('[data-test=search]').click()", "wait": 500, "shot": ["popup"] },
+  { "name": "03-rare-edited", "js": "document.querySelector('[data-test=card-line]').click(); document.querySelector('[data-test=card-more]')?.click()", "wait": 200, "shot": ["popup"] },
+  { "name": "04-online", "js": "document.querySelector('[data-test=online-button]').click()", "wait": 200, "shot": ["popup"] },
+  { "name": "05-currency", "js": "document.querySelector('[data-test=currency-button]').click()", "wait": 200, "shot": ["popup"] },
+  { "name": "06-amulet", "item": "rare-amulet-anointed", "shot": ["popup"] },
+  { "name": "07-fractured", "item": "rare-armour-fractured", "fetch": "rare-helmet-fractured", "shot": ["popup"] },
+  { "name": "08-map", "item": "rare-map", "shot": ["popup"] },
+  { "name": "09-corrupted", "item": "rare-ring-corrupted", "shot": ["popup"] },
+  { "name": "10-unidentified", "item": "unidentified-ring", "shot": ["popup"] },
+  { "name": "11-unique", "item": "unique-sword", "fetch": "unique-wand-corrupted", "wait": 500, "shot": ["popup"] },
+  { "name": "12-related", "item": "unique-related", "fetch": "none", "wait": 500, "shot": ["popup"] },
+  { "name": "13-related-jewel", "item": "unique-jewel-related", "fetch": "none", "wait": 500, "shot": ["popup"] },
+  { "name": "14-mercenary", "item": "mercenary-warrant", "shot": ["popup"] },
+  { "name": "15-gem", "item": "gem-arc", "fetch": "rare-chest-crafted", "wait": 500, "shot": ["popup"] },
+  { "name": "16-magic", "item": "magic-axe", "shot": ["popup"] },
+  { "name": "17-currency", "item": "currency-divine", "wait": 700, "shot": ["popup"] },
+  { "name": "18-currency-chaos", "item": "currency-chaos", "wait": 700, "shot": ["popup"] },
+  { "name": "19-broken", "item": "broken", "wait": 300, "shot": ["popup"] }
+]

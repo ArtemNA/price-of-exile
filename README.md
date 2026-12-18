@@ -119,7 +119,7 @@ settings, WebView data and logs are apart from an installed release. Testing wit
 
 `npm run gate` runs the checks a change needs: a change in one game runs that game's and the common ones, a change in
 shared code all of them. `npm run gate -- all` runs everything. Checks of the running app on a hidden desktop:
-`tools/two-games.ps1`, `games/poe1/tools/popup-shots.ps1`, `games/poe2/tools/bg-check.ps1`.
+`tools/two-games.ps1`, `tools/popup-shots.ps1`, `games/poe2/tools/bg-check.ps1`.
 
 `npx tauri build` builds the installer; the updater signature needs the key in the shell.
 

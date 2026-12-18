@@ -34,6 +34,12 @@ pub fn is_test_instance() -> bool {
     platform::is_test_instance()
 }
 
+/// Whether the pages' requests are answered from the test's folder (`test_fetch`).
+#[tauri::command]
+pub fn has_test_answers() -> bool {
+    dir().is_some()
+}
+
 #[tauri::command]
 pub fn test_log(text: String) {
     if platform::is_test_instance() {
