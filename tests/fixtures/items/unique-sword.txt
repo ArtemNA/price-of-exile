@@ -1,0 +1,29 @@
+Item Class: One Hand Swords
+Rarity: Unique
+Skysunder
+Exquisite Blade
+--------
+Physical Damage: 210-390 (augmented)
+Critical Strike Chance: 6.00%
+Attacks per Second: 1.46 (augmented)
+--------
+Requirements:
+Level: 70
+--------
+Sockets: R-R 
+--------
+Item Level: 84
+--------
+{ Implicit Modifier — Damage, Critical }
++50% to Global Critical Strike Multiplier
+--------
+{ Unique Modifier — Damage, Physical, Attack }
+431(400-500)% increased Physical Damage
+{ Unique Modifier — Attack, Speed }
+8(5-8)% increased Attack Speed
+{ Unique Modifier — Life }
++94(90-100) to maximum Life
+{ Unique Modifier — Damage, Physical, Elemental }
+Your Physical Damage can Shock
+{ Unique Modifier — Elemental }
+Deal no Elemental Damage

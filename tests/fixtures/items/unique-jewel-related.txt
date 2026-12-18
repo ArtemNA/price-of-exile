@@ -1,0 +1,15 @@
+Item Class: Abyss Jewels
+Rarity: Unique
+Extinguishing Grasp
+Searching Eye Jewel
+--------
+Abyss
+--------
+Item Level: 84
+--------
+{ Unique Modifier — Life }
++33(30-40) to maximum Life
+{ Unique Modifier — Damage, Elemental }
+12(10-15)% increased Elemental Damage
+--------
+Place into an Abyssal Socket on an Item or into an allocated Jewel Socket on the Passive Skill Tree. Right click to remove from the Socket.

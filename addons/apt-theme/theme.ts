@@ -1,17 +1,17 @@
 import type { Theme } from '../../src/app/themes';
 import { AptPriceCheck } from './apt-price-check';
+import { AptPriceCheckMessage } from './apt-price-check-message';
 import { AptUnidentifiedPicker } from './apt-unidentified-picker';
 
-/** Awakened PoE Trade's look: its colours everywhere, its price check layout. */
-export const APT_THEME: Theme = {
-  id: 'apt',
-  label: 'Awakened PoE Trade',
+/** The price check both themes share: the search card in a column, as tall as the game. */
+const LAYOUT: Omit<Theme, 'id' | 'label'> = {
   priceCheck: AptPriceCheck,
   unidentifiedPicker: AptUnidentifiedPicker,
-  // APT: 28.75 rem = 460 px wide, as tall as the game, next to the game's inventory or stash panel.
-  priceCheckSize: { width: 460 },
-  // The popup position setting applies as in our theme; "Opposite the cursor" is APT's own.
+  priceCheckMessage: AptPriceCheckMessage,
 };
 
-/** The APT layout on graphite with ice-blue tiers (theme.css `graphite`); the default theme since 0.1.21 (Vaal before). */
-export const GRAPHITE_THEME: Theme = { ...APT_THEME, id: 'graphite', label: 'Graphite' };
+/** The game's look: its tooltip colours, header art per rarity and Fontin; the default theme. */
+export const GAME_THEME: Theme = { ...LAYOUT, id: 'game', label: 'Game' };
+
+/** The same layout on hueless graphite with an ice-blue accent (theme.css `graphite`). */
+export const GRAPHITE_THEME: Theme = { ...LAYOUT, id: 'graphite', label: 'Graphite' };

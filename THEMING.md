@@ -1,8 +1,8 @@
 # Theming Price of Exile
 
-Price of Exile ships with two themes, **Graphite** (the default) and **Awakened PoE Trade**: one layout
-(`addons/apt-theme`) in two palettes, picked in Settings → Overlay → Theme. Our older two-column look was
-dropped in 0.1.32. This page is for anyone who wants to make another one.
+Price of Exile ships with two themes, **Game** (the default) and **Graphite**: one layout (`addons/apt-theme`) in two
+looks, picked in Settings → Overlay → Theme. The Awakened PoE Trade look was dropped on 2026-12-18. This page is for
+anyone who wants to make another one.
 
 ## How a theme works
 
@@ -14,15 +14,15 @@ dropped in 0.1.32. This page is for anyone who wants to make another one.
   scoped with `html[data-theme='<id>'] { --color-panel: …; }` and can add any rule it needs under the same
   selector (rounded corners, cursors, …).
 - **A theme brings its price check view.** The price check logic is `PriceCheckPanel`
-  (`src/app/price-check/price-check-panel.ts`, a base class without a template): parsing, filters,
-  presets, trade search, bulk, poe.ninja, related items. A theme subclasses it with its own template (and
-  styles); every signal and method of the base class is there for the template. Graphite and APT share
-  `AptPriceCheck`. A theme also brings its unidentified unique picker (`unidentifiedPicker`).
-- **Window size and placement.** A theme sets the price check window width (`priceCheckSize`); the window
-  is as tall as the game. The popup position setting (centre / opposite the cursor) still applies; the
-  side the popup ended up on is in `popupSide()` (`'left'`, `'right'`, `'centre'`), and
-  `themeWindowWidth()` can ask for a wider window (the APT theme puts related items beside its column, over
-  the transparent rest of the window).
+  (`src/app/price-check/price-check-panel.ts`, a base class without a template): parsing, filters, the card's
+  searches, trade search, bulk, poe.ninja, related items. A view subclasses it with its own template (and styles);
+  every signal and method of the base class is there for the template. Game and Graphite share `AptPriceCheck`. A
+  theme also brings its unidentified unique picker (`unidentifiedPicker`) and the message for an item that cannot
+  be read (`priceCheckMessage`).
+- **Window size and placement.** The view asks for its window itself (`fitColumn` in `addons/apt-theme/apt-column.ts`):
+  a 480 px column with the same transparent room on both sides, as tall as the game, always centred. Call `revealPopup()` once the window has its size: the content is invisible until then.
+- **The card's own variables.** Besides the `--apt-*` greys, `theme.css` may set `--card-*` (box, panel, inputs, accent,
+  the frame of a searched line, prefix and suffix colours); the fallbacks are in `apt-price-check.css`.
 
 ## Making a theme
 
@@ -51,7 +51,7 @@ dropped in 0.1.32. This page is for anyone who wants to make another one.
      label: 'My theme', // shown in Settings → Overlay → Theme
      priceCheck: AptPriceCheck, // or your own view
      unidentifiedPicker: AptUnidentifiedPicker,
-     priceCheckSize: { width: 460 },
+     priceCheckMessage: AptPriceCheckMessage,
    };
    ```
 4. **Add it to the app:** append the theme to `THEMES` in `src/app/themes.ts` and the CSS file to
@@ -65,7 +65,7 @@ dropped in 0.1.32. This page is for anyone who wants to make another one.
 
 ## Testing
 
-`npm run dev`, pick the theme in Settings → Overlay, and check every window: price check (a rare item, a
-unique, currency with bulk offers, a fragment with related items), item check, map check, stash search,
-settings, the start message. Without the game: `scripts/fake-game.ps1` and `POE_GAME_TITLE="PoE Fake Game"`
-(see `scripts/` and `docs/screenshots/README.md` for the states worth checking).
+`npm run dev`, pick the theme in Settings → Overlay, and check every window: price check (a rare item, a unique,
+currency with bulk offers, a fragment with related items), item check, map check, stash search, settings, the start
+message. Pictures of the real popup without the game, on a hidden desktop and without requests to the trade site:
+`tools/popup-shots.ps1` (its head says how). By hand: `scripts/fake-game.ps1` and `POE_GAME_TITLE="PoE Fake Game"`.

@@ -7,12 +7,10 @@ import {
   DEFAULT_LANG,
   DEFAULT_UI_LANG,
   DEFAULT_MAP_CHECK,
-  DEFAULT_POPUP_POSITION,
   DEFAULT_STASH_SEARCH,
   HotkeyAction,
   Lang,
   UiLang,
-  PopupPosition,
   LEGACY_SETTINGS_STORAGE_KEY,
   PRICE_CHECK_DEFAULTS,
   SETTINGS_CHANGED_EVENT,
@@ -20,10 +18,9 @@ import {
   SETTINGS_STORE_KEY,
   SETTINGS_VERSION,
   THEME_RESET_VERSION,
-  RETIRED_THEME_ID,
-  RETIRED_THEME_REPLACEMENT,
   MAIN_WINDOW_LABEL,
 } from '../constants';
+import { type ColumnOffset, validOffset } from '../price-check/column-drag';
 
 /** Price check options the user can change (APT `PriceCheckWidget`, the subset ported so far). */
 export interface PriceCheckSettings {
@@ -69,8 +66,7 @@ export interface Settings {
   startMessage: boolean;
   /** Install a new version when the overlay starts (never in the middle of a session, F-62). */
   autoUpdate: boolean;
-  popupPosition: PopupPosition;
-  /** The app's look: ours or an addon theme built in (src/app/themes.ts); '' = the build's default. */
+  /** The app's look (src/app/themes.ts); '' = the default. */
   theme: string;
   hotkeys: Record<HotkeyAction, string | null>;
   commands: ChatCommand[];
@@ -78,6 +74,10 @@ export interface Settings {
   priceCheck: PriceCheckSettings;
   /** Map check profile and marked map mods (APT `ItemCheckWidget.maps`). */
   mapCheck: MapCheckConfig;
+  /** Where the user dragged the price check's column (column-drag.ts). */
+  columnOffset: ColumnOffset;
+  /** Where the user dragged the stash search panel from the game's centre, CSS px. */
+  stashOffset: { x: number; y: number };
 }
 
 export function defaultSettings(): Settings {
@@ -100,7 +100,6 @@ export function defaultSettings(): Settings {
     gameTitle: DEFAULT_GAME_TITLE,
     startMessage: true,
     autoUpdate: true,
-    popupPosition: DEFAULT_POPUP_POSITION,
     theme: '',
     hotkeys: { ...DEFAULT_HOTKEYS },
     commands: DEFAULT_CHAT_COMMANDS.map((command) => ({ ...command })),
@@ -116,13 +115,15 @@ export function defaultSettings(): Settings {
       listingCard,
     },
     mapCheck: DEFAULT_MAP_CHECK,
+    columnOffset: { x: 0, y: 0 },
+    stashOffset: { x: 0, y: 0 },
   };
 }
 
 /**
  * Brings stored settings of any older version up to `SETTINGS_VERSION` (APT `upgradeConfig`).
  * Version 0 is the localStorage format of stages 2–10: flat, no version, no hotkeys or price check.
- * Before version 2 the theme resets to the build's default (0.1.20 brings a new default look);
+ * Before version 3 the theme resets to the default once: the Game look, whatever was picked (owner, 18.12.2026);
  * everything else carries over.
  * Unknown or missing fields fall back to the defaults, so a damaged file still loads.
  */
@@ -135,14 +136,14 @@ export function upgradeSettings(raw: unknown): Settings {
     ...defaults,
     ...stored,
     ...(version < THEME_RESET_VERSION ? { theme: defaults.theme } : {}),
-    // Vaal (0.1.20) was replaced by Graphite in 0.1.21: who picked it moves over; other choices stay.
-    ...(stored.theme === RETIRED_THEME_ID && version >= THEME_RESET_VERSION ? { theme: RETIRED_THEME_REPLACEMENT } : {}),
     configVersion: SETTINGS_VERSION,
     hotkeys: { ...defaults.hotkeys, ...stored.hotkeys },
     commands: Array.isArray(stored.commands) ? stored.commands : defaults.commands,
     stashSearch: Array.isArray(stored.stashSearch) ? stored.stashSearch : defaults.stashSearch,
     priceCheck: withValidListingCard({ ...defaults.priceCheck, ...stored.priceCheck }, defaults.priceCheck.listingCard),
     mapCheck: { ...defaults.mapCheck, ...stored.mapCheck },
+    columnOffset: validOffset(stored.columnOffset) ?? defaults.columnOffset,
+    stashOffset: validOffset(stored.stashOffset) ?? defaults.stashOffset,
   };
 }
 
@@ -202,9 +203,7 @@ export async function initSettings(): Promise<void> {
   // (loading a moment later) would no longer see a first start.
   const outdated =
     stored === undefined ||
-    (stored as Partial<Settings>).configVersion !== SETTINGS_VERSION ||
-    // Vaal → Graphite (0.1.21): write the new choice, so the file no longer names a theme that is gone.
-    (stored as Partial<Settings>).theme === RETIRED_THEME_ID;
+    (stored as Partial<Settings>).configVersion !== SETTINGS_VERSION;
   if (outdated && label === MAIN_WINDOW_LABEL) {
     await persistence.save(settings);
   }

@@ -1,8 +1,5 @@
-import { beforeAll, describe, expect, it, vi } from 'vitest';
-import { chaosRatesFromNinja, currencyName, mirrorInDivines, toChaos } from '../src/app/core/currency-rates';
-import { formatChaos, limiterUsage, summarizeListings } from '../src/app/price-check/listing-summary';
-import type { GroupedResult } from '../src/app/price-check/trade-search';
-import { RateLimiter } from '../src/lib/apt/web/price-check/trade/RateLimiter';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { chaosRatesFromNinja, currencyName, mirrorInDivines } from '../src/app/core/currency-rates';
 import { loadGameDataFromDisk } from './game-data';
 
 beforeAll(loadGameDataFromDisk);
@@ -39,41 +36,5 @@ describe('currency rates', () => {
     expect(currencyName('chrome')).toBe('Chromatic Orb');
     expect(currencyName('divine')).toBe('Divine Orb');
     expect(currencyName('no-such-currency')).toBeUndefined();
-  });
-
-  it('converts listing prices to chaos', () => {
-    expect(toChaos(2, 'chaos', rates)).toBe(2);
-    expect(toChaos(1, 'chrome', rates)).toBeCloseTo(3.82);
-    expect(toChaos(1, 'exalted', rates)).toBeUndefined(); // not in this poe.ninja sample
-  });
-});
-
-describe('listing summary', () => {
-  const row = (priceAmount: number, priceCurrency: string, listedTimes = 1) =>
-    ({ id: `${priceAmount}${priceCurrency}${Math.random()}`, priceAmount, priceCurrency, listedTimes }) as GroupedResult;
-
-  it('finds the cheapest listing by chaos value and the most listed price', () => {
-    // From the real ring search: chaos listings plus one chrome and one vaal.
-    const rows = [row(1, 'chaos', 4), row(2, 'chaos', 10), row(1, 'chrome'), row(1, 'vaal'), row(3, 'chaos', 4)];
-    expect(summarizeListings(rows, rates)).toEqual({
-      cheapest: { price: '1 vaal', chaos: 0.2435 },
-      mostListed: '2 chaos',
-    });
-  });
-
-  it('formats chaos amounts compactly', () => {
-    expect(formatChaos(0.2435)).toBe('0.24');
-    expect(formatChaos(3.82)).toBe('3.8');
-    expect(formatChaos(342.6)).toBe('343');
-  });
-
-  it('reports the most used rate limiter', async () => {
-    vi.useFakeTimers();
-    const tight = new RateLimiter(2, 10);
-    const loose = new RateLimiter(10, 10);
-    await tight.wait();
-    await loose.wait();
-    expect(limiterUsage([loose, tight])).toEqual({ used: 1, max: 2 });
-    vi.useRealTimers();
   });
 });

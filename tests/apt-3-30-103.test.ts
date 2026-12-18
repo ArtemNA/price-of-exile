@@ -52,7 +52,8 @@ Item Level: 84
     expect(item.unknownModifiers).toEqual([]);
     const stats = activePreset(createItemPresets(item, 'Standard')).stats as StatFilter[];
     expect(stats.some((s) => s.statRef === 'Block: #%')).toBe(true);
-    expect(stats.some((s) => s.statRef === '#% increased Chance to Block')).toBe(false);
+    // The search card keeps the mod as a line of its own, off: the Block filter counts it.
+    expect(stats.find((s) => s.statRef === '#% increased Chance to Block')?.disabled).toBe(true);
   });
 
   it('searches a Chronicle of Atzoatl of area level 84+ from 84', () => {

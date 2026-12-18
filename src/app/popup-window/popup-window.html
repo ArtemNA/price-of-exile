@@ -1,6 +1,7 @@
-<section [attr.aria-label]="title()" class="relative flex h-full flex-col border border-frame bg-panel font-sans text-xs text-text shadow-[0_0_0_1px_#000]"
+<section [attr.aria-label]="title()" [style.visibility]="revealed() ? null : 'hidden'" class="relative flex h-full flex-col border border-frame bg-panel font-sans text-xs text-text shadow-[0_0_0_1px_#000]"
   (mousedown.capture)="pointerDown($event)">
-  <header class="flex h-[34px] flex-none items-center gap-2 border-b border-line bg-chrome pr-2 pl-3">
+  <header class="flex h-[34px] flex-none items-center gap-2 border-b border-line bg-chrome pr-2 pl-3" data-test="popup-header"
+    [class.cursor-move]="target() === 'stash-search'" (pointerdown)="headerDown($event)" (dblclick)="headerReset($event)">
     <svg width="19" height="12" viewBox="0 0 64 40" aria-hidden="true"><path d="M3 20 Q32 -6 61 20 Q32 46 3 20 Z" fill="#e0b050" /><circle cx="32" cy="20" r="11" fill="var(--color-chrome)" /><path d="M32 12 L40 20 L32 28 L24 20 Z" fill="#b33a3a" /></svg>
     <span class="font-semibold text-bright">{{ title() }}</span>
     <span class="flex-1"></span>
@@ -34,12 +35,12 @@
         <ng-container *ngComponentOutlet="priceCheckView(); inputs: { item: parsedItem, view: item()! }" />
       }
     }
+  } @else if (message() && target() === 'price-check') {
+    <ng-container *ngComponentOutlet="messageView(); inputs: { message: message()! }" />
   } @else {
     <div class="flex flex-1 items-center justify-center p-6 text-center">
-      @if (languageMismatch(); as lang) {
-        <p class="text-warn">{{ 'The game copied this item in {0}, but the game language in the settings is {1}. Change it in Settings → General → Game language.' | tr: lang.copied : lang.chosen }}</p>
-      } @else if (error(); as message) {
-        <p class="text-bad">{{ 'Cannot read this item: {0}' | tr: message }}</p>
+      @if (message(); as text) {
+        <p [class]="languageMismatch() ? 'text-warn' : 'text-bad'">{{ text }}</p>
       } @else {
         <p class="text-muted">{{ 'Hover an item in the game and press the price check or item check hotkey.' | tr }}</p>
       }

@@ -240,6 +240,7 @@ function weaponProps (ctx: FiltersCreationContext) {
 }
 
 function removeUsedStats (ctx: FiltersCreationContext, stats: Set<string>) {
+  ctx.keptStats?.push(...ctx.statsByType.filter(m => stats.has(m.stat.ref))) // [port]
   ctx.statsByType = ctx.statsByType.filter(m => !stats.has(m.stat.ref))
 }
 

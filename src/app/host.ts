@@ -1,5 +1,5 @@
 import { invoke } from '@tauri-apps/api/core';
-import type { HotkeyAction, PopupPosition } from './constants';
+import type { HotkeyAction } from './constants';
 import type { ChatCommand } from './core/settings';
 
 /** A stash search preset with a hotkey, for the host. */
@@ -56,8 +56,6 @@ export interface Status {
 /** The corner message: the start message, or a new version found (being installed or not). */
 export type ToastMessage = { kind: 'start' } | { kind: 'update'; version: string; installing: boolean };
 
-export type PopupSide = 'left' | 'right' | 'centre';
-
 export const host = {
   getStatus: () => invoke<Status>('get_status'),
   /** Game window title and hotkeys from the settings; returns a message per unusable hotkey. */
@@ -66,8 +64,7 @@ export const host = {
     hotkeys: Record<HotkeyAction, string | null>,
     commands: ChatCommand[],
     stashPresets: StashHotkey[],
-    popupPosition: PopupPosition,
-  ) => invoke<string[]>('set_host_config', { gameTitle, hotkeys, commands, stashPresets, popupPosition }),
+  ) => invoke<string[]>('set_host_config', { gameTitle, hotkeys, commands, stashPresets }),
   hidePopup: () => invoke<void>('hide_popup'),
   /** The popup takes the keyboard (for typing into a field); false if Windows refused. */
   popupFocusInput: async () => (popupHasKeyboard = await invoke<boolean>('popup_focus_input')),
@@ -79,10 +76,11 @@ export const host = {
   },
   /** Hides the popup and types `text` into the game's stash search (Ctrl+F, paste, Enter). */
   stashSearch: (text: string) => invoke<void>('stash_search', { text }),
-  /** Resizes the shown popup to its content (logical pixels), keeping its side and anchor. */
-  /** Returns the side of the game the popup is on: 'left' / 'right' (opposite the cursor) or 'centre'. */
+  /** Resizes the shown popup to its content (logical pixels), centred on the game. */
   /** `target`: the check the size was measured for; the host ignores it when another one shows. */
-  fitPopup: (target: CheckTarget, width: number, height: number) => invoke<PopupSide>('fit_popup', { target, width, height }),
+  fitPopup: (target: CheckTarget, width: number, height: number) => invoke<void>('fit_popup', { target, width, height }),
+  /** Moves the shown popup by (dx, dy) CSS px, kept inside the game; resolves to how far it moved. */
+  movePopup: (dx: number, dy: number) => invoke<[number, number]>('move_popup', { dx, dy }),
   /** The start message in the screen corner, for a few seconds. */
   showToast: (message?: ToastMessage) => invoke<void>('show_toast', { message }),
   /** What the toast should show now (the page may load after it was asked). */

@@ -5,30 +5,45 @@ stash search presets and chat commands. Downloads: [Releases](https://github.com
 
 ## Screenshots
 
-A unique ring in the default **Graphite** look: the base price from poe.ninja with its 7 day trend, trade
-listings, the card of a listed item when the pointer is on the eye next to its price, and related items
-with their poe.ninja prices beside the price check.
+The items, listings and prices in these pictures are examples, not live data.
 
-![Price check with the card of a listing and related items](docs/readme/price-check-rare.png)
+The item reads as the game's tooltip and every line is a switch; the searched ones are framed. The tier is on the left,
+the property a mod is part of on the right, its min / max in the panel beside the card. Left of it, the card of a
+listed item, shown while the pointer is on the eye next to its price.
 
-Fragments and currency: bulk offers from the currency exchange with the market ratio from poe.ninja, what your
-stack is worth, and related items.
+![Price check of a rare body armour with the card of a listing](docs/readme/price-check-rare.png)
 
-![The Maven's Writ: bulk offers and related items](docs/readme/related-items-bulk.png)
+| A weapon: its DPS and the mods behind it | An amulet: the oils of its anointment and their price |
+|---|---|
+| ![Price check of a rare axe](docs/readme/price-check-weapon.png) | ![Price check of an anointed amulet](docs/readme/price-check-amulet.png) |
 
-A unique: links decide the price; the disenchanting value is under the listings, related items beside them.
+A unique: searched with every mod that can differ, its poe.ninja price with the 7 day trend, the disenchanting value,
+and the rest of its set with prices.
 
-![Tabula Rasa with related items](docs/readme/unique-related.png)
+![Price check of a unique with related items](docs/readme/price-check-unique.png)
 
-Divine Orb bulk offers.
+Fragments and currency: offers from the currency exchange with the market ratio from poe.ninja, what your stack is
+worth, and related items.
+
+![Fragment of the Chimera: bulk offers and related items](docs/readme/related-items-bulk.png)
 
 ![Divine Orb bulk offers](docs/readme/bulk-currency.png)
+
+| A mercenary warrant: skills with their supports | An unidentified unique: which one is it? |
+|---|---|
+| ![Price check of a mercenary warrant](docs/readme/mercenary-warrant.png) | ![Choosing an unidentified unique](docs/readme/unidentified-unique.png) |
+
+The **Graphite** theme:
+
+| | |
+|---|---|
+| ![A rare body armour in Graphite](docs/readme/graphite-rare.png) | ![A unique in Graphite](docs/readme/graphite-unique.png) |
 
 The message in the screen corner when the overlay starts:
 
 ![Start message](docs/readme/start-message.png)
 
-Two themes ship with the app (Settings → Overlay → Theme): **Graphite**, the default since 0.1.21, with Awakened PoE Trade's layout on neutral graphite with ice-blue tiers and the game's font; and **Awakened PoE Trade**, the same layout in APT's colours. How to make your own: [THEMING.md](THEMING.md).
+Two themes ship with the app (Settings → Overlay → Theme): **Game**, the default, in the colours of the game's tooltip with its header art, and **Graphite**, the same layout on neutral graphite with an ice-blue accent. How to make your own: [THEMING.md](THEMING.md).
 
 This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 22.2.0.
 

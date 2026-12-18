@@ -10,7 +10,6 @@ import {
   priceDbFromNinja,
   priceTrend,
   relatedItems,
-  sparkline,
 } from '../src/app/core/ninja-prices';
 import { loadGameDataFromDisk } from './game-data';
 import * as items from './items';
@@ -74,14 +73,6 @@ describe('poe.ninja prices', () => {
     expect(priceTrend([-0.2, -2, -1, -3, -2, null, null])!.change).toBe(-2);
     expect(priceTrend([null, null, 3, null, null, null, null])).toBeNull();
     expect(priceTrend([null, 0, null, 0, 1, null, 0])!.change).toBe(0);
-  });
-
-  it('draws the sparkline over the 7 day slots, keeping gaps', () => {
-    const spark = sparkline([null, 0, 10, null, null, null, 20], 60, 20);
-    expect(spark.line).toBe('M10,20 L20,10 L60,0');
-    expect(spark.area).toBe('M10,20 L20,10 L60,0 L60,20 L10,20 Z');
-    expect(spark.zeroY).toBe(20);
-    expect(sparkline([0, 0, null, 0, 0, 0, 0], 60, 20).line).toBe('M0,10 L10,10 L30,10 L40,10 L50,10 L60,10');
   });
 
   it('lists the set and its rewards with prices', () => {

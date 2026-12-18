@@ -1,0 +1,23 @@
+Item Class: Body Armours
+Rarity: Unique
+Farrul's Fur
+Triumphant Lamellar
+--------
+Armour: 1069 (augmented)
+Evasion Rating: 1069 (augmented)
+--------
+Requirements:
+Level: 69
+Str: 95
+Dex: 116
+--------
+Sockets: G-G-R-G 
+--------
+Item Level: 84
+--------
+{ Unique Modifier — Defences, Armour, Evasion }
+131(100-150)% increased Armour and Evasion
+{ Unique Modifier — Life }
++66(50-70) to maximum Life
+{ Unique Modifier }
+Aspect of the Cat has no Reservation

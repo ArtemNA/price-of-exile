@@ -15,8 +15,8 @@ use windows::Win32::UI::Input::KeyboardAndMouse::{
 };
 use windows::Win32::UI::Shell::{QUNS_RUNNING_D3D_FULL_SCREEN, SHQueryUserNotificationState};
 use windows::Win32::UI::WindowsAndMessaging::{
-    BringWindowToTop, CallNextHookEx, DispatchMessageW, EVENT_SYSTEM_FOREGROUND, GWL_EXSTYLE,
-    GetClientRect, GetCursorPos, GetForegroundWindow, GetMessageW, GetWindowLongPtrW,
+    BringWindowToTop, CallNextHookEx, DispatchMessageW, EVENT_SYSTEM_FOREGROUND, FindWindowW, GWL_EXSTYLE,
+    GetClientRect, GetForegroundWindow, GetMessageW, GetWindowLongPtrW,
     GetWindowRect, GetWindowTextW, GetWindowThreadProcessId, HC_ACTION, HWND_TOPMOST,
     KBDLLHOOKSTRUCT, MSG, MSLLHOOKSTRUCT, SW_HIDE, SWP_NOACTIVATE, SWP_SHOWWINDOW,
     SetForegroundWindow, SetWindowLongPtrW, SetWindowPos, SetWindowsHookExW, ShowWindow,
@@ -78,7 +78,34 @@ fn foreground_info(raw: RawHwnd) -> ForegroundInfo {
     }
 }
 
+/// A test instance (`test_instance.rs`) runs on a hidden desktop next to a user who may be playing:
+/// it sends no input, takes no focus and installs no hooks; the window "in front" is what
+/// the test says. Never set in a release.
+static TEST_INSTANCE: AtomicBool = AtomicBool::new(false);
+static TEST_FOREGROUND: AtomicIsize = AtomicIsize::new(0);
+
+pub fn set_test_instance() {
+    TEST_INSTANCE.store(true, Ordering::SeqCst);
+}
+pub fn is_test_instance() -> bool {
+    TEST_INSTANCE.load(Ordering::SeqCst)
+}
+pub fn set_test_foreground(raw: RawHwnd) {
+    TEST_FOREGROUND.store(raw, Ordering::SeqCst);
+}
+
+/// The top-level window with exactly this title on our desktop, if any.
+pub fn find_window(title: &str) -> Option<RawHwnd> {
+    let wide: Vec<u16> = title.encode_utf16().chain([0]).collect();
+    unsafe { FindWindowW(None, windows::core::PCWSTR(wide.as_ptr())) }
+        .ok()
+        .map(|h| h.0 as RawHwnd)
+}
+
 pub fn current_foreground() -> ForegroundInfo {
+    if is_test_instance() {
+        return foreground_info(TEST_FOREGROUND.load(Ordering::SeqCst));
+    }
     foreground_info(unsafe { GetForegroundWindow() }.0 as RawHwnd)
 }
 
@@ -101,7 +128,7 @@ unsafe extern "system" fn on_win_event(
 /// Calls `cb` every time the foreground window changes.
 /// The hook needs a message loop, so it runs on its own thread.
 pub fn watch_foreground(cb: impl Fn(ForegroundInfo) + Send + Sync + 'static) {
-    if FOREGROUND_CB.set(Box::new(cb)).is_err() {
+    if is_test_instance() || FOREGROUND_CB.set(Box::new(cb)).is_err() {
         return;
     }
     std::thread::spawn(|| {
@@ -195,7 +222,7 @@ unsafe extern "system" fn on_keyboard(code: i32, wparam: WPARAM, lparam: LPARAM)
 /// Esc via a low-level keyboard hook rather than RegisterHotKey: such a common key
 /// is often already taken by other software. `cb` must return quickly.
 pub fn watch_escape(cb: impl Fn() + Send + Sync + 'static) {
-    if ESCAPE_CB.set(Box::new(cb)).is_err() {
+    if is_test_instance() || ESCAPE_CB.set(Box::new(cb)).is_err() {
         return;
     }
     std::thread::spawn(|| {
@@ -252,7 +279,7 @@ unsafe extern "system" fn on_mouse(code: i32, wparam: WPARAM, lparam: LPARAM) ->
 /// Mouse button presses while enabled (`set_click_watch_enabled`): `cb` gets the screen point and
 /// returns true to swallow the click (press and release). `cb` must return quickly.
 pub fn watch_clicks(cb: impl Fn(Point) -> bool + Send + Sync + 'static) {
-    if CLICK_CB.set(Box::new(cb)).is_err() {
+    if is_test_instance() || CLICK_CB.set(Box::new(cb)).is_err() {
         return;
     }
     std::thread::spawn(|| {
@@ -312,12 +339,6 @@ pub fn client_rect(raw: RawHwnd) -> Option<Rect> {
     })
 }
 
-pub fn cursor_pos() -> Point {
-    let mut p = POINT::default();
-    let _ = unsafe { GetCursorPos(&mut p) };
-    Point { x: p.x, y: p.y }
-}
-
 pub mod vk {
     pub const CONTROL: u16 = 0x11;
     pub const MENU: u16 = 0x12; // Alt
@@ -344,6 +365,9 @@ pub enum KeyAction {
 const EXTENDED_KEYS: [u16; 10] = [0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27, 0x28, 0x2D, 0x2E];
 
 pub fn send_keys(actions: &[KeyAction]) {
+    if is_test_instance() {
+        return;
+    }
     let inputs: Vec<INPUT> = actions
         .iter()
         .map(|action| {
@@ -406,6 +430,9 @@ pub fn set_no_activate(raw: RawHwnd, enabled: bool) {
 /// window does not count), so our thread briefly shares input with the current foreground
 /// window's thread, which lifts that restriction.
 pub fn focus(raw: RawHwnd) -> bool {
+    if is_test_instance() {
+        return false;
+    }
     unsafe {
         let target = hwnd(raw);
         let foreground = GetForegroundWindow();

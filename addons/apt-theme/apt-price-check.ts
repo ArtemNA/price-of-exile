@@ -4,41 +4,38 @@ import { openUrl } from '@tauri-apps/plugin-opener';
 import { ItemCategory, ItemRarity } from '@/parser';
 import { applyIncr } from '@/parser/advanced-mod-desc';
 import { ITEM_BY_REF } from '@/assets/data';
-import {
-  FilterTag,
-  INTERNAL_TRADE_IDS,
-  type FilterNumeric,
-  type FilterOrGroup,
-  type StatFilter,
-} from '../../src/lib/apt/web/price-check/filters/interfaces';
-import { percentRoll, roundRoll } from '../../src/lib/apt/web/price-check/filters/util';
+import { FilterTag, type FilterGroup, type FilterNumeric, type StatFilter } from '../../src/lib/apt/web/price-check/filters/interfaces';
+import { roundRoll } from '../../src/lib/apt/web/price-check/filters/util';
 import { RATE_LIMIT_RULES, RATE_LIMIT_RULES_REVISION } from '../../src/lib/apt/web/price-check/trade/common';
-import { CATEGORY_TO_TRADE_ID } from '../../src/lib/apt/web/price-check/trade/pathofexile-trade';
-import { MODS_PRESET_ID } from '../../src/app/constants';
 import { currencyRates } from '../../src/app/core/currency-rates';
 import { autoCurrency, displayRounding } from '../../src/app/core/ninja-prices';
-import { t, TranslatePipe, TrPipe } from '../../src/app/core/i18n';
+import { t, tr, TranslatePipe, TrPipe } from '../../src/app/core/i18n';
+import { cardLines, type CardLine, cardSections, tierCode } from '../../src/app/price-check/card-view';
+import {
+  type CorruptedState,
+  filterText,
+  isTwiceCorrupted,
+  mercTier,
+  ownLine,
+  RARITY_CHOICES,
+  type RarityChoice,
+  rarityChoice,
+  rollOptions,
+  setRarityChoice,
+} from '../../src/app/price-check/filter-view';
+import { type ItemLine, itemLines } from '../../src/app/price-check/item-filter-chips';
 import { NumInput } from '../../src/app/price-check/num-input';
 import { PriceCheckPanel } from '../../src/app/price-check/price-check-panel';
 import { Currency } from '../../src/app/shared/currency';
 import { host } from '../../src/app/host';
 import { AptIcon } from './apt-icon';
-import { isMiniFilter, isTwiceCorrupted, mercTier, rollOptions } from '../../src/app/price-check/filter-view';
-import { AptTitleBar } from './apt-title-bar';
+import { AptColumn, fitColumn } from './apt-column';
 
-/** APT's related items panel beside the column: max-width 24 rem. */
-const APT_RELATED_WIDTH = 384;
-
-/** One part of a mod text: the rolled number is drawn in Exo 2 white (APT `ItemModifierText`). */
+/** One part of a mod text: the rolled number is drawn in Exo 2 (APT `ItemModifierText`). */
 export interface TextPart {
   text: string;
   roll?: boolean;
 }
-
-/** A chip of the filter row (APT `FilterBtnNumeric` / `FilterBtnLogical`). */
-type Chip =
-  | { kind: 'numeric'; key: string; name: string; filter: FilterNumeric }
-  | { kind: 'logical'; key: string; text: string; active: boolean; toggle?: () => void; img?: string; collapse?: boolean };
 
 /** An APT price: "4.5", "1 / 12", a range "3 ~ 5"; `div` prices are golden. */
 interface QuickPrice {
@@ -47,8 +44,12 @@ interface QuickPrice {
   div: boolean;
 }
 
-/** Rows of APT's listing tables: always 20, empty ones keep the stripes going. */
+/** Rows of APT's listing tables: at most 20, empty ones keep the stripes going while they load. */
 const TABLE_ROWS = 20;
+/** The exchange shows at least this many rows. */
+const BULK_TABLE_ROWS = 8;
+/** A name longer than this gets smaller to stay on the one line of the name plate. */
+const NAME_FULL_SIZE_CHARS = 22;
 
 /** Mod text with the rolled value in place of `#` (APT splits on `[+-]?#`, dropping the sign). */
 export function modTextParts(text: string, roll: number | undefined): TextPart[] {
@@ -61,15 +62,19 @@ export function modTextParts(text: string, roll: number | undefined): TextPart[]
   return parts;
 }
 
+/** A text with its numbers already in it, the numbers apart ("Adds 36 to 79 Physical Damage"). */
+export function numberParts(text: string): TextPart[] {
+  return text.split(/(\d+(?:\.\d+)?)/).filter(Boolean).map((part) => (/^\d/.test(part) ? { text: part, roll: true } : { text: part }));
+}
+
 /**
- * The price check as Awakened PoE Trade lays it out (one column as tall as the game), over the
- * same logic as ours: everything comes from PriceCheckPanel, the template is APT's. What APT
- * shows and the base class does not compute (its chips, tags, tier badges, the mods behind a
- * filter, the trend arrows) is computed here.
+ * The price check every theme shares: the search card in a column, its min / max panel and related items
+ * beside it, over the logic of PriceCheckPanel. The layout grew out of Awakened PoE Trade's (hence the folder's
+ * name) and follows the search card of Price of Exile 2.
  */
 @Component({
   selector: 'app-apt-price-check',
-  imports: [NgTemplateOutlet, TranslatePipe, TrPipe, NumInput, Currency, AptIcon, AptTitleBar],
+  imports: [NgTemplateOutlet, TranslatePipe, TrPipe, NumInput, Currency, AptIcon, AptColumn],
   templateUrl: './apt-price-check.html',
   host: {
     class: 'apt-price-check relative flex min-h-0 flex-1 flex-row',
@@ -78,16 +83,7 @@ export function modTextParts(text: string, roll: number | undefined): TextPart[]
   },
 })
 export class AptPriceCheck extends PriceCheckPanel {
-  /** Related items stand beside the column (the window grows by their panel), as in APT. */
-  protected readonly relatedBeside = computed(() => {
-    const group = this.related();
-    return !!group && !('error' in group);
-  });
 
-  /**
-   * A click on the transparent part beside the column is a click into the game: it closes.
-   * That includes the spacer left of a centred column, which did not close it (owner, 22.11.2026).
-   */
   /** Price of Exile: a click anywhere but the online or currency popover closes them, as tippy does (owner, 30.11.2026). */
   protected closeFilterPopovers(event: MouseEvent): void {
     if ((event.target as HTMLElement).closest?.('.apt-filter-popover')) return;
@@ -95,24 +91,12 @@ export class AptPriceCheck extends PriceCheckPanel {
     this.currencyOpen.set(false);
   }
 
+  /** A click on the transparent part beside the column is a click into the game: it closes. */
   protected backdropDown(event: MouseEvent): void {
     const target = event.target as HTMLElement;
     if (target === event.currentTarget || target.hasAttribute('data-apt-backdrop')) void host.hidePopup();
   }
 
-  /**
-   * Opposite the cursor, related items take one side of the column (the window grows by their
-   * panel, the column stays next to the game's panel). Centred, the window grows on both sides so
-   * the column itself stays in the centre of the game, with related items on its right.
-   */
-  protected override themeWindowWidth(width: number): number {
-    if (!this.relatedBeside()) return width;
-    return this.popupSide() === 'centre' ? width + 2 * APT_RELATED_WIDTH : width + APT_RELATED_WIDTH;
-  }
-
-  protected readonly tableRows = TABLE_ROWS;
-  /** "Collapse": the filters fold into the "N of M, stats" chip. */
-  protected readonly statsFolded = signal(false);
   protected readonly showRateLimits = signal(false);
   protected readonly onlineOpen = signal(false);
   /** Price of Exile: the price currency popover, a button of its own next to the online one (owner, 30.11.2026). */
@@ -120,52 +104,214 @@ export class AptPriceCheck extends PriceCheckPanel {
 
   constructor() {
     super();
-    // A new item: filters unfolded, hidden ones not shown (APT `FiltersBlock`).
+    fitColumn();
     effect(() => {
       this.item();
       untracked(() => {
-        this.statsFolded.set(false);
-        this.showHidden.set(false);
+        this.showMore.set(false);
         this.onlineOpen.set(false);
         this.currencyOpen.set(false);
       });
     });
   }
 
-  // Name bar (APT `FilterName.vue`)
+  // Name plate
 
-  protected readonly nameLabel = computed(() => {
-    const filters = this.active()?.filters;
-    if (!filters) return this.item().info.name;
-    const search = filters.searchRelaxed && !filters.searchRelaxed.disabled ? filters.searchRelaxed : filters.searchExact;
-    if (search.name) return search.name;
-    if (search.baseType) return search.baseType;
-    if (search.category) {
-      const tradeId = CATEGORY_TO_TRADE_ID.get(search.category);
-      if (tradeId) return t('item_category.prop', t(`item_category.${tradeId.replace('.', '_')}`));
-    }
-    return '???';
+  /** The header's rarity colour (and, in the game look, its tooltip art). */
+  protected readonly rarityKey = computed(() => (this.item().rarity ?? 'Normal').toLowerCase());
+
+  protected readonly nameSize = computed(() => {
+    const length = this.view().name.length;
+    return length <= NAME_FULL_SIZE_CHARS ? null : `${Math.max(0.72, (1.3 * NAME_FULL_SIZE_CHARS) / length).toFixed(2)}rem`;
   });
 
-  protected readonly nameExact = computed(() => this.active()?.filters.searchRelaxed?.disabled === true);
+  // Rarity and corrupted lines
 
-  protected toggleNameAccuracy(): void {
-    const relaxed = this.active()?.filters.searchRelaxed;
-    if (relaxed) this.setBase(!relaxed.disabled);
-  }
+  protected readonly rarityChoices = RARITY_CHOICES;
 
-  /** APT 3.29 has two states: Not Corrupted / Corrupted. */
-  protected readonly isCorrupted = computed(() => this.active()?.filters.corrupted?.value ?? false);
-  protected readonly isTwiceCorrupted = computed(() => {
+  protected readonly rarity = computed(() => {
     const active = this.active();
-    return active ? isTwiceCorrupted(active.filters) : false;
+    return active ? rarityChoice(active.filters) : null;
   });
 
-  protected toggleCorrupted(): void {
-    this.setCorruptedState(this.corrupted() === 'not' ? 'only' : 'not');
+  protected setRarity(choice: RarityChoice): void {
+    setRarityChoice(this.active()!.filters, choice);
+    this.markChanged();
   }
 
-  // poe.ninja line (APT `PriceTrend.vue` + `ItemQuickPrice.vue`)
+  /** The line goes between this item's own rarity and any. */
+  protected toggleRarity(choice: RarityChoice): void {
+    const own = RARITY_CHOICES.find((option) => option.value === this.rarityKey())?.value ?? 'nonunique';
+    this.setRarity(choice === 'any' ? own : 'any');
+  }
+
+  protected rarityLabel(choice: RarityChoice): string {
+    return RARITY_CHOICES.find((option) => option.value === choice)!.label;
+  }
+
+  protected corruptedLabel(state: CorruptedState): string {
+    if (state === 'any') return tr('Corrupted or not');
+    if (state === 'not') return t('item.not_corrupted');
+    return t(isTwiceCorrupted(this.active()!.filters) ? 'item.twice_corrupted' : 'item.corrupted');
+  }
+
+  /** A click goes not corrupted → corrupted → either → not corrupted. */
+  protected cycleCorrupted(): void {
+    const state = this.corrupted();
+    if (state) this.setCorruptedState(state === 'not' ? 'only' : state === 'only' ? 'any' : 'not');
+  }
+
+  // Item lines (APT `FiltersBlock.vue`, in its order)
+
+  protected readonly chips = computed<ItemLine[]>(() => {
+    const filters = this.active()?.filters;
+    return filters ? itemLines(filters) : [];
+  });
+
+  protected clickChip(chip: ItemLine): void {
+    if (chip.kind !== 'logical' || !chip.toggle) return;
+    chip.toggle();
+    this.markChanged();
+  }
+
+  protected toggleNumeric(filter: FilterNumeric): void {
+    filter.disabled = !filter.disabled;
+    this.markChanged();
+  }
+
+  /** The stock field of the exchange grows with its number, like APT's (`1.2 + digits` ch). */
+  protected chipInputWidth(value: number | undefined): string {
+    return `${1.2 + Math.max(String(value ?? '').length, 2)}ch`;
+  }
+
+  // Lines of the card
+
+  protected readonly lines = computed(() => cardLines(this.active()?.stats ?? [], this.searches.state() != null));
+
+  /** "Show N more": the folded totals and hidden filters. */
+  protected readonly showMore = signal(false);
+
+  protected readonly sections = computed(() => {
+    const { shown, more } = this.lines();
+    const stats = this.active()?.stats ?? [];
+    // Unfolded lines go back into their own group, in the item's order.
+    const all = this.showMore() ? [...shown, ...more].sort((a, b) => stats.indexOf(a.filter) - stats.indexOf(b.filter)) : shown;
+    return cardSections(all, this.unknownMods().length > 0);
+  });
+
+  protected readonly groups = computed(() => (this.active()?.stats ?? []).filter((entry): entry is FilterGroup => !!entry.group));
+
+  protected lineOf(filter: StatFilter): CardLine {
+    const { tier, kind } = tierCode(filter);
+    return { filter, section: 'explicit', tier, tierKind: kind, note: null };
+  }
+
+  protected hasSearch(id: string): boolean {
+    return this.presets()?.presets.some((preset) => preset.id === id) ?? false;
+  }
+
+  /** Unknown mods are listed after the affixes (APT `UnknownModifier.vue`), except on maps and sentinels. */
+  protected readonly unknownMods = computed(() => {
+    const item = this.item();
+    return item.category === ItemCategory.Sentinel || item.category === ItemCategory.Map ? [] : item.unknownModifiers;
+  });
+
+  protected lineParts(filter: StatFilter): TextPart[] {
+    const own = ownLine(filter, this.item().rawText);
+    return own ? numberParts(own) : modTextParts(filterText(filter).trim(), filter.roll?.value);
+  }
+
+  /** What a line says on hover: its full text, the range the roll comes from, APT's reminder and why it is not searched. */
+  protected lineTitle(filter: StatFilter): string {
+    const bounds = filter.roll?.bounds;
+    return [
+      this.lineParts(filter).map((part) => part.text).join(''),
+      bounds && `${filter.roll!.value} [${bounds.min}–${bounds.max}]`,
+      filter.reminderText,
+      this.hiddenReason(filter),
+      // Without a tier there is no tooltip of its own for the mods behind the line (a property, a merged unique mod).
+      ...(tierCode(filter).tier ? [] : this.modDetail(filter).flatMap((mod) => [mod.title, ...mod.lines])),
+    ]
+      .filter(Boolean)
+      .join('\n');
+  }
+
+  /** A line that is off and has no value to search (a fixed roll) shows no empty min / max. */
+  protected rollShown(filter: StatFilter): boolean {
+    const has = (value: number | '' | undefined) => value !== '' && value != null;
+    return !filter.disabled || has(filter.roll?.min) || has(filter.roll?.max);
+  }
+
+  /** "Q20" next to the defences and DPS: they are searched at 20 % quality. */
+  protected q20(filter: StatFilter): { text: string; title: string } | null {
+    const ids = ['item.armour', 'item.evasion_rating', 'item.energy_shield', 'item.ward', 'item.total_dps', 'item.physical_dps'];
+    if (!ids.includes(filter.tradeId[0])) return null;
+    const quality = Math.max(20, this.item().quality || 0);
+    return { text: `Q${quality}`, title: t('item.prop_quality', quality) };
+  }
+
+  /**
+   * Where a mod comes from when its colour does not say it: the influence icon, or a short word for what
+   * changes its price (corrupted, eldritch, synthesised, foulborn, vestigial implicits, veiled and Delve mods…).
+   */
+  protected kindBadge(filter: StatFilter): { cls: string; text: string; title: string } | null {
+    const plain: string[] = [
+      FilterTag.Explicit, FilterTag.Implicit, FilterTag.Pseudo, FilterTag.Property, FilterTag.Enchant, FilterTag.Crafted, FilterTag.Fractured,
+      FilterTag.Variant, FilterTag.FilterGroup, FilterTag.Brick, FilterTag.MercenaryPrimary, FilterTag.MercenarySecondary, FilterTag.MercenaryUtility, FilterTag.MercenarySupport,
+    ];
+    if (plain.includes(filter.tag) || this.item().category === ItemCategory.Gem) return null;
+    const title = t(`filters.tag_${filter.tag.replace('-', '_')}`);
+    const icon = filter.tag.startsWith('explicit-') && !['explicit-essence', 'explicit-infamous'].includes(filter.tag);
+    return { cls: icon ? `apt-kind-icon apt-kind-${filter.tag}` : `apt-kind-${filter.tag}`, text: icon ? '' : title.slice(0, 3), title };
+  }
+
+  /** The tier of a mercenary's support: 3 is the best, 4 gilded. */
+  protected mercTierOf(filter: StatFilter): { cls: string; text: string } | null {
+    const merc = mercTier(filter);
+    return merc && { cls: `apt-${merc.kind}`, text: merc.kind === 'merc-gilded' ? t('filters.tier_gilded', merc.tier) : `T${merc.tier}` };
+  }
+
+  protected rollOptionsOf(filter: StatFilter) {
+    return rollOptions(filter);
+  }
+
+  /**
+   * The tooltip on a line's tier: the mods behind it (`Explicit "Rapturous" (Tier: 2)`), the range each of
+   * their values rolls in and, for a total, what each adds.
+   */
+  protected modDetail(filter: StatFilter): Array<{ title: string; lines: string[] }> {
+    return filter.sources
+      .filter((source) => source.modifier.info)
+      .map((source) => {
+        const { info } = source.modifier;
+        let title = t(`item.mod_${info.type}`);
+        if (info.name != null) title += ` "${info.name}"`;
+        if (info.tier != null) title += ` (${t('item.mod_tier', info.tier)})`;
+        if (info.rank != null) title += ` (${t('item.mod_rank', info.rank)})`;
+        const lines = source.modifier.stats.map((parsed) => {
+          const applied = applyIncr(info, parsed) ?? parsed;
+          const sign = applied.translation.negate ? -1 : 1;
+          const roll = applied.roll && roundRoll(applied.roll.value * sign, applied.roll.dp);
+          const text = modTextParts(applied.translation.string, roll).map((part) => part.text).join('');
+          const range = applied.roll && applied.roll.min !== applied.roll.max ? ` [${[applied.roll.min * sign, applied.roll.max * sign].sort((a, b) => a - b).join('–')}]` : '';
+          const own = parsed === source.stat && filter.tag === FilterTag.Pseudo ? source.contributes?.value : undefined;
+          return own != null && own !== applied.roll?.value ? `${text}${range} → ${roundRoll(own, filter.roll?.dp ?? false)}` : text + range;
+        });
+        return { title, lines };
+      });
+  }
+
+  /** The oils of an anointment and what they cost together; no price while poe.ninja lacks one of them. */
+  protected anointment(filter: StatFilter): { oils: Array<{ icon: string; name: string }>; price: QuickPrice | null } | null {
+    if (!filter.oils) return null;
+    const oils = filter.oils.map((name) => ITEM_BY_REF('ITEM', name)?.[0]);
+    if (oils.some((oil) => !oil)) return null;
+    const chaos = filter.oils.map((name) => currencyRates.prices().get(`ITEM::${name}`)?.chaos);
+    const total = chaos.every((value) => value != null) ? chaos.reduce<number>((sum, value) => sum + value!, 0) : undefined;
+    return { oils: oils.map((oil) => ({ icon: oil!.icon, name: oil!.name })), price: this.relatedQuick(total) };
+  }
+
+  // poe.ninja price (APT `PriceTrend.vue` + `ItemQuickPrice.vue`)
 
   protected toQuick(min: number, max: number, currency: string, fraction: boolean): QuickPrice {
     const a = displayRounding(min, fraction);
@@ -179,21 +325,24 @@ export class AptPriceCheck extends PriceCheckPanel {
     return this.toQuick(value.min, value.max, value.currency, this.active()?.filters.stackSize != null);
   });
 
-  /** No poe.ninja line: APT still shows "icon → ?" for items that are not crafting bases. */
+  /** No poe.ninja line: "?" for items that are not crafting bases (APT `PriceTrend.vue` showFallback). */
   protected readonly ninjaUnknown = computed(() => {
     const info = this.item().info;
-    // APT `PriceTrend.vue` showFallback: warrants need the vertical space, Viscera have no icons.
     return !this.ninjaValue() && !info.craftable && info.refName !== 'Mercenary Warrant' && info.refName !== 'Viscera';
   });
 
-  /** APT sizes the item picture by its inventory cells: 2 tall, 2 wide or 1×1. */
-  protected readonly itemImgSize = computed(() => {
-    const info = this.item().info;
-    const base = info.unique ? (ITEM_BY_REF('ITEM', info.unique.base)?.[0] ?? info) : info;
-    const w = base.w ?? 1;
-    const h = base.h ?? 1;
-    return h > 1 ? 'w-8 h-10 -my-1' : w > 1 ? 'w-12 h-8' : 'w-8 h-8';
+  // Related items: the item's own set, and what it drops or turns into (APT `RelatedItems.vue`)
+
+  protected readonly relatedColumns = computed(() => {
+    const group = this.related();
+    return !group || 'error' in group ? [] : [group.related, group.items].filter((column) => column.length);
   });
+
+  protected relatedQuick(chaos: number | undefined): QuickPrice | null {
+    if (chaos == null) return null;
+    const value = autoCurrency(chaos, currencyRates.divine());
+    return this.toQuick(value.min, value.max, value.currency, true);
+  }
 
   /**
    * Arrows and the sparkline. The number is ours (the week's change, F-34), the look APT's:
@@ -237,269 +386,13 @@ export class AptPriceCheck extends PriceCheckPanel {
     if (url) void openUrl(url);
   }
 
-  // Chips (APT `FiltersBlock.vue`, in its order)
-
-  protected readonly aptChips = computed<Chip[]>(() => {
-    const filters = this.active()?.filters;
-    if (!filters) return [];
-    const chips: Chip[] = [];
-    const numeric = (key: keyof typeof filters, i18n: string) => {
-      const filter = filters[key] as FilterNumeric | undefined;
-      if (filter) chips.push({ kind: 'numeric', key, name: t(i18n, ''), filter });
-    };
-    const readonly = (key: string, text: string) => chips.push({ kind: 'logical', key, text, active: true });
-    numeric('linkedSockets', 'item.linked_sockets');
-    numeric('mapTier', 'item.map_tier');
-    if (filters.mapCompletionReward) readonly('reward', t('item.map_foil_reward', filters.mapCompletionReward.name));
-    numeric('areaLevel', 'item.area_level');
-    numeric('sentinelCharge', 'item.sentinel_charge');
-    if (filters.mapBlighted?.value) readonly('blighted', t(filters.mapBlighted.value));
-    numeric('itemLevel', 'item.item_level');
-    numeric('stackSize', 'item.stock');
-    numeric('storedExperience', 'item.stored_experience');
-    numeric('whiteSockets', 'item.white_sockets');
-    numeric('gemLevel', 'item.gem_level');
-    numeric('quality', 'item.quality');
-    const notCatalysed = filters.notCatalysed;
-    if (notCatalysed) {
-      chips.push({ kind: 'logical', key: 'notCatalysed', text: t('item.not_catalysed'), active: !notCatalysed.disabled, toggle: () => (notCatalysed.disabled = !notCatalysed.disabled) });
-    }
-    for (const influence of filters.influences ?? []) {
-      chips.push({
-        kind: 'logical',
-        key: `influence-${influence.value}`,
-        text: t(influence.value),
-        active: !influence.disabled,
-        toggle: () => (influence.disabled = !influence.disabled),
-        img: `apt-influence apt-influence-${influence.value}`,
-      });
-    }
-    const logical = (key: string, filter: { disabled: boolean } | undefined, text: string, always = false) => {
-      if (filter) {
-        chips.push({ kind: 'logical', key, text, active: always || !filter.disabled, toggle: () => (filter.disabled = !filter.disabled) });
-      }
-    };
-    if (filters.ultimatumReward) logical('ultimatumReward', filters.ultimatumReward, t('item.ultimatum_reward', filters.ultimatumReward.text));
-    if (filters.ultimatumSacrifice) logical('ultimatumSacrifice', filters.ultimatumSacrifice, t('item.ultimatum_sacrifice', filters.ultimatumSacrifice.text));
-    if (filters.rarity?.value === 'magic') logical('rarity', filters.rarity, t('Magic'));
-    logical('unidentified', filters.unidentified, t('item.unidentified'));
-    logical('veiled', filters.veiled, t('item.veiled'));
-    logical('foil', filters.foil, t('item.foil_unique'));
-    if (filters.mirrored && !filters.mirrored.hidden) {
-      logical('mirrored', filters.mirrored, t(filters.mirrored.disabled ? 'item.not_mirrored' : 'item.mirrored'), true);
-    }
-    if (filters.split && !filters.split.hidden) {
-      logical('split', filters.split, t(filters.split.disabled ? 'item.not_split' : 'item.split'), true);
-    }
-    if (this.hasStats()) {
-      const on = this.counts().on;
-      chips.push({
-        kind: 'logical',
-        key: 'stats',
-        text: on > 0 ? t('filters.selected_some', on, this.counts().all) : t('filters.selected_none'),
-        active: on > 0,
-        toggle: () => this.statsFolded.update((folded) => !folded),
-        collapse: this.statsFolded(),
-      });
-    }
-    return chips;
-  });
-
-  protected clickChip(chip: Chip): void {
-    if (chip.kind !== 'logical' || !chip.toggle) return;
-    if (chip.key === 'stats') {
-      chip.toggle();
-      return;
-    }
-    chip.toggle();
-    this.markChanged();
-  }
-
-  protected toggleNumeric(filter: FilterNumeric): void {
-    filter.disabled = !filter.disabled;
-    this.markChanged();
-  }
-
-  /** The chip field grows with its number, like APT's (`1.2 + digits` ch). */
-  protected chipInputWidth(value: number | '' | undefined): string {
-    return `${1.2 + Math.max(String(value ?? '').length, 2)}ch`;
-  }
-
-  // Stat filters
-
-  /** Unknown mods are listed after the filters (APT `UnknownModifier.vue`), except on maps and sentinels. */
-  protected readonly unknownMods = computed(() => {
-    const item = this.item();
-    if (item.category === ItemCategory.Sentinel || item.category === ItemCategory.Map) return [];
-    return item.unknownModifiers;
-  });
-
-  protected readonly hasStats = computed(
-    () =>
-      (this.active()?.stats.length ?? 0) > 0 ||
-      (this.unknownMods().length > 0 && this.item().rarity === ItemRarity.Unique) ||
-      this.aptPresets().length > 1,
-  );
-
-  /** Hidden on: only the hidden filters; off: only the others (APT `filteredStats`). */
-  protected readonly aptStats = computed(() => {
-    const stats = this.active()?.stats ?? [];
-    const hidden = (entry: FilterOrGroup) => (entry.group ? entry.meta.hidden != null : entry.hidden != null);
-    return stats.filter((entry) => hidden(entry) === this.showHidden());
-  });
-
-  protected readonly anyHidden = computed(() => (this.active()?.stats ?? []).some((entry) => (entry.group ? entry.meta.hidden : entry.hidden) != null));
-
-  /** Pseudo / Base item like APT; our extra "Mods" preset is not offered in this theme. */
-  protected readonly aptPresets = computed(() => (this.presets()?.presets ?? []).filter((preset) => preset.id !== MODS_PRESET_ID));
-
-  protected filterText(filter: StatFilter): string {
-    return INTERNAL_TRADE_IDS.includes(filter.tradeId[0]) ? t(filter.tradeId[0], '#', '#') : filter.text;
-  }
-
-  protected parts(text: string, roll?: number): TextPart[] {
-    return modTextParts(text, roll);
-  }
-
-  /** "(Quality: 20%)" next to the defences and DPS: they are searched at 20 % quality. */
-  protected q20(filter: StatFilter): string | null {
-    const ids = ['item.armour', 'item.evasion_rating', 'item.energy_shield', 'item.ward', 'item.total_dps', 'item.physical_dps'];
-    return ids.includes(filter.tradeId[0]) ? t('item.prop_quality', Math.max(20, this.item().quality || 0)) : null;
-  }
-
-  /** APT `showTag`: the kind of the stat, not for properties, gems, the empty-mod filter and plain unique mods. */
-  protected tagOf(filter: StatFilter): { cls: string; text: string } | null {
-    const item = this.item();
-    const show =
-      filter.tag !== FilterTag.Property &&
-      filter.tradeId[0] !== 'item.has_empty_modifier' &&
-      !['Chronicle of Atzoatl', 'Mirrored Tablet', 'Filled Coffin'].includes(item.info.refName) &&
-      item.category !== ItemCategory.Gem &&
-      !(item.rarity === ItemRarity.Unique && (filter.tag === FilterTag.Explicit || filter.tag === FilterTag.Pseudo));
-    if (!show) return null;
-    const count = filter.sources.length > 1 ? ` x ${filter.sources.length}` : '';
-    return { cls: `apt-tag-${filter.tag}`, text: t(`filters.tag_${filter.tag.replace('-', '_')}`) + count };
-  }
-
-  /** "Tier 1" / "Tier 2" badges (APT `FilterModifierTiers.vue`), mercenary support tiers first. */
-  protected tiers(filter: StatFilter): Array<{ cls: string; tier: number }> {
-    const category = this.item().category;
-    const out: Array<{ cls: string; tier: number }> = [];
-    const merc = mercTier(filter);
-    if (merc) out.push({ cls: `apt-${merc.kind}`, tier: merc.tier });
-    for (const source of filter.sources) {
-      const tier = source.modifier.info?.tier;
-      if (!tier) continue;
-      const plain = filter.tag === FilterTag.Explicit || filter.tag === FilterTag.Pseudo || filter.tag === FilterTag.Property;
-      const jewel = [ItemCategory.Jewel, ItemCategory.ClusterJewel, ItemCategory.MemoryLine, ItemCategory.Idol].includes(category!);
-      if (plain && !jewel) {
-        if (tier === 1) out.push({ cls: 'apt-tier-1', tier });
-        else if (tier === 2) out.push({ cls: 'apt-tier-2', tier });
-      } else if (tier >= 2) {
-        out.push({ cls: 'apt-not-tier-1', tier });
-      }
-    }
-    return out.sort((a, b) => a.tier - b.tier);
-  }
-
-  /** One compact line (mercenary supports, its 6-Link, gems…): APT `miniFilter`. */
-  protected isMini(filter: StatFilter): boolean {
-    return isMiniFilter(filter, this.item());
-  }
-
-  protected rollOptionsOf(filter: StatFilter) {
-    return rollOptions(filter);
-  }
-
-  protected readonly emptyAffixKeys = ['filters.option_empty_affix', 'filters.option_empty_prefix', 'filters.option_empty_suffix'];
-
-  /** Mods on: the mods behind the filter under it while hovered (APT `showSourceInfo`). */
-  protected showSourceInfo(filter: StatFilter): boolean {
-    if (!this.showSources() || !filter.sources.length || filter.option != null) return false;
-    // Mercenary support families have sources without mod info (APT encodeFamilyToSource).
-    const first = filter.sources[0].modifier.info;
-    if (!first) return false;
-    return filter.tag === FilterTag.Pseudo || filter.sources.length >= 2 || first.name != null || first.tier != null || first.rank != null;
-  }
-
-  /** One mod behind a filter (APT `SourceInfo.vue`): `Explicit "Rapturous" (Tier: 2)` and its lines. */
-  protected sourceInfo(filter: StatFilter, source: StatFilter['sources'][number]) {
-    const { info } = source.modifier;
-    let title = t(`item.mod_${info.type}`);
-    if (info.name != null) title += ` "${info.name}"`;
-    if (info.tier != null) title += ` (${t('item.mod_tier', info.tier)})`;
-    if (info.rank != null) title += ` (${t('item.mod_rank', info.rank)})`;
-
-    let contribution = source.contributes?.value;
-    if (contribution != null && filter.roll) {
-      contribution = roundRoll(contribution * (filter.roll.isNegated ? -1 : 1), filter.roll.dp);
-    }
-    const lines = source.modifier.stats.map((parsed) => {
-      if (parsed.stat.ref !== source.stat.stat.ref) {
-        return { parts: modTextParts(parsed.translation.string, undefined), contributes: false, contribution: undefined };
-      }
-      const applied = applyIncr(info, parsed) ?? parsed;
-      const roll = applied.roll ? roundRoll(applied.roll.value * (applied.translation.negate ? -1 : 1), applied.roll.dp) : undefined;
-      return { parts: modTextParts(applied.translation.string, roll), contributes: true, contribution };
-    });
-    return { title, lines };
-  }
-
-  // Roll slider (APT `StatRollSlider.vue`)
-
-  protected slider(filter: StatFilter) {
-    const roll = filter.roll!;
-    const bounds = roll.bounds!;
-    const span = bounds.max - bounds.min || 1;
-    const min = roll.min;
-    const max = roll.max;
-    const tick = ((roll.value - bounds.min) / span) * 100;
-    if (typeof min === 'number' && typeof max !== 'number') {
-      return { mode: 'min', left: ((min - bounds.min) / span) * 100, right: 0, minIn: false, maxIn: true, tick };
-    }
-    if (typeof min !== 'number' && typeof max === 'number') {
-      return { mode: 'max', left: 0, right: ((bounds.max - max) / span) * 100, minIn: true, maxIn: false, tick };
-    }
-    if (typeof min === 'number' && typeof max === 'number' && min <= max) {
-      return {
-        mode: 'range',
-        left: ((min - bounds.min) / span) * 100,
-        right: ((bounds.max - max) / span) * 100,
-        minIn: min <= bounds.min,
-        maxIn: max >= bounds.max,
-        tick,
-      };
-    }
-    return { mode: 'none', left: 0, right: 0, minIn: false, maxIn: false, tick };
-  }
-
-  /** Dragging on the slider moves the min (or the max, when only that is set). */
-  protected slide(event: MouseEvent, filter: StatFilter, track: HTMLElement): void {
-    const mode = this.slider(filter).mode;
-    if (mode !== 'min' && mode !== 'max') return;
-    event.preventDefault();
-    const roll = filter.roll!;
-    const bounds = roll.bounds!;
-    const move = (e: MouseEvent) => {
-      const rect = track.getBoundingClientRect();
-      const k = Math.max(0, Math.min((e.clientX - rect.x) / rect.width, 1));
-      const value = (bounds.max - bounds.min) * k + bounds.min;
-      if (mode === 'min') this.setRoll(filter, 'min', percentRoll(value, -0, Math.floor, roll.dp));
-      else this.setRoll(filter, 'max', percentRoll(value, +0, Math.ceil, roll.dp));
-    };
-    const stop = () => {
-      document.removeEventListener('mousemove', move);
-      document.removeEventListener('mouseup', stop);
-    };
-    move(event);
-    document.addEventListener('mousemove', move);
-    document.addEventListener('mouseup', stop);
-  }
-
   // Results
 
-  /** After Search (and until a filter changes) the listings take the place of the Search button. */
-  protected readonly showResults = computed(() => !this.stale() || this.isSearching());
+  /** Something was searched for this item. */
+  protected readonly searched = computed(() => !!this.search.searchResult() || !!this.search.error());
+
+  /** The listings stay under the card after an edit (Search is lit then); the exchange hides its old offers. */
+  protected readonly showResults = computed(() => !this.stale() || this.isSearching() || (this.activeTab() !== 'bulk' && this.searched()));
 
   protected readonly aptRows = computed(() => {
     const rows: Array<ReturnType<typeof this.search.rows>[number] | null> = [...this.search.rows()];
@@ -507,10 +400,10 @@ export class AptPriceCheck extends PriceCheckPanel {
     return rows;
   });
 
-  /** Bulk: always 20 rows, the Market Ratio row among them (APT `selectedResults`). */
+  /** Bulk: at least 8 rows, the Market Ratio row among them (APT `selectedResults`). */
   protected readonly aptBulkLines = computed(() => {
     const lines: Array<ReturnType<typeof this.bulkLines>[number] | null> = this.bulk.current() ? this.bulkLines().slice(0, TABLE_ROWS) : [];
-    while (lines.length < TABLE_ROWS) lines.push(null);
+    while (lines.length < BULK_TABLE_ROWS) lines.push(null);
     return lines;
   });
 
@@ -524,9 +417,12 @@ export class AptPriceCheck extends PriceCheckPanel {
     const trade = this.active()?.filters.trade;
     if (!trade) return '';
     if (trade.offline) return t('Offline');
-    if (this.activeTab() !== 'bulk' && trade.merchantOnly) return t('online_filter.merchant_toggle');
+    if (this.activeTab() !== 'bulk' && trade.merchantOnly) return tr('Instant');
     return t('Online');
   });
+
+  /** "Instant" is the trade site's and APT's "Merchant Only"; the panel has no room for that. */
+  protected readonly onlineTitle = computed(() => (this.onlineLabel() === tr('Instant') ? t('online_filter.merchant_toggle') : this.onlineLabel()));
 
   /** The price currency button: "≈ chaos" for any (the site's "Chaos Orb Equivalent"), else the currencies' icons. */
   protected readonly currencyIcons = computed(() => {
@@ -588,13 +484,13 @@ export class AptPriceCheck extends PriceCheckPanel {
 
   protected setListed(value: string | null): void {
     this.active()!.filters.trade.listed = value;
-    this.markChanged();
+    this.markChanged(false);
     this.runSearchSoon();
   }
 
   protected setCurrency(value: string | null): void {
     this.active()!.filters.trade.currency = value;
-    this.markChanged();
+    this.markChanged(false);
     this.runSearchSoon();
   }
 
@@ -616,14 +512,6 @@ export class AptPriceCheck extends PriceCheckPanel {
       stack: stack ? { amount: stack, price: priceFor(stack) } : null,
     };
   });
-
-  // Related items (APT `RelatedItems.vue`)
-
-  protected relatedQuick(chaos: number | undefined): QuickPrice | null {
-    if (chaos == null) return null;
-    const value = autoCurrency(chaos, currencyRates.divine());
-    return this.toQuick(value.min, value.max, value.currency, true);
-  }
 
   // Rate limiting tab (APT `RateLimiterState.vue`)
 

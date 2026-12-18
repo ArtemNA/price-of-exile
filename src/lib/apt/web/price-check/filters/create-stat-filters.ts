@@ -21,6 +21,8 @@ export interface FiltersCreationContext {
   filters: StatFilter[]
   groups: FilterGroup[]
   statsByType: StatCalculated[]
+  // [port] search card: the mods APT drops into a property (DPS, Armour) or a pseudo total
+  readonly keptStats?: StatCalculated[]
 }
 
 export function createExactStatFilters (
@@ -141,13 +143,14 @@ export function initUiModFilters (
   item: ParsedItem,
   opts: {
     searchStatRange: number
-    noPseudo?: boolean // [port] the "Mods" preset: every mod on its own, no pseudo totals
+    keepSourceMods?: boolean // [port] search card: the mods behind properties and totals stay filters, turned off
   }
 ): FilterOrGroup[] {
   const ctx: FiltersCreationContext = {
     item,
     filters: [],
     groups: [],
+    keptStats: opts.keepSourceMods ? [] : undefined,
     searchInRange: (item.rarity === ItemRarity.Normal) ? 100 : opts.searchStatRange,
     statsByType: item.statsByType.map(calc => {
       if (calc.type === ModifierType.Fractured && calc.stat.trade.ids[ModifierType.Explicit]) {
@@ -163,7 +166,7 @@ export function initUiModFilters (
     filterBasePercentile(ctx)
   }
   filterMemoryStrands(ctx, 'hide_memory_strands')
-  if (item.info.refName !== 'Split Personality' && !opts.noPseudo) { // [port] noPseudo
+  if (item.info.refName !== 'Split Personality') {
     filterPseudo(ctx)
   }
   if (item.uniqueBase?.refName === 'Timeless Jewel') {
@@ -188,6 +191,14 @@ export function initUiModFilters (
   }
 
   finalFilterTweaks(ctx)
+
+  // [port] after the tweaks, so APT's own choice of filters is the same with and without these
+  for (const calc of ctx.keptStats ?? []) {
+    const filter = calculatedStatToFilter(calc, ctx.searchInRange, item)
+    hideNotVariableStat(filter, item)
+    filter.disabled = true
+    ctx.filters.push(filter)
+  }
 
   return [...ctx.filters, ...ctx.groups]
 }

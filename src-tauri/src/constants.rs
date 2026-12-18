@@ -11,6 +11,9 @@ pub const DEFAULT_GAME_TITLE: &str = "Path of Exile";
 pub const ENV_GAME_TITLE: &str = "POE_GAME_TITLE";
 /// Dev: `=1` keeps the popup open when the game loses focus (needed for screenshots).
 pub const ENV_KEEP_POPUP: &str = "POE_KEEP_POPUP";
+/// Debug builds only: the folder a test on a hidden desktop drives the app through (`test_instance.rs`).
+pub const ENV_TEST_DIR: &str = "POE_TEST_DIR";
+pub const TEST_COMMANDS_PERIOD: Duration = Duration::from_millis(30);
 
 /// Debug builds must run under the dev identifier (`npm run dev`, `tauri.dev.conf.json`), so their
 /// settings file, WebView data and log never touch those of an installed release.
@@ -85,10 +88,6 @@ pub const STASH_PANEL_HEIGHT_LOGICAL: f64 = 300.0;
 pub const DPI_REPOSITION_DELAY: Duration = Duration::from_millis(80);
 /// Gap between the popup and the game window edge, logical pixels.
 pub const POPUP_MARGIN_LOGICAL: f64 = 24.0;
-/// Width of the game's own side panels (stash on the left, inventory on the right) as a share
-/// of the game height: 986 px at 1600 px tall, as APT measures it. "Opposite the cursor" puts the
-/// popup right next to the panel the item is in, not at the far edge of the game.
-pub const POE_PANEL_WIDTH_RATIO: f64 = 986.0 / 1600.0;
 /// The popup's top edge sits this share of the game height below the game's top.
 pub const POPUP_TOP_RATIO: f64 = 0.1;
 
@@ -113,6 +112,8 @@ pub const FOREGROUND_WATCHDOG_PERIOD: Duration = Duration::from_millis(250);
 
 /// Second attempt to give the keyboard back to the game if the first one was intercepted.
 pub const FOCUS_RETRY_DELAY: Duration = Duration::from_millis(150);
+/// How long the popup window stays after its page was told to blank (about three frames).
+pub const HIDE_AFTER_BLANK: Duration = Duration::from_millis(50);
 
 /// First line of copied item text, per game language (APT `HostClipboard.ts`): EN and RU.
 pub const ITEM_FIRST_LINES: &[&str] = &["Item Class: ", "Класс предмета: "];

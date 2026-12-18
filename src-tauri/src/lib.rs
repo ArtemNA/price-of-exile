@@ -8,6 +8,7 @@ mod popup;
 mod shortcuts;
 mod stash;
 mod state;
+mod test_instance;
 mod toast;
 mod card;
 mod tray;
@@ -61,7 +62,7 @@ fn on_foreground(app: &AppHandle, info: ForegroundInfo) {
         // The built-in browser in front of the game: keep the game as "active" so the browser
         // hotkey can bring the user back (hotkeys check the foreground before acting).
         if state.popup_visible() {
-            popup::hide(app, false);
+            popup::hide_now(app, false);
         }
         return;
     }
@@ -84,7 +85,7 @@ fn on_foreground(app: &AppHandle, info: ForegroundInfo) {
     // Every time, not only when the game state flips: a registration that failed is retried.
     hotkeys::sync_game_hotkeys(app);
     if !is_game && state.popup_visible() && !state.keep_popup_on_blur {
-        popup::hide(app, false);
+        popup::hide_now(app, false);
     }
 }
 
@@ -145,7 +146,7 @@ fn get_status(state: tauri::State<AppState>) -> Status {
 }
 
 /// Settings the host needs (APT `update-host-config`): game window title, hotkeys, chat commands
-/// and stash search presets, and where the popup goes ("center" or "opposite-cursor").
+/// and stash search presets.
 /// Returns a message for every hotkey that cannot be used.
 #[tauri::command]
 fn set_host_config(
@@ -154,11 +155,9 @@ fn set_host_config(
     hotkeys: HashMap<hotkeys::HotkeyAction, Option<String>>,
     commands: Vec<hotkeys::ChatHotkey>,
     stash_presets: Vec<hotkeys::StashHotkey>,
-    popup_position: String,
 ) -> Vec<String> {
     let state = app.state::<AppState>();
     state.set_game_title(game_title.trim().to_string());
-    state.set_popup_centred(popup_position != "opposite-cursor");
     let errors = hotkeys::set_hotkeys(&app, &hotkeys, &commands, &stash_presets);
     // The title may now match (or no longer match) the window in front.
     on_foreground(&app, platform::current_foreground());
@@ -188,8 +187,14 @@ fn popup_release_focus(app: AppHandle) {
 
 /// The popup page asks for a size that fits its content of `target`, in logical pixels.
 #[tauri::command]
-fn fit_popup(app: AppHandle, target: hotkeys::CheckTarget, width: f64, height: f64) -> &'static str {
-    popup::fit(&app, target, width, height)
+fn fit_popup(app: AppHandle, target: hotkeys::CheckTarget, width: f64, height: f64) {
+    popup::fit(&app, target, width, height);
+}
+
+/// The stash search panel dragged by its title bar: moves the shown popup (`popup::nudge`).
+#[tauri::command]
+fn move_popup(app: AppHandle, dx: f64, dy: f64) -> (f64, f64) {
+    popup::nudge(&app, dx, dy)
 }
 
 /// The popup page: the pointer is over a listing row whose card should show (see `card.rs`).
@@ -298,7 +303,7 @@ fn stash_search(app: AppHandle, text: String) -> Result<(), String> {
     let Some(game) = app.state::<AppState>().game_hwnd() else {
         return Err("The game is not active".into());
     };
-    popup::hide(&app, true);
+    popup::hide_now(&app, true);
     // Waits for the keyboard and the clipboard: keep it off the event loop.
     std::thread::spawn(move || {
         if let Err(e) = stash::search(game, &text, &[]) {
@@ -310,6 +315,10 @@ fn stash_search(app: AppHandle, text: String) -> Result<(), String> {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    // Before the windows exist: their pages ask for it as soon as they load.
+    if test_instance::dir().is_some() {
+        platform::set_test_instance();
+    }
     tauri::Builder::default()
         // First: a second launch only brings up the settings of the running one.
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
@@ -345,10 +354,14 @@ pub fn run() {
             popup_release_focus,
             stash_search,
             fit_popup,
+            move_popup,
             listing_card_show,
             listing_card_ready,
             listing_card_hide,
-            read_apt_config
+            read_apt_config,
+            test_instance::is_test_instance,
+            test_instance::test_log,
+            test_instance::test_fetch
         ])
         .setup(|app| {
             let identifier = &app.config().identifier;
@@ -370,7 +383,10 @@ pub fn run() {
             }
             let handle = app.handle().clone();
             popup::init(&handle)?;
-            tray::init(&handle)?;
+            // A test instance must not show an icon on the user's taskbar.
+            if !platform::is_test_instance() {
+                tray::init(&handle)?;
+            }
             toast::init(&handle)?;
             card::init(&handle)?;
             // Every window that exists now (main, popup, toast, card); the browser sets its own.
@@ -387,6 +403,9 @@ pub fn run() {
             platform::watch_foreground(move |info| on_foreground(&watcher_handle, info));
             on_foreground(&handle, platform::current_foreground());
             watch_game_state(handle.clone());
+            if let Some(dir) = test_instance::dir() {
+                test_instance::watch(handle.clone(), dir);
+            }
             Ok(())
         })
         .on_window_event(|window, event| {

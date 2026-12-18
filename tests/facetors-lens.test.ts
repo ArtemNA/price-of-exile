@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { parseClipboard, type ParsedItem } from '@/parser';
 import { createTradeRequest } from '../src/lib/apt/web/price-check/trade/pathofexile-trade';
 import { activePreset, createItemPresets } from '../src/app/price-check/price-check';
-import { itemFilterChips } from '../src/app/price-check/item-filter-chips';
+import { itemLines } from '../src/app/price-check/item-filter-chips';
 import { loadGameDataFromDisk } from './game-data';
 
 beforeAll(loadGameDataFromDisk);
@@ -41,8 +41,8 @@ describe("Facetor's Lens", () => {
   it('searches with min and max as on the item, both editable', () => {
     const { filters, stats } = activePreset(createItemPresets(parse(LENS), 'Standard'));
     expect(filters.storedExperience).toEqual({ value: 500_000_000, max: 500_000_000, disabled: false });
-    const chip = itemFilterChips(filters).find((c) => c.key === 'storedExperience');
-    expect(chip?.numeric).toBe(filters.storedExperience);
+    const line = itemLines(filters).find((c) => c.key === 'storedExperience');
+    expect(line?.kind === 'numeric' && line.filter).toBe(filters.storedExperience);
     let misc = createTradeRequest(filters, stats).query.filters.misc_filters?.filters;
     expect(misc?.stored_experience).toEqual({ min: 500_000_000, max: 500_000_000 });
     filters.storedExperience!.value = 400_000_000;

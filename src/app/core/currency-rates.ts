@@ -53,14 +53,6 @@ export function currencyIcon(tradeTag: string): string | undefined {
   return currencyItem(tradeTag)?.icon || undefined;
 }
 
-/** Chaos value of `amount` units of a trade currency, if poe.ninja knows it. */
-export function toChaos(amount: number, tradeTag: string, rates: ChaosRates): number | undefined {
-  if (tradeTag === 'chaos') return amount;
-  const name = currencyItem(tradeTag)?.refName;
-  const rate = name ? rates.get(name) : undefined;
-  return rate != null ? amount * rate : undefined;
-}
-
 // Module state shared by everything in one window (like settings).
 const rates = signal<ChaosRates>(new Map());
 const prices = signal<PriceDb>(new Map());

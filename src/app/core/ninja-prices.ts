@@ -154,24 +154,6 @@ export function priceTrend(graph: Array<number | null>): PriceTrend | null {
   return { graph, change: points[points.length - 1] };
 }
 
-/** SVG path data for a sparkline of the trend in a `width` × `height` box (y grows down). */
-export function sparkline(graph: Array<number | null>, width: number, height: number): { line: string; area: string; zeroY: number } {
-  const known = graph.map((value, i) => ({ value, i })).filter((p): p is { value: number; i: number } => p.value != null);
-  const values = [0, ...known.map((p) => p.value)];
-  const min = Math.min(...values);
-  const span = Math.max(...values) - min;
-  const x = (i: number) => (graph.length > 1 ? (i / (graph.length - 1)) * width : 0);
-  // A flat week (all 0) runs through the middle rather than along the bottom edge.
-  const y = (value: number) => (span ? height - ((value - min) / span) * height : height / 2);
-  const round = (n: number) => Math.round(n * 10) / 10;
-  const coords = known.map((p) => `${round(x(p.i))},${round(y(p.value))}`);
-  const line = coords.length ? `M${coords.join(' L')}` : '';
-  const area = coords.length
-    ? `${line} L${round(x(known[known.length - 1].i))},${height} L${round(x(known[0].i))},${height} Z`
-    : '';
-  return { line, area, zeroY: round(y(0)) };
-}
-
 /** What the price check and item check show about an item's poe.ninja price. */
 export interface ItemQuote {
   query: DetailsQuery;

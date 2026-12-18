@@ -12,7 +12,7 @@ use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut,
 
 use crate::chat::{self, ChatCommand};
 use crate::constants::{MAIN_WINDOW, POPUP_WINDOW};
-use crate::platform::{self, KeyAction, Point, Rect, vk};
+use crate::platform::{self, KeyAction, Rect, vk};
 use crate::state::AppState;
 use crate::{browser, clipboard, log_to_ui, popup, stash, tray};
 
@@ -77,7 +77,7 @@ pub struct StashHotkey {
 
 /// Which popup a hotkey opens: a check of the hovered item (APT `copy-item` targets) or the
 /// stash search panel.
-#[derive(Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum CheckTarget {
     PriceCheck,
@@ -143,7 +143,6 @@ fn copy_sequence(shortcut: &Shortcut) -> Vec<KeyAction> {
 struct ItemTextPayload {
     target: CheckTarget,
     text: String,
-    cursor: Point,
     game_rect: Rect,
     elapsed_ms: u128,
 }
@@ -201,6 +200,10 @@ pub fn plugin() -> TauriPlugin<Wry> {
 /// A failure (another app holds the keys, e.g. APT with the same price check key) is logged
 /// once; the next sync retries it.
 fn set_registered(app: &AppHandle, shortcuts: Vec<Shortcut>, enabled: bool) {
+    // RegisterHotKey is shared by every desktop of the session: a test instance takes no key at all.
+    if platform::is_test_instance() {
+        return;
+    }
     let handle = app.clone();
     let _ = app.run_on_main_thread(move || {
         let gs = handle.global_shortcut();
@@ -340,24 +343,20 @@ fn preset_search(app: &AppHandle, shortcut: &Shortcut, text: &str) {
 }
 
 /// The stash search panel: the popup with the presets, nothing is copied.
-fn open_stash_panel(app: &AppHandle) {
+pub fn open_stash_panel(app: &AppHandle) {
     let Some(game) = app.state::<AppState>().game_hwnd() else {
         return;
     };
     let Some(game_rect) = platform::client_rect(game) else {
         return;
     };
-    let cursor = platform::cursor_pos();
     let payload = ItemTextPayload {
         target: CheckTarget::StashSearch,
         text: String::new(),
-        cursor,
         game_rect,
         elapsed_ms: 0,
     };
-    // Shown first, then told: see `check_item`.
-    popup::show(app, game_rect, cursor, CheckTarget::StashSearch);
-    let _ = app.emit_to(POPUP_WINDOW, "item-text", payload);
+    popup::show_check(app, game_rect, CheckTarget::StashSearch, payload);
 }
 
 fn check_item(app: &AppHandle, shortcut: &Shortcut, action: HotkeyAction) {
@@ -369,7 +368,6 @@ fn check_item(app: &AppHandle, shortcut: &Shortcut, action: HotkeyAction) {
         return;
     }
 
-    let cursor = platform::cursor_pos();
     let started = Instant::now();
     let result = clipboard::read_item_text(|| platform::send_keys(&copy_sequence(shortcut)));
     let elapsed_ms = started.elapsed().as_millis();
@@ -383,7 +381,17 @@ fn check_item(app: &AppHandle, shortcut: &Shortcut, action: HotkeyAction) {
         }
     };
     log_to_ui(app, format!("Item text read in {elapsed_ms} ms"));
+    act_on_text(app, game, action, text, elapsed_ms);
+}
 
+/// The copied text goes to the popup page: a check shows the popup, a link or search action does not.
+pub fn act_on_text(
+    app: &AppHandle,
+    game: platform::RawHwnd,
+    action: HotkeyAction,
+    text: String,
+    elapsed_ms: u128,
+) {
     let Some(target) = action.target() else {
         let _ = app.emit_to(
             POPUP_WINDOW,
@@ -399,16 +407,10 @@ fn check_item(app: &AppHandle, shortcut: &Shortcut, action: HotkeyAction) {
     let payload = ItemTextPayload {
         target,
         text,
-        cursor,
         game_rect,
         elapsed_ms,
     };
-    // Show (new target, default size) before telling the page. The other way round, the page could
-    // ask for its size first: the size was dropped (popup hidden) or put on the old check, and then
-    // `show` set the default size over it, so APT's full-height price check stayed 960 × 590
-    // (owner's screenshot, Nightmare Map, 21.11.2026: «ніби вона не встигла розтягнутись»).
-    popup::show(app, game_rect, cursor, target);
-    let _ = app.emit_to(POPUP_WINDOW, "item-text", payload);
+    popup::show_check(app, game_rect, target, payload);
 }
 
 #[cfg(test)]

@@ -4,13 +4,11 @@ import { parseClipboard, type ParsedItem } from '@/parser';
 import { chaosRatesFromNinja } from '../src/app/core/currency-rates';
 import { setHttpFetch } from '../src/app/core/http';
 import {
-  bestOffer,
   bulkHaves,
   BulkSearch,
   bulkSiteUrl,
   marketRatio,
   priceOffers,
-  stackWorth,
 } from '../src/app/price-check/bulk-search';
 import { activePreset, createItemPresets } from '../src/app/price-check/price-check';
 import { loadGameDataFromDisk } from './game-data';
@@ -56,12 +54,11 @@ describe('bait offers', () => {
     ign: result.listing.account.lastCharacterName,
   }));
 
-  it('marks "5 chaos → 1 divine" as bait and skips it for the best offer', () => {
+  it('marks "5 chaos → 1 divine" as bait', () => {
     const rows = priceOffers(offers, 'chaos', DIVINE, DIVINE);
     expect(rows.map((r) => [r.exchangeAmount, r.isBait])).toEqual([
       [5, true], [320, false], [330, false], [350, false], [370, false], [380, false],
     ]);
-    expect(bestOffer(rows)?.exchangeAmount).toBe(320);
   });
 
   it('marks nothing without a poe.ninja price', () => {
@@ -86,14 +83,6 @@ describe('marketRatio (APT)', () => {
   it('uses round amounts for cheap items', () => {
     expect(marketRatio('chaos', 0.5, DIVINE)).toEqual({ exchangeAmount: 10, itemAmount: 20 });
     expect(marketRatio('chaos', 12.5, DIVINE)).toEqual({ exchangeAmount: 12.5, itemAmount: 1 });
-  });
-});
-
-describe('stackWorth', () => {
-  it('shows divines once a stack is worth one', () => {
-    expect(stackWorth(12, 12.5, DIVINE, false)).toBe('150 chaos');
-    expect(stackWorth(40, 12.5, DIVINE, false)).toBe('1.5 div');
-    expect(stackWorth(12, DIVINE, DIVINE, true)).toBe('4111 chaos');
   });
 });
 

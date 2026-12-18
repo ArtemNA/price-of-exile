@@ -1,0 +1,27 @@
+Item Class: Amulets
+Rarity: Rare
+Apocalypse Braid
+Lapis Amulet
+--------
+Requirements:
+Level: 68
+--------
+Item Level: 85
+--------
+Allocates Corruption (enchant)
+--------
+{ Implicit Modifier — Attribute }
++28(20-30) to Intelligence
+--------
+{ Prefix Modifier "Athlete's" (Tier: 1) — Life }
++86(80-89) to maximum Life
+{ Prefix Modifier "Exalting" (Tier: 1) — Gem }
++1 to Level of all Skill Gems
+{ Prefix Modifier "Beryl" (Tier: 7) — Mana }
++33(30-34) to maximum Mana
+{ Suffix Modifier "of the Magma" (Tier: 2) — Elemental, Fire, Resistance }
++44(42-45)% to Fire Resistance
+{ Suffix Modifier "of Destruction" (Tier: 1) — Damage, Critical }
++36(35-38)% to Global Critical Strike Multiplier
+{ Master Crafted Suffix Modifier "of Craft" (Rank: 3) — Elemental, Cold, Lightning, Resistance }
++16(16-20)% to Cold and Lightning Resistances

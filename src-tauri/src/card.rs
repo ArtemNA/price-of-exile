@@ -30,16 +30,17 @@ pub fn init(app: &AppHandle) -> tauri::Result<()> {
     Ok(())
 }
 
-/// Which side the card goes and the card window's rect. The side: the one with more room in the
-/// game beside the whole popup window (at 1920 px a 960 px popup next to the inventory leaves ~290 px
-/// on its left and the inventory's ~660 px on its right). The position: right against the listing
-/// `column`, which the window may flank with related items; the card covers those while it shows
-/// rather than stand beyond them, away from its row (owner, 21.11.2026). Kept inside the game, as
-/// tall as the game; with too little room it overlaps the popup rather than leave the game.
-pub fn placement(game: Rect, popup: Rect, column: Rect, width: i32) -> (Rect, &'static str) {
-    let room_left = popup.x - game.x;
-    let room_right = (game.x + game.width) - (popup.x + popup.width);
-    let left = room_left >= room_right;
+/// Which side the card goes and the card window's rect. The side: the left of the listing
+/// `column` when the card fits there (the min / max panel is on its right), else the side
+/// with more room. Measured from the column, not from the popup window, which has transparent room around it
+/// and may reach the game's edges: so the card follows a column the user dragged. The position: right against
+/// the column; the card covers the min / max panel and related items while it shows rather than stand
+/// beyond them, away from its row (owner, 21.11.2026). Kept inside the game, as tall as the game; with too
+/// little room it overlaps the column rather than leave the game.
+pub fn placement(game: Rect, column: Rect, width: i32) -> (Rect, &'static str) {
+    let room_left = column.x - game.x;
+    let room_right = (game.x + game.width) - (column.x + column.width);
+    let left = room_left >= width || room_left >= room_right;
     let x = if left {
         (column.x - width).max(game.x)
     } else {
@@ -61,8 +62,8 @@ fn card_hwnd(app: &AppHandle) -> Option<platform::RawHwnd> {
 
 /// The listing column's rect on screen: the popup's rows span `row_left`..`row_right` (logical px of
 /// the page). The card goes beside the column, not beside the window: the APT layout's window also
-/// holds related items left or right of the column (owner's bug report 21.11.2026: with "Opposite the
-/// cursor" and related items shown, the card landed beyond them, away from its row).
+/// has room beside the column (owner's bug report 21.11.2026: the card landed beyond the related items,
+/// away from its row).
 pub fn column_rect(popup: Rect, row_left: f64, row_right: f64, scale: f64) -> Rect {
     let left = (row_left * scale).round() as i32;
     let right = (row_right * scale).round() as i32;
@@ -93,7 +94,7 @@ pub fn show(
     let scale = state.game_hwnd().map_or(1.0, platform::monitor_scale);
     let width = (CARD_WIDTH_LOGICAL * scale).round() as i32;
     let column = column_rect(popup, row_left, row_right, scale);
-    let (rect, side) = placement(game, popup, column, width);
+    let (rect, side) = placement(game, column, width);
     let generation = GENERATION.fetch_add(1, Ordering::SeqCst) + 1;
     *ASKED.lock().unwrap() = Some((generation, Instant::now()));
     // Visible before the page draws: a hidden window would draw slowly (see the module docs).
@@ -131,9 +132,9 @@ pub fn hide(app: &AppHandle) {
     let _ = app.emit_to(LABEL, CARD_EVENT, serde_json::Value::Null);
 }
 
-/// The popup hid: the card window goes too.
+/// The popup hid: the card window goes too. Its page was told to clear (`hide`) a few frames before, or
+/// the next card would start with the last frame of this one.
 pub fn hide_window(app: &AppHandle) {
-    hide(app);
     if let Some(hwnd) = card_hwnd(app) {
         platform::hide(hwnd);
     }
@@ -150,170 +151,93 @@ mod tests {
         height: 1080,
     };
 
-    fn popup(x: i32) -> Rect {
+    /// The listing column as tall as the game, `width` wide.
+    fn column(x: i32, width: i32) -> Rect {
         Rect {
             x,
-            y: 200,
-            width: 960,
-            height: 590,
+            width,
+            ..GAME
         }
     }
 
     #[test]
-    fn goes_where_there_is_more_room() {
-        // Popup next to the inventory: 294 px free on its left, 666 px (the inventory) on its right.
-        let (rect, side) = placement(GAME, popup(294), popup(294), 460);
-        assert_eq!(side, "right");
-        assert_eq!(
-            (rect.x, rect.y, rect.width, rect.height),
-            (1254, 0, 460, 1080)
-        );
-        // Popup next to the stash: over the stash, on its left.
-        let (rect, side) = placement(GAME, popup(666), popup(666), 460);
-        assert_eq!((side, rect.x), ("left", 206));
+    fn goes_left_of_the_column_where_it_fits() {
+        let (rect, side) = placement(GAME, column(720, 480), 460);
+        assert_eq!((side, rect.x, rect.width, rect.height), ("left", 260, 460, 1080));
+        // A pixel or two off the middle (the rows leave room for the scroll bar): left too.
+        assert_eq!(placement(GAME, column(718, 480), 460).1, "left");
     }
 
     #[test]
-    fn keeps_the_side_but_stands_against_the_column() {
-        // The owner's case: the window (related items 440 px on its left, then the 460 px column)
-        // at x 900. The window leaves 900 px on its left and 120 on its right: the card goes left,
-        // against the column (x 1340), over the related items, not beyond them (x 900).
+    fn follows_a_dragged_column() {
+        // Centred (720..1200), then dragged 300 px left and 300 px right inside the same window.
+        assert_eq!(placement(GAME, column(720, 480), 460).1, "left");
+        let (rect, side) = placement(GAME, column(420, 480), 460);
+        assert_eq!((side, rect.x), ("right", 900));
+        let (rect, side) = placement(GAME, column(1020, 480), 460);
+        assert_eq!((side, rect.x + rect.width), ("left", 1020));
+    }
+
+    #[test]
+    fn finds_the_column_inside_the_window() {
         let window = Rect {
             x: 900,
             y: 200,
             width: 900,
             height: 700,
         };
-        let column = column_rect(window, 440.0, 900.0, 1.0);
-        assert_eq!((column.x, column.width), (1340, 460));
-        let (rect, side) = placement(GAME, window, column, 460);
-        assert_eq!((side, rect.x + rect.width), ("left", 1340));
-        // Related items on the right of a centred column (x 625-1085, window to 1468): the side
-        // stays left as before (625 px vs 452 px), the card against the column.
-        let window = Rect {
-            x: 625,
-            y: 0,
-            width: 843,
-            height: 1000,
-        };
-        let column = Rect {
-            x: 625,
-            y: 0,
-            width: 460,
-            height: 1000,
-        };
-        let (rect, side) = placement(GAME, window, column, 460);
-        assert_eq!((side, rect.x), ("left", 165));
+        let at = column_rect(window, 440.0, 900.0, 1.0);
+        assert_eq!((at.x, at.width), (1340, 460));
         // Scaled 1.5: page px become screen px.
-        let column = column_rect(
-            Rect {
-                x: 900,
-                y: 200,
-                width: 900,
-                height: 700,
-            },
-            100.0,
-            300.0,
-            1.5,
-        );
-        assert_eq!((column.x, column.width), (1050, 300));
+        let at = column_rect(window, 100.0, 300.0, 1.5);
+        assert_eq!((at.x, at.width), (1050, 300));
     }
 
-    /// Price of Exile 2 F-58: there the popup window grew for the card while it showed, so a still
-    /// pointer fell off the eye and the card went and came back in a loop. Here the card has its own
-    /// window and the popup's width comes from the theme and its related items only; this pins the
-    /// other half: in every popup position the card window stands beside the listing column, never
-    /// over it (over the eye), and on the side the whole window gives, the same on every hover.
+    /// Price of Exile 2 F-58: there the popup window grew for the card while it showed, so a still pointer
+    /// fell off the eye and the card went and came back in a loop. Here the card has its own window and the
+    /// popup's width depends on its side only (addons/apt-theme/window-width.ts); this pins the other half:
+    /// in every popup position the card stands beside the column, never over it (over the eye), and on the
+    /// same side on every hover.
     #[test]
     fn the_card_never_covers_the_column_in_any_position() {
         use crate::hotkeys::CheckTarget;
-        use crate::platform::Point;
-        // APT and Graphite: a 460 px column, related items 384 px beside it (apt-price-check.ts).
-        const COLUMN: f64 = 460.0;
-        const RELATED: f64 = 384.0;
-        for game in [
-            GAME,
-            Rect {
-                x: 0,
-                y: 0,
-                width: 2560,
-                height: 1440,
-            },
-            Rect {
-                x: 0,
-                y: 0,
-                width: 1280,
-                height: 720,
-            },
-        ] {
-            for (centred, cursor_x, side) in [
-                (true, game.width / 4, "centre"),
-                (false, game.width / 4, "left"),
-                (false, game.width * 3 / 4, "right"),
-            ] {
-                for related in [false, true] {
-                    // The window width the page asks for (`themeWindowWidth`) and where the column
-                    // stands in it (apt-price-check.html: related items left of it on the right side,
-                    // a spacer and related items around it centred, related items right of it on the left).
-                    let (width, column_left) = match (related, side) {
-                        (false, _) => (COLUMN, 0.0),
-                        (true, "centre") => (COLUMN + 2.0 * RELATED, RELATED),
-                        (true, "right") => (COLUMN + RELATED, RELATED),
-                        (true, _) => (COLUMN + RELATED, 0.0),
-                    };
-                    let cursor = Point {
-                        x: game.x + cursor_x,
-                        y: game.height / 2,
-                    };
-                    let popup = crate::popup::geometry(
-                        game,
-                        cursor,
-                        1.0,
-                        CheckTarget::PriceCheck,
-                        (width, 100_000.0),
-                        centred,
-                    );
-                    let column = column_rect(popup, column_left, column_left + COLUMN, 1.0);
-                    let (card, card_side) = placement(game, popup, column, 460);
-                    let case = format!(
-                        "game {}x{} {side} related {related}: popup x {} w {}, column {}..{}, card {card_side} {}..{}",
-                        game.width,
-                        game.height,
-                        popup.x,
-                        popup.width,
-                        column.x,
-                        column.x + column.width,
-                        card.x,
-                        card.x + card.width
-                    );
-                    println!("{case}");
-                    let apart = card.x + card.width <= column.x || card.x >= column.x + column.width;
-                    let room = if card_side == "left" {
-                        column.x - game.x
-                    } else {
-                        game.x + game.width - (column.x + column.width)
-                    };
-                    // Only a game too narrow for the card beside the column (1280 logical px: 1920
-                    // at 150 %) has it overlap the column; the card window lets the pointer through.
-                    assert!(apart || room < 460, "the card covers the column: {case}");
-                    // The same hover again: the same window, the same side.
-                    assert_eq!(placement(game, popup, column, 460), (card, card_side), "{case}");
-                }
+        const COLUMN: f64 = 480.0;
+        const BESIDE: f64 = 520.0;
+        for (width, height) in [(1920, 1080), (2560, 1440), (3440, 1440), (1280, 720)] {
+            let game = Rect {
+                width,
+                height,
+                ..GAME
+            };
+            let popup = crate::popup::geometry(
+                game,
+                1.0,
+                CheckTarget::PriceCheck,
+                (COLUMN + 2.0 * BESIDE, 100_000.0),
+            );
+            let room = f64::from(popup.width) - COLUMN;
+            for dragged in [-200.0, 0.0, 200.0] {
+                let at = (room / 2.0 + dragged).clamp(0.0, room);
+                let column = column_rect(popup, at, at + COLUMN, 1.0);
+                let (card, side) = placement(game, column, 460);
+                let case = format!("game {width} dragged {dragged}: column {}..{}, card {side} {}", column.x, column.x + column.width, card.x);
+                let apart = card.x + card.width <= column.x || card.x >= column.x + column.width;
+                let room = column.x.max(game.width - column.x - column.width);
+                // Only a game too narrow for both has the card over the column; its window lets the pointer through.
+                assert!(apart || room < 460, "the card covers the column: {case}");
+                assert_eq!(placement(game, column, 460), (card, side), "{case}");
             }
         }
     }
 
     #[test]
     fn stays_inside_the_game() {
-        // Centred: 480 px each side, the card fits on the left.
-        let (rect, side) = placement(GAME, popup(480), popup(480), 460);
-        assert_eq!((side, rect.x), ("left", 20));
-        // A small game window: 200 px each side, the card overlaps the popup but stays in the game.
         let small = Rect {
             width: 1360,
             ..GAME
         };
-        let (rect, side) = placement(small, popup(200), popup(200), 460);
+        // 440 px each side of the column: the card overlaps it but stays in the game.
+        let (rect, side) = placement(small, column(440, 480), 460);
         assert_eq!((side, rect.x), ("left", 0));
     }
 }
