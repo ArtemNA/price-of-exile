@@ -47,4 +47,4 @@ Thumbs.db
 /games/*/public/data/**/*.index.bin
 
 # Scratch output of checks (games/poe1/tools/popup-shots.ps1)
-/.scratch/
+.scratch/
