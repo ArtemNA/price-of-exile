@@ -8,6 +8,7 @@ mod popup;
 mod shortcuts;
 mod stash;
 mod state;
+mod test_instance;
 mod toast;
 mod card;
 mod tray;
@@ -348,7 +349,10 @@ pub fn run() {
             listing_card_show,
             listing_card_ready,
             listing_card_hide,
-            read_apt_config
+            read_apt_config,
+            test_instance::is_test_instance,
+            test_instance::test_log,
+            test_instance::test_fetch
         ])
         .setup(|app| {
             let identifier = &app.config().identifier;
@@ -369,8 +373,15 @@ pub fn run() {
                 });
             }
             let handle = app.handle().clone();
+            let test_dir = test_instance::dir();
+            if test_dir.is_some() {
+                platform::set_test_instance();
+            }
             popup::init(&handle)?;
-            tray::init(&handle)?;
+            // A test instance must not show an icon on the user's taskbar.
+            if !platform::is_test_instance() {
+                tray::init(&handle)?;
+            }
             toast::init(&handle)?;
             card::init(&handle)?;
             // Every window that exists now (main, popup, toast, card); the browser sets its own.
@@ -387,6 +398,9 @@ pub fn run() {
             platform::watch_foreground(move |info| on_foreground(&watcher_handle, info));
             on_foreground(&handle, platform::current_foreground());
             watch_game_state(handle.clone());
+            if let Some(dir) = test_dir {
+                test_instance::watch(handle.clone(), dir);
+            }
             Ok(())
         })
         .on_window_event(|window, event| {

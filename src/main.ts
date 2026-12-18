@@ -4,12 +4,15 @@ import { App } from './app/app';
 import { loadUiLanguage } from './app/core/i18n';
 import { initSettings, settings } from './app/core/settings';
 import { installNoBrowserUi } from './app/core/no-browser-ui';
+import { installTestHooks } from './app/test-hooks';
 
 // Every window (settings, price check, toast, card): no browser menu or browser keys.
 installNoBrowserUi(window);
 
 // Settings first: the hotkeys, the league and the price check options depend on them.
-initSettings()
+installTestHooks()
+  .catch(() => undefined)
+  .then(() => initSettings())
   .catch((err) => console.error('Loading settings failed, using the defaults', err))
   // The interface language before the first render, so no English flashes first.
   .then(() => loadUiLanguage(settings().uiLanguage).catch((err) => console.error('Loading the interface language failed', err)))

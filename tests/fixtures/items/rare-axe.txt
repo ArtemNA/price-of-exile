@@ -1,0 +1,37 @@
+Item Class: Two Hand Axes
+Rarity: Rare
+Skull Span
+Vaal Axe
+--------
+Two Handed Axe
+Quality: +20% (augmented)
+Physical Damage: 337-549 (augmented)
+Elemental Damage: 45-92 (augmented)
+Critical Strike Chance: 6.35% (augmented)
+Attacks per Second: 1.36 (augmented)
+Weapon Range: 1.3 metres
+--------
+Requirements:
+Level: 77
+Str: 158
+Dex: 76
+--------
+Sockets: R-R-R-G-G-R 
+--------
+Item Level: 84
+--------
+{ Implicit Modifier — Attack }
+25% chance to Maim on Hit
+--------
+{ Prefix Modifier "Merciless" (Tier: 1) — Damage, Physical, Attack }
+174(170-179)% increased Physical Damage
+{ Prefix Modifier "Flaring" (Tier: 1) — Damage, Physical, Attack }
+Adds 36(34-47) to 79(72-84) Physical Damage
+{ Prefix Modifier "Blasting" (Tier: 5) — Damage, Elemental, Fire, Attack }
+Adds 45(42-56) to 92(84-97) Fire Damage
+{ Suffix Modifier "of Acclaim" (Tier: 3) — Attack, Speed }
+18(17-19)% increased Attack Speed
+{ Suffix Modifier "of Incision" (Tier: 2) — Attack, Critical }
+27(25-29)% increased Critical Strike Chance
+{ Master Crafted Suffix Modifier "of Craft" (Rank: 3) — Attribute }
++25(21-25) to Strength and Dexterity

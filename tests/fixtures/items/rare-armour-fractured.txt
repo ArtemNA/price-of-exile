@@ -1,0 +1,28 @@
+Item Class: Body Armours
+Rarity: Rare
+Plague Shell
+Astral Plate
+--------
+Armour: 1012 (augmented)
+--------
+Requirements:
+Level: 62
+Str: 180
+--------
+Sockets: R-R-R-R-R-R 
+--------
+Item Level: 86
+--------
+{ Implicit Modifier — Elemental, Resistance }
++11(8-12)% to all Elemental Resistances
+--------
+{ Fractured Prefix Modifier "Fecund" (Tier: 2) — Life }
++115(110-119) to maximum Life
+{ Prefix Modifier "Girded" (Tier: 5) — Defences, Armour }
+61(56-67)% increased Armour
+{ Suffix Modifier "of the Volcano" (Tier: 3) — Elemental, Fire, Resistance }
++40(36-41)% to Fire Resistance
+{ Suffix Modifier "of the Goliath" (Tier: 3) — Attribute }
++45(43-50) to Strength
+--------
+Fractured Item

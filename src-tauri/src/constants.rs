@@ -11,6 +11,9 @@ pub const DEFAULT_GAME_TITLE: &str = "Path of Exile";
 pub const ENV_GAME_TITLE: &str = "POE_GAME_TITLE";
 /// Dev: `=1` keeps the popup open when the game loses focus (needed for screenshots).
 pub const ENV_KEEP_POPUP: &str = "POE_KEEP_POPUP";
+/// Debug builds only: the folder a test on a hidden desktop drives the app through (`test_instance.rs`).
+pub const ENV_TEST_DIR: &str = "POE_TEST_DIR";
+pub const TEST_COMMANDS_PERIOD: Duration = Duration::from_millis(30);
 
 /// Debug builds must run under the dev identifier (`npm run dev`, `tauri.dev.conf.json`), so their
 /// settings file, WebView data and log never touch those of an installed release.

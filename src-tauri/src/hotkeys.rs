@@ -201,6 +201,10 @@ pub fn plugin() -> TauriPlugin<Wry> {
 /// A failure (another app holds the keys, e.g. APT with the same price check key) is logged
 /// once; the next sync retries it.
 fn set_registered(app: &AppHandle, shortcuts: Vec<Shortcut>, enabled: bool) {
+    // RegisterHotKey is shared by every desktop of the session: a test instance takes no key at all.
+    if platform::is_test_instance() {
+        return;
+    }
     let handle = app.clone();
     let _ = app.run_on_main_thread(move || {
         let gs = handle.global_shortcut();
@@ -340,7 +344,7 @@ fn preset_search(app: &AppHandle, shortcut: &Shortcut, text: &str) {
 }
 
 /// The stash search panel: the popup with the presets, nothing is copied.
-fn open_stash_panel(app: &AppHandle) {
+pub fn open_stash_panel(app: &AppHandle) {
     let Some(game) = app.state::<AppState>().game_hwnd() else {
         return;
     };
@@ -383,7 +387,18 @@ fn check_item(app: &AppHandle, shortcut: &Shortcut, action: HotkeyAction) {
         }
     };
     log_to_ui(app, format!("Item text read in {elapsed_ms} ms"));
+    act_on_text(app, game, cursor, action, text, elapsed_ms);
+}
 
+/// The copied text goes to the popup page: a check shows the popup, a link or search action does not.
+pub fn act_on_text(
+    app: &AppHandle,
+    game: platform::RawHwnd,
+    cursor: Point,
+    action: HotkeyAction,
+    text: String,
+    elapsed_ms: u128,
+) {
     let Some(target) = action.target() else {
         let _ = app.emit_to(
             POPUP_WINDOW,
