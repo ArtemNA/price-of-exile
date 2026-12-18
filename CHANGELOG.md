@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.4.1
 
 - Mods with a sign inside their text are recognized and searchable: "Expeditions have +36% Surpassing chance to contain an additional Verisium Remnant" on tablets, "+# to Limit" and "+# Cooldown Uses" of skills, "Spells Chain +# times", "-# seconds to base Energy Shield Recharge delay" and others (19 wordings in English, 13 in Russian). They were "not recognized".
 
