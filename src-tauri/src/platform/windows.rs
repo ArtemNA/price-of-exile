@@ -659,3 +659,20 @@ pub fn tune_webview(window: &tauri::WebviewWindow) {
         log::warn!("WebView2 low memory target for {}: {e}", window.label());
     }
 }
+
+/// Test instance only: the memory target as WebView2 has it now, into the log.
+pub fn log_memory_target(window: &tauri::WebviewWindow) {
+    use webview2_com::Microsoft::Web::WebView2::Win32::{COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL, ICoreWebView2_19};
+    use windows::core::Interface;
+
+    let label = window.label().to_string();
+    let _ = window.with_webview(move |webview| unsafe {
+        let mut level = COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL::default();
+        let read = webview
+            .controller()
+            .CoreWebView2()
+            .and_then(|core| core.cast::<ICoreWebView2_19>())
+            .and_then(|core| core.MemoryUsageTargetLevel(&mut level));
+        log::info!("[test] memory target now {label}: {} ({read:?})", if level.0 == 1 { "Low" } else { "Normal" });
+    });
+}

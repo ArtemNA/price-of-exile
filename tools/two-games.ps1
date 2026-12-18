@@ -109,6 +109,10 @@ try {
   Check 'played PoE 2 last: the next start opens its pages' ((Page-Is main 'location.pathname' '/poe2/index.html') -and (Page-Is popup 'location.pathname' '/poe2/index.html'))
   Send 'front PoE Fake One', $check
   Check 'and PoE 1 works from there' (Page-Is popup $item 'visible true')
+  # The low memory target belongs to the window, not to its page: it must hold after going to the other game's.
+  Send 'memory'
+  $windows = 'main', 'popup', 'card', 'toast'
+  Check 'WebView2 keeps the low memory target after the games switched' (Wait-Until { $t = ReadLog; -not ($windows | Where-Object { $t -notmatch "memory target now ${_}: Low" }) })
   Check 'no errors in the log' (-not ([regex]::IsMatch((ReadLog), 'page error|\[ERROR\]|did not load in time')))
 } finally {
   if ($script:failed) { "last value: $($script:last)"; (ReadLog) -split "`n" | Where-Object { $_ -notmatch 'value \d+' } | Select-Object -Last 25 }

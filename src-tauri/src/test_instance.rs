@@ -3,6 +3,7 @@
 //! `commands.txt` in that folder, one command per line:
 //!   front <window title>          that window (the fake game) is now in front
 //!   check <action> <item file>    the action's hotkey was pressed over this item (`price-check`)
+//!   memory                        the WebView2 memory target of every window, as it is now, goes to the log
 //!   stash                         the stash search panel's hotkey
 //!   hide                          the popup hides as its close button hides it
 //!   eval <window> <script>        runs the script in that window's page; `testLog(text)` there logs a line
@@ -88,6 +89,7 @@ fn run(app: &AppHandle, line: &str) -> Result<(), String> {
             let game = app.state::<AppState>().game_hwnd().ok_or("the game is not in front")?;
             hotkeys::act_on_text(app, game, action, text, platform::cursor_pos(), 0);
         }
+        "memory" => app.webview_windows().values().for_each(platform::log_memory_target),
         "stash" => hotkeys::open_stash_panel(app),
         "hide" => popup::hide(app, false),
         "eval" => {
