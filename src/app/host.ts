@@ -83,6 +83,8 @@ export const host = {
   /** Returns the side of the game the popup is on: 'left' / 'right' (opposite the cursor) or 'centre'. */
   /** `target`: the check the size was measured for; the host ignores it when another one shows. */
   fitPopup: (target: CheckTarget, width: number, height: number) => invoke<PopupSide>('fit_popup', { target, width, height }),
+  /** Moves the shown popup by (dx, dy) CSS px, kept inside the game; resolves to how far it moved. */
+  movePopup: (dx: number, dy: number) => invoke<[number, number]>('move_popup', { dx, dy }),
   /** The start message in the screen corner, for a few seconds. */
   showToast: (message?: ToastMessage) => invoke<void>('show_toast', { message }),
   /** What the toast should show now (the page may load after it was asked). */

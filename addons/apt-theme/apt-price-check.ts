@@ -29,8 +29,7 @@ import { PriceCheckPanel } from '../../src/app/price-check/price-check-panel';
 import { Currency } from '../../src/app/shared/currency';
 import { host } from '../../src/app/host';
 import { AptIcon } from './apt-icon';
-import { AptTitleBar } from './apt-title-bar';
-import { COLUMN_WIDTH, windowWidth } from './window-width';
+import { AptColumn, fitColumn } from './apt-column';
 
 /** One part of a mod text: the rolled number is drawn in Exo 2 (APT `ItemModifierText`). */
 export interface TextPart {
@@ -75,7 +74,7 @@ export function numberParts(text: string): TextPart[] {
  */
 @Component({
   selector: 'app-apt-price-check',
-  imports: [NgTemplateOutlet, TranslatePipe, TrPipe, NumInput, Currency, AptIcon, AptTitleBar],
+  imports: [NgTemplateOutlet, TranslatePipe, TrPipe, NumInput, Currency, AptIcon, AptColumn],
   templateUrl: './apt-price-check.html',
   host: {
     class: 'apt-price-check relative flex min-h-0 flex-1 flex-row',
@@ -84,7 +83,8 @@ export function numberParts(text: string): TextPart[] {
   },
 })
 export class AptPriceCheck extends PriceCheckPanel {
-  protected readonly columnWidth = COLUMN_WIDTH;
+  /** The side of the game the popup is on. */
+  protected readonly popupSide = fitColumn(() => this.item());
 
   /** Price of Exile: a click anywhere but the online or currency popover closes them, as tippy does (owner, 30.11.2026). */
   protected closeFilterPopovers(event: MouseEvent): void {
@@ -97,10 +97,6 @@ export class AptPriceCheck extends PriceCheckPanel {
   protected backdropDown(event: MouseEvent): void {
     const target = event.target as HTMLElement;
     if (target === event.currentTarget || target.hasAttribute('data-apt-backdrop')) void host.hidePopup();
-  }
-
-  protected override themeWindowWidth(): number {
-    return windowWidth(this.popupSide());
   }
 
   /** The side of the column the min / max panel and related items are on: the one facing the screen centre. */

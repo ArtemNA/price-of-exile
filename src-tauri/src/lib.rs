@@ -62,7 +62,7 @@ fn on_foreground(app: &AppHandle, info: ForegroundInfo) {
         // The built-in browser in front of the game: keep the game as "active" so the browser
         // hotkey can bring the user back (hotkeys check the foreground before acting).
         if state.popup_visible() {
-            popup::hide(app, false);
+            popup::hide_now(app, false);
         }
         return;
     }
@@ -85,7 +85,7 @@ fn on_foreground(app: &AppHandle, info: ForegroundInfo) {
     // Every time, not only when the game state flips: a registration that failed is retried.
     hotkeys::sync_game_hotkeys(app);
     if !is_game && state.popup_visible() && !state.keep_popup_on_blur {
-        popup::hide(app, false);
+        popup::hide_now(app, false);
     }
 }
 
@@ -191,6 +191,12 @@ fn popup_release_focus(app: AppHandle) {
 #[tauri::command]
 fn fit_popup(app: AppHandle, target: hotkeys::CheckTarget, width: f64, height: f64) -> &'static str {
     popup::fit(&app, target, width, height)
+}
+
+/// The stash search panel dragged by its title bar: moves the shown popup (`popup::nudge`).
+#[tauri::command]
+fn move_popup(app: AppHandle, dx: f64, dy: f64) -> (f64, f64) {
+    popup::nudge(&app, dx, dy)
 }
 
 /// The popup page: the pointer is over a listing row whose card should show (see `card.rs`).
@@ -299,7 +305,7 @@ fn stash_search(app: AppHandle, text: String) -> Result<(), String> {
     let Some(game) = app.state::<AppState>().game_hwnd() else {
         return Err("The game is not active".into());
     };
-    popup::hide(&app, true);
+    popup::hide_now(&app, true);
     // Waits for the keyboard and the clipboard: keep it off the event loop.
     std::thread::spawn(move || {
         if let Err(e) = stash::search(game, &text, &[]) {
@@ -350,6 +356,7 @@ pub fn run() {
             popup_release_focus,
             stash_search,
             fit_popup,
+            move_popup,
             listing_card_show,
             listing_card_ready,
             listing_card_hide,

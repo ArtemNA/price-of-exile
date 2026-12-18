@@ -1,10 +1,10 @@
+use std::collections::HashMap;
 use std::sync::Mutex;
-
-use std::sync::atomic::{AtomicBool, AtomicIsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicIsize, AtomicU64, Ordering};
 use tauri_plugin_global_shortcut::Shortcut;
 
 use crate::constants::{DEFAULT_GAME_TITLE, DEFAULT_TRADE_HOST, ENV_GAME_TITLE, ENV_KEEP_POPUP};
-use crate::hotkeys::Binding;
+use crate::hotkeys::{Binding, CheckTarget};
 use crate::platform::RawHwnd;
 use crate::popup::Placement;
 
@@ -20,6 +20,8 @@ pub struct AppState {
     game_hwnd: AtomicIsize,
     popup_hwnd: AtomicIsize,
     popup_visible: AtomicBool,
+    /// How many times the popup was shown: a delayed hide is dropped when it was shown again meanwhile.
+    popup_shows: AtomicU64,
     /// The popup temporarily has keyboard focus (the user is typing into it).
     popup_focused: AtomicBool,
     /// Popup centred on the game rather than opposite to the cursor (settings).
@@ -27,6 +29,8 @@ pub struct AppState {
     /// Guards against a second price check while the clipboard is still being polled.
     busy: AtomicBool,
     placement: Mutex<Option<Placement>>,
+    /// The size each kind of check last fitted itself to: the next one shows at it at once.
+    fitted: Mutex<HashMap<CheckTarget, (f64, f64)>>,
     /// Trade site of the game language, where the built-in browser opens.
     trade_host: Mutex<String>,
     /// See `ENV_KEEP_POPUP`.
@@ -44,10 +48,12 @@ impl Default for AppState {
             game_hwnd: AtomicIsize::new(0),
             popup_hwnd: AtomicIsize::new(0),
             popup_visible: AtomicBool::new(false),
+            popup_shows: AtomicU64::new(0),
             popup_focused: AtomicBool::new(false),
             popup_centred: AtomicBool::new(true),
             busy: AtomicBool::new(false),
             placement: Mutex::new(None),
+            fitted: Mutex::new(HashMap::new()),
             trade_host: Mutex::new(DEFAULT_TRADE_HOST.into()),
             keep_popup_on_blur: std::env::var(ENV_KEEP_POPUP).is_ok_and(|v| v == "1"),
         }
@@ -99,6 +105,20 @@ impl AppState {
     }
     pub fn set_game_hwnd(&self, hwnd: Option<RawHwnd>) {
         self.game_hwnd.store(hwnd.unwrap_or(0), Ordering::SeqCst);
+    }
+
+    pub fn count_popup_show(&self) {
+        self.popup_shows.fetch_add(1, Ordering::SeqCst);
+    }
+    pub fn popup_shows(&self) -> u64 {
+        self.popup_shows.load(Ordering::SeqCst)
+    }
+
+    pub fn fitted_size(&self, target: CheckTarget) -> Option<(f64, f64)> {
+        self.fitted.lock().unwrap().get(&target).copied()
+    }
+    pub fn set_fitted_size(&self, target: CheckTarget, size: (f64, f64)) {
+        self.fitted.lock().unwrap().insert(target, size);
     }
 
     pub fn popup_hwnd(&self) -> RawHwnd {

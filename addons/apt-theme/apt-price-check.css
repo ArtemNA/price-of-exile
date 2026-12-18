@@ -765,3 +765,13 @@
 
 /* A message instead of the card or the listings. */
 .apt-price-check .apt-error-box { margin-bottom: 0.3rem; padding: 0.5rem 0.6rem; border: 1px solid #c53030; border-radius: 0.25rem; background: var(--card-box, var(--apt-900)); }
+
+/* The title bar drags the column, the strip under it sets its bottom (apt-column.ts). The listings scroll
+   inside, not the column: that would clip the panel beside it. */
+.apt-price-check .apt-drag-bar { display: block; cursor: move; touch-action: none; user-select: none; }
+.apt-price-check .apt-resize { flex: none; height: 0.45rem; cursor: ns-resize; touch-action: none; background: var(--card-box, var(--apt-900)); border-top: 1px solid var(--apt-700); border-radius: 0 0 0.25rem 0.25rem; }
+.apt-price-check .apt-resize:hover { background: var(--apt-700); }
+
+/* A number too long for half of the panel (a Facetor's Lens' experience): min above max, each as wide as the panel. */
+.apt-price-check .apt-card-rail.apt-card-rail-long { grid-template-columns: minmax(0, 1fr); row-gap: 0.2rem; }
+.apt-price-check .apt-card-rail.apt-card-rail-long > app-num-input.apt-card-max { grid-column: 1; }

@@ -116,6 +116,8 @@ pub const FOREGROUND_WATCHDOG_PERIOD: Duration = Duration::from_millis(250);
 
 /// Second attempt to give the keyboard back to the game if the first one was intercepted.
 pub const FOCUS_RETRY_DELAY: Duration = Duration::from_millis(150);
+/// How long the popup window stays after its page was told to blank (about three frames).
+pub const HIDE_AFTER_BLANK: Duration = Duration::from_millis(50);
 
 /// First line of copied item text, per game language (APT `HostClipboard.ts`): EN and RU.
 pub const ITEM_FIRST_LINES: &[&str] = &["Item Class: ", "Класс предмета: "];

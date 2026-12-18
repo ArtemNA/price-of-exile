@@ -1,9 +1,9 @@
 //! Pre-created hidden popup window, shown next to the game on demand without taking focus.
 
-use tauri::{AppHandle, Manager};
+use tauri::{AppHandle, Emitter, Manager};
 
 use crate::constants::{
-    DPI_REPOSITION_DELAY, FOCUS_RETRY_DELAY, ITEM_CHECK_HEIGHT_LOGICAL, ITEM_CHECK_WIDTH_LOGICAL,
+    DPI_REPOSITION_DELAY, FOCUS_RETRY_DELAY, HIDE_AFTER_BLANK, ITEM_CHECK_HEIGHT_LOGICAL, ITEM_CHECK_WIDTH_LOGICAL,
     POE_PANEL_WIDTH_RATIO, POPUP_HEIGHT_LOGICAL, POPUP_MARGIN_LOGICAL, POPUP_TOP_RATIO,
     POPUP_WIDTH_LOGICAL, POPUP_WINDOW as LABEL, STASH_PANEL_HEIGHT_LOGICAL,
     STASH_PANEL_WIDTH_LOGICAL,
@@ -303,6 +303,23 @@ mod tests {
     }
 
     #[test]
+    fn a_dragged_panel_stays_inside_the_game() {
+        let panel = Rect {
+            x: 780,
+            y: 440,
+            width: 360,
+            height: 200,
+        };
+        let at = |dx, dy| {
+            let rect = nudged(GAME, panel, (dx, dy));
+            (rect.x, rect.y, rect.width, rect.height)
+        };
+        assert_eq!(at(-100.0, 50.4), (680, 490, 360, 200));
+        assert_eq!(at(-5000.0, -5000.0), (0, 0, 360, 200));
+        assert_eq!(at(5000.0, 5000.0), (1560, 880, 360, 200));
+    }
+
+    #[test]
     fn fitted_map_check_stays_centred_and_inside_the_game() {
         let rect = geometry(
             GAME,
@@ -360,6 +377,7 @@ pub fn show(app: &AppHandle, game: Rect, cursor: Point, target: CheckTarget) {
         target,
     };
     state.set_placement(placement);
+    state.count_popup_show();
     place(
         &window,
         state.popup_hwnd(),
@@ -368,7 +386,9 @@ pub fn show(app: &AppHandle, game: Rect, cursor: Point, target: CheckTarget) {
             cursor,
             scale,
             target,
-            default_size(target),
+            // The size this kind of check last fitted itself to, so it does not open at the default
+            // and then jump (the page asks for its size only once it has the item).
+            state.fitted_size(target).unwrap_or_else(|| default_size(target)),
             state.popup_centred(),
         ),
         scale,
@@ -424,6 +444,7 @@ pub fn fit(app: &AppHandle, asked: CheckTarget, width: f64, height: f64) -> &'st
         return side;
     }
     let scale = game_scale(&state);
+    state.set_fitted_size(target, (width, height));
     place(
         &window,
         state.popup_hwnd(),
@@ -440,6 +461,43 @@ pub fn fit(app: &AppHandle, asked: CheckTarget, width: f64, height: f64) -> &'st
     side
 }
 
+/// The stash search panel dragged by its title bar (the page sends each step): moves the shown popup by
+/// (dx, dy) logical px, kept inside the game. Returns how far it moved, logical px, for the page to keep
+/// the place. Ignored once the popup is hidden or shows a check: the page may send the panel's place when a
+/// price check has already opened over it.
+pub fn nudge(app: &AppHandle, dx: f64, dy: f64) -> (f64, f64) {
+    let state = app.state::<AppState>();
+    let (Some(window), Some(Placement { game, target, .. }), Some(now)) = (
+        app.get_webview_window(LABEL),
+        state.placement(),
+        platform::window_rect(state.popup_hwnd()),
+    ) else {
+        return (0.0, 0.0);
+    };
+    if !state.popup_visible() || target != CheckTarget::StashSearch {
+        return (0.0, 0.0);
+    }
+    let scale = game_scale(&state);
+    let rect = nudged(game, now, (dx * scale, dy * scale));
+    place(&window, state.popup_hwnd(), rect, scale);
+    (
+        f64::from(rect.x - now.x) / scale,
+        f64::from(rect.y - now.y) / scale,
+    )
+}
+
+/// `rect` moved by (dx, dy) physical px, as far as it stays inside the game.
+fn nudged(game: Rect, rect: Rect, (dx, dy): (f64, f64)) -> Rect {
+    let inside = |at: i32, by: f64, size: i32, from: i32, room: i32| {
+        (at + by.round() as i32).clamp(from, (from + room - size).max(from))
+    };
+    Rect {
+        x: inside(rect.x, dx, rect.width, game.x, game.width),
+        y: inside(rect.y, dy, rect.height, game.y, game.height),
+        ..rect
+    }
+}
+
 /// Where the popup was last shown, for `fit`.
 #[derive(Clone, Copy)]
 pub struct Placement {
@@ -451,15 +509,48 @@ pub struct Placement {
 /// `return_focus`: give the keyboard back to the game if the popup had it (Esc, close button).
 /// Not when the user switched to another application.
 pub fn hide(app: &AppHandle, return_focus: bool) {
+    hide_after(app, return_focus, true);
+}
+
+/// Hides at once: the caller types into the game next (stash search) or the game is not in front.
+pub fn hide_now(app: &AppHandle, return_focus: bool) {
+    hide_after(app, return_focus, false);
+}
+
+fn hide_after(app: &AppHandle, return_focus: bool, blank_first: bool) {
     let state = app.state::<AppState>();
     log::info!("[focus] hide popup (return focus: {return_focus})");
     platform::set_escape_enabled(false);
     platform::set_click_watch_enabled(false);
     platform::set_move_watch(None);
+    state.set_popup_visible(false);
+    // The pages make their content invisible first and the windows go a few frames later: hidden at once,
+    // they keep their last frame, and the next hotkey shows that item for a moment.
+    let _ = app.emit_to(LABEL, "popup-hidden", ());
+    crate::card::hide(app);
+    // With the keyboard in the popup, give it back now: the game must not miss what is typed next.
+    if !blank_first || state.popup_focused() {
+        hide_windows(app, return_focus);
+        return;
+    }
+    let shows = state.popup_shows();
+    let app = app.clone();
+    std::thread::spawn(move || {
+        std::thread::sleep(HIDE_AFTER_BLANK);
+        let inner = app.clone();
+        // On the main thread, as a new show: the two cannot cross.
+        let _ = app.run_on_main_thread(move || {
+            if inner.state::<AppState>().popup_shows() == shows {
+                hide_windows(&inner, return_focus);
+            }
+        });
+    });
+}
+
+fn hide_windows(app: &AppHandle, return_focus: bool) {
     // Hide first, then hand focus back: focusing the game while the popup still shows a
     // focused text field let the Windows text input host grab the foreground instead.
-    platform::hide(state.popup_hwnd());
-    state.set_popup_visible(false);
+    platform::hide(app.state::<AppState>().popup_hwnd());
     crate::card::hide_window(app);
     release_focus(app, return_focus);
 }

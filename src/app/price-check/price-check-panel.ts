@@ -4,12 +4,12 @@ import { openUrl } from '@tauri-apps/plugin-opener';
 import type { ParsedItem } from '@/parser';
 import type { FilterGroup, FilterNumeric, FilterOrGroup, FilterTag, StatFilter } from '../../lib/apt/web/price-check/filters/interfaces';
 import { apiToSatisfySearch } from '../../lib/apt/web/price-check/trade/common';
-import { CLOUDFLARE_CHECK_ERROR, PRICE_CHECK_FULL_HEIGHT } from '../constants';
+import { CLOUDFLARE_CHECK_ERROR } from '../constants';
 import { currencyRates } from '../core/currency-rates';
 import { itemQuote, queryId, relatedItems, ultimatumItems } from '../core/ninja-prices';
 import { t } from '../core/i18n';
 import { settings, updateSettings } from '../core/settings';
-import { host, type PopupSide } from '../host';
+import { host } from '../host';
 import type { ItemView } from '../popup-window/item-view';
 import { BulkHave, BulkRow, BulkSearch, bulkSiteUrl, MarketRatio, marketRatio, priceOffers } from './bulk-search';
 import { baseSwitch, corruptedState, type CorruptedState, mercLinks, pickRollOption, setCorrupted, setExactBase } from './filter-view';
@@ -155,21 +155,6 @@ export abstract class PriceCheckPanel {
     effect(() => {
       const item = this.item();
       untracked(() => this.start(item));
-    });
-    this.fitToGame();
-  }
-
-  /** The side of the game the popup is on, for a theme laying things out beside its column. */
-  protected readonly popupSide = signal<PopupSide>('centre');
-
-  /** The window's width for the side it is on: the column and the room beside it. */
-  protected abstract themeWindowWidth(): number;
-
-  /** The window is as tall as the game (both themes use APT's layout); a new item fits it again. */
-  private fitToGame(): void {
-    effect(() => {
-      this.item();
-      void host.fitPopup('price-check', this.themeWindowWidth(), PRICE_CHECK_FULL_HEIGHT).then((side) => this.popupSide.set(side));
     });
   }
 

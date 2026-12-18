@@ -1,31 +1,33 @@
-import { Component, effect, input } from '@angular/core';
-import { PRICE_CHECK_FULL_HEIGHT } from '../../src/app/constants';
+import { Component, input } from '@angular/core';
 import { host } from '../../src/app/host';
-import { AptTitleBar } from './apt-title-bar';
-import { COLUMN_WIDTH } from './window-width';
+import { AptColumn, fitColumn } from './apt-column';
 
 /** A price check without an item (it cannot be read, it was copied in another game language): the card's column with the reason. */
 @Component({
   selector: 'app-apt-price-check-message',
-  imports: [AptTitleBar],
+  imports: [AptColumn],
   template: `
-    <div class="apt-column flex min-h-0 flex-none flex-col self-start" [style.width.px]="width">
-      <apt-title-bar />
-      <div class="apt-body apt-checks flex min-h-0 flex-col bg-(--apt-800)">
+    @if (side() !== 'left') {
+      <div class="flex-1" data-apt-backdrop></div>
+    }
+    <apt-column [side]="side()">
+      <div class="apt-checks flex min-h-0 flex-col">
         <div class="apt-error-box" data-test="check-message">{{ message() }}</div>
       </div>
-    </div>
+    </apt-column>
+    @if (side() !== 'right') {
+      <div class="flex-1" data-apt-backdrop></div>
+    }
   `,
-  host: { class: 'apt-price-check relative flex min-h-0 flex-1 flex-row' },
+  host: { class: 'apt-price-check relative flex min-h-0 flex-1 flex-row', '(mousedown)': 'backdropDown($event)' },
 })
 export class AptPriceCheckMessage {
-  protected readonly width = COLUMN_WIDTH;
   readonly message = input.required<string>();
+  protected readonly side = fitColumn(() => this.message());
 
-  constructor() {
-    effect(() => {
-      this.message();
-      void host.fitPopup('price-check', COLUMN_WIDTH, PRICE_CHECK_FULL_HEIGHT);
-    });
+  /** A click beside the column is a click into the game: it closes. */
+  protected backdropDown(event: MouseEvent): void {
+    const target = event.target as HTMLElement;
+    if (target === event.currentTarget || target.hasAttribute('data-apt-backdrop')) void host.hidePopup();
   }
 }

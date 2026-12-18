@@ -6,8 +6,8 @@
 #   npx tauri build --debug --no-bundle --config src-tauri/tauri.test.conf.json
 #   & .\tools\popup-shots.ps1 -Steps <file.json> -Out <folder> [-Theme game|graphite] [-Width 1920 -Height 1080]
 #
-# Steps: [{ "name": "rare", "item": "rare-axe", "fetch": "rare-chest-crafted", "js": "...", "wait": 300, "shot": ["popup", "card"] }]
-#   item  a file of tests/fixtures/items (none: the popup stays as it is); js: run in the popup page after it is drawn
+# Steps: [{ "name": "rare", "item": "rare-axe", "fetch": "rare-chest-crafted" (or "none"), "js": "...", "wait": 300, "shot": ["popup", "card"] }]
+#   item  a file of tests/fixtures/items, or a path from the project's root (none: the popup stays as it is); js: run in the popup page after it is drawn
 #   cursor [x, y] for this and the next steps; command: a raw line for test_instance.rs
 param([Parameter(Mandatory)][string]$Steps, [Parameter(Mandatory)][string]$Out, [string]$Theme = '', [int]$Width = 1920, [int]$Height = 1080, [string]$Settings = '{}')
 $ErrorActionPreference = 'Stop'
@@ -57,10 +57,11 @@ New-Item -ItemType Directory -Force $settingsDir | Out-Null
 [IO.File]::WriteAllText("$settingsDir\settings.json", (@{ settings = $set } | ConvertTo-Json -Depth 20), $utf8)
 Remove-Item $log, "$work\commands.txt" -ErrorAction SilentlyContinue
 
+# `$Fetch` 'none': the search finds nothing.
 function Answers([string]$Fetch) {
-  $file = "$fixtures\fetch-$Fetch.json"
-  $ids = @((Get-Content $file -Raw | ConvertFrom-Json).result.id)
-  [IO.File]::WriteAllText("$work\search.json", (@{ id = 'test'; complexity = 1; total = 137; result = $ids } | ConvertTo-Json), $utf8)
+  $file = "$fixtures\fetch-$(if ($Fetch -eq 'none') { 'rare-chest-crafted' } else { $Fetch }).json"
+  $ids = @(if ($Fetch -ne 'none') { (Get-Content $file -Raw | ConvertFrom-Json).result.id })
+  [IO.File]::WriteAllText("$work\search.json", (@{ id = 'test'; complexity = 1; total = $(if ($ids.Count) { 137 } else { 0 }); result = $ids } | ConvertTo-Json), $utf8)
   $map = @(, @('/api/trade/search/', "$work\search.json")), @(, @('/api/trade/fetch/', $file)), @(, @('/api/trade/exchange/', "$fixtures\bulk-chaos-divine.json")),
     @(, @('poe.ninja', "$fixtures\ninja-shots.json")), @(, @('leagues', "$fixtures\leagues.json"))
   $json = '[' + (($map | ForEach-Object { '[' + (($_[0] | ForEach-Object { ConvertTo-Json ([string]$_) }) -join ',') + ']' }) -join ',') + ']'
@@ -80,7 +81,7 @@ $script:n = 0
 # Runs the script in the popup page, then waits until the fonts and pictures are there and nothing moves.
 function Page([string]$Js) {
   $script:n++
-  $js = "(async () => { try { $Js } catch (e) { testLog('script failed: ' + e) } await document.fonts.ready; await Promise.race([Promise.all([...document.images].map((i) => i.decode().catch(() => 0))), new Promise((r) => setTimeout(r, 2500))]); let last = ''; for (let i = 0; i < 60; i++) { await new Promise((r) => setTimeout(r, 60)); const now = document.body.innerHTML.length + ' ' + innerWidth + 'x' + innerHeight; if (now === last) break; last = now; } testLog('page $($script:n)'); })()"
+  $js = "(async () => { try { $Js } catch (e) { testLog('script failed: ' + e) } await document.fonts.ready; await Promise.race([Promise.all([...document.images].map((i) => i.decode().catch(() => 0))), new Promise((r) => setTimeout(r, 2500))]); let last = ''; for (let i = 0; i < 60; i++) { await new Promise((r) => setTimeout(r, 60)); const now = getComputedStyle(document.querySelector('section')).visibility + document.body.innerHTML.length + ' ' + innerWidth + 'x' + innerHeight; if (now === last && now.startsWith('visible')) break; last = now; } testLog('page $($script:n)'); })()"
   Send "eval popup $($js -replace '\s*\r?\n\s*', ' ')"; WaitLog "[test] page $($script:n)"
 }
 function Shot([string]$Window, [string]$Path) {
@@ -107,7 +108,7 @@ try {
     if ($step.fetch) { Answers $step.fetch }
     if ($step.cursor) { Send "cursor $($step.cursor[0]) $($step.cursor[1])" }
     if ($step.command) { Send $step.command }
-    if ($step.item) { Send "check price-check $fixtures\items\$($step.item).txt"; Page '' }
+    if ($step.item) { Send "check price-check $(if ($step.item -match '[\\/]') { Join-Path $root $step.item } else { "$fixtures\items\$($step.item).txt" })"; Page '' }
     if ($step.js) { Page $step.js }
     if ($step.wait) { Start-Sleep -Milliseconds $step.wait }
     foreach ($w in @($step.shot | Where-Object { $_ })) { Shot $(if ($w -eq 'card') { 'item card' } else { 'popup' }) (Join-Path $Out "$($step.name)$(if ($w -eq 'card') { '-card' }).png") }

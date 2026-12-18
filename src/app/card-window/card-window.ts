@@ -86,7 +86,7 @@ const CELL = 47;
           }
         </div>
         <div class="text">
-          <div class="title" [style.color]="rarityColour(m.card)" [class.double]="m.card.title.length > 1">
+          <div class="title" [attr.data-rarity]="m.card.rarity" [style.color]="rarityColour(m.card)">
             @for (line of m.card.title; track $index) {
               <div>{{ line }}</div>
             }
@@ -105,7 +105,7 @@ const CELL = 47;
                 </div>
               }
             </div>
-            <div class="sep" [style.color]="rarityColour(m.card)"></div>
+            <div class="sep" [attr.data-rarity]="m.card.rarity" [style.color]="rarityColour(m.card)"></div>
           }
           @if (m.card.itemLevel || m.card.requirements.length) {
             <div class="block">
@@ -126,7 +126,7 @@ const CELL = 47;
                 </div>
               }
             </div>
-            <div class="sep" [style.color]="rarityColour(m.card)"></div>
+            <div class="sep" [attr.data-rarity]="m.card.rarity" [style.color]="rarityColour(m.card)"></div>
           }
           @for (block of m.card.modBlocks; track $index) {
             <div class="block">
@@ -143,7 +143,7 @@ const CELL = 47;
                 </div>
               }
             </div>
-            <div class="sep" [style.color]="rarityColour(m.card)"></div>
+            <div class="sep" [attr.data-rarity]="m.card.rarity" [style.color]="rarityColour(m.card)"></div>
           }
           @if (m.card.flavour.length) {
             <div class="block flavour">
@@ -151,7 +151,7 @@ const CELL = 47;
                 <div>{{ line }}</div>
               }
             </div>
-            <div class="sep" [style.color]="rarityColour(m.card)"></div>
+            <div class="sep" [attr.data-rarity]="m.card.rarity" [style.color]="rarityColour(m.card)"></div>
           }
           @for (tag of m.card.tags; track $index) {
             <div class="block tag" [class.corrupted]="tag.includes('Corrupted')">{{ tag | tr }}</div>
@@ -166,16 +166,26 @@ const CELL = 47;
     .card { position: absolute; right: 12px; display: flex; align-items: flex-start; gap: 4px; max-width: calc(100% - 12px);
       font-family: 'FontinSmallCaps', 'Alegreya SC', serif; font-size: 15px; line-height: 1.25; }
     .card.right { right: auto; left: 12px; flex-direction: row-reverse; }
-    .art { position: relative; flex: none; background: #0b0c14; border: 1px solid #3a3226; }
-    .art img { display: block; }
+    /* No outline or shadow: round the empty space under the picture they read as a half-transparent window. */
+    .art { position: relative; flex: none; background: #262b32; }
+    .art img { display: block; object-fit: contain; object-position: top; }
     .socket { position: absolute; width: 22px; height: 22px; border-radius: 50%; border: 2px solid #1a1a1a;
       box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.45); }
     .link { position: absolute; background: #c8a46a; border: 1px solid #3a2a12; }
-    .text { flex: 1 1 auto; min-width: 220px; background: #050505; border: 1px solid #3a3226; text-align: center; color: #fff; }
-    .title { padding: 4px 10px; font-size: 18px; border-bottom: 1px solid currentColor;
-      background: linear-gradient(to bottom, rgba(255, 255, 255, 0.08), rgba(0, 0, 0, 0)); }
+    .text { flex: 1 1 auto; min-width: 220px; background: #000; text-align: center; color: #fff; }
+    /* The game's header and separators per rarity; other items (gems, currency) a plain title and a line. */
+    .title { padding: 4px 2rem; font-size: 16px; background-repeat: no-repeat, no-repeat, repeat-x; background-position: top left, top right, top center; }
+    .title:is([data-rarity='Normal'], [data-rarity='Magic']) { display: flex; align-items: center; justify-content: center; min-height: 34px; background-size: auto 100%; }
+    .title:is([data-rarity='Rare'], [data-rarity='Unique']) { display: flex; flex-direction: column; justify-content: center; min-height: 56px; background-size: auto 100%; }
+    .title[data-rarity='Normal'] { background-image: url('/images/item-display/normal-left.png'), url('/images/item-display/normal-right.png'), url('/images/item-display/normal-middle.png'); }
+    .title[data-rarity='Magic'] { background-image: url('/images/item-display/magic-left.png'), url('/images/item-display/magic-right.png'), url('/images/item-display/magic-middle.png'); }
+    .title[data-rarity='Rare'] { background-image: url('/images/item-display/rare-double-left.png'), url('/images/item-display/rare-double-right.png'), url('/images/item-display/rare-double-middle.png'); }
+    .title[data-rarity='Unique'] { background-image: url('/images/item-display/unique-double-left.png'), url('/images/item-display/unique-double-right.png'), url('/images/item-display/unique-double-middle.png'); }
     .block { padding: 3px 10px; }
-    .sep { height: 1px; margin: 2px 24px; background: linear-gradient(to right, transparent, currentColor, transparent); }
+    .sep { height: 1px; margin: 4px 24px; background: linear-gradient(to right, transparent, currentColor, transparent); }
+    .sep:is([data-rarity='Normal'], [data-rarity='Magic'], [data-rarity='Rare'], [data-rarity='Unique']) { height: 4px; margin: 2px 0; background: url('/images/item-display/separator-magic.png') center no-repeat; }
+    .sep[data-rarity='Rare'] { background-image: url('/images/item-display/separator-rare.png'); }
+    .sep[data-rarity='Unique'] { background-image: url('/images/item-display/separator-unique.png'); }
     .sep:last-child { display: none; }
     .mod { display: flex; align-items: baseline; gap: 8px; }
     .mod .lines { flex: 1 1 auto; }
@@ -186,8 +196,8 @@ const CELL = 47;
     .tag { color: #c8c8c8; }
     .tag.corrupted { color: #d20000; }
     .arrow { position: absolute; right: -10px; width: 0; height: 0; margin-top: -8px;
-      border: 8px solid transparent; border-left: 10px solid #3a3226; border-right: 0; }
-    .card.right .arrow { right: auto; left: -10px; border-left: 0; border-right: 10px solid #3a3226; }
+      border: 8px solid transparent; border-left: 10px solid #000; border-right: 0; }
+    .card.right .arrow { right: auto; left: -10px; border-left: 0; border-right: 10px solid #000; }
   `,
   host: { class: 'block h-full' },
 })

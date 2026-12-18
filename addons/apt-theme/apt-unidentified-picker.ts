@@ -1,19 +1,19 @@
-import { Component, effect, input } from '@angular/core';
-import { PRICE_CHECK_FULL_HEIGHT } from '../../src/app/constants';
+import { Component, input } from '@angular/core';
 import { host } from '../../src/app/host';
 import type { BaseType } from '@/assets/data';
 import { TranslatePipe } from '../../src/app/core/i18n';
-import { AptTitleBar } from './apt-title-bar';
-import { COLUMN_WIDTH } from './window-width';
+import { AptColumn, fitColumn } from './apt-column';
 
 /** "Which one?" for an unidentified unique (APT `UnidentifiedResolver.vue`) in the card's blocks. */
 @Component({
   selector: 'app-apt-unidentified-picker',
-  imports: [TranslatePipe, AptTitleBar],
+  imports: [TranslatePipe, AptColumn],
   template: `
-    <div class="apt-column flex min-h-0 flex-none flex-col self-start" [style.width.px]="width">
-      <apt-title-bar />
-      <div class="apt-body apt-checks flex min-h-0 flex-col bg-(--apt-800)">
+    @if (side() !== 'left') {
+      <div class="flex-1" data-apt-backdrop></div>
+    }
+    <apt-column [side]="side()">
+      <div class="apt-checks flex min-h-0 flex-col">
         <div class="apt-card-block apt-plain-block apt-card-question">{{ 'item.identification' | t: baseName() }}</div>
         <div class="grid grid-cols-2 gap-2 overflow-auto">
           @for (unique of variants(); track unique.refName) {
@@ -24,21 +24,23 @@ import { COLUMN_WIDTH } from './window-width';
           }
         </div>
       </div>
-    </div>
+    </apt-column>
+    @if (side() !== 'right') {
+      <div class="flex-1" data-apt-backdrop></div>
+    }
   `,
-  host: { class: 'apt-price-check relative flex min-h-0 flex-1 flex-row' },
+  host: { class: 'apt-price-check relative flex min-h-0 flex-1 flex-row', '(mousedown)': 'backdropDown($event)' },
 })
 export class AptUnidentifiedPicker {
-  protected readonly width = COLUMN_WIDTH;
   readonly baseName = input.required<string>();
   readonly variants = input.required<BaseType[]>();
   /** The popup's callback. */
   readonly pick = input.required<(unique: BaseType) => void>();
+  protected readonly side = fitColumn(() => this.variants());
 
-  constructor() {
-    effect(() => {
-      this.variants();
-      void host.fitPopup('price-check', COLUMN_WIDTH, PRICE_CHECK_FULL_HEIGHT);
-    });
+  /** A click beside the column is a click into the game: it closes. */
+  protected backdropDown(event: MouseEvent): void {
+    const target = event.target as HTMLElement;
+    if (target === event.currentTarget || target.hasAttribute('data-apt-backdrop')) void host.hidePopup();
   }
 }

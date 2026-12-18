@@ -1,0 +1,6 @@
+Item Class: Rings
+Rarity: Rare
+No Such Name
+No Such Base
+--------
+Item Level: 84

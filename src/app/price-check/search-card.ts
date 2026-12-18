@@ -10,7 +10,7 @@ import { ARMOUR, HEIST_EQUIPMENT, JEWELLERY, WEAPON } from '@/parser/meta';
 import { ModifierType } from '@/parser/modifiers';
 import type { CreateOptions } from '../../lib/apt/web/price-check/filters/create-item-filters';
 import { createFilters } from '../../lib/apt/web/price-check/filters/create-item-filters';
-import { createExactStatFilters, initUiModFilters } from '../../lib/apt/web/price-check/filters/create-stat-filters';
+import { calculatedStatToFilter, createExactStatFilters, initUiModFilters } from '../../lib/apt/web/price-check/filters/create-stat-filters';
 import { FilterTag, type FilterOrGroup, type FilterPreset, type ItemFilters, type StatFilter } from '../../lib/apt/web/price-check/filters/interfaces';
 import { QUALITY_STATS } from '@/parser/calc-q20';
 
@@ -180,11 +180,14 @@ function base(item: ParsedItem, opts: CardOptions): FilterPreset {
   return { id: CARD_PRESET_IDS.base, filters, stats: [...searched, ...others, ...rows.filter((entry) => entry.group)] };
 }
 
-/** A white base: APT's own "Exact" preset, as it is. */
+/** A white base: APT's own "Exact" preset, and the implicit it leaves out (on an influenced base) as a line, off. */
 function normalBase(item: ParsedItem, opts: CardOptions): FilterPreset {
   const filters = createFilters(item, { ...opts, exact: true });
   if (filters.rarity) filters.rarity = { value: 'normal', disabled: false };
-  return { id: CARD_PRESET_IDS.base, filters, stats: createExactStatFilters(item, item.statsByType, opts) };
+  const stats = createExactStatFilters(item, item.statsByType, opts);
+  const left = item.statsByType.filter((calc) => !stats.some((filter) => filter.statRef === calc.stat.ref));
+  stats.push(...left.map((calc) => ({ ...calculatedStatToFilter(calc, opts.searchStatRange, item), disabled: true })));
+  return { id: CARD_PRESET_IDS.base, filters, stats };
 }
 
 // Rows that repeat each other

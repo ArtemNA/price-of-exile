@@ -4,10 +4,7 @@
 @if (popupSide() !== 'left') {
   <ng-container *ngTemplateOutlet="side; context: { tab: true, towards: 'left' }" />
 }
-<div class="apt-column flex min-h-0 flex-none flex-col self-start" [style.width.px]="columnWidth">
-<apt-title-bar />
-
-<div class="apt-body relative flex min-h-0 flex-col bg-(--apt-800)">
+<apt-column #column [side]="popupSide()">
   @if (error(); as message) {
     <div class="apt-error-box m-2">{{ message | tr }}</div>
   }
@@ -81,8 +78,7 @@
       }
     </div>
   }
-</div>
-</div>
+</apt-column>
 @if (popupSide() !== 'right') {
   <ng-container *ngTemplateOutlet="side; context: { tab: popupSide() === 'left', towards: 'right' }" />
 }
@@ -91,7 +87,7 @@
 <ng-template #side let-tab="tab" let-towards="towards">
   <div class="relative min-w-0 flex-1" data-apt-backdrop>
     @if (activeTab() === 'bulk' && towards === relatedSide()) {
-      <div class="absolute top-6" [class]="towards === 'left' ? 'right-2' : 'left-2'"><ng-container *ngTemplateOutlet="relatedPanel" /></div>
+      <div class="absolute top-6" [class]="towards === 'left' ? 'right-2' : 'left-2'" [style.transform]="column.transform()"><ng-container *ngTemplateOutlet="relatedPanel" /></div>
     }
     @if (tab) {
       <button class="apt-rate-tab" [class]="towards === 'left' ? 'right-0' : 'left-0'" [class.apt-rate-limited]="isLimited()" (click)="showRateLimits.set(!showRateLimits())">Rate limiting</button>
@@ -150,7 +146,7 @@
             <button type="button" class="apt-card-line" [class.apt-card-on]="!chip.filter.disabled" [attr.aria-pressed]="!chip.filter.disabled" data-test="card-property" (click)="toggleNumeric(chip.filter)">
               <span></span><span><span class="apt-card-text apt-card-meta-text">{{ chip.name }} <span class="apt-card-value">{{ chip.filter.value }}</span></span></span><span></span>
             </button>
-            <div class="apt-card-rail apt-roll-inputs" [class.apt-card-rail-off]="chip.filter.disabled">
+            <div class="apt-card-rail apt-roll-inputs" [class.apt-card-rail-off]="chip.filter.disabled" [class.apt-card-rail-long]="chip.filter.value >= 1e6">
               <app-num-input [value]="chip.filter.value" [label]="chip.name" (valueChange)="setNumeric(chip.filter, 'value', $event)" (submit)="runSearch()" />
               @if ('max' in chip.filter) {
                 <app-num-input class="apt-card-max" [value]="chip.filter.max" [label]="chip.name" [placeholder]="'max' | tr" (valueChange)="setNumeric(chip.filter, 'max', $event)" (submit)="runSearch()" />
@@ -209,7 +205,9 @@
         </div>
       }
 
-      <ng-container *ngTemplateOutlet="separator" />
+      @if ((sections().length || groups().length || rarity() || chips().length) && (corrupted() || searches.state() || presets()!.presets.length > 1)) {
+        <ng-container *ngTemplateOutlet="separator" />
+      }
       @if (corrupted(); as state) {
         <div class="apt-card-row">
           <button type="button" class="apt-card-line" data-test="card-corrupted" [title]="'Click: not corrupted, corrupted or either' | tr" (click)="cycleCorrupted()">

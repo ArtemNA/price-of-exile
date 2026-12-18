@@ -22,10 +22,23 @@ const refs = (list: StatFilter[]) => list.map((s) => s.statRef).sort();
 const find = (p: FilterPreset, ref: string, tag?: string) => flat(p).find((s) => s.statRef === ref && (!tag || s.tag === tag))!;
 const lineRefs = (lines: CardLine[]) => lines.map((l) => l.filter.statRef);
 
+const ELDER_BASE = `Item Class: Rings
+Rarity: Normal
+Opal Ring
+--------
+Item Level: 86
+--------
+{ Implicit Modifier — Damage, Elemental }
+24(15-25)% increased Elemental Damage
+--------
+Elder Item
+`;
+
 /** Every equipment item of the fixtures: the files and the texts of items.ts. */
 const equipment = (): Array<[string, string]> =>
   [
-    ...readdirSync(ITEMS).map((file): [string, string] => [file, readFileSync(ITEMS + file, 'utf8')]),
+    ['elder base', ELDER_BASE],
+    ...readdirSync(ITEMS).filter((file) => file !== 'broken.txt').map((file): [string, string] => [file, readFileSync(ITEMS + file, 'utf8')]),
     ...Object.entries(items).filter((entry): entry is [string, string] => typeof entry[1] === 'string'),
   ].filter(([, text]) => usesSearchCard(parse(text)));
 
@@ -73,7 +86,6 @@ describe('every mod is a line', () => {
       const item = parse(text);
       const wanted = [...new Set(item.newMods.flatMap((mod) => mod.stats.map((s) => `${mod.info.type} ${s.stat.ref}`)))].sort();
       for (const p of createItemPresets(item, 'Standard').presets) {
-        if (item.rarity === 'Normal') continue; // APT's own preset, a white base has no mods to lose
         const mods = cardLines(p.stats, true).shown.filter((l) => l.section === 'explicit' || l.section === 'implicit');
         const got = mods.map((l) => `${l.filter.sources[0].modifier.info.type} ${l.filter.statRef}`).sort();
         expect(got, `${name} ${p.id}`).toEqual(wanted);
@@ -159,6 +171,12 @@ describe('which search an item opens on', () => {
     expect(active(read('unique-sword'))).toBe('exact');
     expect(active(read('rare-axe').replace('Quality: +20%', 'Quality: +28%'))).toBe('base');
     expect(active('Item Class: Rings\nRarity: Normal\nOpal Ring\n--------\nItem Level: 84\n')).toBe('base');
+  });
+
+  it('searches a white base by its item level and influence, its implicit off', () => {
+    const base = preset(ELDER_BASE, 'base');
+    expect(on(base)).toEqual([]);
+    expect(base.filters).toMatchObject({ itemLevel: { value: 86, disabled: false }, rarity: { value: 'normal' }, influences: [{ value: 'Elder', disabled: false }] });
   });
 
   it('leaves influenced items to APT', () => {

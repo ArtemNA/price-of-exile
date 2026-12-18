@@ -22,6 +22,7 @@ import {
   THEME_RESET_VERSION,
   MAIN_WINDOW_LABEL,
 } from '../constants';
+import { type ColumnOffsets, validOffset, validOffsets } from '../price-check/column-drag';
 
 /** Price check options the user can change (APT `PriceCheckWidget`, the subset ported so far). */
 export interface PriceCheckSettings {
@@ -76,6 +77,10 @@ export interface Settings {
   priceCheck: PriceCheckSettings;
   /** Map check profile and marked map mods (APT `ItemCheckWidget.maps`). */
   mapCheck: MapCheckConfig;
+  /** Where the user dragged the price check's column, per side of the game it opens on (column-drag.ts). */
+  columnOffsets: ColumnOffsets;
+  /** Where the user dragged the stash search panel from the game's centre, CSS px. */
+  stashOffset: { x: number; y: number };
 }
 
 export function defaultSettings(): Settings {
@@ -114,6 +119,8 @@ export function defaultSettings(): Settings {
       listingCard,
     },
     mapCheck: DEFAULT_MAP_CHECK,
+    columnOffsets: {},
+    stashOffset: { x: 0, y: 0 },
   };
 }
 
@@ -139,6 +146,8 @@ export function upgradeSettings(raw: unknown): Settings {
     stashSearch: Array.isArray(stored.stashSearch) ? stored.stashSearch : defaults.stashSearch,
     priceCheck: withValidListingCard({ ...defaults.priceCheck, ...stored.priceCheck }, defaults.priceCheck.listingCard),
     mapCheck: { ...defaults.mapCheck, ...stored.mapCheck },
+    columnOffsets: validOffsets(stored.columnOffsets),
+    stashOffset: validOffset(stored.stashOffset) ?? defaults.stashOffset,
   };
 }
 
