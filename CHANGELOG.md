@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.4.2
 
 - Price check: when the prices take long, the window says why: "The trade site is still answering: 8 s" or "Request limit of the trade site: 40 s left". The log has a line per request to the trade site with how long the site took and how long the request waited for the limits ("[trade] search -> 200: site 840 ms, queue 0 ms, limit 3/15").
 - Settings → price check: with the Currency Exchange chosen, when its data was last updated, in your own time zone.
