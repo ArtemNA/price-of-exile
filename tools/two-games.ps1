@@ -76,6 +76,16 @@ try {
   Send "eval main [...document.querySelectorAll('nav [role=group] button')][1].click()"
   Check 'the PoE 2 tab opens its settings' (Page-Is main 'location.pathname' '/poe2/index.html')
   Check 'on the same section' (Page-Is main "document.querySelector('[aria-current=page]')?.textContent.trim()" 'Hotkeys')
+  # A hotkey of PoE 2's own: PoE 1 keeps the shared one. Then shared again.
+  $own = "document.querySelector('app-own-toggle button')"
+  Send "eval main $own.click()"
+  Check 'the first hotkey becomes PoE 2''s own' (Wait-Until { (File-Json).poe2.hotkeyOverrides.'price-check' -eq 'Ctrl+KeyQ' })
+  Send "eval main document.querySelector('app-hotkey-input button').click()"
+  Start-Sleep -Milliseconds 200
+  Send "eval main document.querySelector('app-hotkey-input button').dispatchEvent(new KeyboardEvent('keydown', { code: 'F7', key: 'F7', bubbles: true }))"
+  Check 'its new key is saved for PoE 2 only' (Wait-Until { $f = File-Json; $f.poe2.hotkeyOverrides.'price-check' -eq 'F7' -and $f.common.hotkeys.'price-check' -eq 'Ctrl+KeyQ' })
+  Send "eval main $own.click()"
+  Check 'shared again: the shared key comes back' (Page-Is main "document.querySelector('app-hotkey-input button').textContent.trim() + ' ' + $own.getAttribute('aria-pressed')" 'Ctrl + Q false')
   Send "eval main [...document.querySelectorAll('nav [role=group] button')][0].click()"
   Check 'back to PoE 1, on the same section' (Page-Is main "location.pathname + ' ' + document.querySelector('[aria-current=page]')?.textContent" '/poe1/index.html Hotkeys')
 

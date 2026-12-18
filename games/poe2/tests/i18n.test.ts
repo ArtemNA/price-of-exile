@@ -26,6 +26,8 @@ import { loadI18nFromDisk } from './game-data';
 const SRC = new URL('../src/app/', import.meta.url);
 /** Addon themes (addons/<name>) ship in every build: their texts need translations too. */
 const ADDONS = new URL('../addons/', import.meta.url);
+/** Components both games share (shared/README.md). */
+const SHARED = ['core', 'settings', 'stash-search', 'toast-window', 'ui'].map((dir) => new URL(`../../../shared/${dir}/`, import.meta.url));
 const dirPath = (url: URL) => url.pathname.replace(/^\/([A-Za-z]:)/, '$1');
 const json = (path: string) => JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf-8'));
 const UI_LANGS = ['uk', 'ru'] as const;
@@ -81,7 +83,7 @@ function groupBefore(code: string, end: number): string | null {
 function trTexts(): Map<string, string> {
   const found = new Map<string, string>();
   const add = (text: string, where: string) => found.has(text) || found.set(text, where);
-  for (const path of [...sources(dirPath(SRC)), ...sources(dirPath(ADDONS))]) {
+  for (const path of [...sources(dirPath(SRC)), ...sources(dirPath(ADDONS)), ...SHARED.flatMap((dir) => sources(dirPath(dir)))]) {
     const code = readFileSync(path, 'utf-8');
     const html = path.endsWith('.html');
     const where = path.slice(Math.max(path.indexOf('src'), path.indexOf('addons')));
@@ -182,7 +184,7 @@ const VARIABLE_TEXTS = [
  */
 function tKeys(): string[] {
   const keys = new Set<string>();
-  for (const path of [...sources(dirPath(SRC)), ...sources(dirPath(ADDONS))]) {
+  for (const path of [...sources(dirPath(SRC)), ...sources(dirPath(ADDONS)), ...SHARED.flatMap((dir) => sources(dirPath(dir)))]) {
     const code = readFileSync(path, 'utf-8');
     for (const match of code.matchAll(/'([a-z_]+\.[a-z_.]+)'\s*\|\s*t\b|\bt\('([a-z_]+\.[a-z_.]+)'/g)) keys.add(match[1] ?? match[2]);
     for (const match of code.matchAll(/\['\w+', '(item\.[a-z_]+)'\]/g)) keys.add(match[1]);

@@ -11,7 +11,6 @@ import {
   DEFAULT_CURRENCY_OPTIONS,
   GAME,
   GAME_LANGS,
-  HotkeyAction,
   Lang,
   POE_INTL_WEB_API,
   releaseUrl,
@@ -21,11 +20,13 @@ import {
   UI_LANGS,
   UiLang,
 } from '../constants';
-import { GAMES, type Game } from '../../../../../shared/game';
+import { GAMES, type Game } from '@shared/game';
 import { pushHostConfig } from '../core/host-config';
+import { ChatCommands } from '@shared/settings/chat-commands';
+import { HotkeyList, type HotkeyRow } from '@shared/settings/hotkey-list';
 import { tr, TrPipe } from '../core/i18n';
 import { Leagues } from '../core/leagues';
-import { type ChatCommand, isFirstStart, type PriceCheckSettings, settings, type StashSearchGroup, updateSettings } from '../core/settings';
+import { isFirstStart, type PriceCheckSettings, settings, type StashSearchGroup, updateSettings } from '../core/settings';
 import { updates } from '../core/updates';
 import { ForegroundEvent, host } from '../host';
 import { MapModsEditor } from '../map-check/map-mods-editor';
@@ -55,7 +56,7 @@ const SECTIONS: Array<{ id: Section; label: string }> = [
   { id: 'about', label: 'About' },
 ];
 
-const HOTKEYS: Array<{ action: HotkeyAction; label: string; hint: string }> = [
+const HOTKEYS: readonly HotkeyRow[] = [
   { action: 'price-check', label: 'Price check', hint: 'Trade listings and poe.ninja price of the hovered item' },
   { action: 'item-check', label: 'Item check', hint: 'Links and details; on maps, contracts and logbooks the map check' },
   { action: 'wiki', label: 'Open on wiki', hint: 'poewiki.net page of the item, without the popup' },
@@ -70,7 +71,7 @@ const HOTKEYS: Array<{ action: HotkeyAction; label: string; hint: string }> = [
 /** The main window: settings (APT `SettingsWindow.vue`) and the host log. Pushes the host's part of the settings. */
 @Component({
   selector: 'app-settings-window',
-  imports: [HotkeyInput, MapModsEditor, TrPipe],
+  imports: [ChatCommands, HotkeyInput, HotkeyList, MapModsEditor, TrPipe],
   templateUrl: './settings-window.html',
 })
 export class SettingsWindow {
@@ -84,8 +85,6 @@ export class SettingsWindow {
   protected readonly intlSite = POE_INTL_WEB_API;
   /** The trade site the price check uses with these settings. */
   protected readonly tradeSite = computed(() => (settings(), poeWebApi()));
-  /** The chat placeholder for the last whisperer (an `@` cannot stand in template text). */
-  protected readonly lastTarget = '@last';
   /** The other game's page opens on the same section (`selectGame`). */
   protected readonly section = signal<Section>(SECTIONS.find(({ id }) => id === sessionStorage.getItem(SETTINGS_SECTION_KEY))?.id ?? 'general');
   protected readonly games = GAMES;
@@ -206,22 +205,6 @@ export class SettingsWindow {
 
   protected setAccountName(name: string): void {
     updateSettings({ accountName: name.trim() });
-  }
-
-  protected setHotkey(action: HotkeyAction, hotkey: string | null): void {
-    updateSettings({ hotkeys: { ...settings().hotkeys, [action]: hotkey } });
-  }
-
-  protected updateCommand(index: number, patch: Partial<ChatCommand>): void {
-    updateSettings({ commands: settings().commands.map((command, i) => (i === index ? { ...command, ...patch } : command)) });
-  }
-
-  protected addCommand(): void {
-    updateSettings({ commands: [...settings().commands, { text: '', hotkey: null, send: true }] });
-  }
-
-  protected removeCommand(index: number): void {
-    updateSettings({ commands: settings().commands.filter((_, i) => i !== index) });
   }
 
   protected updateGroup(groupId: number, patch: Partial<StashSearchGroup>): void {

@@ -17,7 +17,6 @@ import {
   type ReaderPriceSource,
   EXCHANGE_SYNCED_EVENT,
   GAME_LANGS,
-  HotkeyAction,
   Lang,
   POE_INTL_WEB_API,
   releaseUrl,
@@ -28,11 +27,13 @@ import {
   UI_LANGS,
   UiLang,
 } from '../constants';
-import { GAMES, type Game } from '../../../../../shared/game';
+import { GAMES, type Game } from '@shared/game';
 import { type ExchangeSynced, exchangeSynced, syncedTimes } from '../core/exchange-prices';
 import { interfaceLanguage, TrErrorPipe, TrPipe, tr } from '../core/i18n';
+import { ChatCommands } from '@shared/settings/chat-commands';
+import { HotkeyList, type HotkeyRow } from '@shared/settings/hotkey-list';
 import { Leagues } from '../core/leagues';
-import { type ChatCommand, isFirstStart, type PriceCheckSettings, settings, type StashSearchGroup, updateSettings } from '../core/settings';
+import { isFirstStart, type PriceCheckSettings, settings, type StashSearchGroup, updateSettings } from '../core/settings';
 import { updates } from '../core/updates';
 import { CopyKeysSource, CopyKeysStatus, ForegroundEvent, host, hostConfig, type RunesState } from '../host';
 import { MapModsEditor } from '../map-check/map-mods-editor';
@@ -63,7 +64,7 @@ const SECTIONS: Array<{ id: Section; label: string }> = [
   { id: 'about', label: 'About' },
 ];
 
-const HOTKEYS: Array<{ action: HotkeyAction; label: string; hint: string }> = [
+const HOTKEYS: readonly HotkeyRow[] = [
   { action: 'price-check', label: 'Price check', hint: 'Trade listings and poe.ninja price of the hovered item' },
   { action: 'item-check', label: 'Item check', hint: 'Links and details; on waystones and logbooks the map check' },
   { action: 'wiki', label: 'Open on wiki', hint: 'poe2wiki.net page of the item, without the popup' },
@@ -73,9 +74,9 @@ const HOTKEYS: Array<{ action: HotkeyAction; label: string; hint: string }> = [
   { action: 'stash-panel', label: 'Stash search presets', hint: 'Buttons with your stash searches, between the stash and the inventory' },
   { action: 'browser', label: 'Built-in browser', hint: 'Shows pathofexile.com; pressed again in the browser, back to the game' },
   { action: 'settings', label: 'Open settings', hint: 'This window, from the game' },
-  { action: 'runes', label: 'Rune overlay', hint: 'Expedition rune order over the game, on and off' },
-  { action: 'price-reader', label: 'Expedition price reader', hint: 'Prices beside the rows of the Runeshape Combinations panel; again to hide them' },
-  { action: 'price-reader-watch', label: 'Price reader: watch mode', hint: 'Follows the panel all the time (open, scroll, close); a green badge shows it is on' },
+  { action: 'runes', oneGame: true, label: 'Rune overlay', hint: 'Expedition rune order over the game, on and off' },
+  { action: 'price-reader', oneGame: true, label: 'Expedition price reader', hint: 'Prices beside the rows of the Runeshape Combinations panel; again to hide them' },
+  { action: 'price-reader-watch', oneGame: true, label: 'Price reader: watch mode', hint: 'Follows the panel all the time (open, scroll, close); a green badge shows it is on' },
 ];
 
 /** How the copy keys' source reads after the keys ("Ctrl + Alt + C — from the game's settings"). */
@@ -88,7 +89,7 @@ const COPY_KEYS_SOURCES: Record<CopyKeysSource, string> = {
 /** The main window: settings (APT `SettingsWindow.vue`) and the host log. Pushes the host's part of the settings. */
 @Component({
   selector: 'app-settings-window',
-  imports: [HotkeyInput, MapModsEditor, TrPipe, TrErrorPipe],
+  imports: [ChatCommands, HotkeyInput, HotkeyList, MapModsEditor, TrPipe, TrErrorPipe],
   templateUrl: './settings-window.html',
 })
 export class SettingsWindow {
@@ -122,8 +123,6 @@ export class SettingsWindow {
   protected readonly intlSite = POE_INTL_WEB_API;
   /** The trade site the price check uses with these settings. */
   protected readonly tradeSite = computed(() => (settings(), poeWebApi()));
-  /** The chat placeholder for the last whisperer (an `@` cannot stand in template text). */
-  protected readonly lastTarget = '@last';
   /** The other game's page opens on the same section (`selectGame`). */
   protected readonly section = signal<Section>(SECTIONS.find(({ id }) => id === sessionStorage.getItem(SETTINGS_SECTION_KEY))?.id ?? 'general');
   protected readonly games = GAMES;
@@ -309,22 +308,6 @@ export class SettingsWindow {
 
   protected setAccountName(name: string): void {
     updateSettings({ accountName: name.trim() });
-  }
-
-  protected setHotkey(action: HotkeyAction, hotkey: string | null): void {
-    updateSettings({ hotkeys: { ...settings().hotkeys, [action]: hotkey } });
-  }
-
-  protected updateCommand(index: number, patch: Partial<ChatCommand>): void {
-    updateSettings({ commands: settings().commands.map((command, i) => (i === index ? { ...command, ...patch } : command)) });
-  }
-
-  protected addCommand(): void {
-    updateSettings({ commands: [...settings().commands, { text: '', hotkey: null, send: true }] });
-  }
-
-  protected removeCommand(index: number): void {
-    updateSettings({ commands: settings().commands.filter((_, i) => i !== index) });
   }
 
   protected updateGroup(groupId: number, patch: Partial<StashSearchGroup>): void {

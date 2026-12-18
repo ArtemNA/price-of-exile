@@ -1,0 +1,20 @@
+{
+  // For the test runner and the editor; a build uses the tsconfig of its game. `@game` shows PoE 1 here.
+  "compilerOptions": {
+    "noImplicitOverride": true,
+    "noFallthroughCasesInSwitch": true,
+    "skipLibCheck": true,
+    "isolatedModules": true,
+    "experimentalDecorators": true,
+    "importHelpers": true,
+    "target": "ES2022",
+    "module": "preserve",
+    "paths": {
+      "@game/*": ["../games/poe1/src/app/*"],
+      "@shared/*": ["./*"],
+      "@/assets/data": ["../games/poe1/src/lib/apt/data"],
+      "@/parser": ["../games/poe1/src/lib/apt/parser"]
+    }
+  },
+  "include": ["**/*.ts"]
+}

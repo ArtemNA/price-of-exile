@@ -17,7 +17,7 @@
 </div>
 <apt-column #column>
   @if (error(); as message) {
-    <div class="apt-error-box m-2">{{ message | tr }}</div>
+    <div class="apt-error-box m-2">{{ message | trError }}</div>
   }
 
   @if (active()) {
@@ -676,7 +676,7 @@
         <button class="apt-btn" (click)="openBrowserForCheck()">{{ 'Open browser' | tr }}</button>
       </div>
     } @else {
-      <p class="apt-sans">Error: {{ message }}</p>
+      <p class="apt-sans">Error: {{ message | trError }}</p>
       <div class="mt-2 flex gap-x-2">
         <button class="apt-btn" (click)="runSearch()">{{ 'Retry' | tr }}</button>
         <button class="apt-btn" (click)="openTradeSite()">{{ 'Browser' | tr }}</button>

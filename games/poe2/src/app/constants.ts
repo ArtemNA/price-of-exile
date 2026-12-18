@@ -4,7 +4,7 @@
  * Ported EE2 code (src/lib/ee2) keeps its own constants, identical to upstream.
  */
 
-import type { Game } from '../../../../shared/game';
+import type { Game } from '@shared/game';
 import tauriConfig from '../../../../src-tauri/tauri.conf.json';
 
 /** The game this page is for; the other game has a page of its own (shared/game.ts of the joint app). */
@@ -47,7 +47,7 @@ export const UI_LANGS: ReadonlyArray<{ id: UiLang; label: string }> = [
  * EE2 keys whose English text is wrong (FINDINGS F-23): the game's own words (client_strings.js
  * `WAYSTONE_MAGIC_MONSTERS`, `WAYSTONE_RARE_MONSTERS`). The other languages have theirs in public/i18n.
  */
-export const EE2_I18N_FIXES: Record<string, string> = {
+export const APP_I18N_FIXES: Record<string, string> = {
   'item.map_magic_monsters': 'Magic Monsters: +{0}%',
   'item.map_rare_monsters': 'Rare Monsters: +{0}%',
 };
@@ -737,3 +737,6 @@ export const BLOCKED_BROWSER_KEYS = [
 
 /** Mouse buttons that make the browser go back (3) and forward (4). */
 export const BLOCKED_MOUSE_BUTTONS = [3, 4];
+
+/** Number fields keep their width (shared/ui/num-input.ts). */
+export const NUM_INPUT_GROWS = false;

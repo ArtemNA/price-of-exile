@@ -5,9 +5,13 @@ const src = (path: string) => fileURLToPath(new URL(`./src/${path}`, import.meta
 const specs = fileURLToPath(new URL('./tests/ee2', import.meta.url));
 
 export default defineConfig({
+  // The shared code lies outside this folder, where the runner does not look for a tsconfig.
+  oxc: { decorator: { legacy: true } },
   resolve: {
     // Same aliases as tsconfig.json `paths`: shims first, then the rest of `@/` into src/lib/ee2.
     alias: [
+      { find: /^@shared\//, replacement: fileURLToPath(new URL('../../shared/', import.meta.url)) },
+      { find: /^@game\//, replacement: src('app/') },
       { find: /^@\/web\/Config$/, replacement: src('app/ee2-shims/web-config') },
       { find: /^@\/web\/background\/IPC$/, replacement: src('app/ee2-shims/ipc') },
       { find: /^@\/web\/background\/Prices$/, replacement: src('app/ee2-shims/prices') },

@@ -121,7 +121,7 @@ describe('TradeSearch', () => {
     const { filters, stats } = activePreset(createItemPresets(parse(items.GEM_ARC), 'Allflame'));
     const search = new TradeSearch();
     await search.search(filters, stats);
-    expect(search.error()).toContain('error sending request');
+    expect(search.error()).toBe('No connection to www.pathofexile.com. Check the internet connection.');
     expect(search.isSearching()).toBe(false);
   });
 });

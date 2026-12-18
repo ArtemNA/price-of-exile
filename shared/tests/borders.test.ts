@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 // A change in one game must not be able to break the other: the games never import each other, and the
 // shared code imports neither. What a game may use outside its folder is listed here.
 const root = fileURLToPath(new URL('../..', import.meta.url));
-const ALLOWED_OUTSIDE = ['shared/', 'src-tauri/tauri.conf.json'];
+const ALLOWED_OUTSIDE = ['shared', 'src-tauri/tauri.conf.json'];
 
 function files(dir: string): string[] {
   return readdirSync(join(root, dir), { recursive: true, withFileTypes: true })
@@ -34,7 +34,14 @@ describe('borders between the games', () => {
     expect(outside(game, ALLOWED_OUTSIDE)).toEqual([]);
   });
 
-  it('the shared code uses no game', () => {
+  // What it needs from the game it is built into comes as `@game/...` (shared/README.md).
+  it('the shared code names no game', () => {
     expect(outside('shared', [])).toEqual([]);
+  });
+
+  it('what the shared code takes from a game, both games have', () => {
+    const wanted = new Set(files('shared').flatMap((file) => [...readFileSync(file, 'utf8').matchAll(/from '@game\/([^']+)'/g)].map(([, path]) => path)));
+    expect(wanted.size).toBeGreaterThan(0);
+    for (const game of ['poe1', 'poe2']) for (const path of wanted) expect(existsSync(join(root, `games/${game}/src/app/${path}.ts`)), `${game}: ${path}`).toBe(true);
   });
 });

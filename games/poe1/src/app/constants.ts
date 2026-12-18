@@ -4,7 +4,7 @@
  * Ported APT code (src/lib/apt) keeps its own constants, identical to upstream.
  */
 
-import type { Game } from '../../../../shared/game';
+import type { Game } from '@shared/game';
 import tauriConfig from '../../../../src-tauri/tauri.conf.json';
 
 /** The game this page is for; the other game has a page of its own (shared/game.ts). */
@@ -85,6 +85,26 @@ export const PRICE_CHECK_DEFAULTS = {
 export const POE_OFFICIAL_HOSTS: readonly string[] = ['www.pathofexile.com', 'ru.pathofexile.com'];
 /** Error text when pathofexile.com answers with a Cloudflare check instead of data; the UI offers the browser. */
 export const CLOUDFLARE_CHECK_ERROR = 'pathofexile.com asks to confirm you are human (Cloudflare)';
+/** pathofexile.com restricts our requests (429 or a rate limit state): seconds, or minutes from RATE_LIMIT_MINUTES_FROM s. */
+export const RATE_LIMIT_ERROR = 'pathofexile.com limits requests: retry in {0} s';
+export const RATE_LIMIT_ERROR_MINUTES = 'pathofexile.com limits requests: retry in {0} min';
+export const RATE_LIMIT_MINUTES_FROM = 120;
+/** The request did not reach the site (offline, DNS, the connection dropped): `{0}` is the host. */
+export const NETWORK_ERROR = 'No connection to {0}. Check the internet connection.';
+/** pathofexile.com sent a web page (maintenance, a Cloudflare error) where its API sends JSON. */
+export const NOT_DATA_ERROR = 'pathofexile.com sent a web page instead of data (HTTP {0}). The site may be down for maintenance.';
+/**
+ * Error messages built from a `{0}` template, shown translated with their number (`trError`).
+ * The last one is APT's (`preventQueueCreation`).
+ */
+export const ERROR_TEMPLATES: readonly string[] = [
+  CLOUDFLARE_CHECK_ERROR,
+  RATE_LIMIT_ERROR,
+  RATE_LIMIT_ERROR_MINUTES,
+  NETWORK_ERROR,
+  NOT_DATA_ERROR,
+  'Retry after {0} seconds',
+];
 
 /** Asked by a theme whose price check is as tall as the game: the host clamps it to the game. */
 export const PRICE_CHECK_FULL_HEIGHT = 100_000;
@@ -366,3 +386,9 @@ export const BLOCKED_BROWSER_KEYS = [
 
 /** Mouse buttons that make the browser go back (3) and forward (4). */
 export const BLOCKED_MOUSE_BUTTONS = [3, 4];
+
+/** APT's interface texts that need another wording (none; PoE 2 has some). */
+export const APP_I18N_FIXES: Record<string, string> = {};
+
+/** Number fields widen with a long number (shared/ui/num-input.ts). */
+export const NUM_INPUT_GROWS = true;

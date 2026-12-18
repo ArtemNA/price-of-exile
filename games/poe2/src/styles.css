@@ -1,4 +1,6 @@
 @import 'tailwindcss';
+/* The shared components' classes. */
+@source '../../../shared';
 
 /* Design tokens of the price check window (design canvas "R3 · 1 developed — window states"). */
 @theme {

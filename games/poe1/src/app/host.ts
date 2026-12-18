@@ -1,5 +1,5 @@
 import { invoke } from '@tauri-apps/api/core';
-import type { Game } from '../../../../shared/game';
+import type { Game } from '@shared/game';
 import { GAME, type HotkeyAction } from './constants';
 import type { ChatCommand } from './core/settings';
 

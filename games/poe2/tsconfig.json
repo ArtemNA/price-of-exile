@@ -21,6 +21,9 @@
     // copied over as-is. EE2 modules we replace with our own code live in src/app/ee2-shims.
     // Same aliases in vitest.config.mts.
     "paths": {
+      // The code both games share, and what it takes from the game it is built into (shared/README.md).
+      "@shared/*": ["../../shared/*"],
+      "@game/*": ["./src/app/*"],
       "@/web/Config": ["./src/app/ee2-shims/web-config"],
       "@/web/background/IPC": ["./src/app/ee2-shims/ipc"],
       "@/web/background/Prices": ["./src/app/ee2-shims/prices"],

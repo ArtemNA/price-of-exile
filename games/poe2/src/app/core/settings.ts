@@ -1,4 +1,3 @@
-import { signal } from '@angular/core';
 import type { MapCheckConfig } from '@/web/map-check/common';
 import {
   COPY_KEYS,
@@ -28,22 +27,15 @@ import {
   POE1_MAP_CHECK_MATCHERS,
   POE1_STASH_SEARCH_TEXTS,
   PRICE_CHECK_DEFAULTS,
-  SETTINGS_CHANGED_EVENT,
-  SETTINGS_FILE,
-  GAME,
-  LAST_GAME_STORE_KEY,
-  POPUP_WINDOW_LABEL,
   SETTINGS_VERSION,
   THEME_RESET_VERSION,
-  MAIN_WINDOW_LABEL,
   RUNES_OPACITY_DEFAULT,
   RUNES_OPACITY_MIN,
 } from '../constants';
 
 /** The Expedition rune overlay: where the user dragged it and how opaque its background is. */
 import { type ColumnOffsets, upgradeColumnOffsets } from '../price-check/column-drag';
-import { applyChange, isEmptyFile, joinSettings, type SettingsFile, splitSettings } from '../../../../../shared/settings-file';
-import type { Game } from '../../../../../shared/game';
+import { createSettingsStore } from '@shared/core/settings-store';
 
 export interface RunesSettings {
   /** Left and top as a share of the game window (0..1); null = the default place at the right edge. */
@@ -294,83 +286,4 @@ function upgradeStashSearch(groups: StashSearchGroup[]): StashSearchGroup[] {
   }));
 }
 
-const state = signal<Settings>(defaultSettings());
-
-/** Current settings; plain module state so ported APT code can read it outside Angular DI. */
-export const settings = state.asReadonly();
-
-interface SettingsChange {
-  from: string;
-  game: Game;
-  common: unknown;
-  own: unknown;
-}
-
-/**
- * This game's settings in the file. Without a part of its own (PoE 2 opened for the first time) there are only
- * the shared ones, which are current: `upgradeSettings` would take no version for its oldest format.
- */
-export function storedSettings(file: SettingsFile): Partial<Settings> | undefined {
-  const joined = joinSettings(file, GAME) as Partial<Settings> | undefined;
-  return joined && !file[GAME] ? { ...joined, configVersion: SETTINGS_VERSION } : joined;
-}
-
-/** Writes a change of the settings to the file and tells the other windows. */
-let persist: ((before: Settings | undefined, after: Settings) => Promise<void>) | null = null;
-let firstStart = false;
-
-/** No settings file was there: the app was just installed. */
-export function isFirstStart(): boolean {
-  return firstStart;
-}
-
-/**
- * Loads the settings before the app starts (call once per window). Without Tauri (unit tests)
- * the defaults stay and nothing is saved.
- */
-export async function initSettings(): Promise<void> {
-  const { load } = await import('@tauri-apps/plugin-store');
-  const { emit, listen } = await import('@tauri-apps/api/event');
-  const { getCurrentWindow } = await import('@tauri-apps/api/window');
-  const store = await load(SETTINGS_FILE, { defaults: {}, autoSave: false });
-  const readFile = async (): Promise<SettingsFile> => Object.fromEntries(await store.entries<unknown>());
-
-  const file = await readFile();
-  firstStart = isEmptyFile(file);
-  const stored = storedSettings(file);
-  const settings = upgradeSettings(stored);
-  state.set(settings);
-
-  const label = getCurrentWindow().label;
-  // One write at a time, each on the file as the previous one left it: the pages of both games write it.
-  let queue: Promise<void> = Promise.resolve();
-  persist = (before, after) => {
-    const write = async () => {
-      const { common, own } = splitSettings(await readFile(), GAME, before, after);
-      await emit(SETTINGS_CHANGED_EVENT, { from: label, game: GAME, common, own } satisfies SettingsChange);
-      await store.set('common', common);
-      await store.set(GAME, own);
-      await store.save();
-    };
-    return (queue = queue.catch(() => undefined).then(write));
-  };
-  // Every window loads the same file; the one that changes a setting tells the others.
-  await listen<SettingsChange>(SETTINGS_CHANGED_EVENT, ({ payload }) => {
-    if (payload.from !== label) state.set(upgradeSettings(applyChange(state(), GAME, payload)));
-  });
-  // Only the settings window writes the first file and an upgraded one.
-  const outdated = !file.common || !file[GAME] || stored?.configVersion !== SETTINGS_VERSION;
-  if (outdated && label === MAIN_WINDOW_LABEL) await persist(undefined, settings);
-  // The popup is always on the page of the game played last: the next start opens that one (src-tauri/src/game.rs).
-  if (label === POPUP_WINDOW_LABEL && (await store.get(LAST_GAME_STORE_KEY)) !== GAME) {
-    await store.set(LAST_GAME_STORE_KEY, GAME);
-    await store.save();
-  }
-}
-
-export function updateSettings(patch: Partial<Settings>): void {
-  const before = state();
-  const after = { ...before, ...patch };
-  state.set(after);
-  void persist?.(before, after).catch((e) => console.error('Saving settings failed', e));
-}
+export const { settings, updateSettings, initSettings, isFirstStart } = createSettingsStore<Settings>(defaultSettings(), upgradeSettings);

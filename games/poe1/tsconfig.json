@@ -18,6 +18,9 @@
     // Ported APT code keeps its original imports, so upstream files can be copied over as-is.
     // APT modules we replace with our own code live in src/app/apt-shims.
     "paths": {
+      // The code both games share, and what it takes from the game it is built into (shared/README.md).
+      "@shared/*": ["../../shared/*"],
+      "@game/*": ["./src/app/*"],
       "@/assets/data": ["./src/lib/apt/data"],
       "@/parser": ["./src/lib/apt/parser"],
       "@/parser/*": ["./src/lib/apt/parser/*"],

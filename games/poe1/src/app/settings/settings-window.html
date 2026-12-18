@@ -196,19 +196,7 @@
         @case ('hotkeys') {
           <div class="flex max-w-2xl flex-col">
             <p class="mb-3 text-muted">{{ 'Click a field and press the keys. Backspace removes the hotkey, Esc keeps the old one.' | tr }}</p>
-            @for (row of hotkeyRows; track row.action) {
-              <div class="flex items-center gap-4 border-b border-line py-2.5">
-                <div class="flex min-w-0 flex-1 flex-col">
-                  <span class="text-bright">{{ row.label | tr }}</span>
-                  <span class="text-[12px] text-muted">{{ row.hint | tr }}</span>
-                </div>
-                @if (conflicts().has(row.action)) {
-                  <span class="text-[12px] text-bad">{{ 'Used twice' | tr }}</span>
-                }
-                <app-hotkey-input [value]="settings().hotkeys[row.action]" [label]="row.label | tr" [invalid]="conflicts().has(row.action)"
-                  (changed)="setHotkey(row.action, $event)" />
-              </div>
-            }
+            <app-hotkey-list [rows]="hotkeyRows" [conflicts]="conflicts()" />
             @for (error of hotkeyErrors(); track error) {
               <p class="mt-2 bg-error-bg px-2 py-1 text-bad">{{ error }}</p>
             }
@@ -216,31 +204,7 @@
         }
 
         @case ('chat') {
-          <div class="flex max-w-2xl flex-col">
-            <p class="mb-3 text-muted">
-              {{ 'A hotkey types the text into the game chat.' | tr }}
-              {{ '{0} is the player who whispered you last: "{1}" whispers them, "{2}" invites them.' | tr: lastTarget : lastTarget + ' ty' : '/invite ' + lastTarget }}
-            </p>
-            @for (command of settings().commands; track $index; let i = $index) {
-              <div class="flex items-center gap-3 border-b border-line py-2">
-                <input #text class="h-7 min-w-0 flex-1 border border-line-strong bg-well px-2 text-bright outline-none focus:border-gold"
-                  placeholder="/hideout" [attr.aria-label]="'Chat command {0}' | tr: i + 1" [value]="command.text"
-                  (blur)="updateCommand(i, { text: text.value })" (keydown.enter)="updateCommand(i, { text: text.value })" />
-                <label class="flex items-center gap-1.5 text-[12px] text-muted" [title]="'Press Enter after typing' | tr">
-                  <input type="checkbox" class="accent-gold" [checked]="command.send" (change)="updateCommand(i, { send: $any($event.target).checked })" />
-                  {{ 'Send' | tr }}
-                </label>
-                @if (conflicts().has('chat-' + i)) {
-                  <span class="text-[12px] text-bad">{{ 'Used twice' | tr }}</span>
-                }
-                <app-hotkey-input [value]="command.hotkey" [label]="command.text || ('Chat command' | tr)" [invalid]="conflicts().has('chat-' + i)"
-                  (changed)="updateCommand(i, { hotkey: $event })" />
-                <button class="flex size-7 items-center justify-center text-muted hover:text-bad" [attr.aria-label]="command.text ? ('Remove {0}' | tr: command.text) : ('Remove command' | tr)"
-                  (click)="removeCommand(i)"><svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M1 1l8 8M9 1L1 9" /></svg></button>
-              </div>
-            }
-            <button class="mt-3 h-8 self-start border border-line-strong bg-raised px-3 hover:border-gold" (click)="addCommand()">{{ 'Add command' | tr }}</button>
-          </div>
+          <app-chat-commands [conflicts]="conflicts()" />
         }
 
         @case ('stash-search') {

@@ -1,4 +1,6 @@
 @import 'tailwindcss';
+/* The shared components' classes. */
+@source '../../../shared';
 
 /* Design tokens of the price check window (design canvas "R3 · 1 developed — window states"). */
 @theme {
@@ -35,6 +37,8 @@
   --color-primary-from: #a7823f;
   --color-primary-to: #7a5c26;
   --color-primary-text: #1a1208;
+  --color-frame-shadow: #000; /* 1 px outline around the popup and the toast */
+  --color-focus-ring: rgba(201, 161, 90, 0.25);
   --color-ink: #15130f;
   --color-deadly: #d0503c;
   --color-bad-line: #8a3a2c;

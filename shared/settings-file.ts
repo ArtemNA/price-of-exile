@@ -55,6 +55,9 @@ export function splitSettings(file: SettingsFile, game: Game, before: object | u
   const common = commonOf(file);
   const own = pick(now, false);
   const overrides = dict(own['hotkeyOverrides']);
+  // The page edits `hotkeys` and `commands`: what is this game's own is always what they say now.
+  if (overrides) own['hotkeyOverrides'] = Object.fromEntries(Object.keys(overrides).map((action) => [action, dict(now['hotkeys'])?.[action] ?? null]));
+  if (Array.isArray(own['commandsOverride'])) own['commandsOverride'] = now['commands'];
   for (const key of COMMON_KEYS) {
     if (now[key] === old[key]) continue;
     if (key === 'hotkeys') {
@@ -62,14 +65,10 @@ export function splitSettings(file: SettingsFile, game: Game, before: object | u
       // The other game may have actions of its own in there: only the changed ones are touched.
       const shared = { ...dict(common[key]) };
       for (const [action, hotkey] of Object.entries(to)) {
-        if (hotkey === from[action]) continue;
-        if (overrides && action in overrides) own['hotkeyOverrides'] = { ...dict(own['hotkeyOverrides']), [action]: hotkey };
-        else shared[action] = hotkey;
+        if (hotkey !== from[action] && !(overrides && action in overrides)) shared[action] = hotkey;
       }
       common[key] = shared;
-    } else if (key === 'commands' && Array.isArray(own['commandsOverride'])) {
-      own['commandsOverride'] = now[key];
-    } else {
+    } else if (key !== 'commands' || !Array.isArray(own['commandsOverride'])) {
       common[key] = now[key];
     }
   }
@@ -80,4 +79,23 @@ export function splitSettings(file: SettingsFile, game: Game, before: object | u
 export function applyChange(current: object, game: Game, change: { game: Game; common: unknown; own: unknown }): Dict | undefined {
   const own = change.game === game ? change.own : pick(current as Dict, false);
   return joinSettings({ common: change.common, [game]: own }, game);
+}
+
+interface Own {
+  hotkeys: Dict;
+  commands: unknown[];
+  hotkeyOverrides?: Dict;
+  commandsOverride?: unknown[];
+}
+
+/** The change that makes `action`'s hotkey this game's own (starting from the shared one) or shared again. */
+export function withOwnHotkey(settings: Pick<Own, 'hotkeys' | 'hotkeyOverrides'>, action: string, own: boolean): Pick<Own, 'hotkeyOverrides'> {
+  const { [action]: _, ...others } = settings.hotkeyOverrides ?? {};
+  const overrides = own ? { ...others, [action]: settings.hotkeys[action] ?? null } : others;
+  return { hotkeyOverrides: Object.keys(overrides).length ? overrides : undefined };
+}
+
+/** The same for the chat commands, which are shared or own as a whole list. */
+export function withOwnCommands(settings: Pick<Own, 'commands'>, own: boolean): Pick<Own, 'commandsOverride'> {
+  return { commandsOverride: own ? settings.commands : undefined };
 }

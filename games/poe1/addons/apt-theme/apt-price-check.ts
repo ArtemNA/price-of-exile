@@ -9,7 +9,7 @@ import { roundRoll } from '../../src/lib/apt/web/price-check/filters/util';
 import { RATE_LIMIT_RULES, RATE_LIMIT_RULES_REVISION } from '../../src/lib/apt/web/price-check/trade/common';
 import { currencyRates } from '../../src/app/core/currency-rates';
 import { autoCurrency, displayRounding } from '../../src/app/core/ninja-prices';
-import { t, tr, TranslatePipe, TrPipe } from '../../src/app/core/i18n';
+import { t, tr, TranslatePipe, TrErrorPipe, TrPipe } from '../../src/app/core/i18n';
 import { cardLines, type CardLine, cardSections, tierCode } from '../../src/app/price-check/card-view';
 import {
   type CorruptedState,
@@ -74,7 +74,7 @@ export function numberParts(text: string): TextPart[] {
  */
 @Component({
   selector: 'app-apt-price-check',
-  imports: [NgTemplateOutlet, TranslatePipe, TrPipe, NumInput, Currency, AptIcon, AptColumn],
+  imports: [NgTemplateOutlet, TranslatePipe, TrErrorPipe, TrPipe, NumInput, Currency, AptIcon, AptColumn],
   templateUrl: './apt-price-check.html',
   host: {
     class: 'apt-price-check relative flex min-h-0 flex-1 flex-row',

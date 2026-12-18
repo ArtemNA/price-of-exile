@@ -1,0 +1,18 @@
+@for (row of rows(); track row.action) {
+  <div class="flex items-center gap-4 border-b border-line py-2.5">
+    <div class="flex min-w-0 flex-1 flex-col">
+      <span class="text-bright">{{ row.label | tr }}</span>
+      <span class="text-[12px] text-muted">{{ row.hint | tr }}</span>
+    </div>
+    @if (conflicts().has(row.action)) {
+      <span class="text-[12px] text-bad">{{ 'Used twice' | tr }}</span>
+    }
+    @if (!row.oneGame) {
+      <app-own-toggle [own]="isOwn(row.action)" (changed)="setOwn(row.action, $event)" />
+    } @else {
+      <span class="w-24"></span>
+    }
+    <app-hotkey-input [value]="settings().hotkeys[row.action]" [label]="row.label | tr" [invalid]="conflicts().has(row.action)"
+      (changed)="setHotkey(row.action, $event)" />
+  </div>
+}
