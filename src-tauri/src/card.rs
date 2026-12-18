@@ -219,6 +219,90 @@ mod tests {
         assert_eq!((column.x, column.width), (1050, 300));
     }
 
+    /// Price of Exile 2 F-58: there the popup window grew for the card while it showed, so a still
+    /// pointer fell off the eye and the card went and came back in a loop. Here the card has its own
+    /// window and the popup's width comes from the theme and its related items only; this pins the
+    /// other half: in every popup position the card window stands beside the listing column, never
+    /// over it (over the eye), and on the side the whole window gives, the same on every hover.
+    #[test]
+    fn the_card_never_covers_the_column_in_any_position() {
+        use crate::hotkeys::CheckTarget;
+        use crate::platform::Point;
+        // APT and Graphite: a 460 px column, related items 384 px beside it (apt-price-check.ts).
+        const COLUMN: f64 = 460.0;
+        const RELATED: f64 = 384.0;
+        for game in [
+            GAME,
+            Rect {
+                x: 0,
+                y: 0,
+                width: 2560,
+                height: 1440,
+            },
+            Rect {
+                x: 0,
+                y: 0,
+                width: 1280,
+                height: 720,
+            },
+        ] {
+            for (centred, cursor_x, side) in [
+                (true, game.width / 4, "centre"),
+                (false, game.width / 4, "left"),
+                (false, game.width * 3 / 4, "right"),
+            ] {
+                for related in [false, true] {
+                    // The window width the page asks for (`themeWindowWidth`) and where the column
+                    // stands in it (apt-price-check.html: related items left of it on the right side,
+                    // a spacer and related items around it centred, related items right of it on the left).
+                    let (width, column_left) = match (related, side) {
+                        (false, _) => (COLUMN, 0.0),
+                        (true, "centre") => (COLUMN + 2.0 * RELATED, RELATED),
+                        (true, "right") => (COLUMN + RELATED, RELATED),
+                        (true, _) => (COLUMN + RELATED, 0.0),
+                    };
+                    let cursor = Point {
+                        x: game.x + cursor_x,
+                        y: game.height / 2,
+                    };
+                    let popup = crate::popup::geometry(
+                        game,
+                        cursor,
+                        1.0,
+                        CheckTarget::PriceCheck,
+                        (width, 100_000.0),
+                        centred,
+                    );
+                    let column = column_rect(popup, column_left, column_left + COLUMN, 1.0);
+                    let (card, card_side) = placement(game, popup, column, 460);
+                    let case = format!(
+                        "game {}x{} {side} related {related}: popup x {} w {}, column {}..{}, card {card_side} {}..{}",
+                        game.width,
+                        game.height,
+                        popup.x,
+                        popup.width,
+                        column.x,
+                        column.x + column.width,
+                        card.x,
+                        card.x + card.width
+                    );
+                    println!("{case}");
+                    let apart = card.x + card.width <= column.x || card.x >= column.x + column.width;
+                    let room = if card_side == "left" {
+                        column.x - game.x
+                    } else {
+                        game.x + game.width - (column.x + column.width)
+                    };
+                    // Only a game too narrow for the card beside the column (1280 logical px: 1920
+                    // at 150 %) has it overlap the column; the card window lets the pointer through.
+                    assert!(apart || room < 460, "the card covers the column: {case}");
+                    // The same hover again: the same window, the same side.
+                    assert_eq!(placement(game, popup, column, 460), (card, card_side), "{case}");
+                }
+            }
+        }
+    }
+
     #[test]
     fn stays_inside_the_game() {
         // Centred: 480 px each side, the card fits on the left.
