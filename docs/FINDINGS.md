@@ -916,14 +916,14 @@
   BaseItemTypes 5670, Mods 41345, Stats 23661, Words 4162 рядків (en = ru); Mirror of Kalandra, Facetor's Lens, Originator's
   Exalted Orb, Headhunter, Mageblood, `base_maximum_life` на місці.
 - **Генератор:** копія `..\poe-data-generator\poe1` у `.scratch/gen-poe1` (оригінал лише читали). Мережі в pathofexile-dat немає.
-  Від 30.11 гра сама (зі старим кешем трейду) нових предметів не дала. Зміни: тексти 4 статів, генератор загубив 6 статів
-  підтримок найманців (Leech і Trigger Radius, 3 тири кожна), а 39 унікальних Minor Idol і Tipua Kaikohuru
+  Від 30.11 гра сама (зі старим кешем трейду) нових предметів не дала. Зміни: тексти 4 статів; підтримки найманців Leech і Trigger Radius
+  отримали в грі справжню сім'ю тирів (`SupportFamily` 53 і 54, раніше порожньо), а 39 унікальних Minor Idol і Tipua Kaikohuru
   отримали `disenchantValue`.
 - **Трейд:** 4 запити (`/api/trade/data/items` і `stats`, en і ru), 10 с між ними, усі HTTP 200, заголовків
   `X-Rate-Limit-*` немає, без кук. `static` не оновлювали (кеш 20.11). Старий кеш лежить у
   `.scratch/gen-poe1/.scratch/trade-api-2026-11-20`, новий у `trade-api-2026-12-17`.
 - **Як порівнювали:** вивід генератора проти `public/data` мінус те саме порівняння для виводу 30.11. Тобто беремо лише
-  нове від цього патча й трейду. Старий залишок (≈2450 trade id і ≈970 предметів генератора, яких немає в APT, а також
+  нове від цього патча й трейду. Старий залишок (2471 trade id і ≈970 предметів генератора, яких немає в APT, а також
   ≈440 різних matchers при тому самому id) той самий, що в F-87, і його не чіпали.
 - **Додано (група А: є в грі й на трейді з тим самим id):** інструментом
   `.scratch/gen-poe1/tools/apply_to_app.py` (аналог `poe2/tools/apply_to_app.py` для формату APT), en і ru:
@@ -953,8 +953,13 @@
     `#% chance for dropped Maps to convert to Threads`), id ті самі; у грі `ItemDisplayMapScarabDropBonus` = «More
     [Thread|Threads]». `filters/pseudo/maps.ts` шукає псевдо за ref `'More Scarabs: #%'`. Якщо оновити текст у даних без
     коду, `pseudoStatByRef` поверне undefined, тож міняти лише разом. Зараз працює, бо id той самий.
-  - Генератор загубив 6 `mercenary.support_*` (Leech і Trigger Radius): рядки в `MercenarySupports` є, трейд їх має,
-    у застосунку вони лишились. Причина в генераторі, не з'ясована.
+  - **Виправлення 18.12:** тут було сказано, що генератор загубив 6 `mercenary.support_*`. Це хибно: він склав їх у групи
+    (`{"resolve", "stats": [...]}`), бо гра дала їм сім'ю, а скрипти порівняння не читали trade id усередині груп. Скрипти
+    виправлено. Повторне порівняння: нових id, яких бракує застосунку, крім доданих, лише 3 `explicit.delirium_reward_*`
+    (Abyss, Breach, Labyrinth); APT не веде жодного Delirium Reward, тож не додавали.
+  - У даних APT ці 6 статів мають `syntheticFamily` (сім'ю APT вигадав сам). Через цей прапорець парсер показує їхні тири 1 і 2
+    як невідомі, а фільтр найманця їх пропускає. Тепер сім'я в грі є, тож прапорець, імовірно, зайвий. Не перевірено на
+    тексті ордера й на трейді.
 - **Перевірки:** тест `tests/game-data-2026-12-17.test.ts` (23: кожен legacy-сагайдак, новий стат з ZWSP, abyss jewel,
   fractured belt, нові id, ru-дані) на старих даних дає 21 падіння і 2 проходи (2 контрольні). `tools/integrity.py`:
   matcher collisions, дублі trade id, дублі ключів і назв, унікальні без бази, ZWSP — лічильники ті самі, що на HEAD
