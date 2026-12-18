@@ -775,3 +775,7 @@
 /* A number too long for half of the panel (a Facetor's Lens' experience): min above max, each as wide as the panel. */
 .apt-price-check .apt-card-rail.apt-card-rail-long { grid-template-columns: minmax(0, 1fr); row-gap: 0.2rem; }
 .apt-price-check .apt-card-rail.apt-card-rail-long > app-num-input.apt-card-max { grid-column: 1; }
+
+/* The min / max panel stands outside the column, over the transparent rest of the window, where a click closes the
+   popup: without this that part, later in the page, lies on top of the panel and takes its clicks. */
+.apt-price-check .apt-column { position: relative; z-index: 1; }

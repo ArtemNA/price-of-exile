@@ -8,6 +8,8 @@
 #
 # Steps: [{ "name": "rare", "item": "rare-axe", "fetch": "rare-chest-crafted" (or "none"), "js": "...", "wait": 300, "shot": ["popup", "card"] }]
 #   item  a file of tests/fixtures/items, or a path from the project's root (none: the popup stays as it is); js: run in the popup page after it is drawn
+#   click  selectors clicked one after another at their place on the screen, before js: unlike element.click() the
+#          click goes to whatever covers the element
 #   cursor [x, y] for this and the next steps; command: a raw line for test_instance.rs
 param([Parameter(Mandatory)][string]$Steps, [Parameter(Mandatory)][string]$Out, [string]$Theme = '', [int]$Width = 1920, [int]$Height = 1080, [string]$Settings = '{}')
 $ErrorActionPreference = 'Stop'
@@ -34,6 +36,16 @@ public static class PopupShots {
     var si = new SI(); si.cb = Marshal.SizeOf(si); si.desk = "WinSta0\\" + desk; PI pi;
     if (!CreateProcess(exe, new StringBuilder("\"" + exe + "\" " + args), IntPtr.Zero, IntPtr.Zero, false, 0x08000000 /* no console: ours would get the app's log */, IntPtr.Zero, null, ref si, out pi)) throw new System.ComponentModel.Win32Exception(Marshal.GetLastWin32Error());
     CloseHandle(pi.ht); CloseHandle(pi.hp); return pi.pid;
+  }
+  delegate bool ChildProc(IntPtr h, IntPtr l);
+  [DllImport("user32.dll")] static extern bool EnumChildWindows(IntPtr p, ChildProc f, IntPtr l);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr h, StringBuilder s, int n);
+  [DllImport("user32.dll")] static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l);
+  // A left click at a point of the window, as Windows would post it to the page: it hits what is on top there.
+  public static bool Click(IntPtr window, int x, int y) {
+    IntPtr page = IntPtr.Zero, at = (IntPtr)((y << 16) | (x & 0xffff));
+    EnumChildWindows(window, (h, l) => { var s = new StringBuilder(256); GetClassName(h, s, 256); if (s.ToString() == "Chrome_RenderWidgetHostHWND") { page = h; return false; } return true; }, IntPtr.Zero);
+    return page != IntPtr.Zero && PostMessage(page, 0x200, IntPtr.Zero, at) && PostMessage(page, 0x201, (IntPtr)1, at) && PostMessage(page, 0x202, IntPtr.Zero, at);
   }
   public static IntPtr Find(IntPtr desk, string part) {
     IntPtr found = IntPtr.Zero;
@@ -109,6 +121,12 @@ try {
     if ($step.cursor) { Send "cursor $($step.cursor[0]) $($step.cursor[1])" }
     if ($step.command) { Send $step.command }
     if ($step.item) { Send "check price-check $(if ($step.item -match '[\\/]') { Join-Path $root $step.item } else { "$fixtures\items\$($step.item).txt" })"; Page '' }
+    foreach ($selector in @($step.click | Where-Object { $_ })) {
+      Page "const e = document.querySelector('$selector'), b = e.getBoundingClientRect(), k = devicePixelRatio; testLog('at $($script:n + 1) ' + Math.round((b.left + b.width / 2) * k) + ' ' + Math.round((b.top + b.height / 2) * k));"
+      $at = [regex]::Match((ReadLog), "\[test\] at $($script:n) (\d+) (\d+)")
+      if (-not [PopupShots]::Click([PopupShots]::Find($desk, 'popup'), $at.Groups[1].Value, $at.Groups[2].Value)) { 'click: no page window' }
+      Start-Sleep -Milliseconds 250
+    }
     if ($step.js) { Page $step.js }
     if ($step.wait) { Start-Sleep -Milliseconds $step.wait }
     foreach ($w in @($step.shot | Where-Object { $_ })) { Shot $(if ($w -eq 'card') { 'item card' } else { 'popup' }) (Join-Path $Out "$($step.name)$(if ($w -eq 'card') { '-card' }).png") }
