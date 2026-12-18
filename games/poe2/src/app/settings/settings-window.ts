@@ -15,7 +15,6 @@ import {
   LISTING_TYPES,
   type ListingCardMode,
   type ReaderPriceSource,
-  EXCHANGE_SYNCED_EVENT,
   GAME_LANGS,
   Lang,
   POE_INTL_WEB_API,
@@ -28,10 +27,10 @@ import {
   UiLang,
 } from '../constants';
 import { GAMES, type Game } from '@shared/game';
-import { type ExchangeSynced, exchangeSynced, syncedTimes } from '../core/exchange-prices';
-import { interfaceLanguage, TrErrorPipe, TrPipe, tr } from '../core/i18n';
+import { TrErrorPipe, TrPipe, tr } from '../core/i18n';
 import { ChatCommands } from '@shared/settings/chat-commands';
 import { HotkeyList, type HotkeyRow } from '@shared/settings/hotkey-list';
+import { PriceSourceSetting } from '@shared/settings/price-source';
 import { Leagues } from '../core/leagues';
 import { isFirstStart, type PriceCheckSettings, settings, type StashSearchGroup, updateSettings } from '../core/settings';
 import { updates } from '../core/updates';
@@ -89,7 +88,7 @@ const COPY_KEYS_SOURCES: Record<CopyKeysSource, string> = {
 /** The main window: settings (APT `SettingsWindow.vue`) and the host log. Pushes the host's part of the settings. */
 @Component({
   selector: 'app-settings-window',
-  imports: [ChatCommands, HotkeyInput, HotkeyList, MapModsEditor, TrPipe, TrErrorPipe],
+  imports: [ChatCommands, HotkeyInput, HotkeyList, MapModsEditor, PriceSourceSetting, TrPipe, TrErrorPipe],
   templateUrl: './settings-window.html',
 })
 export class SettingsWindow {
@@ -102,10 +101,6 @@ export class SettingsWindow {
     { value: 'eye', label: 'Eye icon' },
     { value: 'keybind', label: 'Shift + hover' },
     { value: 'always', label: 'Hover' },
-  ];
-  protected readonly readerPriceSources: Array<{ value: ReaderPriceSource; label: string }> = [
-    { value: 'exchange', label: 'Currency Exchange' },
-    { value: 'ninja', label: 'poe.ninja' },
   ];
   /** What "Import from Exiled Exchange 2" found: a summary, and Replace when there is something to take. */
   protected readonly ee2Import = signal<{ kind: 'stash' | 'map'; text: string; apply?: () => void } | null>(null);
@@ -153,16 +148,7 @@ export class SettingsWindow {
   protected readonly updates = updates;
   protected readonly version = signal('');
 
-  private readonly synced = signal<ExchangeSynced | null>(null);
-  /** When the Currency Exchange's data last came, on the user's clock. */
-  protected readonly exchangeTimes = computed(() => syncedTimes(this.synced(), settings().leagueId, interfaceLanguage()));
-
-  private readSynced(): void {
-    void exchangeSynced().then((synced) => this.synced.set(synced)).catch(() => undefined);
-  }
-
   constructor() {
-    this.readSynced();
     void host.claimStart().then((first) => {
       // A later page of this run: the user went to this game's settings.
       if (!first) return updates.resume();
@@ -183,7 +169,6 @@ export class SettingsWindow {
         this.gameActive.set(payload.game === GAME);
         this.append(`Foreground: "${payload.title}"${payload.game ? ` → ${payload.game}` : ''}`);
       }),
-      listen(EXCHANGE_SYNCED_EVENT, () => this.readSynced()),
       listen<string>('log', ({ payload }) => this.append(payload)),
       listen<boolean>('exclusive-fullscreen', ({ payload }) => this.exclusiveFullscreen.set(payload)),
       // The settings window opened from the tray: the key may have been rebound in the game since.

@@ -4,7 +4,7 @@ use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Manager};
 
-use crate::constants::{MAIN_WINDOW, TRAY_ID};
+use crate::constants::{MAIN_WINDOW, TAKEOVER_TEST, TRAY_ID};
 use crate::game::{self, Game};
 use crate::state::AppState;
 use crate::{browser, log_to_ui};
@@ -34,6 +34,10 @@ pub fn select_settings(app: &AppHandle, game: Game) {
 }
 
 fn show_window(app: &AppHandle) {
+    // The installer restarts the app through the user's shell: on their desktop, whatever desktop the test is on.
+    if TAKEOVER_TEST {
+        return;
+    }
     if let Some(window) = app.get_webview_window(MAIN_WINDOW) {
         let _ = window.show();
         let _ = window.unminimize();

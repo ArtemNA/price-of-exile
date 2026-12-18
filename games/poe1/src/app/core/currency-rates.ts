@@ -1,10 +1,11 @@
-// Currency rates from poe.ninja: the divine → chaos rate in the title bar and
-// chaos equivalents of listings priced in other currencies. The same download
-// also feeds the poe.ninja tab (`ninja-prices.ts`).
+// Currency rates: the divine → chaos rate in the title bar and chaos equivalents of listings priced in
+// other currencies. From the game's Currency Exchange where it trades enough of a currency (setting
+// `currencyPrices`), else from poe.ninja. poe.ninja's download also feeds its tab (`ninja-prices.ts`).
 
 import { computed, signal } from '@angular/core';
 import { ITEMS_ITERATOR } from '@/assets/data';
-import { POE_NINJA_BULK_TYPES, POE_NINJA_OVERVIEWS, POE_NINJA_REFRESH_MS } from '../constants';
+import { createExchange, HOUR_MS, type HostPrices } from '@shared/core/exchange';
+import { EXCHANGE_MIN_TRADED, POE_NINJA_BULK_TYPES, POE_NINJA_OVERVIEWS, POE_NINJA_REFRESH_MS } from '../constants';
 import { poeFetch } from './http';
 import { settings } from './settings';
 import { NinjaOverviews, PriceDb, priceDbFromNinja } from './ninja-prices';
@@ -22,6 +23,22 @@ export function chaosRatesFromNinja(data: NinjaOverviews): ChaosRates {
     }
   }
   return rates;
+}
+
+interface ExchangeRates {
+  /** When the newest hour they include ended, ms. */
+  until: number;
+  rates: ChaosRates;
+}
+
+/** What the exchange traded enough of, in chaos, by the item's English name. */
+export function chaosRatesFromExchange(found: HostPrices, names: Readonly<Record<string, string>>): ExchangeRates {
+  const rates = new Map<string, number>();
+  for (const [id, [chaos, traded]] of Object.entries(found.items)) {
+    const name = names[id];
+    if (name && traded >= EXCHANGE_MIN_TRADED) rates.set(name, chaos);
+  }
+  return { until: found.newest * 1000 + HOUR_MS, rates };
 }
 
 /** Mirror of Kalandra in divines, for the title bar; undefined when either rate is missing. */
@@ -54,7 +71,13 @@ export function currencyIcon(tradeTag: string): string | undefined {
 }
 
 // Module state shared by everything in one window (like settings).
-const rates = signal<ChaosRates>(new Map());
+const { exchange, request } = createExchange(chaosRatesFromExchange);
+const ninjaRates = signal<ChaosRates>(new Map());
+/** poe.ninja's rates with the exchange's over them. */
+const rates = computed<ChaosRates>(() => {
+  const own = settings().priceCheck.currencyPrices === 'exchange' ? exchange.prices() : null;
+  return own ? new Map([...ninjaRates(), ...own.rates]) : ninjaRates();
+});
 const prices = signal<PriceDb>(new Map());
 const updatedAt = signal<Date | null>(null);
 const error = signal<string | null>(null);
@@ -62,7 +85,7 @@ let league: string | undefined;
 let timer: ReturnType<typeof setInterval> | undefined;
 
 export const currencyRates = {
-  rates: rates.asReadonly(),
+  rates,
   /** Every poe.ninja price from the same download (uniques, gems, bases, maps, …). */
   prices: prices.asReadonly(),
   updatedAt: updatedAt.asReadonly(),
@@ -79,7 +102,7 @@ async function load(leagueId: string): Promise<void> {
     if (!response.ok) throw new Error(`poe.ninja: HTTP ${response.status}`);
     const data = (await response.json()) as NinjaOverviews;
     if (leagueId !== league) return;
-    rates.set(chaosRatesFromNinja(data));
+    ninjaRates.set(chaosRatesFromNinja(data));
     prices.set(priceDbFromNinja(data));
     updatedAt.set(new Date());
     error.set(null);
@@ -93,10 +116,15 @@ export function trackCurrencyRates(leagueId: string | undefined): void {
   if (leagueId === league) return;
   league = leagueId;
   clearInterval(timer);
-  rates.set(new Map());
+  ninjaRates.set(new Map());
   prices.set(new Map());
   updatedAt.set(null);
   if (!leagueId) return;
   void load(leagueId);
   timer = setInterval(() => void load(leagueId), POE_NINJA_REFRESH_MS);
+}
+
+/** Asks for the exchange's newest hours when they are out: call on every check, as nobody looks in between. */
+export function refreshExchangeRates(): void {
+  if (settings().priceCheck.currencyPrices === 'exchange') void request(league);
 }

@@ -361,27 +361,8 @@
               <span class="text-[12px] text-muted">{{ 'Point at a listing (or its eye): its item as the game shows it, with mod tiers.' | tr }}</span>
             </div>
 
-            <div class="flex flex-col gap-1.5">
-              <span class="text-bright">{{ 'Expedition prices and the rates at the top' | tr }}</span>
-              <div class="flex gap-1">
-                @for (option of readerPriceSources; track option.value) {
-                  <button class="h-8 border px-3"
-                    [class]="settings().priceCheck.readerPrices === option.value ? 'border-gold bg-selected text-gold-soft' : 'border-line-strong bg-raised hover:border-gold'"
-                    [attr.aria-pressed]="settings().priceCheck.readerPrices === option.value" [attr.data-test]="'reader-prices-' + option.value"
-                    (click)="setPriceCheck({ readerPrices: option.value })">{{ option.label | tr }}</button>
-                }
-              </div>
-              <span class="text-[12px] text-muted">{{ 'The game\'s own exchange: prices follow the last hour\'s trades. Hardly traded items take poe.ninja\'s price.' | tr }}</span>
-              @if (settings().priceCheck.readerPrices === 'exchange') {
-                <span class="text-[11px] text-muted" data-test="exchange-synced">
-                  @if (exchangeTimes(); as times) {
-                    {{ 'Last updated: {0}, with trades up to {1}' | tr: times.at : times.until }}
-                  } @else {
-                    {{ 'Not updated yet: it happens with the next price check.' | tr }}
-                  }
-                </span>
-              }
-            </div>
+            <app-price-source label="Expedition prices and the rates at the top" [value]="settings().priceCheck.readerPrices"
+              (changed)="setPriceCheck({ readerPrices: $event })" />
 
             <div class="flex flex-col gap-3">
               <label class="flex items-start gap-2.5">

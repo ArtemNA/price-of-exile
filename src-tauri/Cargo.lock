@@ -3033,6 +3033,7 @@ dependencies = [
  "tauri-plugin-updater",
  "webview2-com",
  "windows",
+ "windows-registry",
 ]
 
 [[package]]

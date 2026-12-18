@@ -1,4 +1,4 @@
-//! Item prices from the game's own Currency Exchange, for the Expedition price reader: GGG publishes
+//! Item prices from the game's own Currency Exchange, in both games: GGG publishes
 //! what was swapped for what each hour (https://www.pathofexile.com/developer/docs/reference, "Currency
 //! Exchange", a public API). The last day of the player's league is kept in a small file; only the
 //! hours missing there are fetched.
@@ -18,16 +18,13 @@ use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, Manager};
 use tauri_plugin_http::reqwest;
 
-const API: &str = "https://web.poecdn.com/api/currency-exchange/poe2";
+use crate::game::Game;
+
+const API: &str = "https://web.poecdn.com/api/currency-exchange";
 const USER_AGENT: &str = concat!(env!("CARGO_PKG_NAME"), "/", env!("CARGO_PKG_VERSION"), " (+", env!("CARGO_PKG_REPOSITORY"), ")");
-const CACHE_FILE: &str = "exchange-prices.json";
 const HOUR: u64 = 3600;
 /// Hours of history a price is made of at most.
 const HOURS: u64 = 24;
-/// Older hours are left out once this many of the item were traded in the newer ones.
-const ENOUGH_TRADED: u64 = 100;
-/// An hour's trades weigh half as much every this many hours.
-const HALF_LIFE_HOURS: f64 = 2.0;
 /// An hour is published shortly after it ends.
 const PUBLISH_DELAY: u64 = 60;
 const PARALLEL: usize = 4;
@@ -37,6 +34,41 @@ const PREFIX: &str = "Metadata/Items/";
 const EXALTED: &str = "Currency/CurrencyAddModToRare";
 const DIVINE: &str = "Currency/CurrencyModValues";
 const CHAOS: &str = "Currency/CurrencyRerollRare";
+
+/// How the prices of one game are made.
+struct Rules {
+    /// Between the API's address and the hour.
+    realm: &'static str,
+    cache_file: &'static str,
+    /// The currencies items are paid with, the dearest first; prices are in the last one.
+    money: &'static [&'static str],
+    /// Older hours are left out once this many of the item were traded in the newer ones (`WHOLE_DAY`: never).
+    enough_traded: u64,
+    /// An hour's trades weigh half as much every this many hours.
+    half_life_hours: f64,
+}
+
+const WHOLE_DAY: u64 = u64::MAX;
+
+/// Measured on each game's own data (FINDINGS F-96): in PoE 1 the last hour is more often noise than a new
+/// price, so the whole day counts; in PoE 2, in a young league, prices jump and the newest hours are right.
+const RULES: [Rules; 2] = [
+    Rules { realm: "", cache_file: "exchange-prices-poe1.json", money: &[DIVINE, CHAOS], enough_traded: WHOLE_DAY, half_life_hours: 2.0 },
+    Rules { realm: "/poe2", cache_file: "exchange-prices.json", money: &[DIVINE, CHAOS, EXALTED], enough_traded: 100, half_life_hours: 2.0 },
+];
+
+impl Rules {
+    fn of(game: Game) -> &'static Rules {
+        &RULES[game.index()]
+    }
+    /// The currency prices are in.
+    fn base(&self) -> &'static str {
+        self.money[self.money.len() - 1]
+    }
+    fn rank(&self, id: &str) -> Option<usize> {
+        self.money.iter().position(|money| *money == id)
+    }
+}
 
 #[derive(Deserialize)]
 struct Digest {
@@ -51,7 +83,7 @@ struct Market {
     volume_traded: HashMap<String, u64>,
 }
 
-/// `item_count` of `item` went for `paid_count` of `paid` (exalted, divine or chaos) in one hour.
+/// `item_count` of `item` went for `paid_count` of `paid` (one of `Rules::money`) in one hour.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 struct Trade(String, u64, String, u64);
 
@@ -65,14 +97,14 @@ struct Cache {
 #[derive(Serialize, Debug, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct Prices {
-    /// One divine and one chaos in exalted.
+    /// One divine and one chaos in the base currency (exalted in PoE 2, chaos in PoE 1).
     divine: f64,
     chaos: f64,
     /// One divine in chaos, by the trades between the two: not quite divine / chaos.
     divine_in_chaos: f64,
     /// Start of the newest hour the prices include.
     newest: u64,
-    /// By the item's id without `Metadata/Items/`: its price in exalted and how many were traded in a day.
+    /// By the item's id without `Metadata/Items/`: its price in the base currency and how many were traded in a day.
     items: HashMap<String, (f64, u64)>,
 }
 
@@ -89,10 +121,11 @@ pub struct Synced {
 /// Sent to the pages after new hours were fetched (`EXCHANGE_SYNCED_EVENT` in constants.ts).
 const SYNCED_EVENT: &str = "exchange-synced";
 
-static CACHE: Mutex<Option<Cache>> = Mutex::new(None);
+/// By `Game::index`.
+static CACHE: [Mutex<Option<Cache>>; 2] = [Mutex::new(None), Mutex::new(None)];
 
-/// The league's trades against the three main currencies.
-fn league_trades(digest: &Digest, league: &str) -> Vec<Trade> {
+/// The league's trades against the main currencies.
+fn league_trades(digest: &Digest, league: &str, rules: &Rules) -> Vec<Trade> {
     let mut trades = Vec::new();
     for market in digest.markets.iter().filter(|m| m.league == league) {
         let [a, b] = market.market_pair.as_slice() else { continue };
@@ -100,9 +133,9 @@ fn league_trades(digest: &Digest, league: &str) -> Vec<Trade> {
             let short = |id: &str| id.strip_prefix(PREFIX).unwrap_or(id).to_string();
             let count = |id: &String| market.volume_traded.get(id).copied().unwrap_or(0);
             let (item_id, paid_id) = (short(item), short(paid));
-            let money = [EXALTED, DIVINE, CHAOS].contains(&paid_id.as_str());
-            // Two main currencies once: the divine in both others, the chaos in exalted.
-            if !money || item_id == EXALTED || (item_id == CHAOS && paid_id == DIVINE) {
+            let Some(paid_rank) = rules.rank(&paid_id) else { continue };
+            // Two main currencies once: the dearer one in the cheaper.
+            if rules.rank(&item_id).is_some_and(|rank| rank > paid_rank) {
                 continue;
             }
             if count(item) > 0 && count(paid) > 0 {
@@ -130,7 +163,7 @@ fn weighted_median(mut values: Vec<(f64, f64)>) -> Option<f64> {
 /// An item's trades, read from the newest hour back.
 #[derive(Default)]
 struct Offers {
-    /// Price in exalted and weight.
+    /// Price in the base currency and weight.
     values: Vec<(f64, f64)>,
     traded: u64,
     /// The hour being read.
@@ -139,29 +172,31 @@ struct Offers {
     enough: bool,
 }
 
-/// None while no hour has the rate of both the divine and the chaos.
-fn prices(hours: &BTreeMap<u64, Vec<Trade>>) -> Option<Prices> {
+/// None while no hour has the rates of all the main currencies.
+fn prices(hours: &BTreeMap<u64, Vec<Trade>>, rules: &Rules) -> Option<Prices> {
     let newest = *hours.keys().next_back()?;
     let pair = |trades: &[Trade], id: &str, paid: &str| trades.iter().find(|t| t.0 == id && t.2 == paid).map(|t| t.3 as f64 / t.1 as f64);
-    let rate = |trades: &[Trade], id: &str| pair(trades, id, EXALTED);
+    let base = rules.base();
+    let rate = |trades: &[Trade], id: &str| if id == base { Some(1.0) } else { pair(trades, id, base) };
     let latest = |id: &str, paid: &str| hours.values().rev().find_map(|trades| pair(trades, id, paid));
-    let (divine, chaos) = (latest(DIVINE, EXALTED)?, latest(CHAOS, EXALTED)?);
+    let divine = latest(DIVINE, base)?;
+    let chaos = if base == CHAOS { 1.0 } else { latest(CHAOS, base)? };
     let divine_in_chaos = latest(DIVINE, CHAOS).unwrap_or(divine / chaos);
     let mut offers: HashMap<&str, Offers> = HashMap::new();
     for (&hour, trades) in hours.iter().rev() {
-        let weight = 0.5f64.powf((newest - hour) as f64 / HOUR as f64 / HALF_LIFE_HOURS);
+        let weight = 0.5f64.powf((newest - hour) as f64 / HOUR as f64 / rules.half_life_hours);
         // What the currency was worth in that hour: it moves a lot in a young league.
         let hour_divine = rate(trades, DIVINE).unwrap_or(divine);
         let hour_chaos = rate(trades, CHAOS).unwrap_or(chaos);
-        for Trade(item, count, paid, paid_count) in trades.iter().filter(|t| t.0 != DIVINE && t.0 != CHAOS) {
+        for Trade(item, count, paid, paid_count) in trades.iter().filter(|t| rules.rank(&t.0).is_none()) {
             let worth = match paid.as_str() {
                 DIVINE => hour_divine,
                 CHAOS => hour_chaos,
-                _ => 1.0,
+                _ => 1.0, // the base currency
             };
             let entry = offers.entry(item).or_default();
             if entry.hour != hour {
-                entry.enough = entry.traded >= ENOUGH_TRADED;
+                entry.enough = entry.traded >= rules.enough_traded;
                 entry.hour = hour;
             }
             entry.traded += count;
@@ -174,7 +209,7 @@ fn prices(hours: &BTreeMap<u64, Vec<Trade>>) -> Option<Prices> {
         .into_iter()
         .filter_map(|(id, found)| Some((id.to_string(), (weighted_median(found.values)?, found.traded))))
         .collect();
-    for (id, value) in [(EXALTED, 1.0), (DIVINE, divine), (CHAOS, chaos)] {
+    for (id, value) in [(base, 1.0), (DIVINE, divine), (CHAOS, chaos)] {
         items.insert(id.to_string(), (value, u64::from(u32::MAX)));
     }
     Some(Prices { divine, chaos, divine_in_chaos, newest, items })
@@ -185,9 +220,9 @@ fn newest_hour(now: u64) -> u64 {
     (now - PUBLISH_DELAY) / HOUR * HOUR - HOUR
 }
 
-async fn fetch_hour(client: reqwest::Client, hour: u64, league: String) -> Result<Vec<Trade>, String> {
+async fn fetch_hour(client: reqwest::Client, hour: u64, league: String, rules: &'static Rules) -> Result<Vec<Trade>, String> {
     let response = client
-        .get(format!("{API}/{hour}"))
+        .get(format!("{API}{}/{hour}", rules.realm))
         .header("Accept-Encoding", "gzip")
         .send()
         .await
@@ -208,7 +243,7 @@ async fn fetch_hour(client: reqwest::Client, hour: u64, league: String) -> Resul
     if digest.next_change_id <= hour {
         return Err("not published yet".into());
     }
-    Ok(league_trades(&digest, &league))
+    Ok(league_trades(&digest, &league, rules))
 }
 
 fn read_cache(path: &Path, league: &str) -> Cache {
@@ -227,14 +262,15 @@ fn synced_from(path: &Path) -> Option<Synced> {
 }
 
 /// When the prices were last fetched, also before a restart; None when never.
-pub fn synced(app: &AppHandle) -> Option<Synced> {
-    synced_from(&app.path().app_local_data_dir().ok()?.join(CACHE_FILE))
+pub fn synced(app: &AppHandle, game: Game) -> Option<Synced> {
+    synced_from(&app.path().app_local_data_dir().ok()?.join(Rules::of(game).cache_file))
 }
 
 /// The league's prices; fetches the hours of the last day not kept yet.
-pub async fn load(app: &AppHandle, league: String) -> Result<Prices, String> {
-    let path = app.path().app_local_data_dir().map_err(|e| e.to_string())?.join(CACHE_FILE);
-    let mut cache = CACHE.lock().unwrap().take().filter(|c| c.league == league).unwrap_or_else(|| read_cache(&path, &league));
+pub async fn load(app: &AppHandle, game: Game, league: String) -> Result<Prices, String> {
+    let rules = Rules::of(game);
+    let path = app.path().app_local_data_dir().map_err(|e| e.to_string())?.join(rules.cache_file);
+    let mut cache = CACHE[game.index()].lock().unwrap().take().filter(|c| c.league == league).unwrap_or_else(|| read_cache(&path, &league));
     let now = SystemTime::now().duration_since(UNIX_EPOCH).map_err(|e| e.to_string())?.as_secs();
     let newest = newest_hour(now);
     let oldest = newest - (HOURS - 1) * HOUR;
@@ -247,7 +283,7 @@ pub async fn load(app: &AppHandle, league: String) -> Result<Prices, String> {
         for hours in missing.chunks(PARALLEL) {
             let tasks: Vec<_> = hours
                 .iter()
-                .map(|&hour| (hour, tauri::async_runtime::spawn(fetch_hour(client.clone(), hour, league.clone()))))
+                .map(|&hour| (hour, tauri::async_runtime::spawn(fetch_hour(client.clone(), hour, league.clone(), rules))))
                 .collect();
             for (hour, task) in tasks {
                 match task.await.map_err(|e| e.to_string()).and_then(|r| r) {
@@ -273,16 +309,19 @@ pub async fn load(app: &AppHandle, league: String) -> Result<Prices, String> {
             }
             let _ = app.emit(SYNCED_EVENT, ());
         }
-        log::info!("exchange prices: {fetched} of {} hours fetched{}", missing.len(), failed.as_ref().map_or(String::new(), |e| format!(" ({e})")));
+        log::info!("exchange prices ({}): {fetched} of {} hours fetched{}", game.name(), missing.len(), failed.as_ref().map_or(String::new(), |e| format!(" ({e})")));
     }
-    let result = prices(&cache.hours);
-    *CACHE.lock().unwrap() = Some(cache);
+    let result = prices(&cache.hours, rules);
+    *CACHE[game.index()].lock().unwrap() = Some(cache);
     result.ok_or_else(|| failed.unwrap_or_else(|| format!("no trades in {league}")))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    const POE2: &Rules = &RULES[1];
+    const POE1: &Rules = &RULES[0];
 
     fn trade(item: &str, count: u64, paid: &str, paid_count: u64) -> Trade {
         Trade(item.into(), count, paid.into(), paid_count)
@@ -297,7 +336,7 @@ mod tests {
     #[test]
     fn swaps_for_one_chaos_do_not_raise_a_cheap_item() {
         let hours = BTreeMap::from([(0, hour(vec![trade("Gem", 60, EXALTED, 60), trade("Gem", 40, CHAOS, 40)]))]);
-        let found = prices(&hours).unwrap();
+        let found = prices(&hours, POE2).unwrap();
         assert_eq!(found.items["Gem"], (1.0, 100)); // the average would be 4.6
         assert_eq!((found.divine, found.chaos, found.divine_in_chaos), (200.0, 10.0, 21.0));
     }
@@ -306,7 +345,7 @@ mod tests {
     fn one_odd_trade_in_the_last_hour_does_not_set_the_price() {
         let mut hours: BTreeMap<u64, Vec<Trade>> = (0..5).map(|h| (h * HOUR, hour(vec![trade("Rune", 8, EXALTED, 160)]))).collect();
         hours.insert(5 * HOUR, hour(vec![trade("Rune", 1, EXALTED, 900)]));
-        assert_eq!(prices(&hours).unwrap().items["Rune"].0, 20.0);
+        assert_eq!(prices(&hours, POE2).unwrap().items["Rune"].0, 20.0);
     }
 
     #[test]
@@ -315,7 +354,7 @@ mod tests {
             (0, hour(vec![trade("Rune", 10, EXALTED, 100)])),
             (8 * HOUR, hour(vec![trade("Rune", 4, DIVINE, 1)])),
         ]);
-        assert_eq!(prices(&hours).unwrap().items["Rune"].0, 50.0);
+        assert_eq!(prices(&hours, POE2).unwrap().items["Rune"].0, 50.0);
     }
 
     /// Astrid's Creativity, 2026-12-18: 1 divine all day, 2.4 in the last hour.
@@ -323,7 +362,7 @@ mod tests {
     fn a_popular_item_follows_a_jump_at_once() {
         let mut hours: BTreeMap<u64, Vec<Trade>> = (0..23).map(|h| (h * HOUR, hour(vec![trade("Rune", 800, DIVINE, 800)]))).collect();
         hours.insert(23 * HOUR, hour(vec![trade("Rune", 450, DIVINE, 1080), trade("Rune", 690, CHAOS, 33120)]));
-        let found = prices(&hours).unwrap();
+        let found = prices(&hours, POE2).unwrap();
         assert_eq!(found.items["Rune"], (480.0, 23 * 800 + 450 + 690));
     }
 
@@ -337,7 +376,7 @@ mod tests {
               {"league":"B","market_pair":["Metadata/Items/Rune","Metadata/Items/Currency/CurrencyModValues"],"volume_traded":{"Metadata/Items/Rune":9,"Metadata/Items/Currency/CurrencyModValues":9}}]}"#,
         )
         .unwrap();
-        assert_eq!(league_trades(&digest, "A"), vec![trade("Rune", 4, DIVINE, 2)]);
+        assert_eq!(league_trades(&digest, "A", POE2), vec![trade("Rune", 4, DIVINE, 2)]);
     }
 
     #[test]
@@ -356,7 +395,35 @@ mod tests {
 
     #[test]
     fn no_prices_without_the_rates() {
-        assert!(prices(&BTreeMap::from([(0, vec![trade("Rune", 1, EXALTED, 5)])])).is_none());
+        assert!(prices(&BTreeMap::from([(0, vec![trade("Rune", 1, EXALTED, 5)])]), POE2).is_none());
+    }
+
+    /// The same trades: PoE 2 takes the last hour's price once enough were traded in it, PoE 1 the day's.
+    #[test]
+    fn poe1_does_not_jump_after_one_busy_hour() {
+        let money = |trades: Vec<Trade>| hour(trades);
+        let mut hours: BTreeMap<u64, Vec<Trade>> = (0..4).map(|h| (h * HOUR, money(vec![trade("Rune", 900, CHAOS, 9000)]))).collect();
+        hours.insert(4 * HOUR, money(vec![trade("Rune", 120, CHAOS, 2400)]));
+        assert_eq!(prices(&hours, POE1).unwrap().items["Rune"].0, 10.0);
+        assert_eq!(prices(&hours, POE2).unwrap().items["Rune"].0, 200.0); // 20 chaos at 10 exalted
+    }
+
+    /// PoE 1 counts in chaos; the exalted is an item like any other there.
+    #[test]
+    fn poe1_prices_are_in_chaos() {
+        let digest: Digest = serde_json::from_str(
+            r#"{"next_change_id":7200,"markets":[
+              {"league":"A","market_pair":["Metadata/Items/Currency/CurrencyRerollRare","Metadata/Items/Currency/CurrencyModValues"],"volume_traded":{"Metadata/Items/Currency/CurrencyRerollRare":1500,"Metadata/Items/Currency/CurrencyModValues":10}},
+              {"league":"A","market_pair":["Metadata/Items/Currency/CurrencyAddModToRare","Metadata/Items/Currency/CurrencyRerollRare"],"volume_traded":{"Metadata/Items/Currency/CurrencyAddModToRare":10,"Metadata/Items/Currency/CurrencyRerollRare":80}},
+              {"league":"A","market_pair":["Metadata/Items/Currency/CurrencyAddModToRare","Metadata/Items/Rune"],"volume_traded":{"Metadata/Items/Currency/CurrencyAddModToRare":5,"Metadata/Items/Rune":5}},
+              {"league":"A","market_pair":["Metadata/Items/Rune","Metadata/Items/Currency/CurrencyModValues"],"volume_traded":{"Metadata/Items/Rune":4,"Metadata/Items/Currency/CurrencyModValues":2}}]}"#,
+        )
+        .unwrap();
+        let trades = league_trades(&digest, "A", POE1);
+        assert_eq!(trades, vec![trade(DIVINE, 10, CHAOS, 1500), trade(EXALTED, 10, CHAOS, 80), trade("Rune", 4, DIVINE, 2)]);
+        let found = prices(&BTreeMap::from([(0, trades)]), POE1).unwrap();
+        assert_eq!((found.divine, found.chaos, found.divine_in_chaos), (150.0, 1.0, 150.0));
+        assert_eq!((found.items[EXALTED].0, found.items["Rune"].0, found.items[CHAOS].0), (8.0, 75.0, 1.0));
     }
 
     #[test]
@@ -370,22 +437,23 @@ mod tests {
 mod live {
     use super::*;
 
-    /// Asks GGG for the last day: `cargo test live_day -- --ignored --nocapture` (EXCHANGE_OUT: a file for the prices).
+    /// Asks GGG for the last day: `cargo test live_day -- --ignored --nocapture` (EXCHANGE_GAME: poe1 or poe2; EXCHANGE_OUT: a file for the prices).
     #[test]
     #[ignore = "network"]
     fn live_day() {
         let league = std::env::var("EXCHANGE_LEAGUE").expect("EXCHANGE_LEAGUE");
+        let rules = &RULES[usize::from(std::env::var("EXCHANGE_GAME").as_deref() != Ok("poe1"))];
         let newest = newest_hour(SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_secs());
         let client = reqwest::Client::builder().user_agent(USER_AGENT).timeout(TIMEOUT).build().unwrap();
         let started = std::time::Instant::now();
         let mut hours = BTreeMap::new();
         for chunk in (0..HOURS).map(|i| newest - i * HOUR).collect::<Vec<_>>().chunks(PARALLEL) {
-            let tasks: Vec<_> = chunk.iter().map(|&h| (h, tauri::async_runtime::spawn(fetch_hour(client.clone(), h, league.clone())))).collect();
+            let tasks: Vec<_> = chunk.iter().map(|&h| (h, tauri::async_runtime::spawn(fetch_hour(client.clone(), h, league.clone(), rules)))).collect();
             for (hour, task) in tasks {
                 hours.insert(hour, tauri::async_runtime::block_on(task).unwrap().unwrap());
             }
         }
-        let found = prices(&hours).unwrap();
+        let found = prices(&hours, rules).unwrap();
         println!("{} hours in {:?}, {} items, divine {}, chaos {}", hours.len(), started.elapsed(), found.items.len(), found.divine, found.chaos);
         println!("cache {} bytes", serde_json::to_vec(&Cache { league, hours }).unwrap().len());
         if let Ok(path) = std::env::var("EXCHANGE_OUT") {

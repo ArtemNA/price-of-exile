@@ -24,6 +24,7 @@ import { GAMES, type Game } from '@shared/game';
 import { pushHostConfig } from '../core/host-config';
 import { ChatCommands } from '@shared/settings/chat-commands';
 import { HotkeyList, type HotkeyRow } from '@shared/settings/hotkey-list';
+import { PriceSourceSetting } from '@shared/settings/price-source';
 import { tr, TrPipe } from '../core/i18n';
 import { Leagues } from '../core/leagues';
 import { isFirstStart, type PriceCheckSettings, settings, type StashSearchGroup, updateSettings } from '../core/settings';
@@ -71,7 +72,7 @@ const HOTKEYS: readonly HotkeyRow[] = [
 /** The main window: settings (APT `SettingsWindow.vue`) and the host log. Pushes the host's part of the settings. */
 @Component({
   selector: 'app-settings-window',
-  imports: [ChatCommands, HotkeyInput, HotkeyList, MapModsEditor, TrPipe],
+  imports: [ChatCommands, HotkeyInput, HotkeyList, MapModsEditor, PriceSourceSetting, TrPipe],
   templateUrl: './settings-window.html',
 })
 export class SettingsWindow {

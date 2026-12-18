@@ -1,5 +1,6 @@
 import type { MapCheckConfig } from '@/web/map-check/common';
 import {
+  type CurrencyPriceSource,
   DEFAULT_CHAT_COMMANDS,
   DEFAULT_GAME_TITLE,
   DEFAULT_HOTKEYS,
@@ -21,6 +22,8 @@ import { createSettingsStore } from '@shared/core/settings-store';
 
 /** Price check options the user can change (APT `PriceCheckWidget`, the subset ported so far). */
 export interface PriceCheckSettings {
+  /** Where currency rates and prices come from (core/currency-rates.ts). */
+  currencyPrices: CurrencyPriceSource;
   searchStatRange: number;
   merchantOnly: boolean;
   collapseListings: 'api' | 'app';
@@ -82,6 +85,7 @@ export interface Settings {
 
 export function defaultSettings(): Settings {
   const {
+    currencyPrices,
     searchStatRange,
     merchantOnly,
     collapseListings,
@@ -105,6 +109,7 @@ export function defaultSettings(): Settings {
     commands: DEFAULT_CHAT_COMMANDS.map((command) => ({ ...command })),
     stashSearch: structuredClone(DEFAULT_STASH_SEARCH),
     priceCheck: {
+      currencyPrices,
       searchStatRange,
       merchantOnly,
       collapseListings,

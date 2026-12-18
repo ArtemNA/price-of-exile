@@ -2,6 +2,7 @@ mod browser;
 mod chat;
 mod clipboard;
 mod constants;
+mod exchange;
 mod game;
 mod hotkeys;
 mod platform;
@@ -10,6 +11,7 @@ mod popup;
 mod shortcuts;
 mod stash;
 mod state;
+mod takeover;
 mod test_instance;
 mod toast;
 mod card;
@@ -24,7 +26,7 @@ use constants::{
     MAIN_WINDOW,
 };
 use game::Game;
-use poe2::{exchange, game_config, reader, runes, test_trigger};
+use poe2::{game_config, reader, runes, test_trigger};
 use platform::ForegroundInfo;
 use state::AppState;
 
@@ -351,16 +353,20 @@ fn reader_hide(app: AppHandle) {
     reader::hide(&app);
 }
 
-/// Item prices from the game's Currency Exchange, for the price reader.
+/// Item prices from the game's Currency Exchange.
 #[tauri::command]
-async fn exchange_prices(app: AppHandle, league: String) -> Result<exchange::Prices, String> {
-    exchange::load(&app, league).await
+async fn exchange_prices(app: AppHandle, game: Game, league: String) -> Result<exchange::Prices, String> {
+    // A test with saved answers asks no site (`test_fetch`): poe.ninja's saved prices show.
+    if test_instance::dir().is_some() {
+        return Err("no saved answer".into());
+    }
+    exchange::load(&app, game, league).await
 }
 
 /// When those prices were last fetched, for the settings window.
 #[tauri::command]
-async fn exchange_synced(app: AppHandle) -> Option<exchange::Synced> {
-    exchange::synced(&app)
+async fn exchange_synced(app: AppHandle, game: Game) -> Option<exchange::Synced> {
+    exchange::synced(&app, game)
 }
 
 /// Exiled Exchange 2's settings file (`%APPDATA%\exiled-exchange-2\apt-data\config.json`), for the
@@ -522,10 +528,12 @@ fn stash_search(app: AppHandle, text: String) -> Result<(), String> {
 pub fn run() {
     // Before the windows exist: their pages ask for it as soon as they load.
     let poe2_test = cfg!(debug_assertions) && std::env::var(ENV_TEST_INSTANCE).is_ok_and(|v| v == "1");
-    if test_instance::dir().is_some() || poe2_test {
+    if test_instance::dir().is_some() || poe2_test || constants::TAKEOVER_TEST {
         platform::set_test_instance();
     }
     let mut context = tauri::generate_context!();
+    // The settings of the separate PoE 2 app, before any page reads them.
+    let takeover = takeover::prepare(&context.config().identifier);
     let game = game::set_start_pages(context.config_mut());
     tauri::Builder::default()
         // First: a second launch only brings up the settings of the running one.
@@ -591,20 +599,25 @@ pub fn run() {
         ])
         .setup(move |app| {
             let identifier = &app.config().identifier;
-            if cfg!(debug_assertions) && !identifier.ends_with(DEV_IDENTIFIER_SUFFIX) {
+            if cfg!(debug_assertions) && !constants::TAKEOVER_TEST && !identifier.ends_with(DEV_IDENTIFIER_SUFFIX) {
                 return Err(format!(
                     "debug build with the release identifier {identifier}: start it with `npm run dev`, so it does not use the settings of an installed release"
                 )
                 .into());
             }
-            // An install updated from "PoE Trade Overlay": its shortcuts still start the old exe.
-            if !cfg!(debug_assertions) && !is_portable() {
-                std::thread::spawn(|| {
+            for note in takeover.iter().flat_map(|takeover| &takeover.notes) {
+                log::info!("{note}");
+            }
+            // An install updated from an older app ("PoE Trade Overlay", the separate PoE 2 app): its
+            // shortcuts still start the old exe, and the PoE 2 app is still installed.
+            if let Some(takeover) = takeover.filter(|_| !is_portable()) {
+                std::thread::spawn(move || {
                     if let Ok(exe) = std::env::current_exe() {
                         for old in shortcuts::migrate(&exe) {
                             log::info!("Shortcut {} now starts {}", old.display(), exe.display());
                         }
                     }
+                    takeover::finish(&takeover);
                 });
             }
             let handle = app.handle().clone();

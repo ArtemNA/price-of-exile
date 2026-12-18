@@ -1,7 +1,7 @@
 import { afterNextRender, Component, computed, DestroyRef, effect, ElementRef, inject, Injector, signal, viewChild } from '@angular/core';
 import { listen } from '@tauri-apps/api/event';
 import { parseClipboard, type ParsedItem } from '@/parser';
-import { trackCurrencyRates } from '../core/currency-rates';
+import { refreshExchangeRates, trackCurrencyRates } from '../core/currency-rates';
 import { loadI18n, t, tr, TrPipe } from '../core/i18n';
 import { Leagues } from '../core/leagues';
 import { settings, updateSettings } from '../core/settings';
@@ -111,6 +111,7 @@ export class PopupWindow {
       this.target.set(payload.target);
       this.fitting.set(payload.target !== 'price-check');
       void this.leagues.refreshIfOld();
+      refreshExchangeRates();
       if (payload.target === 'stash-search') {
         afterNextRender(() => this.fit(), { injector: this.injector });
         return;

@@ -66,10 +66,18 @@ pub const TRAY_ID: &str = "main";
 pub const INSTALLER_UNINSTALLER: &str = "uninstall.exe";
 /// Before 0.1.2 the app was "PoE Trade Overlay" and installed into its own folder, so an update
 /// to Price of Exile left the Start menu and desktop shortcuts on the old exe (FINDINGS F-56).
-/// Shortcuts with this name that start this exe are moved to the current one.
-pub const OLD_SHORTCUT_FILE: &str = "PoE Trade Overlay.lnk";
-pub const OLD_EXE_FILE: &str = "poe-trade-overlay.exe";
-pub const SHORTCUT_FILE: &str = "Price of Exile.lnk";
+/// Shortcuts with these names that start these exes are moved to the current one.
+pub const OLD_SHORTCUTS: [(&str, &str); 2] = [("PoE Trade Overlay.lnk", "poe-trade-overlay.exe"), (OLD_GAME2_SHORTCUT, OLD_GAME2_EXE)];
+pub const SHORTCUT_FILE: &str = if TAKEOVER_TEST { "ZZ Trial One.lnk" } else { "Price of Exile.lnk" };
+
+/// A build that tests the takeover (`takeover.rs`, tools/takeover.ps1): it knows only the throwaway apps'
+/// names, so it cannot touch the real ones. Set when compiling, so no environment can turn it on later.
+pub const TAKEOVER_TEST: bool = option_env!("POE_TAKEOVER_TEST").is_some();
+/// The separate PoE 2 app before the joint one.
+pub const OLD_GAME2_PRODUCT: &str = if TAKEOVER_TEST { "ZZ Trial Two" } else { "Price of Exile 2" };
+pub const OLD_GAME2_EXE: &str = if TAKEOVER_TEST { "zz-trial-two.exe" } else { "price-of-exile-2.exe" };
+pub const OLD_GAME2_SHORTCUT: &str = if TAKEOVER_TEST { "ZZ Trial Two.lnk" } else { "Price of Exile 2.lnk" };
+pub const OLD_GAME2_IDENTIFIER: &str = if TAKEOVER_TEST { "com.artemna.zz-merge-trial.two" } else { "com.artemna.price-of-exile-2" };
 /// Start message in the screen corner: label, gap to the work area edge, how long it stays.
 pub const TOAST_WINDOW: &str = "toast";
 pub const TOAST_MARGIN_LOGICAL: f64 = 16.0;

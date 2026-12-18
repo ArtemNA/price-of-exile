@@ -564,6 +564,10 @@ pub fn focus(raw: RawHwnd) -> bool {
 }
 
 pub fn show_no_activate(raw: RawHwnd, rect: Rect) {
+    // A takeover test may run on the user's desktop (`tray::show_window`): nothing of it shows.
+    if crate::constants::TAKEOVER_TEST {
+        return;
+    }
     unsafe {
         let _ = SetWindowPos(
             hwnd(raw),

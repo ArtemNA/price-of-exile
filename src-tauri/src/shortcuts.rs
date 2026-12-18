@@ -1,5 +1,5 @@
-//! Moves the Start menu and desktop shortcuts of the old "PoE Trade Overlay" install to this exe
-//! (FINDINGS F-56). The rename to Price of Exile made the installer use a new folder, so the
+//! Moves the Start menu and desktop shortcuts of the old installs to this exe: "PoE Trade Overlay"
+//! (FINDINGS F-56) and the separate "Price of Exile 2" app (`takeover.rs`; an update creates no shortcuts). The rename to Price of Exile made the installer use a new folder, so the
 //! updater started the new app but the shortcuts kept starting the old one.
 
 use std::path::{Path, PathBuf};
@@ -15,7 +15,7 @@ use windows::Win32::UI::Shell::{
 };
 use windows::core::{HSTRING, Interface, PWSTR};
 
-use crate::constants::{OLD_EXE_FILE, OLD_SHORTCUT_FILE, SHORTCUT_FILE};
+use crate::constants::{OLD_SHORTCUTS, SHORTCUT_FILE};
 
 /// The user's Start menu programs folder and desktop.
 fn shortcut_dirs() -> Vec<PathBuf> {
@@ -42,20 +42,22 @@ pub fn migrate_in(dirs: &[PathBuf], exe: &Path) -> Vec<PathBuf> {
     let _ = unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED) };
     let mut moved = Vec::new();
     for dir in dirs {
-        let old = dir.join(OLD_SHORTCUT_FILE);
-        if !old.exists() {
-            continue;
-        }
-        match migrate_one(&old, &dir.join(SHORTCUT_FILE), exe) {
-            Ok(true) => moved.push(old),
-            Ok(false) => {}
-            Err(e) => log::warn!("Shortcut {} not moved: {e}", old.display()),
+        for (name, old_exe) in OLD_SHORTCUTS {
+            let old = dir.join(name);
+            if !old.exists() {
+                continue;
+            }
+            match migrate_one(&old, old_exe, &dir.join(SHORTCUT_FILE), exe) {
+                Ok(true) => moved.push(old),
+                Ok(false) => {}
+                Err(e) => log::warn!("Shortcut {} not moved: {e}", old.display()),
+            }
         }
     }
     moved
 }
 
-fn migrate_one(old: &Path, new: &Path, exe: &Path) -> windows::core::Result<bool> {
+fn migrate_one(old: &Path, old_exe: &str, new: &Path, exe: &Path) -> windows::core::Result<bool> {
     unsafe {
         let link: IShellLinkW = CoCreateInstance(&ShellLink, None, CLSCTX_INPROC_SERVER)?;
         let file: IPersistFile = link.cast()?;
@@ -68,7 +70,7 @@ fn migrate_one(old: &Path, new: &Path, exe: &Path) -> windows::core::Result<bool
         // Someone else's shortcut with the same name: leave it.
         if !target
             .to_lowercase()
-            .ends_with(&OLD_EXE_FILE.to_lowercase())
+            .ends_with(&format!("\\{old_exe}").to_lowercase())
         {
             return Ok(false);
         }
@@ -125,25 +127,47 @@ mod tests {
         std::fs::create_dir_all(&ours).unwrap();
         std::fs::create_dir_all(&theirs).unwrap();
         make_link(
-            &ours.join(OLD_SHORTCUT_FILE),
+            &ours.join(OLD_SHORTCUTS[0].0),
             r"C:\Users\x\AppData\Local\PoE Trade Overlay\poe-trade-overlay.exe",
         );
         make_link(
-            &theirs.join(OLD_SHORTCUT_FILE),
+            &theirs.join(OLD_SHORTCUTS[0].0),
             r"C:\Tools\something-else.exe",
         );
         let exe = PathBuf::from(r"C:\Users\x\AppData\Local\Price of Exile\price-of-exile.exe");
 
         let moved = migrate_in(&[ours.clone(), theirs.clone(), root.join("missing")], &exe);
 
-        assert_eq!(moved, vec![ours.join(OLD_SHORTCUT_FILE)]);
-        assert!(!ours.join(OLD_SHORTCUT_FILE).exists());
+        assert_eq!(moved, vec![ours.join(OLD_SHORTCUTS[0].0)]);
+        assert!(!ours.join(OLD_SHORTCUTS[0].0).exists());
         assert_eq!(
             link_target(&ours.join(SHORTCUT_FILE)),
             exe.to_string_lossy()
         );
-        assert!(theirs.join(OLD_SHORTCUT_FILE).exists());
+        assert!(theirs.join(OLD_SHORTCUTS[0].0).exists());
         assert!(!theirs.join(SHORTCUT_FILE).exists());
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// Only PoE 2 was installed: its shortcut becomes this app's. With both, PoE 1's stays and PoE 2's goes.
+    #[test]
+    fn takes_over_the_shortcuts_of_the_poe2_app() {
+        let root = std::env::temp_dir().join(format!("poe2-shortcuts-{}", std::process::id()));
+        let (only, both) = (root.join("only"), root.join("both"));
+        std::fs::create_dir_all(&only).unwrap();
+        std::fs::create_dir_all(&both).unwrap();
+        let (name, old_exe) = OLD_SHORTCUTS[1];
+        for dir in [&only, &both] {
+            make_link(&dir.join(name), &format!(r"C:\Users\x\AppData\Local\Price of Exile 2\{old_exe}"));
+        }
+        let exe = PathBuf::from(r"C:\Users\x\AppData\Local\Price of Exile\price-of-exile.exe");
+        make_link(&both.join(SHORTCUT_FILE), &exe.to_string_lossy());
+
+        assert_eq!(migrate_in(&[only.clone(), both.clone()], &exe).len(), 2);
+        for dir in [&only, &both] {
+            assert!(!dir.join(name).exists());
+            assert_eq!(link_target(&dir.join(SHORTCUT_FILE)), exe.to_string_lossy());
+        }
         let _ = std::fs::remove_dir_all(&root);
     }
 }
