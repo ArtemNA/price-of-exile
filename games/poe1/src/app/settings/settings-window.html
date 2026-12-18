@@ -83,6 +83,7 @@
                 }
               </div>
               <span class="text-[12px] text-muted">{{ 'The language your game runs in: the overlay reads the items it copies and searches the trade site {0}.' | tr: tradeSite() }}</span>
+              <app-other-game setting="language" />
               @if (settings().language !== 'en') {
                 <label class="mt-1 flex items-center gap-2">
                   <input type="checkbox" class="accent-gold" [checked]="settings().useIntlSite" (change)="setUseIntlSite($any($event.target).checked)" />
@@ -121,12 +122,15 @@
               }
             </div>
 
-            <label class="flex flex-col gap-1.5">
-              <span class="text-bright">{{ 'Account name' | tr }}</span>
-              <input #account class="h-8 border border-line-strong bg-well px-2 text-bright outline-none focus:border-gold"
-                placeholder="Name#1234" [value]="settings().accountName" (blur)="setAccountName(account.value)" (keydown.enter)="setAccountName(account.value)" />
-              <span class="text-[12px] text-muted">{{ 'Your own listings are marked in the price check.' | tr }}</span>
-            </label>
+            <div class="flex flex-col gap-1.5">
+              <label class="flex flex-col gap-1.5">
+                <span class="text-bright">{{ 'Account name' | tr }}</span>
+                <input #account class="h-8 border border-line-strong bg-well px-2 text-bright outline-none focus:border-gold"
+                  placeholder="Name#1234" [value]="settings().accountName" (blur)="setAccountName(account.value)" (keydown.enter)="setAccountName(account.value)" />
+                <span class="text-[12px] text-muted">{{ 'Your own listings are marked in the price check.' | tr }}</span>
+              </label>
+              <app-other-game setting="accountName" />
+            </div>
           </div>
         }
 
@@ -281,6 +285,7 @@
                   (keydown.enter)="setStatRange(range.value)" />
                 <span class="text-muted">{{ '% of each roll; 0 searches the exact value (0–{0})' | tr: statRangeMax }}</span>
               </div>
+              <app-other-game setting="searchStatRange" />
             </div>
 
             <div class="flex flex-col gap-1.5">
@@ -293,10 +298,14 @@
                     (click)="setPriceCheck({ defaultCurrency: option.value })">{{ option.value ? option.label : ('Any currency' | tr) }}</button>
                 }
               </div>
+              <app-other-game setting="defaultCurrency" />
             </div>
 
-            <app-price-source label="Currency rates and prices" [value]="settings().priceCheck.currencyPrices"
-              (changed)="setPriceCheck({ currencyPrices: $event })" />
+            <div class="flex flex-col gap-1.5">
+              <app-price-source label="Currency rates and prices" [hint]="'The game\'s own exchange: prices follow the day\'s trades, the last hours count most. Hardly traded items take poe.ninja\'s price.'" [value]="settings().priceCheck.currencyPrices"
+                (changed)="setPriceCheck({ currencyPrices: $event })" />
+              <app-other-game setting="prices" />
+            </div>
 
             <div class="flex flex-col gap-3">
               <label class="flex items-start gap-2.5">
@@ -305,18 +314,24 @@
                 <span class="flex flex-col"><span class="text-bright">{{ 'Instant buyout only' | tr }}</span>
                   <span class="text-[12px] text-muted">{{ 'Listings in merchant tabs; turn off to include offers you have to whisper for.' | tr }}</span></span>
               </label>
-              <label class="flex items-start gap-2.5">
-                <input type="checkbox" class="mt-0.5 accent-gold" [checked]="settings().priceCheck.smartInitialSearch"
-                  (change)="setPriceCheck({ smartInitialSearch: $any($event.target).checked })" />
-                <span class="flex flex-col"><span class="text-bright">{{ 'Search right away' | tr }}</span>
-                  <span class="text-[12px] text-muted">{{ 'For uniques, currency, gems and other items whose price rarely needs filter changes.' | tr }}</span></span>
-              </label>
-              <label class="flex items-start gap-2.5">
-                <input type="checkbox" class="mt-0.5 accent-gold" [checked]="settings().priceCheck.activateStockFilter"
-                  (change)="setPriceCheck({ activateStockFilter: $any($event.target).checked })" />
-                <span class="flex flex-col"><span class="text-bright">{{ 'Always select the "Stock" filter' | tr }}</span>
-                  <span class="text-[12px] text-muted">{{ 'For stacks: only sellers with at least as many as you hover.' | tr }}</span></span>
-              </label>
+              <div class="flex flex-col gap-1">
+                <label class="flex items-start gap-2.5">
+                  <input type="checkbox" class="mt-0.5 accent-gold" [checked]="settings().priceCheck.smartInitialSearch"
+                    (change)="setPriceCheck({ smartInitialSearch: $any($event.target).checked })" />
+                  <span class="flex flex-col"><span class="text-bright">{{ 'Search right away' | tr }}</span>
+                    <span class="text-[12px] text-muted">{{ 'For uniques, currency, gems and other items whose price rarely needs filter changes.' | tr }}</span></span>
+                </label>
+                <app-other-game class="pl-6" setting="smartInitialSearch" />
+              </div>
+              <div class="flex flex-col gap-1">
+                <label class="flex items-start gap-2.5">
+                  <input type="checkbox" class="mt-0.5 accent-gold" [checked]="settings().priceCheck.activateStockFilter"
+                    (change)="setPriceCheck({ activateStockFilter: $any($event.target).checked })" />
+                  <span class="flex flex-col"><span class="text-bright">{{ 'Always select the "Stock" filter' | tr }}</span>
+                    <span class="text-[12px] text-muted">{{ 'For stacks: only sellers with at least as many as you hover.' | tr }}</span></span>
+                </label>
+                <app-other-game class="pl-6" setting="activateStockFilter" />
+              </div>
               <div class="flex flex-col gap-2 border border-line bg-well px-2.5 py-2">
                 <label class="flex items-start gap-2.5">
                   <input type="checkbox" class="mt-0.5 accent-gold" [checked]="settings().priceCheck.builtinBrowser"
@@ -325,14 +340,18 @@
                     <span class="text-[12px] text-muted">{{ 'Trade requests go through a pathofexile.com window, with your login and the Cloudflare check passed there.' | tr }}
                       {{ 'Logging in may slightly lower how many requests per minute you get, but allows more complex searches.' | tr }} {{ 'Trade links open there too.' | tr }}</span></span>
                 </label>
+                <app-other-game class="pl-6" setting="builtinBrowser" />
                 <button class="h-7 self-start border border-line-strong bg-raised px-3 hover:border-gold" (click)="openBrowser()">{{ 'Open the browser to log in' | tr }}</button>
               </div>
-              <label class="flex items-start gap-2.5">
-                <input type="checkbox" class="mt-0.5 accent-gold" [checked]="settings().priceCheck.collapseListings === 'app'"
-                  (change)="setPriceCheck({ collapseListings: $any($event.target).checked ? 'app' : 'api' })" />
-                <span class="flex flex-col"><span class="text-bright">{{ 'Show how many listings a seller has' | tr }}</span>
-                  <span class="text-[12px] text-muted">{{ 'Asks the trade site for more results, so the rate limit is reached sooner.' | tr }}</span></span>
-              </label>
+              <div class="flex flex-col gap-1">
+                <label class="flex items-start gap-2.5">
+                  <input type="checkbox" class="mt-0.5 accent-gold" [checked]="settings().priceCheck.collapseListings === 'app'"
+                    (change)="setPriceCheck({ collapseListings: $any($event.target).checked ? 'app' : 'api' })" />
+                  <span class="flex flex-col"><span class="text-bright">{{ 'Show how many listings a seller has' | tr }}</span>
+                    <span class="text-[12px] text-muted">{{ 'Asks the trade site for more results, so the rate limit is reached sooner.' | tr }}</span></span>
+                </label>
+                <app-other-game class="pl-6" setting="collapseListings" />
+              </div>
               <!-- A div, not a label: a label as wide as the column turned clicks beside the open list into
                    clicks on the select, so the list opened again instead of closing. -->
               <div class="flex flex-col gap-1">
@@ -345,6 +364,7 @@
                   <option value="off">{{ 'Never' | tr }}</option>
                 </select>
                 <span class="text-[12px] text-muted">{{ 'A card of the listed item, as in the game, beside the price check.' | tr }}</span>
+                <app-other-game setting="listingCard" />
               </div>
             </div>
           </div>

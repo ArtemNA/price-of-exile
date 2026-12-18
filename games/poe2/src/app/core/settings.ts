@@ -286,4 +286,4 @@ function upgradeStashSearch(groups: StashSearchGroup[]): StashSearchGroup[] {
   }));
 }
 
-export const { settings, updateSettings, initSettings, isFirstStart } = createSettingsStore<Settings>(defaultSettings(), upgradeSettings);
+export const { settings, updateSettings, otherGame, editBothGames, initSettings, isFirstStart } = createSettingsStore<Settings>(defaultSettings(), upgradeSettings);

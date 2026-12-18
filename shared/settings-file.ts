@@ -81,21 +81,70 @@ export function applyChange(current: object, game: Game, change: { game: Game; c
   return joinSettings({ common: change.common, [game]: own }, game);
 }
 
-interface Own {
-  hotkeys: Dict;
-  commands: unknown[];
-  hotkeyOverrides?: Dict;
-  commandsOverride?: unknown[];
+/** The file after a change that concerns both games (the settings page writes it whole, `SettingsStore.edit`). */
+export type FileEdit = (file: SettingsFile) => SettingsFile;
+
+const otherGame = (game: Game): Game => (game === 'poe1' ? 'poe2' : 'poe1');
+const without = (from: Dict, key: string): Dict | undefined => {
+  const { [key]: _, ...rest } = from;
+  return Object.keys(rest).length ? rest : undefined;
+};
+
+/** `path` ("priceCheck.searchStatRange") of a game's own part set to `value`; a game never opened is left alone. */
+export function withSetting(game: Game, path: string, value: unknown): FileEdit {
+  return (file) => {
+    const own = dict(file[game]);
+    if (!own) return file;
+    const [first, ...rest] = path.split('.');
+    const set = (into: Dict, [key, ...deeper]: string[]): Dict => ({ ...into, [key]: deeper.length ? set(dict(into[key]) ?? {}, deeper) : value });
+    return { ...file, [game]: set(own, [first, ...rest]) };
+  };
 }
 
-/** The change that makes `action`'s hotkey this game's own (starting from the shared one) or shared again. */
-export function withOwnHotkey(settings: Pick<Own, 'hotkeys' | 'hotkeyOverrides'>, action: string, own: boolean): Pick<Own, 'hotkeyOverrides'> {
-  const { [action]: _, ...others } = settings.hotkeyOverrides ?? {};
-  const overrides = own ? { ...others, [action]: settings.hotkeys[action] ?? null } : others;
-  return { hotkeyOverrides: Object.keys(overrides).length ? overrides : undefined };
+/** One hotkey for both games: shared, neither game's own any more. */
+export function withSameHotkey(action: string, hotkey: string | null): FileEdit {
+  return (file) => {
+    const common = commonOf(file);
+    const next: SettingsFile = { ...file, common: { ...common, hotkeys: { ...dict(common['hotkeys']), [action]: hotkey } } };
+    for (const game of ['poe1', 'poe2'] as const) {
+      const own = dict(file[game]);
+      const overrides = dict(own?.['hotkeyOverrides']);
+      if (own && overrides && action in overrides) next[game] = { ...own, hotkeyOverrides: without(overrides, action) };
+    }
+    return next;
+  };
 }
 
-/** The same for the chat commands, which are shared or own as a whole list. */
-export function withOwnCommands(settings: Pick<Own, 'commands'>, own: boolean): Pick<Own, 'commandsOverride'> {
-  return { commandsOverride: own ? settings.commands : undefined };
+/** A hotkey just changed for both games is kept by `game` only: the other goes back to `previous`. */
+export function withOwnHotkey(game: Game, action: string, hotkey: string | null, previous: string | null): FileEdit {
+  return (file) => {
+    const common = commonOf(file);
+    const own = dict(file[game]) ?? {};
+    return {
+      ...file,
+      common: { ...common, hotkeys: { ...dict(common['hotkeys']), [action]: previous } },
+      [game]: { ...own, hotkeyOverrides: { ...dict(own['hotkeyOverrides']), [action]: hotkey } },
+    };
+  };
+}
+
+/** The same two for the chat commands, which are shared or own as a whole list. */
+export function withSameCommands(commands: unknown[]): FileEdit {
+  return (file) => {
+    const next: SettingsFile = { ...file, common: { ...commonOf(file), commands } };
+    for (const game of ['poe1', 'poe2'] as const) {
+      const own = dict(file[game]);
+      if (own?.['commandsOverride']) next[game] = without(own, 'commandsOverride');
+    }
+    return next;
+  };
+}
+export function withOwnCommands(game: Game, commands: unknown[], previous: unknown[]): FileEdit {
+  return (file) => ({ ...file, common: { ...commonOf(file), commands: previous }, [game]: { ...dict(file[game]), commandsOverride: commands } });
+}
+
+/** The other game's settings as its page sees them (not upgraded); null while that game was never opened here. */
+export function otherSettings(file: SettingsFile, game: Game): Dict | null {
+  const other = otherGame(game);
+  return dict(file[other]) ? (joinSettings(file, other) ?? null) : null;
 }

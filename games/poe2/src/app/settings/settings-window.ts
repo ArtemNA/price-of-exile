@@ -30,6 +30,7 @@ import { GAMES, type Game } from '@shared/game';
 import { TrErrorPipe, TrPipe, tr } from '../core/i18n';
 import { ChatCommands } from '@shared/settings/chat-commands';
 import { HotkeyList, type HotkeyRow } from '@shared/settings/hotkey-list';
+import { OtherGame } from '@shared/settings/other-game';
 import { PriceSourceSetting } from '@shared/settings/price-source';
 import { Leagues } from '../core/leagues';
 import { isFirstStart, type PriceCheckSettings, settings, type StashSearchGroup, updateSettings } from '../core/settings';
@@ -88,7 +89,7 @@ const COPY_KEYS_SOURCES: Record<CopyKeysSource, string> = {
 /** The main window: settings (APT `SettingsWindow.vue`) and the host log. Pushes the host's part of the settings. */
 @Component({
   selector: 'app-settings-window',
-  imports: [ChatCommands, HotkeyInput, HotkeyList, MapModsEditor, PriceSourceSetting, TrPipe, TrErrorPipe],
+  imports: [ChatCommands, HotkeyInput, HotkeyList, MapModsEditor, OtherGame, PriceSourceSetting, TrPipe, TrErrorPipe],
   templateUrl: './settings-window.html',
 })
 export class SettingsWindow {

@@ -76,16 +76,25 @@ try {
   Send "eval main [...document.querySelectorAll('nav [role=group] button')][1].click()"
   Check 'the PoE 2 tab opens its settings' (Page-Is main 'location.pathname' '/poe2/index.html')
   Check 'on the same section' (Page-Is main "document.querySelector('[aria-current=page]')?.textContent.trim()" 'Hotkeys')
-  # A hotkey of PoE 2's own: PoE 1 keeps the shared one. Then shared again.
-  $own = "document.querySelector('app-own-toggle button')"
-  Send "eval main $own.click()"
-  Check 'the first hotkey becomes PoE 2''s own' (Wait-Until { (File-Json).poe2.hotkeyOverrides.'price-check' -eq 'Ctrl+KeyQ' })
+  # A hotkey changed here holds in both games; one click keeps it to PoE 2, another makes both the same again.
+  $line = "document.querySelector('app-hotkey-list app-changed-both')"
   Send "eval main document.querySelector('app-hotkey-input button').click()"
   Start-Sleep -Milliseconds 200
   Send "eval main document.querySelector('app-hotkey-input button').dispatchEvent(new KeyboardEvent('keydown', { code: 'F7', key: 'F7', bubbles: true }))"
-  Check 'its new key is saved for PoE 2 only' (Wait-Until { $f = File-Json; $f.poe2.hotkeyOverrides.'price-check' -eq 'F7' -and $f.common.hotkeys.'price-check' -eq 'Ctrl+KeyQ' })
-  Send "eval main $own.click()"
-  Check 'shared again: the shared key comes back' (Page-Is main "document.querySelector('app-hotkey-input button').textContent.trim() + ' ' + $own.getAttribute('aria-pressed')" 'Ctrl + Q false')
+  Check 'a changed hotkey holds in both games' ((Wait-Until { (File-Json).common.hotkeys.'price-check' -eq 'F7' }) -and (Page-Is main "$line.textContent.replace(/\s+/g, ' ').trim()" 'Changed in both games.Only in PoE 2'))
+  Send "eval main $line.querySelector('button').click()"
+  Check 'kept to PoE 2: PoE 1 has the old one again' (Wait-Until { $f = File-Json; $f.poe2.hotkeyOverrides.'price-check' -eq 'F7' -and $f.common.hotkeys.'price-check' -eq 'Ctrl+KeyQ' })
+  Check 'and the line says what PoE 1 has' (Page-Is main "$line.textContent.replace(/\s+/g, ' ').trim()" 'In PoE 1: Ctrl + Q.Change it there too')
+  Send "eval main $line.querySelector('button').click()"
+  Check 'the same in both again' ((Wait-Until { $f = File-Json; $f.common.hotkeys.'price-check' -eq 'F7' -and -not $f.poe2.hotkeyOverrides.'price-check' }) -and (Page-Is main "$line.textContent.trim()" ''))
+  # A setting each game keeps for itself.
+  Send "eval main [...document.querySelectorAll('nav li button')].find((b) => b.textContent.trim() === 'Price check').click()"
+  Send "eval main (() => { const i = document.querySelector('section input[inputmode=numeric]'); i.value = '15'; i.dispatchEvent(new Event('blur')); })()"
+  Check 'another range here: the line offers it to PoE 1' (Page-Is main "document.querySelector('[data-test=other-game]')?.textContent.replace(/\s+/g, ' ').trim()" ('In PoE 1: ' + [char]0xB1 + '10%.Change it there too'))
+  Send "eval main document.querySelector('[data-test=other-game] button').click()"
+  Check 'one click changes it there, and the line goes' ((Wait-Until { (File-Json).poe1.priceCheck.searchStatRange -eq 15 }) -and (Page-Is main "String(document.querySelector('[data-test=other-game]'))" 'null'))
+  Check 'the popup of PoE 1 has it at once' (Page-Is popup "location.pathname" '/poe1/index.html')
+  Send "eval main [...document.querySelectorAll('nav li button')][2].click()"
   Send "eval main [...document.querySelectorAll('nav [role=group] button')][0].click()"
   Check 'back to PoE 1, on the same section' (Page-Is main "location.pathname + ' ' + document.querySelector('[aria-current=page]')?.textContent" '/poe1/index.html Hotkeys')
 

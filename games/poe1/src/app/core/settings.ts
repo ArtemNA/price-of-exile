@@ -163,7 +163,7 @@ function withValidListingCard(priceCheck: PriceCheckSettings, fallback: PriceChe
   return valid ? priceCheck : { ...priceCheck, listingCard: fallback };
 }
 
-export const { settings, updateSettings, initSettings, isFirstStart } = createSettingsStore<Settings>(defaultSettings(), upgradeSettings, readLegacy);
+export const { settings, updateSettings, otherGame, editBothGames, initSettings, isFirstStart } = createSettingsStore<Settings>(defaultSettings(), upgradeSettings, readLegacy);
 
 /** The settings of stages 2–10, from before the settings file. */
 function readLegacy(): unknown {

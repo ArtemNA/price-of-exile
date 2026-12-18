@@ -1,5 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { applyChange, isEmptyFile, joinSettings, type SettingsFile, splitSettings, withOwnCommands, withOwnHotkey } from '../settings-file';
+import {
+  applyChange,
+  isEmptyFile,
+  joinSettings,
+  otherSettings,
+  type SettingsFile,
+  splitSettings,
+  withOwnCommands,
+  withOwnHotkey,
+  withSameCommands,
+  withSameHotkey,
+  withSetting,
+} from '../settings-file';
 
 const legacy = { configVersion: 3, leagueId: 'L1', theme: 'graphite', hotkeys: { 'price-check': 'Ctrl+KeyQ' }, commands: [{ text: '/hideout' }] };
 
@@ -59,18 +71,41 @@ describe('settings file of both games', () => {
     expect(second.own).toEqual({ hotkeyOverrides: { b: '8' }, commandsOverride: ['new'], leagueId: 'L2' });
   });
 
-  it('gives one game a hotkey or commands of its own and takes them back', () => {
-    const file: SettingsFile = { common: { hotkeys: { a: '1', b: '2' }, commands: ['shared'] }, poe2: {} };
-    const shared = joinSettings(file, 'poe2') as Parameters<typeof withOwnHotkey>[0] & Parameters<typeof withOwnCommands>[0];
-    let own = { ...shared, ...withOwnHotkey(shared, 'b', true), ...withOwnCommands(shared, true) };
-    expect(own).toMatchObject({ hotkeyOverrides: { b: '2' }, commandsOverride: ['shared'] });
-    own = { ...own, hotkeys: { a: '1', b: '9' } };
-    const saved = splitSettings(file, 'poe2', shared, own);
-    expect(saved.common).toEqual(file.common);
-    expect(joinSettings({ common: saved.common, poe2: saved.own }, 'poe2')!['hotkeys']).toEqual({ a: '1', b: '9' });
-    const back = { ...own, ...withOwnHotkey(own, 'b', false), ...withOwnCommands(own, false) };
-    const again = splitSettings({ common: saved.common, poe2: saved.own }, 'poe2', own, back);
-    expect(joinSettings({ common: again.common, poe2: again.own }, 'poe2')).toMatchObject({ hotkeys: { a: '1', b: '2' }, commands: ['shared'] });
+  const both: SettingsFile = {
+    common: { hotkeys: { a: 'new', b: '2' }, commands: ['new'] },
+    poe1: { priceCheck: { searchStatRange: 15, listingCard: 'eye' } },
+    poe2: { leagueId: 'L2', priceCheck: { searchStatRange: 10, readerPrices: 'ninja' } },
+  };
+
+  it('changes a setting in the other game and nothing else there', () => {
+    const file = withSetting('poe2', 'priceCheck.searchStatRange', 15)(both);
+    expect(file.poe2).toEqual({ leagueId: 'L2', priceCheck: { searchStatRange: 15, readerPrices: 'ninja' } });
+    expect({ common: file.common, poe1: file.poe1 }).toEqual({ common: both.common, poe1: both.poe1 });
+  });
+
+  it('never makes a part for a game that was not opened: it would pass for an old format', () => {
+    const { poe2, ...one } = both;
+    expect(withSetting('poe2', 'accountName', 'me')(one)).toEqual(one);
+    expect(otherSettings(one, 'poe1')).toBeNull();
+  });
+
+  it('keeps a hotkey just changed for both to one game, and evens them again', () => {
+    const own = withOwnHotkey('poe1', 'a', 'new', 'old')(both);
+    expect(joinSettings(own, 'poe1')!['hotkeys']).toEqual({ a: 'new', b: '2' });
+    expect(otherSettings(own, 'poe1')!['hotkeys']).toEqual({ a: 'old', b: '2' });
+    // "Change it there too", asked from either game.
+    for (const hotkey of ['new', 'old']) {
+      const same = withSameHotkey('a', hotkey)(own);
+      for (const game of ['poe1', 'poe2'] as const) expect(joinSettings(same, game)!['hotkeys']).toEqual({ a: hotkey, b: '2' });
+      expect(same.poe1).toEqual({ ...(both.poe1 as object), hotkeyOverrides: undefined });
+    }
+  });
+
+  it('does the same with the chat commands', () => {
+    const own = withOwnCommands('poe2', ['new'], ['old'])(both);
+    expect([joinSettings(own, 'poe1')!['commands'], joinSettings(own, 'poe2')!['commands']]).toEqual([['old'], ['new']]);
+    const same = withSameCommands(['new'])(own);
+    expect([joinSettings(same, 'poe1')!['commands'], joinSettings(same, 'poe2')!['commands']]).toEqual([['new'], ['new']]);
   });
 
   it('passes a change of the other game on as its shared part only', () => {

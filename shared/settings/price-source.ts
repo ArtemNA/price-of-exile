@@ -20,7 +20,7 @@ type PriceSource = 'exchange' | 'ninja';
             [attr.aria-pressed]="value() === option.value" [attr.data-test]="'reader-prices-' + option.value" (click)="changed.emit(option.value)">{{ option.label | tr }}</button>
         }
       </div>
-      <span class="text-[12px] text-muted">{{ "The game's own exchange: prices follow the last hour's trades. Hardly traded items take poe.ninja's price." | tr }}</span>
+      <span class="text-[12px] text-muted">{{ hint() | tr }}</span>
       @if (value() === 'exchange') {
         <span class="text-[11px] text-muted" data-test="exchange-synced">
           @if (times(); as times) {
@@ -34,8 +34,9 @@ type PriceSource = 'exchange' | 'ninja';
   `,
 })
 export class PriceSourceSetting {
-  /** English; translated here. */
+  /** English; translated here. `hint`: how the game's prices are made (src-tauri/src/exchange.rs). */
   readonly label = input.required<string>();
+  readonly hint = input.required<string>();
   readonly value = input.required<PriceSource>();
   readonly changed = output<PriceSource>();
   protected readonly sources: ReadonlyArray<{ value: PriceSource; label: string }> = [

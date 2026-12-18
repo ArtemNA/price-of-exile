@@ -3,14 +3,13 @@
     <div class="flex min-w-0 flex-1 flex-col">
       <span class="text-bright">{{ row.label | tr }}</span>
       <span class="text-[12px] text-muted">{{ row.hint | tr }}</span>
+      @if (!row.oneGame) {
+        <app-changed-both [other]="otherHotkey(row.action) === undefined ? null : 'In {0}: {1}.'" [value]="label(otherHotkey(row.action))"
+          [changed]="changed()?.action === row.action" (same)="same(row.action)" (only)="only(row.action)" />
+      }
     </div>
     @if (conflicts().has(row.action)) {
       <span class="text-[12px] text-bad">{{ 'Used twice' | tr }}</span>
-    }
-    @if (!row.oneGame) {
-      <app-own-toggle [own]="isOwn(row.action)" (changed)="setOwn(row.action, $event)" />
-    } @else {
-      <span class="w-24"></span>
     }
     <app-hotkey-input [value]="settings().hotkeys[row.action]" [label]="row.label | tr" [invalid]="conflicts().has(row.action)"
       (changed)="setHotkey(row.action, $event)" />

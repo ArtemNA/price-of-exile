@@ -3,10 +3,6 @@
     {{ 'A hotkey types the text into the game chat.' | tr }}
     {{ '{0} is the player who whispered you last: "{1}" whispers them, "{2}" invites them.' | tr: lastTarget : lastTarget + ' ty' : '/invite ' + lastTarget }}
   </p>
-  <div class="flex items-center gap-3 border-b border-line pb-2">
-    <span class="flex-1 text-[12px] text-muted">{{ 'These commands work in' | tr }}</span>
-    <app-own-toggle [own]="!!settings().commandsOverride" (changed)="setOwn($event)" />
-  </div>
   @for (command of settings().commands; track $index; let i = $index) {
     <div class="flex items-center gap-3 border-b border-line py-2">
       <input #text class="h-7 min-w-0 flex-1 border border-line-strong bg-well px-2 text-bright outline-none focus:border-gold"
@@ -26,4 +22,5 @@
     </div>
   }
   <button class="mt-3 h-8 self-start border border-line-strong bg-raised px-3 hover:border-gold" (click)="addCommand()">{{ 'Add command' | tr }}</button>
+  <app-changed-both class="mt-3 block" [other]="differs() ? '{0} has other commands.' : null" [changed]="before() !== null" (same)="same()" (only)="only()" />
 </div>
