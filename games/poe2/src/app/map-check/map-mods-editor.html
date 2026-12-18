@@ -1,0 +1,97 @@
+<div class="flex flex-wrap items-center gap-x-3 gap-y-2 whitespace-nowrap">
+  <input class="h-8 min-w-32 flex-1 border border-line-strong bg-well px-2 text-bright outline-none focus:border-gold"
+    [placeholder]="'Search…' | tr" [value]="search()" (input)="search.set($any($event.target).value)" />
+  <label class="flex items-center gap-1.5">
+    <input type="checkbox" class="accent-gold" [checked]="onlySelected()" (change)="onlySelected.set($any($event.target).checked)" />
+    {{ 'Only marked' | tr }}
+  </label>
+  <label class="flex items-center gap-1.5" [title]="'In the map check, new mods get a dot; click it to mark the mod as seen' | tr">
+    <input type="checkbox" class="accent-gold" [checked]="config().showNewStats" (change)="setShowNewStats($any($event.target).checked)" />
+    {{ 'Show icon for new mods' | tr }}
+  </label>
+  <!-- The label wraps together with its buttons when the row is too narrow (Ukrainian). -->
+  <div class="flex items-center gap-3" data-test="map-profiles">
+    <span class="text-muted">{{ 'Profile' | tr }}</span>
+    <div class="flex gap-1">
+      @for (profile of profiles; track profile; let i = $index) {
+        <button class="h-7 w-9 border font-display" [attr.data-test]="'map-profile-' + (i + 1)"
+          [class]="config().profile === i + 1 ? 'border-gold bg-selected text-gold-soft' : 'border-line-strong bg-raised hover:border-gold'"
+          (click)="selectProfile(i + 1)">{{ profile }}</button>
+      }
+    </div>
+  </div>
+</div>
+
+<div class="flex flex-col gap-1">
+  <div class="flex flex-wrap items-center gap-2 whitespace-nowrap">
+    <span class="text-muted" [title]="'A stash search that skips waystones with the marked mods of this profile, added to the &quot;{0}&quot; group' | tr: groupName">{{ 'Stash regex for map rolling' | tr }}</span>
+    <button class="h-7 border border-line-strong bg-raised px-2.5 hover:border-gold disabled:opacity-50" data-test="regex-no-warning"
+      [disabled]="!ready()" [title]="ready() ? '' : ('Loading the game data…' | tr)" (click)="generateRegex(true)">{{ 'Without warning or deadly' | tr }}</button>
+    <button class="h-7 border border-line-strong bg-raised px-2.5 hover:border-gold disabled:opacity-50" data-test="regex-no-deadly"
+      [disabled]="!ready()" [title]="ready() ? '' : ('Loading the game data…' | tr)" (click)="generateRegex(false)">{{ 'Without deadly' | tr }}</button>
+  </div>
+  @if (generatorError(); as message) {
+    <p class="text-bad" data-test="regex-error">{{ 'Cannot load the regex generator: {0}' | tr: message }}</p>
+  }
+  @if (regexResult(); as result) {
+    @if (!result.text && !result.missing.length) {
+      <p class="text-muted" data-test="regex-result">{{ 'No mods with these marks in this profile; the stash search entry is unchanged.' | tr }}</p>
+    } @else if (!result.text) {
+      <p class="text-muted" data-test="regex-result">{{ 'The stash search entry is unchanged.' | tr }}</p>
+    } @else if (result.tooLong) {
+      <p class="flex min-w-0 items-baseline gap-2 text-warn" data-test="regex-result">
+        <code class="min-w-0 truncate" [title]="result.text">{{ result.text }}</code>
+        <span class="flex-none tabular-nums">{{ result.text.length }}/{{ maxLength }}</span>
+      </p>
+      <p class="text-warn">{{ 'Longer than the game takes: mark fewer mods. The stash search entry is unchanged.' | tr }}</p>
+    } @else {
+      <p class="flex min-w-0 items-baseline gap-2 text-muted" data-test="regex-result">
+        <span class="flex-none">{{ (result.updated ? 'Updated in "{0}" as "{1}":' : 'Added to "{0}" as "{1}":') | tr: groupName : result.name }}</span>
+        <code class="min-w-0 truncate text-bright" [title]="result.text">{{ result.text }}</code>
+        <span class="flex-none tabular-nums">{{ result.text.length }}/{{ maxLength }}</span>
+      </p>
+    }
+    @if (result.missing.length) {
+      <p class="text-warn" data-test="regex-missing" [title]="result.missing.join('
+')">{{ 'Not in the regex (no token: wording no longer in the game, or nothing unique in it): {0}' | tr: result.missing.length }}</p>
+    }
+  }
+</div>
+
+<div class="flex items-center border-b border-line pb-1 text-muted">
+  <span class="flex-1 px-2">{{ 'Mod (found: {0})' | tr: list().length }}</span>
+  @for (column of columns; track column.decision) {
+    <span class="w-24 text-center" [attr.data-test]="'map-column-' + column.decision">{{ column.label | tr }}</span>
+  }
+  <span class="w-8"></span>
+</div>
+
+@if (error(); as message) {
+  <p class="bg-error-bg px-2 py-1.5 text-bad">{{ 'Cannot load map mods: {0}' | tr: message }}</p>
+}
+<ol class="min-h-0 flex-1 overflow-y-auto border border-line bg-well">
+  @for (mod of list(); track mod.matchStr + mod.tag) {
+    <li class="group flex h-8 items-center not-last:border-b not-last:border-row-line hover:bg-raised">
+      <span class="flex min-w-0 flex-1 items-center gap-1.5 px-2">
+        @switch (mod.tag) {
+          @case (tags.Outdated) { <span class="bg-bad px-1 text-[11px] text-black">{{ 'outdated' | tr }}</span> }
+          @case (tags.HeistExclusive) { <span class="bg-heist px-1 text-[11px] text-bright">{{ 'heist' | tr }}</span> }
+          @case (tags.UberMapExclusive) { <span class="border border-line-strong bg-chrome px-1 text-[11px]">{{ 'uber' | tr }}</span> }
+        }
+        <span class="truncate" [title]="mod.matchStr">{{ mod.matchStr }}</span>
+      </span>
+      @for (column of columns; track column.decision) {
+        <span class="flex w-24 justify-center group-hover:visible" [class.invisible]="!marked(mod.matchStr)">
+          <input type="radio" [class]="column.class" [attr.aria-label]="(column.label | tr) + ': ' + mod.matchStr"
+            [name]="mod.matchStr" [checked]="decision(mod.matchStr) === column.decision" (change)="set(mod.matchStr, column.decision)" />
+        </span>
+      }
+      <span class="flex w-8 justify-center">
+        @if (marked(mod.matchStr)) {
+          <button class="px-1" [class]="mod.tag === tags.Outdated ? 'text-bad' : 'text-muted hover:text-bright'"
+            [attr.aria-label]="'Remove mark: {0}' | tr: mod.matchStr" (click)="set(mod.matchStr, '-')"><svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M1 1l8 8M9 1L1 9" /></svg></button>
+        }
+      </span>
+    </li>
+  }
+</ol>

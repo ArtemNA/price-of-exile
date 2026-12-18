@@ -1,0 +1,1016 @@
+//! The Expedition price reader: on a hotkey, one picture of the game's "Runeshape Combinations"
+//! panel goes through the Windows OCR (Windows.Media.Ocr, part of Windows: nothing to install for
+//! English; a Russian game needs the Russian OCR language). No scanning in the background: one
+//! picture per press. The popup page (which has the game data and poe.ninja prices) turns the lines
+//! into prices and sends them back; a click-through window shows them beside the panel's rows.
+//! Ideas from PoeAncientsPriceHelper (the panel's place, upscaling before OCR, "1x" read as "Ix");
+//! no code of it: it has no licence.
+
+use std::path::{Path, PathBuf};
+use std::sync::Mutex;
+
+use tauri::{AppHandle, Emitter, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
+use windows::Globalization::Language;
+use windows::Graphics::Imaging::{
+    BitmapAlphaMode, BitmapBounds, BitmapDecoder, BitmapInterpolationMode, BitmapPixelFormat,
+    BitmapTransform, ColorManagementMode, ExifOrientationMode,
+};
+use windows::Media::Ocr::OcrEngine;
+use windows::Storage::Streams::{DataWriter, IRandomAccessStream, InMemoryRandomAccessStream};
+use windows::Storage::{FileAccessMode, StorageFile};
+use windows::core::HSTRING;
+
+use crate::constants::{
+    POPUP_WINDOW, READER_CLOSED_RATIO, READER_LABEL_WIDTH_LOGICAL, READER_LIVE_PERIOD,
+    READER_MIN_BRIGHTNESS, READER_PANEL_MARGIN, READER_PANEL_MIN_LINES, READER_PANEL_MIN_SHARE, READER_REGION, READER_SCALE,
+    READER_STATS_PERIOD, READER_STATS_PERIOD_TEST, READER_STILL_DIFF, READER_WATCH_PERIOD,
+    READER_WINDOW as LABEL,
+};
+use crate::log_to_ui;
+use crate::platform::{self, Rect};
+use crate::state::AppState;
+
+/// Event to the popup page: the lines read, to price.
+pub const READER_LINES_EVENT: &str = "reader-lines";
+/// Event to the reader window: the labels to show.
+pub const READER_LABELS_EVENT: &str = "reader-labels";
+
+/// One line of text the OCR found, in screen pixels.
+#[derive(Clone, Debug, serde::Serialize)]
+pub struct Line {
+    pub text: String,
+    pub x: i32,
+    pub y: i32,
+    pub width: i32,
+    pub height: i32,
+}
+
+#[derive(Clone, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+struct LinesPayload {
+    lines: Vec<Line>,
+    /// The part of the screen that was read.
+    area: Rect,
+    elapsed_ms: u128,
+}
+
+/// A price to show beside a row, as the popup page computed it.
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
+pub struct Label {
+    /// Top and height of the row, screen pixels.
+    pub y: i32,
+    pub height: i32,
+    pub text: String,
+    /// "price", "unknown" (no price), "pending" (prices still loading).
+    pub kind: String,
+    /// The price as amounts with their currency icons, for the page (passed through as it is).
+    #[serde(default)]
+    pub parts: serde_json::Value,
+    /// The row as matched ("3x Gemcutter's Prism"), for the log.
+    #[serde(default)]
+    pub row: String,
+}
+
+/// The rows and prices as the log tells them, once per change: "1x Mind Rune = 3 ex | 2x … = ?".
+pub fn labels_summary(labels: &[Label]) -> String {
+    labels
+        .iter()
+        .map(|l| format!("{} = {}", if l.row.is_empty() { "?" } else { &l.row }, l.text))
+        .collect::<Vec<_>>()
+        .join(" | ")
+}
+
+struct Inner {
+    /// The game language: "en" or "ru".
+    lang: String,
+    /// The panel's place: left, top, right, bottom; the left and right as shares of the game's
+    /// height from its left edge (the panel keeps its size with the height, whatever the width),
+    /// top and bottom as shares of its height.
+    region: [f64; 4],
+    /// The area last read, for the labels.
+    area: Option<Rect>,
+    shown: bool,
+    /// A read is on screen or coming: the page's labels (sent again as prices load) are shown only
+    /// then, never after a hide.
+    active: bool,
+    /// The last labels sent, for a window whose page loads after them.
+    last: Option<serde_json::Value>,
+    /// What the log last said of the rows and prices.
+    logged: String,
+    /// How bright the panel was when read (0..255): a much darker area means it closed.
+    baseline: Option<f64>,
+    /// Test instance: the picture the next read takes instead of the screen (it stands for the
+    /// game window's client area); "none": no panel.
+    test_image: Option<PathBuf>,
+    /// Watch mode: the panel's area is looked at all the time and read again when it changes.
+    watching: bool,
+    /// Bumped on every switch of watch mode: an old loop sees it and stops.
+    watch_run: u64,
+}
+
+static INNER: Mutex<Inner> = Mutex::new(Inner {
+    lang: String::new(),
+    region: READER_REGION,
+    area: None,
+    shown: false,
+    active: false,
+    last: None,
+    logged: String::new(),
+    baseline: None,
+    test_image: None,
+    watching: false,
+    watch_run: 0,
+});
+
+/// The game language and the panel's place from the settings (None: the default place).
+pub fn set_config(lang: String, region: Option<[f64; 4]>) {
+    let mut inner = INNER.lock().unwrap();
+    inner.lang = lang;
+    inner.region = region.unwrap_or(READER_REGION);
+}
+
+pub fn set_test_image(path: PathBuf) {
+    INNER.lock().unwrap().test_image = Some(path);
+}
+
+/// Where the panel stands in `game` (client area, screen pixels).
+pub fn region_rect(game: Rect, region: [f64; 4]) -> Rect {
+    let h = game.height as f64;
+    let x0 = game.x + (region[0] * h).round() as i32;
+    let x1 = (game.x + (region[2] * h).round() as i32).min(game.x + game.width);
+    let y0 = game.y + (region[1] * h).round() as i32;
+    let y1 = game.y + (region[3] * h).round() as i32;
+    Rect {
+        x: x0,
+        y: y0,
+        width: (x1 - x0).max(0),
+        height: (y1 - y0).max(0),
+    }
+}
+
+/// The hotkey: read the panel and show the prices, or hide them if they are shown or still coming
+/// (a press while poe.ninja prices load hid nothing and read the panel again).
+pub fn toggle(app: &AppHandle) {
+    let on = {
+        let inner = INNER.lock().unwrap();
+        inner.shown || inner.active
+    };
+    if on {
+        hide(app);
+        return;
+    }
+    if let Err(e) = read(app) {
+        log_to_ui(app, format!("Price reader: {e}"));
+    }
+}
+
+fn winrt() {
+    // WinRT on this thread; an already set mode is fine.
+    unsafe {
+        let _ = windows::Win32::System::WinRT::RoInitialize(
+            windows::Win32::System::WinRT::RO_INIT_MULTITHREADED,
+        );
+    }
+}
+
+fn read(app: &AppHandle) -> Result<(), String> {
+    winrt();
+    let state = app.state::<AppState>();
+    let game_hwnd = state.game_hwnd().ok_or("the game is not in front")?;
+    let game = platform::client_rect(game_hwnd).ok_or("no game window")?;
+    let (lang, region, test_image) = {
+        let inner = INNER.lock().unwrap();
+        (inner.lang.clone(), inner.region, inner.test_image.clone())
+    };
+    let started = std::time::Instant::now();
+    let area = region_rect(game, region);
+    if area.width < 16 || area.height < 16 {
+        return Err("the game window is too small".into());
+    }
+    let lines = match test_image {
+        // The picture stands for the client area: read the same share of it, then put the lines
+        // where that share is on the game window.
+        Some(path) => ocr_file(&path, &lang, region, area)?,
+        None => {
+            let pixels = platform::capture(area).ok_or("could not take a picture of the screen")?;
+            INNER.lock().unwrap().baseline = Some(brightness(&pixels));
+            ocr_pixels(&pixels, area, &lang)?
+        }
+    };
+    let elapsed_ms = started.elapsed().as_millis();
+    log_to_ui(
+        app,
+        format!(
+            "Price reader: {} lines read in {elapsed_ms} ms",
+            lines.len()
+        ),
+    );
+    {
+        let mut inner = INNER.lock().unwrap();
+        inner.area = Some(area);
+        inner.active = true;
+    }
+    app.emit_to(
+        POPUP_WINDOW,
+        READER_LINES_EVENT,
+        LinesPayload {
+            lines,
+            area,
+            elapsed_ms,
+        },
+    )
+    .map_err(|e| e.to_string())
+}
+
+fn engine(lang: &str) -> Result<OcrEngine, String> {
+    let tag = if lang == "ru" { "ru" } else { "en-US" };
+    let language = Language::CreateLanguage(&HSTRING::from(tag)).map_err(|e| e.to_string())?;
+    if !OcrEngine::IsLanguageSupported(&language).unwrap_or(false) {
+        return Err(format!(
+            "Windows has no OCR language {tag}: add it in Settings → Time & language → Language (the language's \"Optical character recognition\")"
+        ));
+    }
+    OcrEngine::TryCreateFromLanguage(&language).map_err(|e| e.to_string())
+}
+
+/// A line the OCR found: its text, left, top, width, height in the picture's pixels.
+type Found = (String, f64, f64, f64, f64);
+
+/// OCR of a decoded picture's part `bounds` (in the picture's pixels), upscaled first: the panel's
+/// small font reads far better enlarged (READER_SCALE: 2× reads every row of the sample pictures,
+/// slips left to the name matcher; at its own size 14 of 17). Lines come back in the picture's pixels.
+fn recognize(
+    decoder: &BitmapDecoder,
+    bounds: BitmapBounds,
+    lang: &str,
+) -> Result<Vec<Found>, String> {
+    let err = |e: windows::core::Error| e.to_string();
+    let transform = BitmapTransform::new().map_err(err)?;
+    let (w, h) = (
+        decoder.PixelWidth().map_err(err)?,
+        decoder.PixelHeight().map_err(err)?,
+    );
+    transform.SetScaledWidth(w * READER_SCALE).map_err(err)?;
+    transform.SetScaledHeight(h * READER_SCALE).map_err(err)?;
+    transform
+        .SetInterpolationMode(BitmapInterpolationMode::Fant)
+        .map_err(err)?;
+    transform
+        .SetBounds(BitmapBounds {
+            X: bounds.X * READER_SCALE,
+            Y: bounds.Y * READER_SCALE,
+            Width: bounds.Width * READER_SCALE,
+            Height: bounds.Height * READER_SCALE,
+        })
+        .map_err(err)?;
+    let bitmap = decoder
+        .GetSoftwareBitmapTransformedAsync(
+            BitmapPixelFormat::Bgra8,
+            BitmapAlphaMode::Premultiplied,
+            &transform,
+            ExifOrientationMode::IgnoreExifOrientation,
+            ColorManagementMode::DoNotColorManage,
+        )
+        .map_err(err)?
+        .join()
+        .map_err(err)?;
+    let result = engine(lang)?
+        .RecognizeAsync(&bitmap)
+        .map_err(err)?
+        .join()
+        .map_err(err)?;
+    let scale = READER_SCALE as f64;
+    let mut lines = Vec::new();
+    for line in result.Lines().map_err(err)? {
+        let (mut x0, mut y0, mut x1, mut y1) = (f64::MAX, f64::MAX, f64::MIN, f64::MIN);
+        for word in line.Words().map_err(err)? {
+            let r = word.BoundingRect().map_err(err)?;
+            x0 = x0.min(r.X as f64);
+            y0 = y0.min(r.Y as f64);
+            x1 = x1.max((r.X + r.Width) as f64);
+            y1 = y1.max((r.Y + r.Height) as f64);
+        }
+        if x0 > x1 {
+            continue;
+        }
+        let text = line.Text().map_err(err)?.to_string();
+        lines.push((
+            text,
+            bounds.X as f64 + x0 / scale,
+            bounds.Y as f64 + y0 / scale,
+            (x1 - x0) / scale,
+            (y1 - y0) / scale,
+        ));
+    }
+    Ok(lines)
+}
+
+/// A picture of the screen (BGRA, top-down rows) as an in-memory BMP the bitmap decoder takes.
+pub fn bmp(pixels: &[u8], width: u32, height: u32) -> Vec<u8> {
+    let data = (width * height * 4) as usize;
+    let mut out = Vec::with_capacity(54 + data);
+    out.extend_from_slice(b"BM");
+    out.extend_from_slice(&((54 + data) as u32).to_le_bytes());
+    out.extend_from_slice(&[0; 4]);
+    out.extend_from_slice(&54u32.to_le_bytes());
+    out.extend_from_slice(&40u32.to_le_bytes());
+    out.extend_from_slice(&(width as i32).to_le_bytes());
+    // Negative height: rows from the top.
+    out.extend_from_slice(&(-(height as i32)).to_le_bytes());
+    out.extend_from_slice(&1u16.to_le_bytes());
+    out.extend_from_slice(&32u16.to_le_bytes());
+    out.extend_from_slice(&[0; 4]); // BI_RGB
+    out.extend_from_slice(&(data as u32).to_le_bytes());
+    out.extend_from_slice(&[0; 16]);
+    out.extend_from_slice(&pixels[..data.min(pixels.len())]);
+    out
+}
+
+fn ocr_pixels(pixels: &[u8], area: Rect, lang: &str) -> Result<Vec<Line>, String> {
+    let err = |e: windows::core::Error| e.to_string();
+    let (w, h) = (area.width as u32, area.height as u32);
+    let stream = InMemoryRandomAccessStream::new().map_err(err)?;
+    let writer = DataWriter::CreateDataWriter(&stream).map_err(err)?;
+    writer.WriteBytes(&bmp(pixels, w, h)).map_err(err)?;
+    writer.StoreAsync().map_err(err)?.join().map_err(err)?;
+    writer.DetachStream().map_err(err)?;
+    stream.Seek(0).map_err(err)?;
+    let stream: IRandomAccessStream = stream.into();
+    let decoder = BitmapDecoder::CreateAsync(&stream)
+        .map_err(err)?
+        .join()
+        .map_err(err)?;
+    let lines = recognize(
+        &decoder,
+        BitmapBounds {
+            X: 0,
+            Y: 0,
+            Width: w,
+            Height: h,
+        },
+        lang,
+    )?;
+    Ok(lines
+        .into_iter()
+        .map(|(text, x, y, width, height)| Line {
+            text,
+            x: area.x + x.round() as i32,
+            y: area.y + y.round() as i32,
+            width: width.round() as i32,
+            height: height.round() as i32,
+        })
+        .collect())
+}
+
+/// Test instance: the file stands for the game's client area.
+fn ocr_file(path: &Path, lang: &str, region: [f64; 4], area: Rect) -> Result<Vec<Line>, String> {
+    let err = |e: windows::core::Error| e.to_string();
+    let file = StorageFile::GetFileFromPathAsync(&HSTRING::from(path.as_os_str()))
+        .map_err(err)?
+        .join()
+        .map_err(err)?;
+    let stream = file
+        .OpenAsync(FileAccessMode::Read)
+        .map_err(err)?
+        .join()
+        .map_err(err)?;
+    let decoder = BitmapDecoder::CreateAsync(&stream)
+        .map_err(err)?
+        .join()
+        .map_err(err)?;
+    let (w, h) = (
+        decoder.PixelWidth().map_err(err)?,
+        decoder.PixelHeight().map_err(err)?,
+    );
+    let image = region_rect(
+        Rect {
+            x: 0,
+            y: 0,
+            width: w as i32,
+            height: h as i32,
+        },
+        region,
+    );
+    let lines = recognize(
+        &decoder,
+        BitmapBounds {
+            X: image.x as u32,
+            Y: image.y as u32,
+            Width: image.width as u32,
+            Height: image.height as u32,
+        },
+        lang,
+    )?;
+    // Picture pixels to the game window: the same share of the read area.
+    let sx = area.width as f64 / image.width.max(1) as f64;
+    let sy = area.height as f64 / image.height.max(1) as f64;
+    Ok(lines
+        .into_iter()
+        .map(|(text, x, y, width, height)| Line {
+            text,
+            x: area.x + ((x - image.x as f64) * sx).round() as i32,
+            y: area.y + ((y - image.y as f64) * sy).round() as i32,
+            width: (width * sx).round() as i32,
+            height: (height * sy).round() as i32,
+        })
+        .collect())
+}
+
+/// The popup page's prices: the window stands right of the read area, as tall as it.
+pub fn show_labels(app: &AppHandle, labels: Vec<Label>) -> Result<(), String> {
+    let area = {
+        let inner = INNER.lock().unwrap();
+        inner.area.filter(|_| inner.active)
+    };
+    let Some(area) = area else {
+        return Ok(());
+    };
+    if app.state::<AppState>().game_hwnd().is_none() {
+        return Ok(());
+    }
+    let window = window(app)?;
+    let hwnd = window.hwnd().map_err(|e| e.to_string())?.0 as platform::RawHwnd;
+    let scale = app
+        .state::<AppState>()
+        .game_hwnd()
+        .map_or(1.0, platform::monitor_scale);
+    let rect = Rect {
+        x: area.x + area.width,
+        y: area.y,
+        width: (READER_LABEL_WIDTH_LOGICAL * scale).round() as i32,
+        height: area.height,
+    };
+    // The page places the labels by their screen top: give it the window's top too. `watching`:
+    // the page shows the watch mode badge.
+    let watching = INNER.lock().unwrap().watching;
+    let payload = serde_json::json!({ "labels": labels, "top": rect.y, "scale": scale, "watching": watching });
+    // Under the lock, with `hide` taking it too: prices still loading came in right after a hide
+    // and showed the window again, so the hotkey seemed not to close it.
+    let mut inner = INNER.lock().unwrap();
+    if !inner.active {
+        return Ok(());
+    }
+    inner.last = Some(payload.clone());
+    let summary = labels_summary(&labels);
+    if summary != inner.logged {
+        log_to_ui(app, format!("Price reader: {} rows: {}", labels.len(), if summary.is_empty() { "none" } else { &summary }));
+        inner.logged = summary;
+    }
+    window
+        .emit_to(LABEL, READER_LABELS_EVENT, payload)
+        .map_err(|e| e.to_string())?;
+    platform::show_no_activate(hwnd, rect);
+    if !inner.shown {
+        inner.shown = true;
+        // Esc closes the game's panel: it hides the prices too (the key still reaches the game).
+        platform::set_escape_pass_enabled(true);
+        // In watch mode the watch loop tells an open panel from a closed one.
+        if let Some(baseline) = inner.baseline.filter(|_| !inner.watching) {
+            watch_panel(app.clone(), area, baseline);
+        }
+    }
+    Ok(())
+}
+
+/// Mean brightness of a picture (BGRA), from every 7th pixel: enough to tell the light parchment
+/// of the panel from the game under it.
+pub fn brightness(pixels: &[u8]) -> f64 {
+    let (mut sum, mut count) = (0u64, 0u64);
+    for px in pixels.as_chunks::<4>().0.iter().step_by(7) {
+        sum += (u64::from(px[0]) * 114 + u64::from(px[1]) * 587 + u64::from(px[2]) * 299) / 1000;
+        count += 1;
+    }
+    if count == 0 { 0.0 } else { sum as f64 / count as f64 }
+}
+
+/// Whether the panel looks closed: this much darker than when it was read, twice in a row.
+pub fn panel_closed(baseline: f64, now: f64) -> bool {
+    now < baseline * READER_CLOSED_RATIO
+}
+
+/// While the prices show: a look at the panel's area every READER_WATCH_PERIOD (one BitBlt, no
+/// OCR); once it is much darker twice in a row, the panel closed and the prices hide.
+fn watch_panel(app: AppHandle, area: Rect, baseline: f64) {
+    std::thread::spawn(move || {
+        let mut dark = 0;
+        loop {
+            std::thread::sleep(READER_WATCH_PERIOD);
+            if !INNER.lock().unwrap().shown {
+                return;
+            }
+            let Some(pixels) = platform::capture(area) else {
+                continue;
+            };
+            dark = if panel_closed(baseline, brightness(&pixels)) { dark + 1 } else { 0 };
+            if dark >= 2 {
+                log_to_ui(&app, "Price reader: the panel closed, hiding the prices".into());
+                hide(&app);
+                return;
+            }
+        }
+    });
+}
+
+/// A small picture of the area for telling frames apart: grey, every 8th pixel of every 8th row.
+pub fn frame_sample(pixels: &[u8], width: i32) -> Vec<u8> {
+    let w = width.max(1) as usize;
+    let rows = pixels.len() / 4 / w;
+    let mut out = Vec::with_capacity((rows / 8 + 1) * (w / 8 + 1));
+    for y in (0..rows).step_by(8) {
+        for x in (0..w).step_by(8) {
+            let px = &pixels[(y * w + x) * 4..(y * w + x) * 4 + 3];
+            out.push(((u32::from(px[0]) * 114 + u32::from(px[1]) * 587 + u32::from(px[2]) * 299) / 1000) as u8);
+        }
+    }
+    out
+}
+
+/// Mean difference of two samples (0..255); another size counts as all different. A few levels
+/// of the game moving at the area's edges stay below READER_STILL_DIFF.
+pub fn frame_diff(a: &[u8], b: &[u8]) -> f64 {
+    if a.len() != b.len() || a.is_empty() {
+        return 255.0;
+    }
+    a.iter().zip(b).map(|(x, y)| f64::from(x.abs_diff(*y))).sum::<f64>() / a.len() as f64
+}
+
+/// Watch mode on or off (its hotkey). On: the panel's area is looked at every READER_LIVE_PERIOD
+/// while the game is in front, read again (OCR) once it changed and holds still, and the prices
+/// follow (open, scroll, close); the prices window shows a badge the whole time.
+pub fn toggle_watch(app: &AppHandle) {
+    let (on, run) = {
+        let mut inner = INNER.lock().unwrap();
+        inner.watching = !inner.watching;
+        inner.watch_run += 1;
+        inner.baseline = None;
+        (inner.watching, inner.watch_run)
+    };
+    log_to_ui(app, format!("Price reader: watch mode {}", if on { "on" } else { "off" }));
+    if on {
+        let app = app.clone();
+        std::thread::spawn(move || watch_loop(app, run));
+    } else {
+        hide(app);
+    }
+}
+
+/// One look at the panel's area: a sample to compare frames, whether it may hold a panel at all
+/// (the parchment is light; a dark area is no panel and needs no OCR), and how to read it.
+struct Frame {
+    sample: Vec<u8>,
+    light: bool,
+    pixels: Option<Vec<u8>>,
+    file: Option<PathBuf>,
+}
+
+fn look(area: Rect, test_image: Option<PathBuf>) -> Option<Frame> {
+    match test_image {
+        Some(path) => {
+            // Test instance: the picture file stands for the screen; its name and time tell frames apart.
+            let none = path.as_os_str() == "none";
+            let stamp = std::fs::metadata(&path)
+                .and_then(|m| m.modified())
+                .map(|t| format!("{t:?}"))
+                .unwrap_or_default();
+            let key = format!("{}|{stamp}", path.display());
+            let mut hash = 0xcbf29ce484222325u64;
+            for b in key.bytes() {
+                hash = (hash ^ u64::from(b)).wrapping_mul(0x100000001b3);
+            }
+            Some(Frame {
+                sample: hash.to_le_bytes().repeat(8),
+                light: !none,
+                pixels: None,
+                file: (!none).then_some(path),
+            })
+        }
+        None => {
+            let pixels = platform::capture(area)?;
+            Some(Frame {
+                sample: frame_sample(&pixels, area.width),
+                light: brightness(&pixels) >= READER_MIN_BRIGHTNESS,
+                pixels: Some(pixels),
+                file: None,
+            })
+        }
+    }
+}
+
+/// Where the panel stands across `pixels` (BGRA, `width` wide): the widest run of light columns
+/// (the parchment; the game around it is darker), short dark gaps (icon frames, text) bridged.
+/// None when no run covers READER_PANEL_MIN_SHARE of the width (no panel there).
+pub fn panel_columns(pixels: &[u8], width: i32) -> Option<(i32, i32)> {
+    let w = width.max(1) as usize;
+    let rows = pixels.len() / 4 / w;
+    if rows == 0 {
+        return None;
+    }
+    let column = |x: usize| {
+        let (mut sum, mut n) = (0u32, 0u32);
+        for y in (0..rows).step_by(4) {
+            let p = &pixels[(y * w + x) * 4..(y * w + x) * 4 + 3];
+            sum += (u32::from(p[0]) * 114 + u32::from(p[1]) * 587 + u32::from(p[2]) * 299) / 1000;
+            n += 1;
+        }
+        f64::from(sum) / f64::from(n.max(1))
+    };
+    let light: Vec<bool> = (0..w).map(|x| column(x) >= READER_MIN_BRIGHTNESS).collect();
+    let gap = (w / 30).max(2);
+    let (mut best, mut start, mut last_light) = (None::<(usize, usize)>, None::<usize>, 0usize);
+    for (x, &on) in light.iter().enumerate() {
+        if on {
+            if start.is_none() {
+                start = Some(x);
+            }
+            last_light = x;
+        } else if let Some(s) = start
+            && x - last_light > gap
+        {
+            if best.is_none_or(|(a, b)| last_light - s > b - a) {
+                best = Some((s, last_light));
+            }
+            start = None;
+        }
+    }
+    if let Some(s) = start
+        && best.is_none_or(|(a, b)| last_light - s > b - a)
+    {
+        best = Some((s, last_light));
+    }
+    let (a, b) = best?;
+    // The panel has darker game on both sides: a run reaching the region's edge is a light scene
+    // around it, not the panel (the game log of 2026-12-15 had "0..498" and "14..763").
+    let inside = a > 0 && b + 1 < w;
+    ((b - a + 1) as f64 >= w as f64 * READER_PANEL_MIN_SHARE && inside).then_some((a as i32, b as i32 + 1))
+}
+
+/// What watch mode costs, logged every READER_STATS_PERIOD: looks (screen grabs) and reads (OCR).
+#[derive(Default)]
+struct WatchStats {
+    looks: u32,
+    look_ms: f64,
+    look_max: f64,
+    reads: u32,
+    read_ms: f64,
+    read_max: f64,
+}
+
+impl WatchStats {
+    fn line(&self, seconds: f64, area: Option<Rect>) -> String {
+        let avg = |sum: f64, n: u32| if n == 0 { 0.0 } else { sum / f64::from(n) };
+        let size = area.map_or("-".into(), |a| format!("{}×{} px", a.width, a.height));
+        format!(
+            "Price reader (watching) over {seconds:.0} s: {} looks of {size} (avg {:.1} ms, max {:.1} ms), {} reads (avg {:.0} ms, max {:.0} ms), busy {:.1}% of one core",
+            self.looks,
+            avg(self.look_ms, self.looks),
+            self.look_max,
+            self.reads,
+            avg(self.read_ms, self.reads),
+            self.read_max,
+            (self.look_ms + self.read_ms) / (seconds * 10.0),
+        )
+    }
+}
+
+fn watch_loop(app: AppHandle, run: u64) {
+    winrt();
+    let mut previous: Option<Vec<u8>> = None;
+    let mut read: Option<Vec<u8>> = None;
+    // Once the panel was found: its columns in the game window it was found in. Looks and reads
+    // then take only those columns (the whole height stays: the rows may grow).
+    let mut columns: Option<(Rect, i32, i32)> = None;
+    let mut empty_reads = 0;
+    let mut stats = WatchStats::default();
+    let mut stats_since = std::time::Instant::now();
+    let mut last_area = None;
+    let stats_period = if platform::is_test_instance() { READER_STATS_PERIOD_TEST } else { READER_STATS_PERIOD };
+    loop {
+        if stats_since.elapsed() >= stats_period {
+            log_to_ui(&app, stats.line(stats_since.elapsed().as_secs_f64(), last_area));
+            stats = WatchStats::default();
+            stats_since = std::time::Instant::now();
+        }
+        std::thread::sleep(READER_LIVE_PERIOD);
+        let (lang, region, test_image) = {
+            let inner = INNER.lock().unwrap();
+            if !inner.watching || inner.watch_run != run {
+                return;
+            }
+            (inner.lang.clone(), inner.region, inner.test_image.clone())
+        };
+        let state = app.state::<AppState>();
+        let Some(game) = state.game_hwnd().and_then(platform::client_rect) else {
+            // The game away: `on_foreground` hid the window; read anew on return.
+            previous = None;
+            read = None;
+            continue;
+        };
+        let region_area = region_rect(game, region);
+        if region_area.width < 16 || region_area.height < 16 {
+            continue;
+        }
+        if columns.is_some_and(|(found_in, _, _)| found_in != game) {
+            columns = None;
+            previous = None;
+            read = None;
+        }
+        let area = match columns {
+            Some((_, x0, x1)) => Rect { x: region_area.x + x0, width: x1 - x0, ..region_area },
+            None => region_area,
+        };
+        last_area = Some(area);
+        {
+            let mut inner = INNER.lock().unwrap();
+            inner.area = Some(area);
+            inner.active = true;
+        }
+        let looked = std::time::Instant::now();
+        let Some(frame) = look(area, test_image) else {
+            continue;
+        };
+        let ms = looked.elapsed().as_secs_f64() * 1000.0;
+        stats.looks += 1;
+        stats.look_ms += ms;
+        stats.look_max = stats.look_max.max(ms);
+        let still = previous.as_deref().is_some_and(|p| frame_diff(p, &frame.sample) < READER_STILL_DIFF);
+        previous = Some(frame.sample.clone());
+        if !frame.light {
+            // No panel: no prices, the badge stays.
+            if read.take().is_some() || !shown() {
+                let _ = show_labels(&app, Vec::new());
+            }
+            continue;
+        }
+        let new = read.as_deref().is_none_or(|r| frame_diff(r, &frame.sample) >= READER_STILL_DIFF);
+        if !still || !new {
+            if !shown() {
+                let _ = show_labels(&app, Vec::new());
+            }
+            continue;
+        }
+        // Changed since the last read and held still for one look (a scroll has stopped): read it.
+        read = Some(frame.sample);
+        let started = std::time::Instant::now();
+        let found = match &frame.pixels {
+            Some(pixels) if columns.is_none() => panel_columns(pixels, area.width),
+            _ => None,
+        };
+        let lines = match (frame.pixels, frame.file) {
+            (Some(pixels), _) => ocr_pixels(&pixels, area, &lang),
+            (None, Some(path)) => ocr_file(&path, &lang, region, area),
+            _ => continue,
+        };
+        let ms = started.elapsed().as_secs_f64() * 1000.0;
+        stats.reads += 1;
+        stats.read_ms += ms;
+        stats.read_max = stats.read_max.max(ms);
+        match lines {
+            Ok(lines) => {
+                // Text found where the panel's columns are: from now on only they are looked at.
+                // Only when every line read lies inside those columns: a bright game around the panel
+                // makes the run wider (safe), never one that cuts text.
+                let inside = |(x0, x1): (i32, i32)| {
+                    lines.iter().all(|l| l.x - area.x >= x0 - READER_PANEL_MARGIN && l.x + l.width - area.x <= x1 + READER_PANEL_MARGIN)
+                };
+                if let Some((x0, x1)) = found.filter(|&c| lines.len() >= READER_PANEL_MIN_LINES && inside(c)) {
+                    let (x0, x1) = ((x0 - READER_PANEL_MARGIN).max(0), (x1 + READER_PANEL_MARGIN).min(region_area.width));
+                    columns = Some((game, x0, x1));
+                    previous = None;
+                    read = None;
+                    log_to_ui(&app, format!("Price reader (watching): panel found at columns {x0}..{x1} of {} px, looking there only", region_area.width));
+                }
+                // Nothing to read in the narrowed area several times: look at the whole region again.
+                empty_reads = if lines.is_empty() && columns.is_some() { empty_reads + 1 } else { 0 };
+                if empty_reads >= 3 {
+                    columns = None;
+                    empty_reads = 0;
+                    log_to_ui(&app, "Price reader (watching): no text in the panel's columns, looking at the whole area again".into());
+                }
+                let elapsed_ms = started.elapsed().as_millis();
+                log_to_ui(&app, format!("Price reader (watching): {} lines read in {elapsed_ms} ms", lines.len()));
+                let _ = app.emit_to(POPUP_WINDOW, READER_LINES_EVENT, LinesPayload { lines, area, elapsed_ms });
+            }
+            Err(e) => log_to_ui(&app, format!("Price reader: {e}")),
+        }
+    }
+}
+
+pub fn hide(app: &AppHandle) {
+    let was = {
+        let mut inner = INNER.lock().unwrap();
+        inner.active = false;
+        platform::set_escape_pass_enabled(false);
+        if let Some(window) = app.get_webview_window(LABEL)
+            && let Ok(hwnd) = window.hwnd()
+        {
+            platform::hide(hwnd.0 as platform::RawHwnd);
+        }
+        std::mem::replace(&mut inner.shown, false)
+    };
+    if was {
+        log_to_ui(app, "Price reader: hidden".into());
+    }
+}
+
+/// What the reader window shows now (its page may load after the labels were sent).
+pub fn last_labels() -> Option<serde_json::Value> {
+    INNER.lock().unwrap().last.clone()
+}
+
+pub fn shown() -> bool {
+    INNER.lock().unwrap().shown
+}
+
+/// Built on the first prices, kept (hidden) after that: transparent, no frame, never takes the
+/// focus, click-through.
+fn window(app: &AppHandle) -> Result<WebviewWindow, String> {
+    // One at a time: the page's labels come in bursts (prices loading), and two calls each building
+    // a window left one nobody hid, so the prices never went away.
+    static BUILDING: Mutex<()> = Mutex::new(());
+    let _one = BUILDING.lock().unwrap();
+    if let Some(window) = app.get_webview_window(LABEL) {
+        return Ok(window);
+    }
+    let window = WebviewWindowBuilder::new(app, LABEL, WebviewUrl::App("index.html".into()))
+        .title("Price of Exile 2 — price reader")
+        .inner_size(READER_LABEL_WIDTH_LOGICAL, 400.0)
+        .visible(false)
+        .focused(false)
+        .decorations(false)
+        .transparent(true)
+        .shadow(false)
+        .always_on_top(true)
+        .skip_taskbar(true)
+        .resizable(false)
+        .build()
+        .map_err(|e| e.to_string())?;
+    let hwnd = window.hwnd().map_err(|e| e.to_string())?.0 as platform::RawHwnd;
+    platform::make_no_activate(hwnd);
+    let _ = window.set_ignore_cursor_events(true);
+    platform::tune_webview(&window);
+    Ok(window)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_panel_scales_with_the_game_height_from_its_left_edge() {
+        let game = Rect {
+            x: 100,
+            y: 50,
+            width: 1920,
+            height: 1080,
+        };
+        let r = region_rect(game, READER_REGION);
+        assert_eq!(r.x, 100 + (READER_REGION[0] * 1080.0).round() as i32);
+        assert_eq!(r.y, 50 + (READER_REGION[1] * 1080.0).round() as i32);
+        // A 21:9 game: the same panel, the same distance from the left.
+        let wide = region_rect(
+            Rect {
+                width: 2520,
+                ..game
+            },
+            READER_REGION,
+        );
+        assert_eq!((wide.x, wide.width), (r.x, r.width));
+        // Narrower than the region: cut at the window's edge.
+        let narrow = region_rect(Rect { width: 300, ..game }, READER_REGION);
+        assert_eq!(narrow.x + narrow.width, 100 + 300);
+    }
+
+    /// Local only: `READER_SAMPLES=<folder of pictures> cargo test reader_samples -- --ignored --nocapture`
+    /// reads each picture as the reader would (it stands for the game window) and prints the lines.
+    #[test]
+    #[ignore]
+    fn reader_samples() {
+        let Ok(dir) = std::env::var("READER_SAMPLES") else {
+            return;
+        };
+        for entry in std::fs::read_dir(dir).unwrap() {
+            let path = entry.unwrap().path();
+            for lang in ["en", "ru"] {
+                let area = Rect { x: 0, y: 0, width: 1000, height: 1000 };
+                let lines = ocr_file(&path, lang, READER_REGION, area).unwrap();
+                println!("== {} {lang}", path.display());
+                for line in lines {
+                    println!("  {}", line.text);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn a_much_darker_area_means_the_panel_closed() {
+        let parchment = [180u8, 190, 205, 255].repeat(100);
+        let game = [40u8, 45, 50, 255].repeat(100);
+        let (open, closed) = (brightness(&parchment), brightness(&game));
+        assert!((open - 194.0).abs() < 2.0, "{open}");
+        assert!(!panel_closed(open, open * 0.9));
+        assert!(panel_closed(open, closed));
+    }
+
+    #[test]
+    fn frames_differ_by_their_content_not_by_noise() {
+        let panel = [190u8, 190, 190, 255].repeat(64 * 64);
+        let mut noisy = panel.clone();
+        // The game moving in a corner (8×8 pixels): a few pixels change a lot.
+        for y in 0..8 {
+            for px in noisy[y * 64 * 4..(y * 64 + 8) * 4].chunks_mut(4) {
+                px[..3].copy_from_slice(&[20, 20, 20]);
+            }
+        }
+        let scrolled = [120u8, 120, 120, 255].repeat(64 * 64);
+        let (a, b, c) = (frame_sample(&panel, 64), frame_sample(&noisy, 64), frame_sample(&scrolled, 64));
+        assert_eq!(a.len(), 64);
+        assert!(frame_diff(&a, &b) < READER_STILL_DIFF, "{}", frame_diff(&a, &b));
+        assert!(frame_diff(&a, &c) >= READER_STILL_DIFF);
+        assert_eq!(frame_diff(&a, &a[..10]), 255.0);
+    }
+
+    /// Local only: `READER_SAMPLES=<folder> cargo test reader_narrowing -- --ignored --nocapture`:
+    /// the panel's columns found on each picture, and OCR of the whole region against the narrowed one.
+    #[test]
+    #[ignore]
+    fn reader_narrowing() {
+        use windows::Graphics::Imaging::BitmapPixelFormat;
+        let Ok(dir) = std::env::var("READER_SAMPLES") else {
+            return;
+        };
+        winrt();
+        for entry in std::fs::read_dir(dir).unwrap() {
+            let path = entry.unwrap().path();
+            let file = StorageFile::GetFileFromPathAsync(&HSTRING::from(path.as_os_str())).unwrap().join().unwrap();
+            let stream = file.OpenAsync(FileAccessMode::Read).unwrap().join().unwrap();
+            let decoder = BitmapDecoder::CreateAsync(&stream).unwrap().join().unwrap();
+            let (w, h) = (decoder.PixelWidth().unwrap() as i32, decoder.PixelHeight().unwrap() as i32);
+            let region = region_rect(Rect { x: 0, y: 0, width: w, height: h }, READER_REGION);
+            let t = BitmapTransform::new().unwrap();
+            t.SetBounds(BitmapBounds { X: region.x as u32, Y: region.y as u32, Width: region.width as u32, Height: region.height as u32 }).unwrap();
+            let data = decoder
+                .GetPixelDataTransformedAsync(BitmapPixelFormat::Bgra8, BitmapAlphaMode::Premultiplied, &t, ExifOrientationMode::IgnoreExifOrientation, ColorManagementMode::DoNotColorManage)
+                .unwrap()
+                .join()
+                .unwrap()
+                .DetachPixelData()
+                .unwrap()
+                .to_vec();
+            let columns = panel_columns(&data, region.width);
+            println!("== {} region {}x{} columns {columns:?}", path.display(), region.width, region.height);
+            let time = |area: Rect| {
+                let lang = if path.to_string_lossy().contains("377131") { "ru" } else { "en" };
+                let started = std::time::Instant::now();
+                let lines = ocr_file(&path, lang, READER_REGION, area).unwrap();
+                (started.elapsed().as_millis(), lines.len())
+            };
+            let full = time(region);
+            println!("   full: {full:?} (ms, lines)");
+        }
+    }
+
+    /// A row of pixels repeated `rows` times: `dark` columns at both sides, light between, with a
+    /// dark icon frame inside.
+    fn panel_picture(width: usize, rows: usize, left: usize, right: usize) -> Vec<u8> {
+        let mut row = Vec::new();
+        for x in 0..width {
+            let light = x >= left && x < right && !(left + 20..left + 24).contains(&x);
+            row.extend_from_slice(if light { &[170, 185, 200, 255] } else { &[30, 30, 35, 255] });
+        }
+        row.repeat(rows)
+    }
+
+    #[test]
+    fn finds_the_panel_columns_across_icon_frames() {
+        let pixels = panel_picture(600, 40, 40, 560);
+        assert_eq!(panel_columns(&pixels, 600), Some((40, 560)));
+        // A narrow light strip is no panel.
+        let strip = panel_picture(600, 40, 100, 160);
+        assert_eq!(panel_columns(&strip, 600), None);
+        assert_eq!(panel_columns(&[30, 30, 35, 255].repeat(600 * 40), 600), None);
+        // Light up to an edge of the region: a light scene, not the panel.
+        assert_eq!(panel_columns(&panel_picture(600, 40, 0, 400), 600), None);
+        assert_eq!(panel_columns(&panel_picture(600, 40, 14, 600), 600), None);
+    }
+
+    #[test]
+    fn stats_say_how_busy_the_watch_is() {
+        let stats = WatchStats { looks: 200, look_ms: 1200.0, look_max: 19.0, reads: 3, read_ms: 300.0, read_max: 140.0 };
+        let area = Rect { x: 0, y: 0, width: 520, height: 660 };
+        let line = stats.line(60.0, Some(area));
+        assert!(line.contains("200 looks of 520×660 px (avg 6.0 ms, max 19.0 ms)"), "{line}");
+        assert!(line.contains("3 reads (avg 100 ms, max 140 ms)"), "{line}");
+        // 1.5 s of work in 60 s: 2.5 % of one core.
+        assert!(line.contains("busy 2.5% of one core"), "{line}");
+    }
+
+    #[test]
+    fn bmp_header_is_top_down_32_bit() {
+        let bytes = bmp(&[1, 2, 3, 4, 5, 6, 7, 8], 2, 1);
+        assert_eq!(&bytes[0..2], b"BM");
+        assert_eq!(bytes.len(), 54 + 8);
+        assert_eq!(i32::from_le_bytes(bytes[22..26].try_into().unwrap()), -1);
+        assert_eq!(u16::from_le_bytes(bytes[28..30].try_into().unwrap()), 32);
+        assert_eq!(&bytes[54..], &[1, 2, 3, 4, 5, 6, 7, 8]);
+    }
+}

@@ -1,0 +1,934 @@
+/*
+ * Exiled Exchange 2's price check: the styles of its Vue components (APT's Tailwind v1 palette plus
+ * EE2's colours, docs/screenshots/ee2/STYLE_NOTES.md), for ee2-price-check.html and the title bar.
+ * Global (imported by theme.css): the rules reach into app-num-input, so each is scoped to a class
+ * of the addon.
+ */
+
+.ee2-price-check {
+  font-family: 'FontinSmallCaps', 'Alegreya SC', serif;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  color: var(--ee2-200);
+}
+
+.ee2-price-check .ee2-sans,
+.ee2-tippy .ee2-sans {
+  font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+}
+
+/* Exo 2 SemiBold, white: the rolled numbers in mod texts (ItemModifierText.vue). */
+.ee2-price-check .ee2-roll {
+  font-family: 'Exo2', sans-serif;
+  font-weight: 600;
+}
+
+.ee2-price-check .ee2-golden {
+  color: #e4c29a;
+}
+
+/* Price of Exile 2: a listing priced in neither exalted, chaos nor divine orbs ("1 chance"); the trade
+   site ranks it by its own rate, so it may only look cheap. EE2's orange of a narrowed filter. */
+.ee2-price-check .ee2-foreign-price {
+  color: #ed8936;
+  cursor: help;
+}
+
+/* Title bar (AppTitlebar.vue) */
+.ee2-titlebar {
+  display: grid;
+  /* The league stays in the middle whatever the rates take, and gives way to them when it is long. */
+  grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr);
+  align-items: center;
+  height: 1.5rem;
+  line-height: 1.5rem;
+  background: var(--ee2-900);
+  color: var(--ee2-600);
+}
+.ee2-titlebar button {
+  padding: 1px 0.5rem 0;
+}
+.ee2-titlebar .ee2-titlebar-close {
+  justify-self: end;
+}
+.ee2-titlebar .ee2-rates-button {
+  justify-self: start;
+  display: flex;
+  align-items: center;
+  column-gap: 0.5rem;
+  height: 100%;
+  white-space: nowrap;
+}
+.ee2-rate {
+  color: var(--ee2-200);
+  font-family: 'Exo2', sans-serif;
+  font-weight: 600;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+/* The list of rates, in the window's own colours. */
+.ee2-rates {
+  position: absolute;
+  z-index: 30;
+  top: 28px;
+  left: 4px;
+  width: 300px;
+  padding: 8px 12px 6px;
+  border: 1px solid var(--card-input-line, var(--ee2-600));
+  border-radius: 4px;
+  background: var(--ee2-900);
+  color: var(--ee2-200);
+  font-size: 15px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.8);
+}
+.ee2-rates-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+.ee2-rates-head > :last-child {
+  color: var(--ee2-500);
+  font-size: 13px;
+}
+.ee2-rates-row {
+  display: grid;
+  grid-template-columns: auto 22px auto 3.25rem 22px 1fr 56px 3.25rem;
+  align-items: center;
+  column-gap: 6px;
+  height: 32px;
+}
+.ee2-rates-row .ee2-rate {
+  font-size: 16px;
+}
+.ee2-rates-dim {
+  color: var(--ee2-500);
+}
+.ee2-rates-line {
+  fill: none;
+  stroke: var(--ee2-500);
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+}
+.ee2-rates-change {
+  font-family: 'Exo2', sans-serif;
+  font-weight: 600;
+  font-size: 13px;
+  text-align: right;
+  white-space: nowrap;
+}
+.ee2-rates-up {
+  color: #86c98a;
+}
+.ee2-rates-down {
+  color: #ef7d70;
+}
+.ee2-titlebar button:hover,
+.ee2-titlebar button.ee2-titlebar-open {
+  color: var(--ee2-400);
+  background: linear-gradient(to top, var(--ee2-900), var(--ee2-700));
+}
+.ee2-titlebar button.ee2-titlebar-close:hover {
+  color: #fed7d7;
+  background: #f56565;
+}
+
+/* tippy.js, theme "light" (Popover.vue) */
+.ee2-tippy {
+  background: #fff;
+  color: #26323d;
+  border-radius: 4px;
+  padding: 5px 9px;
+  font-size: 14px;
+  line-height: 1.4;
+  box-shadow:
+    0 0 20px 4px rgba(154, 161, 177, 0.15),
+    0 4px 80px -8px rgba(36, 40, 47, 0.25),
+    0 4px 4px -2px rgba(91, 94, 105, 0.15);
+}
+.ee2-tippy-arrow {
+  position: absolute;
+  top: -7px;
+  width: 0;
+  height: 0;
+  border-left: 8px solid transparent;
+  border-right: 8px solid transparent;
+  border-bottom: 8px solid #fff;
+}
+
+/* Name bar (FilterName.vue) */
+.ee2-price-check .ee2-filter-name {
+  display: flex;
+  justify-content: space-between;
+  white-space: nowrap;
+  margin-bottom: 0.5rem;
+  border-radius: 0.25rem;
+  background: var(--ee2-900);
+  line-height: 1.25rem;
+}
+
+.ee2-price-check .ee2-trend-btn {
+  display: flex;
+  align-items: center;
+  column-gap: 0.5rem;
+  cursor: pointer;
+  border-radius: 0.25rem;
+  margin: -0.125rem 0;
+  padding: 0.125rem 0.25rem;
+}
+.ee2-price-check .ee2-trend-btn:hover {
+  background: var(--ee2-700);
+}
+
+/* Chips (FilterBtnNumeric.vue, FilterBtnLogical.vue) */
+.ee2-price-check .ee2-chip {
+  border-radius: 0.25rem;
+  border: 1px solid transparent;
+  background: var(--ee2-900);
+  line-height: 1.25rem;
+}
+.ee2-price-check .ee2-chip.ee2-chip-active {
+  border-color: var(--ee2-500);
+}
+.ee2-price-check app-num-input.ee2-chip-input {
+  display: inline-block;
+}
+.ee2-price-check app-num-input.ee2-chip-input input {
+  width: 100%;
+  height: auto;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  padding: 0;
+  text-align: center;
+  font: inherit;
+  color: var(--ee2-300);
+  box-shadow: none;
+  vertical-align: baseline;
+}
+.ee2-price-check app-num-input.ee2-chip-input input:hover,
+.ee2-price-check app-num-input.ee2-chip-input input:focus {
+  background: var(--ee2-700);
+  margin: -1px 0;
+  border-top: 1px solid var(--ee2-500);
+  border-bottom: 1px solid var(--ee2-500);
+}
+.ee2-price-check app-num-input.ee2-chip-input input::placeholder {
+  color: var(--ee2-400);
+}
+
+/* Preset tabs (FiltersBlock.vue) */
+.ee2-price-check .ee2-preset-btn {
+  min-width: 3rem;
+  padding: 0 0.5rem;
+  border-color: var(--ee2-700);
+  background: var(--ee2-800);
+}
+.ee2-price-check .ee2-preset-btn:hover {
+  background: var(--ee2-700);
+}
+.ee2-price-check .ee2-preset-btn.ee2-preset-active {
+  background: linear-gradient(to bottom, var(--ee2-900), var(--ee2-800));
+}
+
+/* Stat filter (FilterModifier.vue) */
+.ee2-price-check .ee2-filter {
+  position: relative;
+  display: flex;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--ee2-700);
+}
+
+.ee2-price-check .ee2-roll-inputs app-num-input input {
+  width: 3rem;
+  height: auto;
+  padding: 0 0.25rem;
+  border: 1px solid transparent;
+  border-radius: 0;
+  background: var(--ee2-900);
+  color: var(--ee2-300);
+  text-align: center;
+  font: inherit;
+  box-shadow: none;
+}
+.ee2-price-check .ee2-roll-inputs app-num-input:first-child input {
+  border-radius: 0.25rem 0 0 0.25rem;
+}
+.ee2-price-check .ee2-roll-inputs app-num-input:last-child input {
+  border-radius: 0 0.25rem 0.25rem 0;
+}
+.ee2-price-check .ee2-roll-inputs app-num-input input::placeholder {
+  color: var(--ee2-700);
+  font-size: 0.8125rem;
+}
+.ee2-price-check .ee2-roll-inputs app-num-input input:focus {
+  border-color: var(--ee2-500);
+  box-shadow: none;
+}
+
+.ee2-price-check .ee2-search-text-full {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  padding-bottom: 1px;
+  z-index: 10;
+}
+.ee2-price-check .ee2-search-text:not(:hover) .ee2-search-text-full {
+  display: none;
+}
+.ee2-price-check .ee2-search-text:hover .ee2-search-text-full {
+  background: var(--ee2-700);
+}
+
+/* The mods behind a filter, over the next rows while hovered. */
+.ee2-price-check .ee2-mods {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  margin: 0 -1rem;
+  padding: 0 1rem;
+  border-bottom: 4px solid var(--ee2-500);
+  background: linear-gradient(to bottom, var(--ee2-800), var(--ee2-900));
+  pointer-events: none;
+  z-index: 10;
+}
+.ee2-price-check .ee2-filter:not(:hover) > .ee2-mods {
+  display: none;
+}
+
+/* Tags (FilterModifier.vue) */
+.ee2-price-check .ee2-tag {
+  padding: 0 0.25rem;
+  border-radius: 0.25rem;
+  font-size: 0.75rem;
+  line-height: 1;
+}
+.ee2-price-check button.ee2-tag {
+  font-family: inherit;
+}
+.ee2-price-check .ee2-tag-variant { background: #b7791f; color: #fffff0; }
+.ee2-price-check .ee2-tag-eldritch { background: linear-gradient(to right, #c53030, #2b6cb0); }
+.ee2-price-check .ee2-tag-corrupted { background: #c53030; color: #fff5f5; }
+.ee2-price-check .ee2-tag-fractured { background: #f6e05e; color: #000; }
+.ee2-price-check .ee2-tag-crafted,
+.ee2-price-check .ee2-tag-synthesised,
+.ee2-price-check .ee2-tag-rune { background: #3182ce; color: #ebf8ff; }
+.ee2-price-check .ee2-tag-skill,
+.ee2-price-check .ee2-tag-implicit,
+.ee2-price-check .ee2-tag-explicit {
+  margin: 0 -0.25rem;
+  color: var(--ee2-600);
+  text-shadow: 0 0 4px var(--ee2-900);
+}
+.ee2-price-check .ee2-tag-scourge { background: #dd6b20; color: #fff; }
+.ee2-price-check .ee2-tag-enchant { background: #805ad5; color: #faf5ff; }
+.ee2-price-check .ee2-tag-pseudo { background: var(--ee2-700); color: var(--ee2-700-ink); }
+.ee2-price-check .ee2-tag-added-rune {
+  position: relative;
+  overflow: hidden;
+  color: #ebf8ff;
+  background: repeating-linear-gradient(45deg, #3182ce, #3182ce 8px, #1a4773 8px, #1a4773 16px);
+}
+.ee2-price-check .ee2-tag-sanctum { border: 1px solid; }
+.ee2-price-check .ee2-tag-desecrated { background: #22543d; color: #f0fff4; }
+.ee2-price-check .ee2-tag-mutated { background: #881337; color: #fffff0; }
+
+/* Tier badges (FilterModifierTiers.vue) */
+.ee2-price-check .ee2-tier-1,
+.ee2-price-check .ee2-tier-2,
+.ee2-price-check .ee2-not-tier-1 {
+  border-radius: 0.25rem;
+  padding: 0 0.25rem;
+}
+/* Graphite tones tier 1 down and tier 2 up (--ee2-tier1-bg, --ee2-tier2); EE2 keeps one yellow. */
+.ee2-price-check .ee2-tier-1 { background: var(--ee2-tier1-bg, var(--ee2-yellow)); color: var(--ee2-yellow-ink); }
+.ee2-price-check .ee2-tier-2 { border: 1px solid var(--ee2-tier2, var(--ee2-yellow)); margin: -1px 0; color: var(--ee2-tier2, var(--ee2-yellow)); }
+.ee2-price-check .ee2-not-tier-1 { background: var(--ee2-700); color: var(--ee2-700-ink); border: 1px solid var(--ee2-700-ink); margin: -1px 0; }
+
+/* "Empty Modifier": Any / Prefix / Suffix, "Elemental DPS": Any / Fire / Cold / Lightning
+   (FilterModifierItemHasEmpty.vue, FilterModifierItemIsElemental.vue) */
+.ee2-price-check .ee2-option-btn {
+  padding: 0 0.5rem;
+  border-radius: 0.25rem;
+  border: 1px solid transparent;
+  background: var(--ee2-700);
+  line-height: 1.15rem;
+}
+.ee2-price-check .ee2-option-btn.ee2-option-selected { border-color: var(--ee2-500); }
+.ee2-price-check .ee2-option-btn.ee2-type-fire { color: #c80000; }
+.ee2-price-check .ee2-option-btn.ee2-type-fire.ee2-option-selected { border-color: #c80000; }
+.ee2-price-check .ee2-option-btn.ee2-type-cold { color: #5aadff; }
+.ee2-price-check .ee2-option-btn.ee2-type-cold.ee2-option-selected { border-color: #5aadff; }
+.ee2-price-check .ee2-option-btn.ee2-type-lightning { color: #ffff00; }
+.ee2-price-check .ee2-option-btn.ee2-type-lightning.ee2-option-selected { border-color: #ffff00; }
+
+/* "Q 20%" (FilterModifier.vue `qualityLabel`) */
+.ee2-price-check .ee2-quality-label {
+  padding: 0 0.5rem;
+  border: 1px solid var(--ee2-700);
+  border-radius: 0.25rem;
+  color: var(--ee2-500);
+  text-align: center;
+}
+
+/* The reason a filter is hidden, on hover over the eye. */
+.ee2-price-check .ee2-hidden-reason {
+  position: absolute;
+  left: 1.25rem;
+  top: -0.5rem;
+  z-index: 30;
+  width: max-content;
+  max-width: 18.5rem;
+  font-size: 0.875rem;
+  white-space: normal;
+}
+.ee2-price-check .ee2-hidden-eye:not(:hover) .ee2-hidden-reason {
+  display: none;
+}
+
+/* Roll slider (StatRollSlider.vue) */
+.ee2-price-check .ee2-slider {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  height: 1.25rem;
+  padding: 0.125rem;
+  border-radius: 0.25rem;
+  background: var(--ee2-700);
+}
+.ee2-price-check .ee2-tick {
+  position: absolute;
+  width: 0.125rem;
+  height: 100%;
+  background: linear-gradient(to bottom, #000 10%, transparent 30%, transparent 70%, #000 90%);
+  pointer-events: none;
+}
+.ee2-price-check .ee2-fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 0.25rem;
+  padding: inherit;
+  background-clip: content-box;
+  min-width: 0.75rem;
+  pointer-events: none;
+}
+.ee2-price-check .ee2-slider-min .ee2-fill {
+  width: calc(100% - var(--left));
+  right: 0;
+  background-image: linear-gradient(to right, transparent calc(-1 * var(--left) - 5%), var(--ee2-400) 80%);
+}
+.ee2-price-check .ee2-slider-max .ee2-fill {
+  width: calc(100% - var(--right));
+  left: 0;
+  background-image: linear-gradient(to left, transparent calc(-1 * var(--right) - 5%), var(--ee2-400) 80%);
+}
+.ee2-price-check .ee2-slider-range .ee2-fill {
+  left: var(--left);
+  right: var(--right);
+  background-color: var(--ee2-400);
+}
+.ee2-price-check .ee2-bound {
+  z-index: 1;
+  color: var(--ee2-500);
+  pointer-events: none;
+  user-select: none;
+}
+.ee2-price-check .ee2-bound.ee2-inclusive {
+  color: #000;
+}
+.ee2-price-check .ee2-bound:first-child { padding-left: 0.25rem; }
+.ee2-price-check .ee2-bound:last-child { padding-right: 0.25rem; }
+
+/* .btn of App.vue */
+.ee2-price-check .ee2-btn {
+  border-radius: 0.25rem;
+  background: var(--ee2-700);
+  padding: 0.25rem 0.5rem;
+  color: var(--ee2-400);
+  line-height: 1;
+}
+
+/* Listings (TradeListing.vue, TradeBulk.vue) */
+.ee2-price-check .ee2-table th {
+  position: sticky;
+  top: 0;
+  margin: 0;
+  padding: 0;
+  background: var(--ee2-800);
+  white-space: nowrap;
+  font-weight: bold; /* the browser's th: Fontin has no bold, so it is synthesised, as in APT */
+}
+.ee2-price-check .ee2-table th > div {
+  border-bottom: 1px solid var(--ee2-700);
+}
+.ee2-price-check .ee2-table tbody tr:nth-child(odd) {
+  background: var(--ee2-stripe);
+}
+.ee2-price-check .ee2-status {
+  width: 0.375rem;
+  height: 0.375rem;
+  border-radius: 100%;
+}
+.ee2-price-check .ee2-status-online { background: #f687b3; }
+.ee2-price-check .ee2-status-offline { background: #e53e3e; }
+.ee2-price-check .ee2-status-afk { background: #ed8936; }
+
+.ee2-price-check app-currency.ee2-bulk-currency {
+  width: 1.75rem;
+  height: 1.75rem;
+  margin: -0.4375rem 0.125rem -0.4375rem -0.4375rem;
+  filter: grayscale(1);
+}
+
+.ee2-price-check .ee2-radio {
+  display: inline-block;
+  width: 0.875rem;
+  height: 0.875rem;
+  border-radius: 100%;
+  border: 2px solid var(--ee2-600);
+}
+.ee2-price-check .ee2-radio.ee2-radio-on {
+  border: 4px solid var(--ee2-300);
+}
+
+/* Scrollbars of App.vue: the app-wide thin scrollbar (styles.css) set back to auto, or WebView2
+   ignores these ::-webkit-scrollbar rules. */
+.ee2-price-check .ee2-scroll {
+  scrollbar-width: auto;
+  scrollbar-color: auto;
+}
+.ee2-price-check .ee2-scroll::-webkit-scrollbar {
+  width: 0.875rem;
+}
+.ee2-price-check .ee2-scroll::-webkit-scrollbar-track {
+  box-shadow: inset 0 0 0.375rem rgba(0, 0, 0, 0.3);
+}
+.ee2-price-check .ee2-scroll::-webkit-scrollbar-thumb {
+  box-shadow: inset 0 0 0.375rem rgba(0, 0, 0, 0.5);
+}
+
+/* Related items (RelatedItems.vue), beside the column. */
+.ee2-price-check .ee2-related {
+  display: flex;
+  max-width: min(100%, 24rem);
+  border: 0.25rem solid var(--ee2-900);
+  background: var(--ee2-800);
+  color: var(--ee2-400);
+}
+/* Left of the column (item in the inventory): open towards it, rounded on the far side. */
+.ee2-price-check .ee2-related-left {
+  border-right: 0;
+  border-radius: 0.5rem 0 0 0.5rem;
+  box-shadow: inset -0.5rem 0 0.5rem -0.5rem rgb(0 0 0 / 70%);
+}
+.ee2-price-check .ee2-related-right {
+  border-left: 0;
+  border-radius: 0 0.5rem 0.5rem 0;
+  box-shadow: inset 0.5rem 0 0.5rem -0.5rem rgb(0 0 0 / 70%);
+}
+
+/* Rate limiting tab (RateLimiterState.vue) */
+.ee2-price-check .ee2-rate-tab {
+  position: absolute;
+  bottom: 0;
+  margin: 0 1.5rem;
+  padding: 0 1rem;
+  border-radius: 0.25rem 0.25rem 0 0;
+  background: var(--ee2-900);
+  color: var(--ee2-600);
+  line-height: 1.5rem;
+}
+.ee2-price-check .ee2-rate-tab.ee2-rate-limited {
+  background: #c53030;
+  color: #fed7d7;
+}
+
+/* APT's rows are 22 px: the inline-flex date cell sits on the text baseline. */
+.ee2-price-check .ee2-table tbody td {
+  height: 22px;
+}
+
+/* Source mod headers: italic small caps (SourceInfo.vue `italic`, synthesised as in EE2). */
+.ee2-price-check .ee2-italic {
+  font-style: italic;
+}
+
+/* UiErrorBox.vue */
+.ee2-price-check .ee2-error-box {
+  display: flex;
+  flex-direction: column;
+  row-gap: 0.25rem;
+  padding: 0.5rem 1rem;
+  border: 1px solid #fc8181;
+  border-radius: 0.25rem;
+}
+
+/* EE2's picture for an item without one (/images/404.png). */
+.ee2-price-check .ee2-img-404 {
+  display: inline-block;
+  aspect-ratio: 1;
+  height: 100%;
+  background: url('./images/404.png') center / contain no-repeat;
+}
+
+/* Item editor button (FiltersBlock.vue): runes on the item, an empty socket, the Orb of Extraction. */
+.ee2-price-check .ee2-img-rune,
+.ee2-price-check .ee2-img-empty-socket,
+.ee2-price-check .ee2-img-extractor {
+  display: inline-block;
+  aspect-ratio: 1;
+  height: 100%;
+  background: center / contain no-repeat;
+}
+.ee2-price-check .ee2-img-rune {
+  background-image: url('./images/rune.png');
+}
+.ee2-price-check .ee2-img-empty-socket {
+  background-image: url('./images/empty-socket.png');
+}
+.ee2-price-check .ee2-img-extractor {
+  background-image: url('./images/extractor.png');
+}
+
+/* The editor's popover stands beside the column: its arrow points sideways at the button (level with its middle). */
+.ee2-tippy-arrow-side {
+  position: absolute;
+  top: 16px;
+  width: 0;
+  height: 0;
+  border-top: 8px solid transparent;
+  border-bottom: 8px solid transparent;
+}
+.ee2-tippy-arrow-left {
+  left: -7px;
+  border-right: 8px solid #fff;
+}
+.ee2-tippy-arrow-right {
+  right: -7px;
+  border-left: 8px solid #fff;
+}
+
+/* ---- The search card (stage 21, "variant 1"): the item as the game's tooltip in a box of its own, a rail of
+   min / max beside it (outside the box). Colours from --ee2-* and a few --card-* a theme may set. ---- */
+.ee2-price-check .ee2-card {
+  --card-rail: 7.25rem;
+  --card-gap: 0.75rem;
+  --card-sans: 'Inter', 'Segoe UI', system-ui, sans-serif;
+  color: var(--ee2-200);
+  /* A little smaller than EE2's text (the owner: the window should be smaller by default). */
+  font-size: 0.94rem;
+}
+/* The column holds the card's blocks (name, lines, Search), all one width on the window's ground; the rail of
+   min / max stands outside the column, beside the lines, as the listing preview does (it does not widen the column). */
+/* The checks' column: less ground around the blocks than EE2's 1rem (the owner, 2026-12-17). */
+.ee2-price-check .ee2-checks { padding: 0.4rem 0.5rem; }
+.ee2-price-check .ee2-card-block {
+  margin-bottom: 0.3rem;
+  padding: 0.15rem 0;
+  background: var(--card-box, var(--ee2-900));
+  border: 1px solid var(--card-block-line, transparent);
+  border-radius: 0.25rem;
+}
+.ee2-price-check .ee2-card-block-actions { padding: 0.35rem; }
+.ee2-price-check .ee2-card-price { padding: 0.35rem 0.6rem 0.4rem; text-align: center; }
+.ee2-price-check .ee2-card-price-title { font-family: var(--card-sans, 'Inter', 'Segoe UI', sans-serif); font-size: 0.72rem; color: var(--ee2-600); }
+.ee2-price-check .ee2-card-price-value { display: flex; justify-content: center; align-items: center; gap: 0.35rem; font-size: 1.4rem; line-height: 1.8rem; color: var(--ee2-200); }
+.ee2-price-check .ee2-card-price-sign { font-size: 1.1rem; color: var(--ee2-600); }
+.ee2-price-check .ee2-card-price-base { font-size: 0.85rem; color: var(--ee2-400); }
+.ee2-price-check .ee2-card-price-trend { display: inline-flex; align-items: center; gap: 0.4rem; font-family: var(--card-sans, 'Inter', 'Segoe UI', sans-serif); font-size: 0.72rem; color: var(--ee2-600); }
+.ee2-price-check .ee2-card-price-trend:hover { color: var(--ee2-200); }
+/* Related items: a panel under the min / max panel, beside the column (it takes no room in the column). */
+.ee2-price-check .ee2-card-row.ee2-card-related-anchor-row { min-height: 0; height: 0; }
+.ee2-price-check .ee2-card-related-anchor { position: relative; align-self: start; }
+.ee2-price-check .ee2-card-related {
+  position: absolute;
+  top: 0.3rem;
+  left: 0;
+  z-index: 20;
+  width: 17rem;
+  padding: 0.3rem 0.4rem 0.4rem;
+  background: var(--card-panel, var(--ee2-900));
+  border: 1px solid var(--card-panel-line, var(--ee2-700));
+  border-radius: 0.25rem;
+}
+.ee2-price-check .ee2-card[data-rail='left'] .ee2-card-related { left: auto; right: 0; }
+.ee2-price-check .ee2-card-related .ee2-card-price-title { text-align: center; margin-bottom: 0.2rem; }
+.ee2-price-check .ee2-card-related-list { max-height: 45vh; overflow-y: auto; }
+.ee2-price-check .ee2-card-related-row { display: grid; grid-template-columns: 1.75rem minmax(0, 1fr) auto; align-items: center; gap: 0.4rem; padding: 0.1rem 0.25rem; border-radius: 0.2rem; }
+.ee2-price-check .ee2-card-related-on { background: var(--ee2-700); }
+.ee2-price-check .ee2-card-related-icon { display: flex; justify-content: center; align-items: center; height: 1.75rem; }
+.ee2-price-check .ee2-card-related-icon img { max-height: 100%; max-width: 100%; }
+.ee2-price-check .ee2-card-related-name { color: var(--ee2-500); line-height: 1.1rem; overflow-wrap: anywhere; }
+.ee2-price-check .ee2-card-related-price { color: var(--ee2-400); white-space: nowrap; font-family: var(--card-sans, 'Inter', 'Segoe UI', sans-serif); font-size: 0.78rem; }
+/* Checks without the card (waystones, currency): their EE2 parts in the same blocks. */
+.ee2-price-check .ee2-plain-block { padding: 0.45rem 0.6rem; }
+.ee2-price-check .ee2-filter-name.ee2-plain-block { margin-bottom: 0.3rem; }
+.ee2-price-check .ee2-card-row {
+  display: grid;
+  width: calc(100% + var(--card-gap) + var(--card-rail));
+  grid-template-columns: minmax(0, 1fr) var(--card-rail);
+  align-items: center;
+  column-gap: var(--card-gap);
+  min-height: 1.3rem;
+}
+.ee2-price-check .ee2-card-head {
+  position: relative;
+  text-align: center;
+  padding: 0.5rem 2.5rem 0.4rem;
+}
+.ee2-price-check .ee2-card-name { font-size: 1.2rem; line-height: 1.4rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ee2-price-check .ee2-card-base { display: block; width: 100%; color: var(--ee2-600); font-size: 0.9rem; text-align: center; }
+.ee2-price-check button.ee2-card-base:hover { color: var(--ee2-400); }
+.ee2-price-check .ee2-card-base-on { color: var(--ee2-200); }
+.ee2-price-check .ee2-card-base-on { text-decoration: underline; text-underline-offset: 0.2em; }
+.ee2-price-check .ee2-card-head[data-rarity='normal'] .ee2-card-name { color: var(--card-normal, #c8c8c8); }
+.ee2-price-check .ee2-card-head[data-rarity='magic'] .ee2-card-name,
+.ee2-price-check .ee2-card-rarity[data-rarity='magic'] { color: var(--card-magic, #8888ff); }
+.ee2-price-check .ee2-card-head[data-rarity='rare'] .ee2-card-name,
+.ee2-price-check .ee2-card-rarity[data-rarity='rare'] { color: var(--card-rare, #ffff77); }
+.ee2-price-check .ee2-card-head[data-rarity='unique'] .ee2-card-name { color: var(--card-unique, #af6025); }
+.ee2-price-check .ee2-card-value { color: var(--ee2-200); }
+.ee2-price-check .ee2-card-line {
+  display: grid;
+  grid-template-columns: 2.25rem minmax(0, 1fr) 3rem;
+  align-items: center;
+  min-height: 1.3rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ee2-500);
+  text-align: center;
+}
+.ee2-price-check button.ee2-card-line:hover { background: rgba(255, 255, 255, 0.04); }
+.ee2-price-check .ee2-card-static { cursor: default; }
+.ee2-price-check .ee2-card-text {
+  display: inline-block;
+  padding: 0 0.35rem;
+  color: var(--card-mod, #8888ff);
+  overflow-wrap: anywhere;
+  line-height: 1.1rem;
+}
+.ee2-price-check .ee2-card-text span { color: inherit; }
+.ee2-price-check .ee2-card-meta-text,
+.ee2-price-check .ee2-card-text[data-tag='property'] { color: var(--ee2-200); }
+.ee2-price-check .ee2-card-text[data-tag='fractured'] { color: var(--card-fractured, #a29162); }
+.ee2-price-check .ee2-card-text[data-tag='desecrated'] { color: var(--card-desecrated, #b98ff0); }
+.ee2-price-check .ee2-card-text[data-tag='crafted'] { color: var(--card-crafted, #b4b4ff); }
+.ee2-price-check .ee2-card-text[data-tag='rune'],
+.ee2-price-check .ee2-card-text[data-tag='added-rune'] { color: var(--card-rune, #b8c4d6); }
+.ee2-price-check .ee2-card-text[data-tag='pseudo'] { color: var(--ee2-500); }
+.ee2-price-check .ee2-card-unknown { color: var(--ee2-600); }
+/* A line that is off reads as plainly as the game's tooltip; on is marked by the frame and ground alone. */
+/* On: the text framed, as the game marks a hovered mod; mods in their blue, item lines and properties in gold. */
+.ee2-price-check .ee2-card-on .ee2-card-text {
+  background: var(--card-on-mod-bg, rgba(136, 136, 255, 0.16));
+  outline: 1px solid var(--card-on-mod-line, rgba(136, 136, 255, 0.45));
+}
+.ee2-price-check .ee2-card-on .ee2-card-meta-text,
+.ee2-price-check .ee2-card-on .ee2-card-text[data-tag='property'],
+.ee2-price-check .ee2-card-on .ee2-card-text[data-tag='pseudo'] {
+  color: var(--ee2-200);
+  background: var(--card-on-bg, rgba(226, 196, 141, 0.12));
+  outline-color: var(--card-on-line, rgba(226, 196, 141, 0.4));
+}
+.ee2-price-check .ee2-card-tier,
+.ee2-price-check .ee2-card-held,
+.ee2-price-check .ee2-card-rail,
+.ee2-price-check .ee2-card-note,
+.ee2-price-check .ee2-card-count { font-family: var(--card-sans); }
+.ee2-price-check .ee2-card-tier { font-size: 0.72rem; font-weight: 700; text-align: left; padding-left: 0.4rem; color: var(--card-tier, #8fb3e8); }
+.ee2-price-check .ee2-card-tier[data-kind='prefix'] { color: var(--card-prefix, #d98c7a); }
+.ee2-price-check .ee2-card-tier[data-kind='suffix'] { color: var(--card-suffix, var(--card-tier, #8fb3e8)); }
+.ee2-price-check .ee2-card-tier[data-kind='implicit'],
+.ee2-price-check .ee2-card-tier[data-kind='rune'],
+.ee2-price-check .ee2-card-tier[data-kind='sum'] { color: var(--ee2-600); font-weight: 400; }
+.ee2-price-check .ee2-card-held { display: flex; justify-content: flex-end; align-items: center; gap: 0.25rem; font-size: 0.68rem; color: var(--ee2-600); padding-right: 0.4rem; white-space: nowrap; }
+/* The rail is one grid for every row: min | max. Selects, choices, oils, notes, the editor and the count take both
+   (.ee2-card-wide), so every row's controls line up. The F switch and Q20 sit in the line itself, beside its note. */
+.ee2-price-check .ee2-card-rail {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  column-gap: 0.25rem;
+  align-items: center;
+  font-size: 0.75rem;
+  color: var(--ee2-600);
+}
+.ee2-price-check .ee2-card-rail > app-num-input { display: block; min-width: 0; grid-column: 1; }
+.ee2-price-check .ee2-card-rail > app-num-input.ee2-card-max { grid-column: 2; }
+.ee2-price-check .ee2-card-wide { grid-column: 1 / -1; min-width: 0; }
+.ee2-price-check .ee2-card-choices { display: flex; gap: 0.25rem; }
+/* The rail as a side panel of its own beside the card (as the listing preview stands beside the column): its own
+   ground and edges from the first row under the name plate to the card's last row. */
+/* A column on the screen's right puts the rail on its left. */
+.ee2-price-check .ee2-card[data-rail='left'] .ee2-card-row {
+  direction: rtl;
+  margin-left: calc(-1 * (var(--card-gap) + var(--card-rail)));
+}
+.ee2-price-check .ee2-card[data-rail='left'] .ee2-card-row > * { direction: ltr; }
+.ee2-price-check .ee2-card-row > .ee2-card-rail:not(.ee2-card-rail-head) {
+  align-self: stretch;
+  align-content: center;
+  padding: 0.1rem 0.4rem;
+  background: var(--card-panel, var(--ee2-900));
+  box-shadow: inset 1px 0 0 var(--card-panel-line, var(--ee2-700)), inset -1px 0 0 var(--card-panel-line, var(--ee2-700));
+}
+.ee2-price-check .ee2-card-stats > .ee2-card-row:first-child > .ee2-card-rail {
+  padding-top: 0.4rem;
+  border-radius: 0.25rem 0.25rem 0 0;
+  box-shadow: inset 1px 0 0 var(--card-panel-line, var(--ee2-700)), inset -1px 0 0 var(--card-panel-line, var(--ee2-700)), inset 0 1px 0 var(--card-panel-line, var(--ee2-700));
+}
+.ee2-price-check .ee2-card-stats > .ee2-card-row:last-child > .ee2-card-rail {
+  padding-bottom: 0.4rem;
+  border-radius: 0 0 0.25rem 0.25rem;
+  box-shadow: inset 1px 0 0 var(--card-panel-line, var(--ee2-700)), inset -1px 0 0 var(--card-panel-line, var(--ee2-700)), inset 0 -1px 0 var(--card-panel-line, var(--ee2-700));
+}
+.ee2-price-check .ee2-card-q { font-size: 0.65rem; color: var(--ee2-600); }
+.ee2-price-check .ee2-card-fractured { padding: 0 0.25rem; border: 1px solid var(--ee2-700); border-radius: 0.2rem; font-size: 0.65rem; line-height: 1rem; color: var(--ee2-600); cursor: pointer; }
+.ee2-price-check .ee2-card-fractured-on { border-color: var(--card-fractured, #a29162); color: var(--card-fractured, #a29162); }
+.ee2-price-check .ee2-card-oils { display: flex; align-items: center; gap: 0.2rem; white-space: nowrap; }
+.ee2-price-check .ee2-card-rail.ee2-roll-inputs app-num-input input {
+  width: 100%;
+  height: 1.4rem;
+  font-family: var(--card-sans);
+  font-size: 0.75rem;
+  background: var(--card-input, var(--ee2-900));
+  border: 1px solid var(--card-input-line, var(--ee2-700));
+  border-radius: 0.15rem;
+}
+/* A line that is off shows its min / max dimmed, full under the pointer or in focus. */
+.ee2-price-check .ee2-card-rail-off > * { opacity: 0.65; }
+.ee2-price-check .ee2-card-row:hover .ee2-card-rail-off > *,
+.ee2-price-check .ee2-card-rail-off:focus-within > * { opacity: 1; }
+
+.ee2-price-check .ee2-card-select {
+  width: 100%;
+  height: 1.4rem;
+  font-family: var(--card-sans);
+  font-size: 0.75rem;
+  background: var(--card-input, var(--ee2-900));
+  color: var(--ee2-200);
+  border: 1px solid var(--card-input-line, var(--ee2-700));
+}
+.ee2-price-check .ee2-card-sep { height: 1px; margin: 0.35rem 3rem; background: var(--ee2-700); }
+.ee2-price-check .ee2-card-more { display: block; width: 100%; padding: 0.25rem 0; color: var(--ee2-600); text-align: center; font-size: 0.9rem; }
+.ee2-price-check .ee2-card-more:hover { color: var(--ee2-400); }
+.ee2-price-check .ee2-card-note { font-size: 0.75rem; color: var(--ee2-600); }
+.ee2-price-check .ee2-card-center { text-align: center; padding: 0.2rem 0; }
+.ee2-price-check .ee2-card-count { font-size: 0.7rem; color: var(--ee2-600); text-align: right; padding-right: 0.25rem; }
+.ee2-price-check .ee2-card-state { color: var(--ee2-500); padding: 0 0.35rem; }
+.ee2-price-check .ee2-card-state[data-state='any'] { color: var(--ee2-600); }
+.ee2-price-check .ee2-card-state[data-state='only'] { color: var(--card-corrupted, #d20000); }
+.ee2-price-check .ee2-card-options { display: flex; gap: 0.25rem; justify-content: center; padding-bottom: 0.2rem; }
+.ee2-price-check .ee2-card-profiles { display: flex; justify-content: center; gap: 1.25rem; padding: 0.35rem 0 0.45rem; }
+.ee2-price-check .ee2-card-profile { display: flex; align-items: center; gap: 0.4rem; font-size: 0.95rem; color: var(--ee2-600); }
+.ee2-price-check .ee2-card-profile-on { color: var(--ee2-200); }
+.ee2-price-check .ee2-card-diamond { width: 0.5rem; height: 0.5rem; transform: rotate(45deg); border: 1.5px solid currentColor; }
+.ee2-price-check .ee2-card-profile-on .ee2-card-diamond { border-color: var(--card-accent, var(--ee2-500)); background: var(--card-accent, var(--ee2-500)); }
+.ee2-price-check .ee2-card-actions { display: flex; gap: 0.35rem; }
+.ee2-price-check .ee2-card-profiles { align-items: center; }
+.ee2-price-check .ee2-card-reset { color: var(--card-accent, var(--ee2-400)); }
+.ee2-price-check .ee2-card-reset:hover { color: var(--ee2-200); }
+.ee2-price-check .ee2-card-action {
+  padding: 0.05rem 0.5rem;
+  font-size: 0.95rem;
+  color: var(--ee2-600);
+  border: 1px solid var(--ee2-700);
+  border-radius: 0.2rem;
+}
+.ee2-price-check .ee2-card-action:hover { color: var(--ee2-200); border-color: var(--ee2-500); }
+.ee2-price-check .ee2-card-search { flex: 1; height: 2.2rem; font-size: 1.05rem; }
+.ee2-price-check .ee2-card-search-stale { box-shadow: 0 0 0 1px var(--card-accent, var(--ee2-500)), 0 0 0.6rem rgb(226 196 141 / 0.25); }
+.ee2-price-check .ee2-card-trade { width: 2.2rem; height: 2.2rem; display: flex; align-items: center; justify-content: center; }
+/* Who sells and in what currency: the panel's last row, two fields in the style of the rarity choice. */
+.ee2-price-check .ee2-card-listing > span { min-width: 0; }
+.ee2-price-check .ee2-card-listing > .ee2-online ee2-icon { display: none; }
+.ee2-price-check .ee2-card-listing > span > button > * { flex: none; }
+.ee2-price-check .ee2-card-listing > span > button {
+  width: 100%;
+  height: 1.4rem;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2rem;
+  overflow: hidden;
+  font-family: var(--card-sans);
+  font-size: 0.72rem;
+  background: var(--card-input, var(--ee2-900));
+  border: 1px solid var(--card-input-line, var(--ee2-700));
+  border-radius: 0.15rem;
+  padding: 0 0.2rem;
+}
+/* The title bar drags the column (column-drag.ts); a double click puts it back. */
+.ee2-price-check .ee2-drag-bar { display: block; cursor: move; touch-action: none; user-select: none; }
+
+/* The column's bottom edge (column-drag.ts): a strip to drag; the listings scroll inside (not the column: that would clip the side panel). */
+.ee2-price-check .ee2-resize { flex: none; height: 0.45rem; cursor: ns-resize; touch-action: none; background: var(--card-box, var(--ee2-900)); border-top: 1px solid var(--ee2-700); border-radius: 0 0 0.25rem 0.25rem; }
+.ee2-price-check .ee2-resize:hover { background: var(--ee2-700); }
+.ee2-price-check .ee2-column .ee2-scroll { min-height: 8rem; }
+
+/* Checks without the card: their chips centred in their block, as the card centres its lines. */
+.ee2-price-check .ee2-plain-block > .flex.flex-wrap { justify-content: center; }
+.ee2-price-check .ee2-filter-name.ee2-plain-block { display: flex; align-items: center; gap: 0.5rem; }
+
+/* An anointment's oils and their price, a small line under it. */
+.ee2-price-check .ee2-card-anoint { display: flex; justify-content: center; align-items: center; gap: 0.2rem; margin-top: 0.1rem; font-family: var(--card-sans, 'Inter', 'Segoe UI', sans-serif); font-size: 0.75rem; color: var(--ee2-500); }
+.ee2-price-check .ee2-card-anoint img { width: 1.25rem; height: 1.25rem; }
+.ee2-price-check .ee2-card-anoint-price { margin-left: 0.3rem; white-space: nowrap; }
+
+/* The tooltip on a line's tier: the mod, its ranges, its score. */
+.ee2-price-check .ee2-card-tier { position: relative; }
+.ee2-price-check .ee2-card-tip {
+  display: none;
+  position: absolute;
+  left: 0;
+  top: 100%;
+  z-index: 40;
+  width: 17rem;
+  padding: 0.4rem 0.55rem;
+  flex-direction: column;
+  gap: 0.1rem;
+  text-align: left;
+  font-family: var(--card-sans);
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: var(--ee2-200);
+  background: var(--card-panel, var(--ee2-900));
+  border: 1px solid var(--card-panel-line, var(--ee2-700));
+  border-radius: 0.25rem;
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.6);
+  pointer-events: none;
+}
+.ee2-price-check .ee2-card-tier:hover .ee2-card-tip { display: flex; }
+.ee2-price-check .ee2-card-tip-head { font-weight: 600; color: var(--card-accent, var(--ee2-400)); }
+.ee2-price-check .ee2-card-tip-range { color: var(--ee2-500); }
+.ee2-price-check .ee2-card-tip-title { margin-top: 0.3rem; font-weight: 600; }
+.ee2-price-check .ee2-card-tip-row { display: flex; justify-content: space-between; }
+.ee2-price-check .ee2-card-tip-total { border-top: 1px solid var(--ee2-700); margin-top: 0.15rem; padding-top: 0.15rem; font-weight: 600; }
+.ee2-price-check .ee2-card-tip-sub { color: var(--ee2-600); font-size: 0.7rem; }
+/* Related items in two columns, as EE2 has them: the item's own versions, and the items around it. */
+.ee2-price-check .ee2-card-related:has(.ee2-card-related-two) { width: 30rem; }
+.ee2-price-check .ee2-card-related-two { display: grid; grid-template-columns: 1fr 1fr; gap: 0 0.5rem; }
+.ee2-price-check .ee2-card-related-column { min-width: 0; }
+
+.ee2-price-check .ee2-card-pick { margin: 0; color: var(--ee2-200); text-align: left; }
+.ee2-price-check .ee2-card-pick:hover { border-color: var(--card-accent, var(--ee2-500)); }
+
+.ee2-price-check .ee2-card-question { margin: 0; padding: 0.5rem 0.75rem; text-align: center; color: var(--ee2-200); }
+
+/* The rail's min / max fields: a border and placeholder that still read over a bright scene (owner, 2026-12-17). */
+.ee2-price-check .ee2-card-rail.ee2-roll-inputs app-num-input input { border-color: var(--card-input-line, var(--ee2-600)); }
+.ee2-price-check .ee2-card-rail.ee2-roll-inputs app-num-input input::placeholder { color: var(--card-placeholder, var(--ee2-600)); }
+
+/* Item properties as the game's tooltip writes them: the name grey, the value white (owner, 2026-12-17: both in
+   one light colour ran together). Mods keep one colour. */
+.ee2-price-check .ee2-card-text[data-tag='property'] span,
+.ee2-price-check .ee2-card-meta-text:has(.ee2-card-value, .ee2-card-rarity),
+.ee2-price-check .ee2-card-on .ee2-card-meta-text:has(.ee2-card-value, .ee2-card-rarity) { color: var(--card-label, #8f8a82); }
+.ee2-price-check .ee2-card-rarity[data-rarity='unique'] { color: var(--card-unique, #af6025); }
+.ee2-price-check .ee2-card-text[data-tag='property'] span.ee2-roll,
+.ee2-price-check .ee2-card-meta-text .ee2-card-value { color: var(--card-label-value, #ffffff); }
+.ee2-price-check .ee2-card-meta-text .ee2-card-rarity:not([data-rarity='magic']):not([data-rarity='rare']):not([data-rarity='unique']) { color: var(--card-label-value, #ffffff); }
