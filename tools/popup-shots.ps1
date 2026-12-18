@@ -8,6 +8,7 @@
 #
 # Steps: [{ "name": "rare", "item": "rare-axe", "fetch": "rare-chest-crafted" (or "none"), "js": "...", "wait": 300, "shot": ["popup", "card"] }]
 #   item  a file of tests/fixtures/items, or a path from the project's root (none: the popup stays as it is); js: run in the popup page after it is drawn
+#   fetch a file of tests/fixtures (fetch-<name>.json) or a path from the project's root; exchange: a path; shot: popup, card, toast
 #   click  selectors clicked one after another at their place on the screen, before js: unlike element.click() the
 #          click goes to whatever covers the element
 #   command: a raw line for test_instance.rs
@@ -70,11 +71,11 @@ New-Item -ItemType Directory -Force $settingsDir | Out-Null
 Remove-Item $log, "$work\commands.txt" -ErrorAction SilentlyContinue
 
 # `$Fetch` 'none': the search finds nothing.
-function Answers([string]$Fetch) {
-  $file = "$fixtures\fetch-$(if ($Fetch -eq 'none') { 'rare-chest-crafted' } else { $Fetch }).json"
+function Answers([string]$Fetch, [string]$Exchange = '') {
+  $file = if ($Fetch -match '[\\/]') { Join-Path $root $Fetch } else { "$fixtures\fetch-$(if ($Fetch -eq 'none') { 'rare-chest-crafted' } else { $Fetch }).json" }
   $ids = @(if ($Fetch -ne 'none') { (Get-Content $file -Raw | ConvertFrom-Json).result.id })
   [IO.File]::WriteAllText("$work\search.json", (@{ id = 'test'; complexity = 1; total = $(if ($ids.Count) { 137 } else { 0 }); result = $ids } | ConvertTo-Json), $utf8)
-  $map = @(, @('/api/trade/search/', "$work\search.json")), @(, @('/api/trade/fetch/', $file)), @(, @('/api/trade/exchange/', "$fixtures\bulk-chaos-divine.json")),
+  $map = @(, @('/api/trade/search/', "$work\search.json")), @(, @('/api/trade/fetch/', $file)), @(, @('/api/trade/exchange/', $(if ($Exchange) { Join-Path $root $Exchange } else { "$fixtures\bulk-chaos-divine.json" }))),
     @(, @('poe.ninja', "$fixtures\ninja-shots.json")), @(, @('leagues', "$fixtures\leagues.json"))
   $json = '[' + (($map | ForEach-Object { '[' + (($_[0] | ForEach-Object { ConvertTo-Json ([string]$_) }) -join ',') + ']' }) -join ',') + ']'
   [IO.File]::WriteAllText("$work\answers.json", $json, $utf8)
@@ -117,7 +118,7 @@ try {
   WaitLog 'poe.ninja' 15000
   Send 'front PoE Fake Game'
   foreach ($step in (Get-Content $Steps -Raw | ConvertFrom-Json)) {
-    if ($step.fetch) { Answers $step.fetch }
+    if ($step.fetch -or $step.exchange) { Answers $(if ($step.fetch) { $step.fetch } else { 'rare-chest-crafted' }) $step.exchange }
     if ($step.command) { Send $step.command }
     if ($step.item) { Send "check price-check $(if ($step.item -match '[\\/]') { Join-Path $root $step.item } else { "$fixtures\items\$($step.item).txt" })"; Page '' }
     foreach ($selector in @($step.click | Where-Object { $_ })) {
@@ -128,7 +129,7 @@ try {
     }
     if ($step.js) { Page $step.js }
     if ($step.wait) { Start-Sleep -Milliseconds $step.wait }
-    foreach ($w in @($step.shot | Where-Object { $_ })) { Shot $(if ($w -eq 'card') { 'item card' } else { 'popup' }) (Join-Path $Out "$($step.name)$(if ($w -eq 'card') { '-card' }).png") }
+    foreach ($w in @($step.shot | Where-Object { $_ })) { Shot @{ popup = 'popup'; card = 'item card'; toast = 'started' }[$w] (Join-Path $Out "$($step.name)$(if ($w -ne 'popup') { "-$w" }).png") }
   }
 } finally {
   foreach ($line in (ReadLog) -split "`n") {

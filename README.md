@@ -5,27 +5,39 @@ stash search presets and chat commands. Downloads: [Releases](https://github.com
 
 ## Screenshots
 
-A rare axe in the default **Game** look: every line of the item is a switch, its tier on the left, the property it is
-part of on the right, its min / max in the panel beside the card. Left of it, the card of a listed item, shown while
-the pointer is on the eye next to its price. (The listings in these pictures are test data.)
+The items, listings and prices in these pictures are examples, not live data.
 
-![Price check of a rare axe with the card of a listing](docs/readme/price-check-rare.png)
+The item reads as the game's tooltip and every line is a switch; the searched ones are framed. The tier is on the left,
+the property a mod is part of on the right, its min / max in the panel beside the card. Left of it, the card of a
+listed item, shown while the pointer is on the eye next to its price.
 
-Fragments and currency: bulk offers from the currency exchange with the market ratio from poe.ninja, what your
-stack is worth, and related items.
+![Price check of a rare body armour with the card of a listing](docs/readme/price-check-rare.png)
+
+| A weapon: its DPS and the mods behind it | An amulet: the oils of its anointment and their price |
+|---|---|
+| ![Price check of a rare axe](docs/readme/price-check-weapon.png) | ![Price check of an anointed amulet](docs/readme/price-check-amulet.png) |
+
+A unique: searched with every mod that can differ, its poe.ninja price with the 7 day trend, the disenchanting value,
+and the rest of its set with prices.
+
+![Price check of a unique with related items](docs/readme/price-check-unique.png)
+
+Fragments and currency: offers from the currency exchange with the market ratio from poe.ninja, what your stack is
+worth, and related items.
 
 ![Fragment of the Chimera: bulk offers and related items](docs/readme/related-items-bulk.png)
 
-A unique: searched with every mod that can differ, its poe.ninja price, the disenchanting value under the listings and
-related items beside them; below in the **Graphite** theme.
-
-![Farrul's Fur with related items](docs/readme/price-check-unique.png)
-
-![The same in Graphite](docs/readme/graphite-unique.png)
-
-Divine Orb bulk offers.
-
 ![Divine Orb bulk offers](docs/readme/bulk-currency.png)
+
+| A mercenary warrant: skills with their supports | An unidentified unique: which one is it? |
+|---|---|
+| ![Price check of a mercenary warrant](docs/readme/mercenary-warrant.png) | ![Choosing an unidentified unique](docs/readme/unidentified-unique.png) |
+
+The **Graphite** theme:
+
+| | |
+|---|---|
+| ![A rare body armour in Graphite](docs/readme/graphite-rare.png) | ![A unique in Graphite](docs/readme/graphite-unique.png) |
 
 The message in the screen corner when the overlay starts:
 
