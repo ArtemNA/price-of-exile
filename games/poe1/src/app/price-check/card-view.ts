@@ -132,3 +132,4 @@ export function cardSections(lines: readonly CardLine[], withExplicit = false): 
     lines: lines.filter((line) => line.section === kind).sort((a, b) => order(a) - order(b)),
   })).filter((section) => section.lines.length > 0 || (withExplicit && section.kind === 'explicit'));
 }
+export type { StatFilter };

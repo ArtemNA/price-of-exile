@@ -10,3 +10,6 @@ each game.
 - Nothing here imports a game by its folder.
 
 A change here needs every gate: `npm run gate` sees to that.
+
+The price check both games share: [price-check](price-check/README.md). The settings window: `settings/settings-window.*`, what a
+game adds to it is in its `src/app/settings/own.ts`.

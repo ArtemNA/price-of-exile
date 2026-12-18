@@ -23,7 +23,7 @@ import { UnidentifiedPicker } from '../price-check/unidentified-picker';
 import type { BaseType } from '@/assets/data';
 import { ItemView, lacksModDetails, toItemView } from './item-view';
 import { installPriceReader } from '../reader/reader-pricing';
-import { concealPopup, popupRevealed, revealPopup } from './reveal';
+import { concealPopup, popupHasCheck, popupHidden, popupRevealed, revealPopup } from './reveal';
 
 /** The popup: price check (title bar with league and divine rates, filters, listings), item check or map check. */
 @Component({
@@ -126,7 +126,7 @@ export class PopupWindow {
     const readerListens = installPriceReader(this.injector, () => dataReady.then(() => undefined));
 
     // Hidden: nothing of this item may show when the window is shown for the next one.
-    const unlistenHidden = listen('popup-hidden', () => concealPopup());
+    const unlistenHidden = listen('popup-hidden', () => popupHidden());
     const unlisten = listen<ItemTextEvent>('item-text', async ({ payload }) => {
       concealPopup();
       host.popupLostKeyboard(); // a new check: the popup was hidden or never had it
@@ -168,6 +168,7 @@ export class PopupWindow {
         const chosen = GAME_LANGS.find((lang) => lang.id === settings().language);
         this.languageMismatch.set(copiedIn && chosen && copiedIn.id !== chosen.id ? { copied: copiedIn.label, chosen: chosen.label } : null);
       }
+      popupHasCheck();
       // Fit even when the height did not change: the host has just shown the window at the default size.
       afterNextRender(() => {
         this.fit();

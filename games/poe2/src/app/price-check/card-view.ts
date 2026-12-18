@@ -123,4 +123,4 @@ export function cardSections(lines: readonly CardLine[], withExplicit = false): 
   return SECTION_ORDER.map((kind) => ({ kind, lines: lines.filter((line) => line.section === kind) })).filter(
     (section) => section.lines.length > 0 || (withExplicit && section.kind === 'explicit'),
   );
-}
+}export type { StatFilter };

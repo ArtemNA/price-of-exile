@@ -1,0 +1,212 @@
+/*
+ * The two looks of the price check, each under html[data-theme='<id>']: the game's (id `game`; PoE 2 keeps the id
+ * `price-of-exile-2` of its older theme) and Graphite. They also recolour the other windows through the tokens of
+ * each game's src/styles.css. The header art is each game's own (--art-*, set in its addons' theme.css).
+ */
+
+@import './card.css';
+
+@font-face {
+  font-family: 'FontinSmallCaps';
+  src: url('./fonts/Fontin-SmallCaps-Hinted.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'Exo2';
+  font-weight: 600;
+  src: url('./fonts/Exo2-SemiBold.ttf') format('truetype');
+}
+
+/*
+ * "Graphite": neutral graphite with an ice-blue accent, the default theme from 0.1.21 to 0.1.34.
+ * Chosen by the owner from the mock-ups of 21.11.2026 (variant 10; 4 of 6 model reviewers too) after
+ * Vaal (0.1.20): its crimson base swallowed the red, orange and green signals (map check, price drops).
+ * A hue-free base leaves those the only saturated colours. Tier 1 is a toned-down blue fill, tier 2 a
+ * brighter outline (reviewers' notes).
+ */
+html[data-theme='graphite'] {
+  --font-sans: 'FontinSmallCaps', 'Alegreya SC', serif;
+  --font-display: 'FontinSmallCaps', 'Alegreya SC', serif;
+
+  --pc-900: #141518; /* title bar, header bar, inputs, chips */
+  --pc-800: #1d1f23; /* window body */
+  --pc-700: #33363c; /* lines, buttons, tags */
+  --pc-600: #8a8f98; /* dim text, icons */
+  --pc-500: #a8adb6; /* muted text, active borders */
+  --pc-400: #eef0f3; /* button text */
+  --pc-300: #cfe8ff; /* input text */
+  --pc-200: #e8eaee; /* text */
+  --pc-stripe: #23252a; /* odd listing rows */
+  --pc-yellow: #7cc4ff; /* accent: six-links, support tiers */
+  --pc-tier1-bg: #5b9fd6; /* tier 1 fill, toned down */
+  --pc-tier2: #a9d8ff; /* tier 2 outline and text, brighter */
+  --pc-yellow-ink: #141518;
+  --pc-700-ink: #e8eaee;
+
+  --color-chrome: #141518;
+  --color-panel: #1d1f23;
+  --color-raised: #33363c;
+  --color-well: #141518;
+  --color-line: #33363c;
+  --color-line-strong: #4a4e56;
+  --color-frame: #4a4e56;
+  --color-bronze: #5a6270;
+  --color-gold: #7cc4ff;
+  --color-gold-soft: #b8e0ff;
+  --color-text: #e8eaee;
+  --color-bright: #f5f6f8;
+  --color-muted: #a8adb6;
+  --color-mod: #9aa8ff;
+  --color-mod-off: #8a8f98;
+  --color-good: #6fbf73;
+  --color-warn: #f6ad55;
+  --color-bad: #f56565;
+
+  --color-selected: #232a33;
+  --color-selected-hover: #2b3440;
+  --color-error-bg: #3a1a1a;
+  --color-gold-hover: #b8e0ff;
+  --color-warn-bg: #2a1f0e;
+  --color-warn-line: #5a3a12;
+  --color-row-line: #26282d;
+  --color-primary-from: #3b82c4;
+  --color-primary-to: #2c6aa3;
+  --color-primary-text: #ffffff;
+  --color-ink: #1d1f23;
+  --color-menu: #141518;
+  --color-unique: #af6025;
+  --color-tier1: #5b9fd6;
+  --color-tier1-text: #141518;
+  --color-tier2: #1d1f23;
+  --color-tier2-text: #a9d8ff;
+}
+
+
+/* APT rounds its buttons, fields and chips. */
+html[data-theme='graphite'] button,
+html[data-theme='graphite'] input,
+html[data-theme='graphite'] select {
+  border-radius: 0.25rem;
+}
+
+/* The price check brings APT's own title bar (apt-title-bar.ts) and has no window frame. */
+html:is([data-theme='graphite'], [data-theme='game'], [data-theme='price-of-exile-2']) section:has(> pc-price-check, > pc-unidentified-picker, > pc-price-check-message) {
+  border: 0;
+  box-shadow: none;
+  /* Transparent beside the column: related items stand there over the game, as in APT. */
+  background: transparent;
+}
+html:is([data-theme='graphite'], [data-theme='game'], [data-theme='price-of-exile-2']) section:has(> pc-price-check, > pc-unidentified-picker, > pc-price-check-message) > header {
+  display: none;
+}
+
+/* APT (Tailwind 1–3) shows a hand over everything clickable; Tailwind 4 does not by default. */
+html[data-theme='graphite'] button:not(:disabled),
+html[data-theme='graphite'] [role='button'],
+html[data-theme='graphite'] select:not(:disabled),
+html[data-theme='graphite'] input[type='checkbox']:not(:disabled),
+html[data-theme='graphite'] input[type='radio']:not(:disabled),
+html[data-theme='graphite'] label:has(> input[type='checkbox'], > input[type='radio']) {
+  cursor: pointer;
+}
+
+/* The game's look: the colours of its tooltip (near-black, bronze lines, grey text, gold accents), its header
+   art and separators per rarity (GGG art, --art-*) and Fontin. Only the price check takes
+   it: the other windows keep the app's own palette (src/styles.css). */
+html:is([data-theme='game'], [data-theme='price-of-exile-2']) {
+  --pc-900: #050505; /* title bar, inputs */
+  --pc-800: #15130f; /* window ground, the card's blocks stand on it */
+  --pc-700: #2b241b; /* lines, buttons (bronze) */
+  --pc-600: #7f7f7f; /* dim text */
+  --pc-500: #9a9a9a; /* muted text, borders */
+  --pc-400: #e2c48d; /* button text (gold) */
+  --pc-300: #f0e2c4; /* input text */
+  --pc-200: #c8c8c8; /* text */
+  --pc-stripe: #100e0c;
+  --pc-yellow: #e2c48d;
+  --pc-tier1-bg: #a8874f;
+  --pc-tier2: #e2c48d;
+  --pc-yellow-ink: #0c0b0a;
+  --pc-700-ink: #c8c8c8;
+  --card-box: #080706;
+  --card-block-line: #2b241b;
+  --card-panel: #080808;
+  --card-panel-line: #2b241b;
+  --card-input: #17140f;
+  --card-input-line: #5c4c36; /* lit enough to read over a bright scene behind the window */
+  --card-placeholder: #6e675d;
+  --card-accent: #e2c48d;
+  --card-on-line: rgba(226, 196, 141, 0.4);
+  --card-on-bg: rgba(226, 196, 141, 0.12);
+  --card-tier: #8fb3e8;
+  --card-prefix: #d98c7a;
+  --card-suffix: #8fb3e8;
+}
+html:is([data-theme='game'], [data-theme='price-of-exile-2']) .pc-price-check {
+  font-family: 'FontinSmallCaps', 'Alegreya SC', serif;
+}
+/* Buttons, fields and lists inside the price check: EE2's rounding and pointer, as in its own themes. */
+html:is([data-theme='game'], [data-theme='price-of-exile-2']) .pc-price-check :is(button, input, select) { border-radius: 0.2rem; }
+html:is([data-theme='game'], [data-theme='price-of-exile-2']) .pc-price-check :is(button:not(:disabled), select:not(:disabled), [role='button']) { cursor: pointer; }
+html:is([data-theme='game'], [data-theme='price-of-exile-2']) .pc-price-check .pc-card-block-head { background: none; border: 0; padding: 0; }
+html:is([data-theme='game'], [data-theme='price-of-exile-2']) .pc-price-check .pc-card-head {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 46px;
+  margin: 0 0 0.1rem;
+  /* Room above and below: the plate's art stretches with two lines (a normal item's name and base). */
+  padding: 0.3rem 2.75rem;
+  background-repeat: no-repeat, no-repeat, repeat-x;
+  background-position: left center, right center, center;
+  background-size: auto 100%, auto 100%, auto 100%;
+}
+html:is([data-theme='game'], [data-theme='price-of-exile-2']) .pc-price-check .pc-card-head :is(.pc-card-name, .pc-card-base) { line-height: 1.25rem; }
+html:is([data-theme='game'], [data-theme='price-of-exile-2']) .pc-price-check .pc-card-head[data-rarity='normal'] {
+  background-image: var(--art-normal-left), var(--art-normal-right), var(--art-normal-middle);
+}
+html:is([data-theme='game'], [data-theme='price-of-exile-2']) .pc-price-check .pc-card-head[data-rarity='magic'] {
+  background-image: var(--art-magic-left), var(--art-magic-right), var(--art-magic-middle);
+}
+html:is([data-theme='game'], [data-theme='price-of-exile-2']) .pc-price-check .pc-card-head[data-rarity='rare'] {
+  min-height: 58px;
+  background-image: var(--art-rare-double-left), var(--art-rare-double-right), var(--art-rare-double-middle);
+}
+html:is([data-theme='game'], [data-theme='price-of-exile-2']) .pc-price-check .pc-card-head[data-rarity='unique'] {
+  min-height: 58px;
+  background-image: var(--art-unique-double-left), var(--art-unique-double-right), var(--art-unique-double-middle);
+}
+/* The game's separator, per rarity (normal and magic share the magic one, as the companion card does). */
+html:is([data-theme='game'], [data-theme='price-of-exile-2']) .pc-price-check .pc-card-sep {
+  height: 8px;
+  margin: 0.15rem 0;
+  background: var(--art-separator-magic) center / 221px 8px no-repeat;
+}
+html:is([data-theme='game'], [data-theme='price-of-exile-2']) .pc-price-check .pc-card[data-rarity='rare'] .pc-card-sep { background-image: var(--art-separator-rare); }
+html:is([data-theme='game'], [data-theme='price-of-exile-2']) .pc-price-check .pc-card[data-rarity='unique'] .pc-card-sep { background-image: var(--art-separator-unique); }
+html:is([data-theme='game'], [data-theme='price-of-exile-2']) .pc-price-check :is(.pc-card-search, .pc-card-trade) {
+  color: #e2c48d;
+  background: linear-gradient(180deg, #1d1710, #0f0c08);
+  border: 1px solid #6e5634;
+  letter-spacing: 0.06em;
+}
+html:is([data-theme='game'], [data-theme='price-of-exile-2']) .pc-price-check :is(.pc-card-search, .pc-card-trade):hover { border-color: #a8874f; color: #f6e2b5; }
+/* Listings and the small print in a plain face, as the companion card has them. */
+html:is([data-theme='game'], [data-theme='price-of-exile-2']) .pc-price-check :is(table, .pc-sans) { font-family: 'Inter', 'Segoe UI', system-ui, sans-serif; }
+/* Checks without the card (currency, waystones, gems): the name on the game's plain plate, centred. */
+html:is([data-theme='game'], [data-theme='price-of-exile-2']) .pc-price-check .pc-filter-name.pc-plain-block {
+  justify-content: center;
+  min-height: 46px;
+  padding: 0 2.75rem;
+  background: var(--art-normal-left) left center / auto 100% no-repeat,
+    var(--art-normal-right) right center / auto 100% no-repeat,
+    var(--art-normal-middle) center / auto 100% repeat-x;
+  border: 0;
+  font-size: 1.15rem;
+}
+html:is([data-theme='game'], [data-theme='price-of-exile-2']) .pc-price-check .pc-filter-name.pc-plain-block[data-rarity='magic'] {
+  background-image: var(--art-magic-left), var(--art-magic-right), var(--art-magic-middle);
+}
+html:is([data-theme='game'], [data-theme='price-of-exile-2']) .pc-price-check .pc-filter-name.pc-plain-block button { border-color: transparent; color: #e8d9b0; }
+/* The normal and magic plates are made for one line: with the base under the name they are as tall as a rare's, or the
+   second line stands on the plate's lower edge. */
+html:is([data-theme='game'], [data-theme='price-of-exile-2']) .pc-price-check .pc-card-head:has(.pc-card-base) { min-height: 58px; }

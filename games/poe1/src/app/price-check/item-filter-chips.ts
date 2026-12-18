@@ -1,13 +1,6 @@
 import type { FilterNumeric, ItemFilters } from '../../lib/apt/web/price-check/filters/interfaces';
+import type { ItemLine } from '@shared/price-check/price-check-view';
 import { t } from '../core/i18n';
-
-/**
- * An item line of the card (APT's filter chips): a number with its own min (and max) field, or a switch; a
- * switch without `toggle` only says what is searched. The base, rarity and corrupted have their own controls.
- */
-export type ItemLine =
-  | { kind: 'numeric'; key: string; name: string; filter: FilterNumeric }
-  | { kind: 'logical'; key: string; text: string; active: boolean; toggle?: () => void; img?: string };
 
 /** The item lines in APT's order (`FiltersBlock.vue`). */
 export function itemLines(filters: ItemFilters): ItemLine[] {
@@ -36,7 +29,7 @@ export function itemLines(filters: ItemFilters): ItemLine[] {
   numeric('quality', 'item.quality');
   logical('notCatalysed', filters.notCatalysed, t('item.not_catalysed'));
   for (const influence of filters.influences ?? []) {
-    logical(`influence-${influence.value}`, influence, t(influence.value), false, `apt-influence apt-influence-${influence.value}`);
+    logical(`influence-${influence.value}`, influence, t(influence.value), false, `pc-influence pc-influence-${influence.value}`);
   }
   if (filters.ultimatumReward) logical('ultimatumReward', filters.ultimatumReward, t('item.ultimatum_reward', filters.ultimatumReward.text));
   if (filters.ultimatumSacrifice) logical('ultimatumSacrifice', filters.ultimatumSacrifice, t('item.ultimatum_sacrifice', filters.ultimatumSacrifice.text));

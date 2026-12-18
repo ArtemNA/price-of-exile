@@ -43,7 +43,7 @@ The message in the screen corner when the overlay starts:
 Two themes ship with the app (Settings → Overlay → Theme), both with the same price check: the item as
 the game's tooltip, each line its own switch, its min / max in a panel beside it. Game, the default, in
 the game's tooltip colours and header art; and Graphite, a neutral dark gray with an ice-blue accent.
-How to make your own: [THEMING.md](THEMING.md).
+How to make your own: [THEMING.md](../../THEMING.md).
 
 The item parser, trade queries and game data come from
 [Exiled Exchange 2](https://github.com/Kvan7/Exiled-Exchange-2) (MIT); see [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).

@@ -1,250 +1,76 @@
-/*
- * Awakened PoE Trade's price check: the styles of its Vue components (Tailwind v1 palette,
- * docs/screenshots/apt/STYLE_NOTES.md), for apt-price-check.html and the title bar. Global (imported
- * by theme.css): the rules reach into app-num-input, so each is scoped to a class of the addon.
- */
-
-.apt-price-check {
-  font-family: 'FontinSmallCaps', 'Alegreya SC', serif;
-  font-size: 0.875rem;
-  line-height: 1.25rem;
-  color: var(--apt-200);
-}
-
-.apt-price-check .apt-sans,
-.apt-tippy .apt-sans {
-  font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-}
-
-/* Exo 2 SemiBold, white: the rolled numbers in mod texts (ItemModifierText.vue). */
-.apt-price-check .apt-roll {
-  font-family: 'Exo2', sans-serif;
-  font-weight: 600;
-}
-
-.apt-price-check .apt-golden {
-  color: #e4c29a;
-}
+/* What only Path of Exile's price check has; the rest is shared/price-check/card.css. */
 
 /* Title bar (AppTitlebar.vue) */
-.apt-titlebar {
+.pc-titlebar {
   display: flex;
   justify-content: space-between;
   align-items: center;
   height: 1.5rem;
   line-height: 1.5rem;
-  background: var(--apt-900);
-  color: var(--apt-600);
-}
-.apt-titlebar button {
-  padding: 1px 0.5rem 0;
-}
-.apt-titlebar button:hover,
-.apt-titlebar button.apt-titlebar-open {
-  color: var(--apt-400);
-  background: linear-gradient(to top, var(--apt-900), var(--apt-700));
-}
-.apt-titlebar button.apt-titlebar-close:hover {
-  color: #fed7d7;
-  background: #f56565;
+  background: var(--pc-900);
+  color: var(--pc-600);
 }
 
-/* tippy.js, theme "light" (Popover.vue) */
-.apt-tippy {
-  background: #fff;
-  color: #26323d;
-  border-radius: 4px;
-  padding: 5px 9px;
-  font-size: 14px;
-  line-height: 1.4;
-  box-shadow:
-    0 0 20px 4px rgba(154, 161, 177, 0.15),
-    0 4px 80px -8px rgba(36, 40, 47, 0.25),
-    0 4px 4px -2px rgba(91, 94, 105, 0.15);
-}
-/* Price of Exile: "≈" of "any currency" (the site's chaos equivalent); APT's Fontin draws no such glyph. */
-.apt-price-check .apt-approx {
-  font-family: ui-sans-serif, system-ui, 'Segoe UI', Arial, sans-serif;
-  font-size: 15px;
-  line-height: 1;
-  transform: translateY(-1px);
-}
-/* The currency button sits in a row of Fontin text, whose capitals ride low in their line: measured on
-   the owner's screenshot (30.11.2026) the icon was 3 px and the chevron 1 px above the capitals' middle. */
-/* Price of Exile: the filter popovers are dark to the edge; tippy's white showed at the rounded corners (owner, 30.11.2026). */
-.apt-tippy.apt-tippy-dark {
-  background: var(--apt-800);
-}
-.apt-tippy-dark .apt-tippy-arrow {
-  border-bottom-color: var(--apt-800);
-}
-.apt-tippy-arrow {
-  position: absolute;
-  top: -7px;
-  width: 0;
-  height: 0;
-  border-left: 8px solid transparent;
-  border-right: 8px solid transparent;
-  border-bottom: 8px solid #fff;
-}
-
-/* Name bar (FilterName.vue) */
-.apt-price-check .apt-filter-name {
-  display: flex;
-  justify-content: space-between;
-  white-space: nowrap;
-  margin-bottom: 0.5rem;
-  border-radius: 0.25rem;
-  background: var(--apt-900);
-  line-height: 1.25rem;
-}
-
-/* Chips (FilterBtnNumeric.vue, FilterBtnLogical.vue) */
-.apt-price-check .apt-chip {
-  border-radius: 0.25rem;
-  border: 1px solid transparent;
-  background: var(--apt-900);
-  line-height: 1.25rem;
-}
-.apt-price-check .apt-chip.apt-chip-active {
-  border-color: var(--apt-500);
-}
-.apt-price-check app-num-input.apt-chip-input {
-  display: inline-block;
-}
-.apt-price-check app-num-input.apt-chip-input input {
-  width: 100%;
-  min-width: 0 !important; /* the host sets the width (chipInputWidth) */
-  height: auto;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  padding: 0;
-  text-align: center;
-  font: inherit;
-  color: var(--apt-300);
-  box-shadow: none;
-  vertical-align: baseline;
-}
-.apt-price-check app-num-input.apt-chip-input input:hover,
-.apt-price-check app-num-input.apt-chip-input input:focus {
-  background: var(--apt-700);
-  margin: -1px 0;
-  border-top: 1px solid var(--apt-500);
-  border-bottom: 1px solid var(--apt-500);
-}
-.apt-price-check app-num-input.apt-chip-input input::placeholder {
-  color: var(--apt-400);
-}
-
-.apt-price-check .apt-influence {
+.pc-price-check .pc-influence {
   display: inline-block;
   background-size: contain;
   background-repeat: no-repeat;
 }
-.apt-price-check .apt-influence-Shaper { background-image: url('./images/influence-Shaper.png'); }
-.apt-price-check .apt-influence-Elder { background-image: url('./images/influence-Elder.png'); }
-.apt-price-check .apt-influence-Crusader { background-image: url('./images/influence-Crusader.png'); }
-.apt-price-check .apt-influence-Hunter { background-image: url('./images/influence-Hunter.png'); }
-.apt-price-check .apt-influence-Redeemer { background-image: url('./images/influence-Redeemer.png'); }
-.apt-price-check .apt-influence-Warlord { background-image: url('./images/influence-Warlord.png'); }
-
-/* Preset tabs (FiltersBlock.vue) */
-/* Stat filter (FilterModifier.vue) */
-.apt-price-check .apt-roll-inputs app-num-input input {
-  width: 3rem;
-  height: auto;
-  padding: 0 0.25rem;
-  border: 1px solid transparent;
-  border-radius: 0;
-  background: var(--apt-900);
-  color: var(--apt-300);
-  text-align: center;
-  font: inherit;
-  box-shadow: none;
-}
-.apt-price-check .apt-roll-inputs app-num-input:first-child input {
-  border-radius: 0.25rem 0 0 0.25rem;
-}
-.apt-price-check .apt-roll-inputs app-num-input:last-child input {
-  border-radius: 0 0.25rem 0.25rem 0;
-}
-.apt-price-check .apt-roll-inputs app-num-input input::placeholder {
-  color: var(--apt-700);
-  font-size: 0.8125rem;
-}
-.apt-price-check .apt-roll-inputs app-num-input input:focus {
-  border-color: var(--apt-500);
-  box-shadow: none;
-}
-
-/* The mods behind a filter, over the next rows while hovered. */
-/* Tags */
-.apt-price-check [class*='apt-tag-explicit-'] {
-  display: flex;
-  align-items: center;
-  margin: 0 -0.25rem;
-  padding-left: 0.125rem;
-  column-gap: 0.125rem;
-  color: var(--apt-600);
-  text-shadow: 0 0 4px var(--apt-900);
-}
-.apt-price-check [class*='apt-tag-explicit-']::before {
-  content: '';
-  width: 1.25rem;
-  height: 1.25rem;
-  margin: -1.25rem 0;
-  background-size: contain;
-}
+.pc-price-check .pc-influence-Shaper { background-image: url('./images/influence-Shaper.png'); }
+.pc-price-check .pc-influence-Elder { background-image: url('./images/influence-Elder.png'); }
+.pc-price-check .pc-influence-Crusader { background-image: url('./images/influence-Crusader.png'); }
+.pc-price-check .pc-influence-Hunter { background-image: url('./images/influence-Hunter.png'); }
+.pc-price-check .pc-influence-Redeemer { background-image: url('./images/influence-Redeemer.png'); }
+.pc-price-check .pc-influence-Warlord { background-image: url('./images/influence-Warlord.png'); }
 /* Tier badges (FilterModifierTiers.vue) */
-.apt-price-check .apt-tier-1,
-.apt-price-check .apt-tier-2,
-.apt-price-check .apt-not-tier-1,
-.apt-price-check .apt-merc-gilded {
+.pc-price-check .pc-tier-1,
+.pc-price-check .pc-tier-2,
+.pc-price-check .pc-not-tier-1,
+.pc-price-check .pc-merc-gilded {
   border-radius: 0.25rem;
   padding: 0 0.25rem;
 }
-.apt-price-check .apt-tier-1 { background: var(--apt-tier1-bg, var(--apt-yellow)); color: var(--apt-yellow-ink); }
-.apt-price-check .apt-tier-2 { border: 1px solid var(--apt-tier2, var(--apt-yellow)); margin: -1px 0; color: var(--apt-tier2, var(--apt-yellow)); }
-.apt-price-check .apt-not-tier-1 { background: var(--apt-700); color: var(--apt-700-ink); }
-.apt-price-check .apt-merc-gilded { background: #b7791f; color: #fffff0; }
+.pc-price-check .pc-tier-1 { background: var(--pc-tier1-bg, var(--pc-yellow)); color: var(--pc-yellow-ink); }
+.pc-price-check .pc-tier-2 { border: 1px solid var(--pc-tier2, var(--pc-yellow)); margin: -1px 0; color: var(--pc-tier2, var(--pc-yellow)); }
+.pc-price-check .pc-not-tier-1 { background: var(--pc-700); color: var(--pc-700-ink); }
+.pc-price-check .pc-merc-gilded { background: #b7791f; color: #fffff0; }
 
 /* FilterGroup.vue / FilterModifier.vue: supports of a mercenary skill, indented under it */
 /* FilterModifierLinks.vue: the skill (diamond) and its supports (dots) on a line */
-.apt-price-check .apt-links {
+.pc-price-check .pc-links {
   display: flex;
   gap: 0.625rem;
   position: relative;
   align-self: center;
 }
-.apt-price-check .apt-links::before {
+.pc-price-check .pc-links::before {
   position: absolute;
   content: '';
   height: 0.125rem;
   top: calc(50% - 0.0625rem);
   left: 0.25rem;
   right: 0.25rem;
-  background: var(--apt-700);
+  background: var(--pc-700);
 }
-.apt-price-check .apt-link-skill,
-.apt-price-check .apt-link-support {
+.pc-price-check .pc-link-skill,
+.pc-price-check .pc-link-support {
   box-sizing: border-box;
   width: 0.625rem;
   height: 0.625rem;
   z-index: 0;
   box-shadow: 0 0 1px 1px rgb(0 0 0 / 50%);
 }
-.apt-price-check .apt-link-checked {
+.pc-price-check .pc-link-checked {
   outline: 1px solid currentColor;
   outline-offset: 2px;
 }
-.apt-price-check .apt-link-skill {
+.pc-price-check .pc-link-skill {
   transform: rotate(45deg);
-  background: var(--apt-600);
+  background: var(--pc-600);
   position: relative;
 }
-.apt-price-check .apt-link-skill.apt-link-sixlink { background: var(--apt-yellow); }
-.apt-price-check .apt-link-skill.apt-link-sixlink::after {
+.pc-price-check .pc-link-skill.pc-link-sixlink { background: var(--pc-yellow); }
+.pc-price-check .pc-link-skill.pc-link-sixlink::after {
   position: absolute;
   transform: rotate(-45deg);
   content: '6';
@@ -256,68 +82,33 @@
   font-weight: bold;
   font-size: 0.75rem;
 }
-.apt-price-check .apt-link-support { border-radius: 9999px; background: var(--apt-700); }
-.apt-price-check .apt-link-support.apt-link-tier3 { background: var(--apt-yellow); }
-.apt-price-check .apt-link-support.apt-link-gilded { background: #b7791f; }
-
-/* FilterModifierOptions.vue: "Req" / "N-1" */
-/* "1 Empty or Crafted Modifier": Any / Prefix / Suffix (FilterModifierItemHasEmpty.vue) */
-/* The reason a filter is hidden, on hover over the eye. */
-/* Roll slider (StatRollSlider.vue) */
-/* .btn of App.vue */
-.apt-price-check .apt-btn {
-  border-radius: 0.25rem;
-  background: var(--apt-700);
-  padding: 0.25rem 0.5rem;
-  color: var(--apt-400);
-  line-height: 1;
-}
+.pc-price-check .pc-link-support { border-radius: 9999px; background: var(--pc-700); }
+.pc-price-check .pc-link-support.pc-link-tier3 { background: var(--pc-yellow); }
+.pc-price-check .pc-link-support.pc-link-gilded { background: #b7791f; }
 
 /* Listings (TradeListing.vue, TradeBulk.vue) */
-.apt-price-check .apt-legacy-message {
+.pc-price-check .pc-legacy-message {
   margin-bottom: 0.75rem;
   border-radius: 0.25rem;
-  border: 1px solid var(--apt-600);
-  background: var(--apt-700);
+  border: 1px solid var(--pc-600);
+  background: var(--pc-700);
   padding: 0.5rem;
   text-align: center;
   text-wrap-style: balance;
 }
-.apt-price-check .apt-table th {
-  position: sticky;
-  top: 0;
-  margin: 0;
-  padding: 0;
-  background: var(--apt-800);
-  white-space: nowrap;
-  font-weight: bold; /* the browser's th: Fontin has no bold, so it is synthesised, as in APT */
-}
-.apt-price-check .apt-table th > div {
-  border-bottom: 1px solid var(--apt-700);
-}
-.apt-price-check .apt-table tbody tr:nth-child(odd) {
-  background: var(--apt-stripe);
-}
-.apt-price-check .apt-table tbody tr.apt-market-ratio {
-  background: var(--apt-700);
-  outline: 1px solid var(--apt-600);
+.pc-price-check .pc-table tbody tr.pc-market-ratio {
+  background: var(--pc-700);
+  outline: 1px solid var(--pc-600);
   outline-offset: -1px;
 }
-.apt-price-check .apt-status {
-  width: 0.375rem;
-  height: 0.375rem;
-  border-radius: 100%;
-}
-.apt-price-check .apt-status-offline { background: #e53e3e; }
-.apt-price-check .apt-status-afk { background: #ed8936; }
 
-.apt-price-check .apt-stash-listing {
+.pc-price-check .pc-stash-listing {
   position: relative;
   display: inline-block;
   margin-left: 0.25rem;
   margin-right: -0.25rem;
 }
-.apt-price-check .apt-stash-icon {
+.pc-price-check .pc-stash-icon {
   display: inline-block;
   width: 1.25rem;
   height: 1.25rem;
@@ -325,7 +116,7 @@
   background: url('./images/stash.png') center / contain no-repeat;
   filter: grayscale(1) opacity(0.5);
 }
-.apt-price-check .apt-stash-question {
+.pc-price-check .pc-stash-question {
   position: absolute;
   left: 0;
   right: 0;
@@ -335,440 +126,46 @@
   filter: drop-shadow(1px 1px 0 #000);
 }
 
-.apt-price-check app-currency.apt-bulk-currency {
-  width: 1.75rem;
-  height: 1.75rem;
-  margin: -0.4375rem 0.125rem -0.4375rem -0.4375rem;
-  filter: grayscale(1);
-}
-
-/* Price of Exile: a label's box is trimmed to its capitals, so flex centring puts them in the middle of the
-   radio or toggle beside it; Fontin SmallCaps sat ~2 px above it (owner's screenshot, 30.11.2026). */
-.apt-price-check .apt-cap-centre {
-  text-box: trim-both cap alphabetic;
-}
-.apt-price-check .apt-radio {
-  display: inline-block;
-  width: 0.875rem;
-  height: 0.875rem;
-  border-radius: 100%;
-  border: 2px solid var(--apt-600);
-}
-.apt-price-check .apt-radio.apt-radio-on {
-  border: 4px solid var(--apt-300);
-}
-
-/* Scrollbars of App.vue */
-/* The app-wide thin scrollbar (styles.css) would hide these: WebView2 uses the ::-webkit ones only
-   while scrollbar-width and scrollbar-color are auto. */
-.apt-price-check .apt-scroll {
-  scrollbar-width: auto;
-  scrollbar-color: auto;
-}
-.apt-price-check .apt-scroll::-webkit-scrollbar {
-  width: 0.875rem;
-}
-.apt-price-check .apt-scroll::-webkit-scrollbar-track {
-  box-shadow: inset 0 0 0.375rem rgba(0, 0, 0, 0.3);
-}
-.apt-price-check .apt-scroll::-webkit-scrollbar-thumb {
-  box-shadow: inset 0 0 0.375rem rgba(0, 0, 0, 0.5);
-}
-
 /* Disenchanting: a dust crystal in place of APT's picture. */
-.apt-price-check .apt-dust {
+.pc-price-check .pc-dust {
   display: inline-block;
   width: 1.25rem;
   height: 1.25rem;
   background: url('./images/dust.svg') center / contain no-repeat;
 }
 
-/* Rate limiting tab (RateLimiterState.vue) */
-.apt-price-check .apt-rate-tab {
-  position: absolute;
-  bottom: 0;
-  margin: 0 1.5rem;
-  padding: 0 1rem;
-  border-radius: 0.25rem 0.25rem 0 0;
-  background: var(--apt-900);
-  color: var(--apt-600);
-  line-height: 1.5rem;
-}
-.apt-price-check .apt-rate-tab.apt-rate-limited {
-  background: #c53030;
-  color: #fed7d7;
-}
-
-/* APT's rows are 22 px: the inline-flex date cell sits on the text baseline. */
-.apt-price-check .apt-table tbody td {
-  height: 22px;
-}
-
-/* FilterModifier.vue reminderText: one line, the rest shows on hover */
-/* Price of Exile: Inscribed Ultimatum listings with the checked item's sacrifice count */
-.apt-price-check .apt-same-count {
-  color: var(--apt-50, #fff);
-  font-weight: 700;
-}
-
-/* ---- The search card (stage 21, "variant 1"): the item as the game's tooltip in a box of its own, a rail of
-   min / max beside it (outside the box). Colours from --apt-* and a few --card-* a theme may set. ---- */
-.apt-price-check .apt-card {
-  --card-rail: 7.25rem;
-  --card-gap: 0.75rem;
-  --card-sans: 'Inter', 'Segoe UI', system-ui, sans-serif;
-  color: var(--apt-200);
-  /* A little smaller than APT's text (the owner: the window should be smaller by default). */
-  font-size: 0.94rem;
-}
-/* The column holds the card's blocks (name, lines, Search), all one width on the window's ground; the rail of
-   min / max stands outside the column, beside the lines, as the listing preview does (it does not widen the column). */
-/* The checks' column: less ground around the blocks than APT's 1rem (the owner, 2026-12-17). */
-.apt-price-check .apt-checks { padding: 0.4rem 0.5rem; }
-.apt-price-check .apt-card-block {
-  margin-bottom: 0.3rem;
-  padding: 0.15rem 0;
-  background: var(--card-box, var(--apt-900));
-  border: 1px solid var(--card-block-line, transparent);
-  border-radius: 0.25rem;
-}
-.apt-price-check .apt-card-block-actions { padding: 0.35rem; }
-.apt-price-check .apt-card-price { padding: 0.35rem 0.6rem 0.4rem; text-align: center; }
-.apt-price-check .apt-card-price-title { font-family: var(--card-sans, 'Inter', 'Segoe UI', sans-serif); font-size: 0.72rem; color: var(--apt-600); }
-.apt-price-check .apt-card-price-value { display: flex; justify-content: center; align-items: center; gap: 0.35rem; font-size: 1.4rem; line-height: 1.8rem; color: var(--apt-200); }
-.apt-price-check .apt-card-price-sign { font-size: 1.1rem; color: var(--apt-600); }
-.apt-price-check .apt-card-price-base { font-size: 0.85rem; color: var(--apt-400); }
-.apt-price-check .apt-card-price-trend { display: inline-flex; align-items: center; gap: 0.4rem; font-family: var(--card-sans, 'Inter', 'Segoe UI', sans-serif); font-size: 0.72rem; color: var(--apt-600); }
-.apt-price-check .apt-card-price-trend:hover { color: var(--apt-200); }
-/* Related items: a panel under the min / max panel, beside the column (it takes no room in the column). */
-.apt-price-check .apt-card-related-anchor { position: relative; height: 0; }
-.apt-price-check .apt-card-related {
-  position: absolute;
-  top: 0.3rem;
-  left: 0;
-  z-index: 20;
-  width: 17rem;
-  padding: 0.3rem 0.4rem 0.4rem;
-  background: var(--card-panel, var(--apt-900));
-  border: 1px solid var(--card-panel-line, var(--apt-700));
-  border-radius: 0.25rem;
-}
-/* Beside the card: clear of the column. Beside the exchange the place is its parent's. */
-.apt-price-check .apt-card-related-anchor > .apt-card-related { left: calc(100% + var(--card-gap)); }
-.apt-price-check .apt-card-related .apt-card-price-title { text-align: center; margin-bottom: 0.2rem; }
-.apt-price-check .apt-card-related-list { max-height: 45vh; overflow-y: auto; }
-.apt-price-check .apt-card-related-row { display: grid; grid-template-columns: 1.75rem minmax(0, 1fr) auto; align-items: center; gap: 0.4rem; padding: 0.1rem 0.25rem; border-radius: 0.2rem; }
-.apt-price-check .apt-card-related-on { background: var(--apt-700); }
-.apt-price-check .apt-card-related-icon { display: flex; justify-content: center; align-items: center; height: 1.75rem; }
-.apt-price-check .apt-card-related-icon img { max-height: 100%; max-width: 100%; }
-.apt-price-check .apt-card-related-name { color: var(--apt-500); line-height: 1.1rem; overflow-wrap: anywhere; }
-.apt-price-check .apt-card-related-price { color: var(--apt-400); white-space: nowrap; font-family: var(--card-sans, 'Inter', 'Segoe UI', sans-serif); font-size: 0.78rem; }
-/* Checks without the card (waystones, currency): their APT parts in the same blocks. */
-.apt-price-check .apt-plain-block { padding: 0.45rem 0.6rem; }
-.apt-price-check .apt-filter-name.apt-plain-block { margin-bottom: 0.3rem; }
-.apt-price-check .apt-card-row {
-  display: grid;
-  width: calc(100% + var(--card-gap) + var(--card-rail));
-  grid-template-columns: minmax(0, 1fr) var(--card-rail);
-  align-items: center;
-  column-gap: var(--card-gap);
-  min-height: 1.3rem;
-}
-.apt-price-check .apt-card-head {
-  position: relative;
-  text-align: center;
-  padding: 0.5rem 2.5rem 0.4rem;
-}
-.apt-price-check .apt-card-name { font-size: 1.2rem; line-height: 1.4rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.apt-price-check .apt-card-base { display: block; width: 100%; color: var(--apt-600); font-size: 0.9rem; text-align: center; }
-.apt-price-check button.apt-card-base:hover { color: var(--apt-400); }
-.apt-price-check .apt-card-base-on { color: var(--apt-200); }
-.apt-price-check .apt-card-base-on { text-decoration: underline; text-underline-offset: 0.2em; }
-.apt-price-check .apt-card-head[data-rarity='normal'] .apt-card-name { color: var(--card-normal, #c8c8c8); }
-.apt-price-check .apt-card-head[data-rarity='magic'] .apt-card-name,
-.apt-price-check .apt-card-rarity[data-rarity='magic'] { color: var(--card-magic, #8888ff); }
-.apt-price-check .apt-card-head[data-rarity='rare'] .apt-card-name,
-.apt-price-check .apt-card-rarity[data-rarity='rare'] { color: var(--card-rare, #ffff77); }
-.apt-price-check .apt-card-head[data-rarity='unique'] .apt-card-name { color: var(--card-unique, #af6025); }
-.apt-price-check .apt-card-value { color: var(--apt-200); }
-.apt-price-check .apt-card-line {
-  display: grid;
-  grid-template-columns: 2.25rem minmax(0, 1fr) 3rem;
-  align-items: center;
-  min-height: 1.3rem;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--apt-500);
-  text-align: center;
-}
-.apt-price-check button.apt-card-line:hover { background: rgba(255, 255, 255, 0.04); }
-.apt-price-check .apt-card-static { cursor: default; }
-.apt-price-check .apt-card-text {
-  display: inline-block;
-  padding: 0 0.35rem;
-  color: var(--card-mod, #8888ff);
-  overflow-wrap: anywhere;
-  line-height: 1.1rem;
-}
-.apt-price-check .apt-card-text span { color: inherit; }
-.apt-price-check .apt-card-meta-text,
-.apt-price-check .apt-card-text[data-tag='property'] { color: var(--apt-200); }
-.apt-price-check .apt-card-text[data-tag='fractured'] { color: var(--card-fractured, #a29162); }
-.apt-price-check .apt-card-text[data-tag='desecrated'] { color: var(--card-desecrated, #b98ff0); }
-.apt-price-check .apt-card-text[data-tag='crafted'] { color: var(--card-crafted, #b4b4ff); }
-.apt-price-check .apt-card-text[data-tag='rune'],
-.apt-price-check .apt-card-text[data-tag='added-rune'] { color: var(--card-rune, #b8c4d6); }
-.apt-price-check .apt-card-text[data-tag='pseudo'] { color: var(--apt-500); }
-.apt-price-check .apt-card-unknown { color: var(--apt-600); }
-/* A line that is off reads as plainly as the game's tooltip; on is marked by the frame and ground alone. */
-/* On: the text framed, as the game marks a hovered mod; mods in their blue, item lines and properties in gold. */
-.apt-price-check .apt-card-on .apt-card-text {
-  background: var(--card-on-mod-bg, rgba(136, 136, 255, 0.16));
-  outline: 1px solid var(--card-on-mod-line, rgba(136, 136, 255, 0.45));
-}
-.apt-price-check .apt-card-on .apt-card-meta-text,
-.apt-price-check .apt-card-on .apt-card-text[data-tag='property'],
-.apt-price-check .apt-card-on .apt-card-text[data-tag='pseudo'] {
-  color: var(--apt-200);
-  background: var(--card-on-bg, rgba(226, 196, 141, 0.12));
-  outline-color: var(--card-on-line, rgba(226, 196, 141, 0.4));
-}
-.apt-price-check .apt-card-tier,
-.apt-price-check .apt-card-held,
-.apt-price-check .apt-card-rail,
-.apt-price-check .apt-card-note { font-family: var(--card-sans); }
-.apt-price-check .apt-card-tier { font-size: 0.72rem; font-weight: 700; text-align: left; padding-left: 0.4rem; color: var(--card-tier, #8fb3e8); }
-.apt-price-check .apt-card-tier[data-kind='prefix'] { color: var(--card-prefix, #d98c7a); }
-.apt-price-check .apt-card-tier[data-kind='suffix'] { color: var(--card-suffix, var(--card-tier, #8fb3e8)); }
-.apt-price-check .apt-card-tier[data-kind='implicit'],
-.apt-price-check .apt-card-tier[data-kind='rune'],
-.apt-price-check .apt-card-tier[data-kind='sum'] { color: var(--apt-600); font-weight: 400; }
-.apt-price-check .apt-card-held { display: flex; justify-content: flex-end; align-items: center; gap: 0.25rem; font-size: 0.68rem; color: var(--apt-600); padding-right: 0.4rem; white-space: nowrap; }
-/* The rail is one grid for every row: min | max. Selects, choices, oils, notes, the editor and the count take both
-   (.apt-card-wide), so every row's controls line up. The F switch and Q20 sit in the line itself, beside its note. */
-.apt-price-check .apt-card-rail {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  column-gap: 0.25rem;
-  align-items: center;
-  font-size: 0.75rem;
-  color: var(--apt-600);
-}
-.apt-price-check .apt-card-rail > app-num-input { display: block; min-width: 0; grid-column: 1; }
-.apt-price-check .apt-card-rail > app-num-input.apt-card-max { grid-column: 2; }
-.apt-price-check .apt-card-wide { grid-column: 1 / -1; min-width: 0; }
-.apt-price-check .apt-card-choices { display: flex; gap: 0.25rem; }
-/* The rail as a side panel of its own beside the card (as the listing preview stands beside the column): its own
-   ground and edges from the first row under the name plate to the card's last row. */
-.apt-price-check .apt-card-row > .apt-card-rail {
-  align-self: stretch;
-  align-content: center;
-  padding: 0.1rem 0.4rem;
-  background: var(--card-panel, var(--apt-900));
-  box-shadow: inset 1px 0 0 var(--card-panel-line, var(--apt-700)), inset -1px 0 0 var(--card-panel-line, var(--apt-700));
-}
-.apt-price-check .apt-card-stats > .apt-card-row:first-child > .apt-card-rail {
-  padding-top: 0.4rem;
-  border-radius: 0.25rem 0.25rem 0 0;
-  box-shadow: inset 1px 0 0 var(--card-panel-line, var(--apt-700)), inset -1px 0 0 var(--card-panel-line, var(--apt-700)), inset 0 1px 0 var(--card-panel-line, var(--apt-700));
-}
-.apt-price-check .apt-card-stats > .apt-card-row:last-child > .apt-card-rail {
-  padding-bottom: 0.4rem;
-  border-radius: 0 0 0.25rem 0.25rem;
-  box-shadow: inset 1px 0 0 var(--card-panel-line, var(--apt-700)), inset -1px 0 0 var(--card-panel-line, var(--apt-700)), inset 0 -1px 0 var(--card-panel-line, var(--apt-700));
-}
-.apt-price-check .apt-card-q { font-size: 0.65rem; color: var(--apt-600); }
-.apt-price-check .apt-card-fractured { padding: 0 0.25rem; border: 1px solid var(--apt-700); border-radius: 0.2rem; font-size: 0.65rem; line-height: 1rem; color: var(--apt-600); cursor: pointer; }
-.apt-price-check .apt-card-fractured-on { border-color: var(--card-fractured, #a29162); color: var(--card-fractured, #a29162); }
-.apt-price-check .apt-card-rail.apt-roll-inputs app-num-input input {
-  width: 100%;
-  height: 1.4rem;
-  font-family: var(--card-sans);
-  font-size: 0.75rem;
-  background: var(--card-input, var(--apt-900));
-  border: 1px solid var(--card-input-line, var(--apt-700));
-  border-radius: 0.15rem;
-}
-/* A line that is off shows its min / max dimmed, full under the pointer or in focus. */
-.apt-price-check .apt-card-rail-off > * { opacity: 0.65; }
-.apt-price-check .apt-card-row:hover .apt-card-rail-off > *,
-.apt-price-check .apt-card-rail-off:focus-within > * { opacity: 1; }
-
-.apt-price-check .apt-card-select {
-  width: 100%;
-  height: 1.4rem;
-  font-family: var(--card-sans);
-  font-size: 0.75rem;
-  background: var(--card-input, var(--apt-900));
-  color: var(--apt-200);
-  border: 1px solid var(--card-input-line, var(--apt-700));
-}
-.apt-price-check .apt-card-sep { height: 1px; margin: 0.35rem 3rem; background: var(--apt-700); }
-.apt-price-check .apt-card-more { display: block; width: 100%; padding: 0.25rem 0; color: var(--apt-600); text-align: center; font-size: 0.9rem; }
-.apt-price-check .apt-card-more:hover { color: var(--apt-400); }
-.apt-price-check .apt-card-note { font-size: 0.75rem; color: var(--apt-600); }
-.apt-price-check .apt-card-center { text-align: center; padding: 0.2rem 0; }
-.apt-price-check .apt-card-state { color: var(--apt-500); padding: 0 0.35rem; }
-.apt-price-check .apt-card-state[data-state='any'] { color: var(--apt-600); }
-.apt-price-check .apt-card-state[data-state='only'] { color: var(--card-corrupted, #d20000); }
-.apt-price-check .apt-card-profiles { display: flex; justify-content: center; gap: 1.25rem; padding: 0.35rem 0 0.45rem; }
-.apt-price-check .apt-card-profile { display: flex; align-items: center; gap: 0.4rem; font-size: 0.95rem; color: var(--apt-600); }
-.apt-price-check .apt-card-profile-on { color: var(--apt-200); }
-.apt-price-check .apt-card-diamond { width: 0.5rem; height: 0.5rem; transform: rotate(45deg); border: 1.5px solid currentColor; }
-.apt-price-check .apt-card-profile-on .apt-card-diamond { border-color: var(--card-accent, var(--apt-500)); background: var(--card-accent, var(--apt-500)); }
-.apt-price-check .apt-card-actions { display: flex; gap: 0.35rem; }
-.apt-price-check .apt-card-profiles { align-items: center; }
-.apt-price-check .apt-card-reset { color: var(--card-accent, var(--apt-400)); }
-.apt-price-check .apt-card-reset:hover { color: var(--apt-200); }
-.apt-price-check .apt-card-action {
-  padding: 0.05rem 0.5rem;
-  font-size: 0.95rem;
-  color: var(--apt-600);
-  border: 1px solid var(--apt-700);
-  border-radius: 0.2rem;
-}
-.apt-price-check .apt-card-action:hover { color: var(--apt-200); border-color: var(--apt-500); }
-.apt-price-check .apt-card-search { flex: 1; height: 2.2rem; font-size: 1.05rem; }
-.apt-price-check .apt-card-search-stale { box-shadow: 0 0 0 1px var(--card-accent, var(--apt-500)), 0 0 0.6rem rgb(226 196 141 / 0.25); }
-.apt-price-check .apt-card-trade { width: 2.2rem; height: 2.2rem; display: flex; align-items: center; justify-content: center; }
-/* Who sells and in what currency: the panel's last row, two fields in the style of the rarity choice. */
-.apt-price-check .apt-card-listing > span { min-width: 0; }
-.apt-price-check .apt-card-listing > .apt-online apt-icon { display: none; }
-.apt-price-check .apt-card-listing > span > button > * { flex: none; }
-.apt-price-check .apt-card-listing > span > button {
-  width: 100%;
-  height: 1.4rem;
-  margin: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.2rem;
-  overflow: hidden;
-  font-family: var(--card-sans);
-  font-size: 0.72rem;
-  background: var(--card-input, var(--apt-900));
-  border: 1px solid var(--card-input-line, var(--apt-700));
-  border-radius: 0.15rem;
-  padding: 0 0.2rem;
-}
-/* The title bar drags the column (column-drag.ts); a double click puts it back. */
-/* The column's bottom edge (column-drag.ts): a strip to drag; the listings scroll inside (not the column: that would clip the side panel). */
-.apt-price-check .apt-column .apt-scroll { min-height: 8rem; }
-
-/* Checks without the card: their chips centred in their block, as the card centres its lines. */
-.apt-price-check .apt-plain-block > .flex.flex-wrap { justify-content: center; }
-.apt-price-check .apt-filter-name.apt-plain-block { display: flex; align-items: center; gap: 0.5rem; }
-
-/* An anointment's oils and their price, a small line under it. */
-.apt-price-check .apt-card-anoint { display: flex; justify-content: center; align-items: center; gap: 0.2rem; margin-top: 0.1rem; font-family: var(--card-sans, 'Inter', 'Segoe UI', sans-serif); font-size: 0.75rem; color: var(--apt-500); }
-.apt-price-check .apt-card-anoint img { width: 1.25rem; height: 1.25rem; }
-.apt-price-check .apt-card-anoint-price { margin-left: 0.3rem; white-space: nowrap; }
-
-/* The tooltip on a line's tier: the mod, its ranges, its score. */
-.apt-price-check .apt-card-tier { position: relative; }
-.apt-price-check .apt-card-tip {
-  display: none;
-  position: absolute;
-  left: 0;
-  top: 100%;
-  z-index: 40;
-  width: 17rem;
-  padding: 0.4rem 0.55rem;
-  flex-direction: column;
-  gap: 0.1rem;
-  text-align: left;
-  font-family: var(--card-sans);
-  font-size: 0.75rem;
-  font-weight: 400;
-  color: var(--apt-200);
-  background: var(--card-panel, var(--apt-900));
-  border: 1px solid var(--card-panel-line, var(--apt-700));
-  border-radius: 0.25rem;
-  box-shadow: 0 4px 14px rgb(0 0 0 / 0.6);
-  pointer-events: none;
-}
-.apt-price-check .apt-card-tier:hover .apt-card-tip { display: flex; }
-.apt-price-check .apt-card-tip-head { font-weight: 600; color: var(--card-accent, var(--apt-400)); }
-.apt-price-check .apt-card-tip-range { color: var(--apt-500); }
-/* Related items in two columns, as APT has them: the item's own versions, and the items around it. */
-.apt-price-check .apt-card-related.apt-card-related-wide { width: 30rem; }
-.apt-price-check .apt-card-related-two { display: grid; grid-template-columns: 1fr 1fr; gap: 0 0.5rem; }
-.apt-price-check .apt-card-related-column { min-width: 0; }
-
-.apt-price-check .apt-card-pick { margin: 0; color: var(--apt-200); text-align: left; }
-.apt-price-check .apt-card-pick:hover { border-color: var(--card-accent, var(--apt-500)); }
-
-.apt-price-check .apt-card-question { margin: 0; padding: 0.5rem 0.75rem; text-align: center; color: var(--apt-200); }
-
-/* The rail's min / max fields: a border and placeholder that still read over a bright scene (owner, 2026-12-17). */
-.apt-price-check .apt-card-rail.apt-roll-inputs app-num-input input { border-color: var(--card-input-line, var(--apt-600)); }
-.apt-price-check .apt-card-rail.apt-roll-inputs app-num-input input::placeholder { color: var(--card-placeholder, var(--apt-600)); }
-
-/* Item properties as the game's tooltip writes them: the name grey, the value white (owner, 2026-12-17: both in
-   one light colour ran together). Mods keep one colour. */
-.apt-price-check .apt-card-text[data-tag='property'] span,
-.apt-price-check .apt-card-meta-text:has(.apt-card-value, .apt-card-rarity),
-.apt-price-check .apt-card-on .apt-card-meta-text:has(.apt-card-value, .apt-card-rarity) { color: var(--card-label, #8f8a82); }
-.apt-price-check .apt-card-rarity[data-rarity='unique'] { color: var(--card-unique, #af6025); }
-.apt-price-check .apt-card-text[data-tag='property'] span.apt-roll,
-.apt-price-check .apt-card-meta-text .apt-card-value { color: var(--card-label-value, #ffffff); }
-.apt-price-check .apt-card-meta-text .apt-card-rarity:not([data-rarity='magic']):not([data-rarity='rare']):not([data-rarity='unique']) { color: var(--card-label-value, #ffffff); }
-
 /* Price of Exile (PoE1) only. Influences and where a mod comes from. */
-.apt-price-check .apt-card-influence { width: 1.1rem; height: 1.1rem; margin-right: 0.3rem; vertical-align: -0.2rem; }
-.apt-price-check .apt-kind-icon { display: inline-block; width: 1.1rem; height: 1.1rem; background-size: contain; background-repeat: no-repeat; }
-.apt-price-check .apt-kind-explicit-shaper { background-image: url('./images/influence-Shaper.png'); }
-.apt-price-check .apt-kind-explicit-elder { background-image: url('./images/influence-Elder.png'); }
-.apt-price-check .apt-kind-explicit-crusader { background-image: url('./images/influence-Crusader.png'); }
-.apt-price-check .apt-kind-explicit-hunter { background-image: url('./images/influence-Hunter.png'); }
-.apt-price-check .apt-kind-explicit-redeemer { background-image: url('./images/influence-Redeemer.png'); }
-.apt-price-check .apt-kind-explicit-warlord { background-image: url('./images/influence-Warlord.png'); }
-.apt-price-check .apt-kind-explicit-delve { background-image: url('./images/delve.png'); }
-.apt-price-check .apt-kind-explicit-veiled { background-image: url('./images/veiled.png'); }
-.apt-price-check .apt-kind-explicit-incursion { background-image: url('./images/incursion.png'); }
-.apt-price-check .apt-kind-explicit-rareonly { background-image: url('./images/rareonly.png'); }
-.apt-price-check .apt-kind-corrupted { color: var(--card-corrupted, #d20000); }
-.apt-price-check .apt-kind-foulborn { color: #d46ab0; }
-.apt-price-check .apt-kind-synthesised { color: #6aa8e8; }
-.apt-price-check .apt-kind-eldritch { color: #d98c5a; }
+.pc-price-check .pc-card-influence { width: 1.1rem; height: 1.1rem; margin-right: 0.3rem; vertical-align: -0.2rem; }
+.pc-price-check .pc-kind-icon { display: inline-block; width: 1.1rem; height: 1.1rem; background-size: contain; background-repeat: no-repeat; }
+.pc-price-check .pc-kind-explicit-shaper { background-image: url('./images/influence-Shaper.png'); }
+.pc-price-check .pc-kind-explicit-elder { background-image: url('./images/influence-Elder.png'); }
+.pc-price-check .pc-kind-explicit-crusader { background-image: url('./images/influence-Crusader.png'); }
+.pc-price-check .pc-kind-explicit-hunter { background-image: url('./images/influence-Hunter.png'); }
+.pc-price-check .pc-kind-explicit-redeemer { background-image: url('./images/influence-Redeemer.png'); }
+.pc-price-check .pc-kind-explicit-warlord { background-image: url('./images/influence-Warlord.png'); }
+.pc-price-check .pc-kind-explicit-delve { background-image: url('./images/delve.png'); }
+.pc-price-check .pc-kind-explicit-veiled { background-image: url('./images/veiled.png'); }
+.pc-price-check .pc-kind-explicit-incursion { background-image: url('./images/incursion.png'); }
+.pc-price-check .pc-kind-explicit-rareonly { background-image: url('./images/rareonly.png'); }
+.pc-price-check .pc-kind-corrupted { color: var(--card-corrupted, #d20000); }
+.pc-price-check .pc-kind-foulborn { color: #d46ab0; }
+.pc-price-check .pc-kind-synthesised { color: #6aa8e8; }
+.pc-price-check .pc-kind-eldritch { color: #d98c5a; }
 
 /* Mercenary skills: the linked sockets, the supports' gems and tiers, Req / N-1. */
-.apt-price-check .apt-card-held .apt-links { margin-right: 0.25rem; }
-.apt-price-check .apt-card-gem { display: inline-block; width: 1rem; margin-right: 0.3rem; vertical-align: -0.15rem; }
-.apt-price-check .apt-card-not { margin-right: 0.35rem; padding: 0 0.25rem; border-radius: 0.2rem; background: var(--apt-700); color: var(--apt-200); font-size: 0.75rem; }
-.apt-price-check .apt-card-expand { padding: 0 0.25rem; color: var(--apt-500); }
-.apt-price-check .apt-option-btn {
+.pc-price-check .pc-card-held .pc-links { margin-right: 0.25rem; }
+.pc-price-check .pc-card-gem { display: inline-block; width: 1rem; margin-right: 0.3rem; vertical-align: -0.15rem; }
+.pc-price-check .pc-card-not { margin-right: 0.35rem; padding: 0 0.25rem; border-radius: 0.2rem; background: var(--pc-700); color: var(--pc-200); font-size: 0.75rem; }
+.pc-price-check .pc-card-expand { padding: 0 0.25rem; color: var(--pc-500); }
+.pc-price-check .pc-option-btn {
   flex: 1;
   min-width: 0;
   height: 1.4rem;
   font-family: var(--card-sans);
   font-size: 0.72rem;
-  color: var(--apt-600);
-  background: var(--card-input, var(--apt-900));
-  border: 1px solid var(--card-input-line, var(--apt-700));
+  color: var(--pc-600);
+  background: var(--card-input, var(--pc-900));
+  border: 1px solid var(--card-input-line, var(--pc-700));
   border-radius: 0.15rem;
 }
-.apt-price-check .apt-option-btn.apt-option-selected { color: var(--apt-200); border-color: var(--card-accent, var(--apt-500)); }
-
-/* The eye of a listing, in a column of its own. */
-.apt-price-check .apt-eye { width: 1.5rem; padding-left: 0.25rem; color: var(--apt-600); cursor: default; }
-.apt-price-check .apt-eye svg { vertical-align: middle; }
-.apt-price-check .apt-eye:hover { color: var(--apt-300); }
-
-/* A message instead of the card or the listings. */
-.apt-price-check .apt-error-box { margin-bottom: 0.3rem; padding: 0.5rem 0.6rem; border: 1px solid #c53030; border-radius: 0.25rem; background: var(--card-box, var(--apt-900)); }
-
-/* The title bar drags the column, the strip under it sets its bottom (apt-column.ts). The listings scroll
-   inside, not the column: that would clip the panel beside it. */
-.apt-price-check .apt-drag-bar { display: block; cursor: move; touch-action: none; user-select: none; }
-.apt-price-check .apt-resize { flex: none; height: 0.45rem; cursor: ns-resize; touch-action: none; background: var(--card-box, var(--apt-900)); border-top: 1px solid var(--apt-700); border-radius: 0 0 0.25rem 0.25rem; }
-.apt-price-check .apt-resize:hover { background: var(--apt-700); }
-
-/* A number too long for half of the panel (a Facetor's Lens' experience): min above max, each as wide as the panel. */
-.apt-price-check .apt-card-rail.apt-card-rail-long { grid-template-columns: minmax(0, 1fr); row-gap: 0.2rem; }
-.apt-price-check .apt-card-rail.apt-card-rail-long > app-num-input.apt-card-max { grid-column: 1; }
-
-/* The min / max panel stands outside the column, over the transparent rest of the window, where a click closes the
-   popup: without this that part, later in the page, lies on top of the panel and takes its clicks. */
-.apt-price-check .apt-column { position: relative; z-index: 1; }
+.pc-price-check .pc-option-btn.pc-option-selected { color: var(--pc-200); border-color: var(--card-accent, var(--pc-500)); }

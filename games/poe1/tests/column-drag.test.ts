@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { columnHeight, dragColumn, type DragBounds, keepInside, MIN_COLUMN_HEIGHT, resizeColumn } from '../src/app/price-check/column-drag';
 import { upgradeSettings } from '../src/app/core/settings';
-import { BESIDE_WIDTH, COLUMN_WIDTH, WINDOW_WIDTH } from '../addons/apt-theme/window-width';
+import { BESIDE_WIDTH, COLUMN_WIDTH, WINDOW_WIDTH } from '../src/app/price-check/column-place';
 
 /** A centred column in its window in a 1080 px tall game. */
 const BOUNDS: DragBounds = { left: BESIDE_WIDTH, top: 0, width: COLUMN_WIDTH, titleHeight: 24, windowWidth: WINDOW_WIDTH, windowHeight: 1080 };

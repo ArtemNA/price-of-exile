@@ -738,6 +738,12 @@
     "Edited": "Змінено",
     "Back to the card's own choice": "Повернути вибір картки",
     "Nothing found with every mod: the card's choice is searched instead": "З усіма модами нічого не знайдено: шукаємо за вибором картки",
-    "Drag to set the bottom; double click: back to 80% of the height": "Тягни, щоб задати низ; подвійний клік: знову 80% висоти"
+    "Drag to set the bottom; double click: back to 80% of the height": "Тягни, щоб задати низ; подвійний клік: знову 80% висоти",
+    "Wrong game language": "Не та мова гри",
+    "Show the listed item over its price": "Показувати предмет лота при наведенні на ціну",
+    "Shift + hover": "Shift + наведення",
+    "Hover": "Наведення",
+    "Eye icon": "Значок ока",
+    "Point at a listing (or its eye): its item as the game shows it, with mod tiers.": "Наведіть на лот (чи його око): його предмет, як у грі, з тирами модів."
   }
 }

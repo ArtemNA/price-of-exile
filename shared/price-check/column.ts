@@ -1,24 +1,11 @@
-import { afterEveryRender, Component, computed, DestroyRef, effect, ElementRef, inject, signal } from '@angular/core';
-import { PRICE_CHECK_FULL_HEIGHT } from '../../src/app/constants';
-import { TrPipe } from '../../src/app/core/i18n';
-import { settings, updateSettings } from '../../src/app/core/settings';
-import { host } from '../../src/app/host';
-import { popupCheck, revealPopup } from '../../src/app/popup-window/reveal';
-import { type ColumnOffset, columnHeight, dragColumn, keepInside, resizeColumn } from '../../src/app/price-check/column-drag';
-import { listingCardHover } from '../../src/app/price-check/listing-card-hover';
-import { AptTitleBar } from './apt-title-bar';
-import { COLUMN_WIDTH, WINDOW_WIDTH } from './window-width';
+import { afterEveryRender, Component, computed, DestroyRef, ElementRef, inject, output, signal } from '@angular/core';
+import { TrPipe } from '@game/core/i18n';
+import { COLUMN_WIDTH, columnPlace, saveColumnPlace } from '@game/price-check/column-place';
+import { type ColumnOffset, columnHeight, dragColumn, resizeColumn } from './column-drag';
+import { PcTitleBar } from './title-bar';
 
 /** Under the last block: the ground's padding and the strip that sets the bottom, CSS px. */
 const BELOW_CARD = 14;
-
-/** Fits the window to the column and the room beside it, again for each check, and shows the popup once it has its size. */
-export function fitColumn(): void {
-  effect(() => {
-    popupCheck();
-    void host.fitPopup('price-check', WINDOW_WIDTH, PRICE_CHECK_FULL_HEIGHT).then(() => revealPopup());
-  });
-}
 
 /**
  * The price check's column: the title bar, which drags it inside the (transparent) window, its content, and a
@@ -26,24 +13,26 @@ export function fitColumn(): void {
  * the column moves with it.
  */
 @Component({
-  selector: 'apt-column',
-  imports: [AptTitleBar, TrPipe],
+  selector: 'pc-column',
+  imports: [PcTitleBar, TrPipe],
   template: `
-    <apt-title-bar class="apt-drag-bar" data-test="title-bar" (pointerdown)="dragStart($event)" (dblclick)="dragReset($event)" />
-    <div class="apt-body relative flex min-h-0 flex-col bg-(--apt-800)"><ng-content /></div>
-    <div class="apt-resize" data-test="resize-edge" [title]="'Drag to set the bottom; double click: back to 80% of the height' | tr"
+    <pc-title-bar class="pc-drag-bar" data-test="title-bar" (pointerdown)="dragStart($event)" (dblclick)="dragReset($event)" />
+    <div class="pc-body relative flex min-h-0 flex-col bg-(--pc-800)"><ng-content /></div>
+    <div class="pc-resize" data-test="resize-edge" [title]="'Drag to set the bottom; double click: back to 80% of the height' | tr"
       (pointerdown)="resizeStart($event)" (dblclick)="resizeReset()"></div>
   `,
   host: {
-    class: 'apt-column flex min-h-0 flex-none flex-col self-start',
+    class: 'pc-column flex min-h-0 flex-none flex-col self-start',
     'data-test': 'column',
     '[style.width.px]': 'width',
     '[style.transform]': 'transform()',
     '[style.max-height]': 'limit()',
   },
 })
-export class AptColumn {
+export class PcColumn {
   protected readonly width = COLUMN_WIDTH;
+  /** The column is being dragged: the card of a listing would stay where its row was. */
+  readonly dragStarted = output<void>();
   private readonly element = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
   /** The page's size: a place kept in a larger game is brought back inside this one. */
@@ -51,7 +40,7 @@ export class AptColumn {
 
   /** While the column is dragged: its place so far (saved on release); else the saved one. */
   private readonly dragged = signal<ColumnOffset | null>(null);
-  readonly offset = computed<ColumnOffset>(() => this.dragged() ?? keepInside(settings().columnOffset, this.width, this.window()));
+  readonly offset = computed<ColumnOffset>(() => this.dragged() ?? columnPlace(this.window()));
   /** For what stands beside the column without being inside it. */
   readonly transform = computed(() => {
     const { x, y } = this.offset();
@@ -69,8 +58,8 @@ export class AptColumn {
   }
 
   private measure(): void {
-    const list = this.element.querySelector<HTMLElement>('.apt-scroll');
-    const last = this.element.querySelector('[data-test=card]') ? this.element.querySelector('.apt-checks')?.lastElementChild : null;
+    const list = this.element.querySelector<HTMLElement>('.pc-scroll');
+    const last = this.element.querySelector('[data-test=card]') ? this.element.querySelector('.pc-checks')?.lastElementChild : null;
     const { top } = this.element.getBoundingClientRect();
     let need = 0;
     if (list) {
@@ -85,11 +74,11 @@ export class AptColumn {
 
   /** A press on the bar's own buttons and menus is theirs. */
   private static ownControl(event: Event): boolean {
-    return !!(event.target as Element).closest('button, a, input, select, .apt-tippy');
+    return !!(event.target as Element).closest('button, a, input, select, [role="button"], .pc-tippy, .pc-rates');
   }
 
   protected dragStart(event: PointerEvent): void {
-    if (event.button !== 0 || AptColumn.ownControl(event)) return;
+    if (event.button !== 0 || PcColumn.ownControl(event)) return;
     const start = this.offset();
     const rect = this.element.getBoundingClientRect();
     const bounds = {
@@ -113,7 +102,7 @@ export class AptColumn {
   /** Follows the pointer until it is released, then saves the place it left the column at. */
   private track(event: PointerEvent, place: (dx: number, dy: number) => ColumnOffset): void {
     event.preventDefault();
-    listingCardHover.leave(); // its card would stay where the row was
+    this.dragStarted.emit();
     const handle = event.currentTarget as HTMLElement;
     const { clientX, clientY } = event;
     try {
@@ -125,7 +114,7 @@ export class AptColumn {
     const stop = () => {
       end.abort();
       const offset = this.dragged();
-      if (offset) this.save(offset);
+      if (offset) saveColumnPlace(offset);
       this.dragged.set(null);
     };
     document.addEventListener('pointermove', (e) => this.dragged.set(place(e.clientX - clientX, e.clientY - clientY)), end);
@@ -136,17 +125,13 @@ export class AptColumn {
 
   /** A double click on the title bar puts the column back where the popup opens it; its bottom stays as set. */
   protected dragReset(event: MouseEvent): void {
-    if (AptColumn.ownControl(event)) return;
+    if (PcColumn.ownControl(event)) return;
     const { height } = this.offset();
-    this.save({ x: 0, y: 0, ...(height ? { height } : {}) });
+    saveColumnPlace({ x: 0, y: 0, ...(height ? { height } : {}) });
   }
 
   protected resizeReset(): void {
     const { x, y } = this.offset();
-    this.save({ x, y });
-  }
-
-  private save(columnOffset: ColumnOffset): void {
-    updateSettings({ columnOffset });
+    saveColumnPlace({ x, y });
   }
 }

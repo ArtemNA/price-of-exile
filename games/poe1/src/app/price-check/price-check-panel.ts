@@ -32,18 +32,18 @@ export abstract class PriceCheckPanel {
   readonly item = input.required<ParsedItem>();
   readonly view = input.required<ItemView>();
 
-  protected readonly cloudflareError = CLOUDFLARE_CHECK_ERROR;
+  readonly cloudflareError = CLOUDFLARE_CHECK_ERROR;
   /** Pointer over a listing row → the listed item's card beside the popup. */
-  protected readonly cardHover = listingCardHover;
-  protected readonly searches = new CardSearches();
-  protected readonly presets = this.searches.presets;
-  protected readonly error = signal<string | null>(null);
+  private readonly cardHover = listingCardHover;
+  readonly searches = new CardSearches();
+  readonly presets = this.searches.presets;
+  readonly error = signal<string | null>(null);
   /** Filters changed since the last search: the user starts the next one. */
-  protected readonly stale = signal(true);
-  protected readonly search = new TradeSearch();
-  protected readonly bulk = new BulkSearch();
+  readonly stale = signal(true);
+  readonly search = new TradeSearch();
+  readonly bulk = new BulkSearch();
   /** Bait offers (far below poe.ninja) are hidden unless the user asks to see them. */
-  protected readonly hideBait = signal(true);
+  readonly hideBait = signal(true);
   private readonly revision = signal(0);
   private previousItem?: ParsedItem;
 
@@ -51,7 +51,7 @@ export abstract class PriceCheckPanel {
    * The same preset object after an edit, so it never counts as equal: everything read from it
    * (corrupted, base, item lines, stat filters) has to be read again on each `revision`.
    */
-  protected readonly active = computed(
+  readonly active = computed(
     () => {
       this.revision();
       const presets = this.presets();
@@ -60,60 +60,60 @@ export abstract class PriceCheckPanel {
     { equal: () => false },
   );
 
-  protected readonly base = computed(() => {
+  readonly base = computed(() => {
     const active = this.active();
     return active ? baseSwitch(active.filters) : null;
   });
 
-  protected readonly corrupted = computed(() => {
+  readonly corrupted = computed(() => {
     const active = this.active();
     return active ? corruptedState(active.filters) : null;
   });
 
-  protected setBase(exact: boolean): void {
+  setBase(exact: boolean): void {
     setExactBase(this.active()!.filters, exact);
     this.markChanged();
   }
 
-  protected setCorruptedState(state: CorruptedState): void {
+  setCorruptedState(state: CorruptedState): void {
     setCorrupted(this.active()!.filters, state);
     this.markChanged();
   }
 
-  protected mercLinks(group: FilterGroup) {
+  mercLinks(group: FilterGroup) {
     return mercLinks(group);
   }
 
   /** Any / Prefix / Suffix of an empty affix, Required / N-1 of a mercenary support. */
-  protected pickOption(filter: StatFilter, value: number): void {
+  pickOption(filter: StatFilter, value: number): void {
     pickRollOption(filter, value);
     this.markChanged();
   }
 
-  protected hiddenReason(filter: FilterOrGroup): string {
+  hiddenReason(filter: FilterOrGroup): string {
     const reason = filter.group ? filter.meta.hidden : filter.hidden;
     return reason ? t(reason) : '';
   }
 
   /** Like APT: the bulk exchange when no stat filter is on and the item can be exchanged. */
-  protected readonly activeTab = computed<'trade' | 'bulk'>(() => {
+  readonly activeTab = computed<'trade' | 'bulk'>(() => {
     const active = this.active();
     return active ? apiToSatisfySearch(this.item(), active.stats, active.filters) : 'trade';
   });
 
-  protected readonly isSearching = computed(() => this.search.isSearching() || this.bulk.isSearching());
+  readonly isSearching = computed(() => this.search.isSearching() || this.bulk.isSearching());
 
   // poe.ninja
 
   /** poe.ninja entry for the item (null: it has no poe.ninja id). */
-  protected readonly ninja = computed(() =>
+  readonly ninja = computed(() =>
     itemQuote(currencyRates.prices(), this.item(), settings().leagueId, currencyRates.divine()),
   );
 
-  protected readonly ninjaBaseOnly = computed(() => this.ninja()?.baseOnly ?? false);
-  protected readonly ninjaValue = computed(() => this.ninja()?.value ?? null);
+  readonly ninjaBaseOnly = computed(() => this.ninja()?.baseOnly ?? false);
+  readonly ninjaValue = computed(() => this.ninja()?.value ?? null);
 
-  protected readonly related = computed(() => {
+  readonly related = computed(() => {
     // Inscribed Ultimatum: what it takes and what it gives, at poe.ninja prices (owner, 25.11.2026).
     const trial = this.item().ultimatum;
     if (trial) return ultimatumItems(trial, currencyRates.prices());
@@ -124,14 +124,14 @@ export abstract class PriceCheckPanel {
   // Bulk
 
   /** poe.ninja chaos price of the item being priced (currency, fragment, essence, …). */
-  protected readonly ninjaChaos = computed(() => currencyRates.rates().get(this.item().info.refName));
+  readonly ninjaChaos = computed(() => currencyRates.rates().get(this.item().info.refName));
 
   private readonly bulkPriced = computed(() =>
     priceOffers(this.bulk.current()?.listed ?? [], this.bulk.selected(), this.ninjaChaos(), currencyRates.divine()),
   );
 
   /** Offers with poe.ninja's price slotted in where it belongs (APT "Market Ratio" row). */
-  protected readonly bulkLines = computed<BulkLine[]>(() => {
+  readonly bulkLines = computed<BulkLine[]>(() => {
     const rows = this.bulkPriced().filter((row) => !(this.hideBait() && row.isBait));
     const lines: BulkLine[] = rows.map((row) => ({ kind: 'offer', row }));
     const ninja = this.ninjaChaos();
@@ -144,11 +144,11 @@ export abstract class PriceCheckPanel {
     return lines;
   });
 
-  protected selectHave(have: BulkHave): void {
+  selectHave(have: BulkHave): void {
     void this.bulk.select(have);
   }
 
-  protected toggleHideBait(): void {
+  toggleHideBait(): void {
     this.hideBait.update((hide) => !hide);
   }
 
@@ -186,7 +186,7 @@ export abstract class PriceCheckPanel {
     return this.previousItem && presets ? { item: this.previousItem, presets } : undefined;
   }
 
-  protected runSearch(): void {
+  runSearch(): void {
     const active = this.active();
     if (!active || this.isSearching()) return;
     this.stale.set(false);
@@ -224,27 +224,27 @@ export abstract class PriceCheckPanel {
   }
 
   /** "Auto" (null), "All mods" or "No mods": the card starts afresh, the item's listing choices stay. */
-  protected applyCard(id: string | null): void {
+  applyCard(id: string | null): void {
     const leagueId = settings().leagueId;
     if (!leagueId || !this.presets()) return;
     this.searches.apply(createItemPresets(this.item(), leagueId), id);
     this.markChanged(false);
   }
 
-  protected selectPreset(id: string): void {
+  selectPreset(id: string): void {
     this.searches.select(id);
     this.markChanged();
   }
 
   /** Stat and item filter edits wait for the Search button, like in APT. `edit`: what is searched changed, not who sells it. */
-  protected markChanged(edit = true): void {
+  markChanged(edit = true): void {
     this.searches.changed(edit);
     this.searchRun++;
     this.revision.update((n) => n + 1);
     this.stale.set(true);
   }
 
-  protected setNumeric(filter: FilterNumeric, which: 'value' | 'max', value: number | ''): void {
+  setNumeric(filter: FilterNumeric, which: 'value' | 'max', value: number | ''): void {
     if (which === 'value') {
       if (value === '') return;
       filter.value = value;
@@ -257,46 +257,57 @@ export abstract class PriceCheckPanel {
 
   // Online filters change the search right away (as in APT).
 
-  protected toggleOffline(): void {
+  toggleOffline(): void {
     const trade = this.active()!.filters.trade;
     trade.offline = !trade.offline;
     this.markChanged(false);
     this.runSearchSoon();
   }
 
-  protected toggleMerchantOnly(): void {
+  toggleMerchantOnly(): void {
     const trade = this.active()!.filters.trade;
     trade.merchantOnly = !trade.merchantOnly;
     this.markChanged(false);
     this.runSearchSoon();
   }
 
-  protected runSearchSoon(): void {
+  readonly currencyWarning = computed(() => {
+    const currency = this.active()?.filters.trade.currency;
+    return currency != null && currency !== 'chaos_divine';
+  });
+
+  setCurrency(value: string | null): void {
+    this.active()!.filters.trade.currency = value;
+    this.markChanged(false);
+    this.runSearchSoon();
+  }
+
+  runSearchSoon(): void {
     this.stale.set(true);
     if (!this.isSearching()) this.runSearch();
   }
 
   // Stat filters
 
-  protected toggleStat(filter: StatFilter): void {
+  toggleStat(filter: StatFilter): void {
     filter.disabled = !filter.disabled;
     this.markChanged();
   }
 
-  protected toggleGroup(group: FilterGroup): void {
+  toggleGroup(group: FilterGroup): void {
     group.expanded = !group.expanded;
     this.revision.update((n) => n + 1);
   }
 
   /** A mod the trade site knows both as explicit and as fractured: 'on' while searched as fractured. */
-  protected fracturedState(filter: StatFilter): 'on' | 'off' | null {
+  fracturedState(filter: StatFilter): 'on' | 'off' | null {
     if (filter.tag !== 'explicit' && filter.tag !== 'fractured') return null;
     const ids = filter.sources[0]?.stat.stat.trade.ids;
     if (!ids?.explicit || !ids?.fractured) return null;
     return filter.tag === 'fractured' ? 'on' : 'off';
   }
 
-  protected toggleFractured(filter: StatFilter): void {
+  toggleFractured(filter: StatFilter): void {
     const type = filter.tag === 'fractured' ? 'explicit' : 'fractured';
     const ids = filter.sources[0].stat.stat.trade.ids;
     filter.tag = type as FilterTag;
@@ -304,7 +315,7 @@ export abstract class PriceCheckPanel {
     this.markChanged();
   }
 
-  protected setRoll(filter: StatFilter, which: 'min' | 'max', value: number | ''): void {
+  setRoll(filter: StatFilter, which: 'min' | 'max', value: number | ''): void {
     if (!filter.roll) return;
     filter.roll[which] = value;
     filter.disabled = false;
@@ -313,18 +324,35 @@ export abstract class PriceCheckPanel {
 
   // Listings
 
+  readonly listingEye = computed(() => this.cardHover.eyes);
+  rowEnter(row: GroupedResult, event: MouseEvent): void {
+    this.cardHover.pointer(event, row);
+  }
+  rowMove(row: GroupedResult, event: MouseEvent): void {
+    this.cardHover.pointer(event, row);
+  }
+  rowLeave(): void {
+    this.cardHover.leave();
+  }
+  eyeEnter(row: GroupedResult, event: MouseEvent): void {
+    this.cardHover.eye(event, row);
+  }
+  eyeLeave(): void {
+    this.cardHover.eyeLeave();
+  }
+
   /** Inscribed Ultimatum: the sacrifice count the checked item asks for (the trade site cannot filter it). */
-  protected readonly sacrificeCount = computed(() => this.item().ultimatum?.sacrificeCount);
+  readonly sacrificeCount = computed(() => this.item().ultimatum?.sacrificeCount);
 
   /** Shown above the listings of an ultimatum with a count (currency, cards), like the exchange note. */
-  protected readonly sacrificeCountNote = "The trade site can't filter by sacrifice count, so listings may ask for a different amount. Check the Sacrifice column.";
+  readonly sacrificeCountNote = "The trade site can't filter by sacrifice count, so listings may ask for a different amount. Check the Sacrifice column.";
 
   /** A listed ultimatum with the same sacrifice count as the checked one. */
-  protected sameSacrifice(row: GroupedResult): boolean {
+  sameSacrifice(row: GroupedResult): boolean {
     return this.sacrificeCount() != null && row.sacrificeCount === this.sacrificeCount();
   }
 
-  protected openTradeSite(): void {
+  openTradeSite(): void {
     const active = this.active();
     if (!active) return;
     const url =
@@ -337,7 +365,7 @@ export abstract class PriceCheckPanel {
   }
 
   /** Cloudflare blocked the request: the built-in browser takes over the requests and shows the check. */
-  protected openBrowserForCheck(): void {
+  openBrowserForCheck(): void {
     updateSettings({ priceCheck: { ...settings().priceCheck, builtinBrowser: true } });
     void host.browserOpen();
   }

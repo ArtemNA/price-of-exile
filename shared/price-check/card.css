@@ -1,0 +1,593 @@
+/*
+ * The price check of both games: the card, its min / max panel, the listings, the title bar (the templates of this
+ * folder). Colours come from the --pc-* and --card-* variables each look sets (theme.css). Global: the rules reach
+ * into app-num-input, so each is scoped to a class of the price check. Grown out of the styles of Awakened PoE
+ * Trade's Vue components (Tailwind v1 palette, docs/screenshots/apt/STYLE_NOTES.md).
+ */
+
+.pc-price-check {
+  font-family: 'FontinSmallCaps', 'Alegreya SC', serif;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  color: var(--pc-200);
+}
+
+.pc-price-check .pc-sans,
+.pc-tippy .pc-sans {
+  font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+}
+
+/* Exo 2 SemiBold, white: the rolled numbers in mod texts (ItemModifierText.vue). */
+.pc-price-check .pc-roll {
+  font-family: 'Exo2', sans-serif;
+  font-weight: 600;
+}
+
+.pc-price-check .pc-golden {
+  color: #e4c29a;
+}
+.pc-titlebar button {
+  padding: 1px 0.5rem 0;
+}
+.pc-titlebar button:hover,
+.pc-titlebar button.pc-titlebar-open {
+  color: var(--pc-400);
+  background: linear-gradient(to top, var(--pc-900), var(--pc-700));
+}
+.pc-titlebar button.pc-titlebar-close:hover {
+  color: #fed7d7;
+  background: #f56565;
+}
+
+/* tippy.js, theme "light" (Popover.vue) */
+.pc-tippy {
+  background: #fff;
+  color: #26323d;
+  border-radius: 4px;
+  padding: 5px 9px;
+  font-size: 14px;
+  line-height: 1.4;
+  box-shadow:
+    0 0 20px 4px rgba(154, 161, 177, 0.15),
+    0 4px 80px -8px rgba(36, 40, 47, 0.25),
+    0 4px 4px -2px rgba(91, 94, 105, 0.15);
+}
+/* Price of Exile: "≈" of "any currency" (the site's chaos equivalent); APT's Fontin draws no such glyph. */
+.pc-price-check .pc-approx {
+  font-family: ui-sans-serif, system-ui, 'Segoe UI', Arial, sans-serif;
+  font-size: 15px;
+  line-height: 1;
+  transform: translateY(-1px);
+}
+/* The currency button sits in a row of Fontin text, whose capitals ride low in their line: measured on
+   the owner's screenshot (30.11.2026) the icon was 3 px and the chevron 1 px above the capitals' middle. */
+/* Price of Exile: the filter popovers are dark to the edge; tippy's white showed at the rounded corners (owner, 30.11.2026). */
+.pc-tippy.pc-tippy-dark {
+  background: var(--pc-800);
+}
+.pc-tippy-dark .pc-tippy-arrow {
+  border-bottom-color: var(--pc-800);
+}
+.pc-tippy-arrow {
+  position: absolute;
+  top: -7px;
+  width: 0;
+  height: 0;
+  border-left: 8px solid transparent;
+  border-right: 8px solid transparent;
+  border-bottom: 8px solid #fff;
+}
+
+/* Name bar (FilterName.vue) */
+.pc-price-check .pc-filter-name {
+  display: flex;
+  justify-content: space-between;
+  white-space: nowrap;
+  margin-bottom: 0.5rem;
+  border-radius: 0.25rem;
+  background: var(--pc-900);
+  line-height: 1.25rem;
+}
+
+/* Chips (FilterBtnNumeric.vue, FilterBtnLogical.vue) */
+.pc-price-check .pc-chip {
+  border-radius: 0.25rem;
+  border: 1px solid transparent;
+  background: var(--pc-900);
+  line-height: 1.25rem;
+}
+.pc-price-check .pc-chip.pc-chip-active {
+  border-color: var(--pc-500);
+}
+.pc-price-check app-num-input.pc-chip-input {
+  display: inline-block;
+}
+.pc-price-check app-num-input.pc-chip-input input {
+  width: 100%;
+  min-width: 0 !important; /* the host sets the width (chipInputWidth) */
+  height: auto;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  padding: 0;
+  text-align: center;
+  font: inherit;
+  color: var(--pc-300);
+  box-shadow: none;
+  vertical-align: baseline;
+}
+.pc-price-check app-num-input.pc-chip-input input:hover,
+.pc-price-check app-num-input.pc-chip-input input:focus {
+  background: var(--pc-700);
+  margin: -1px 0;
+  border-top: 1px solid var(--pc-500);
+  border-bottom: 1px solid var(--pc-500);
+}
+.pc-price-check app-num-input.pc-chip-input input::placeholder {
+  color: var(--pc-400);
+}
+
+/* Preset tabs (FiltersBlock.vue) */
+/* Stat filter (FilterModifier.vue) */
+.pc-price-check .pc-roll-inputs app-num-input input {
+  width: 3rem;
+  height: auto;
+  padding: 0 0.25rem;
+  border: 1px solid transparent;
+  border-radius: 0;
+  background: var(--pc-900);
+  color: var(--pc-300);
+  text-align: center;
+  font: inherit;
+  box-shadow: none;
+}
+.pc-price-check .pc-roll-inputs app-num-input:first-child input {
+  border-radius: 0.25rem 0 0 0.25rem;
+}
+.pc-price-check .pc-roll-inputs app-num-input:last-child input {
+  border-radius: 0 0.25rem 0.25rem 0;
+}
+.pc-price-check .pc-roll-inputs app-num-input input::placeholder {
+  color: var(--pc-700);
+  font-size: 0.8125rem;
+}
+.pc-price-check .pc-roll-inputs app-num-input input:focus {
+  border-color: var(--pc-500);
+  box-shadow: none;
+}
+
+/* FilterModifierOptions.vue: "Req" / "N-1" */
+/* "1 Empty or Crafted Modifier": Any / Prefix / Suffix (FilterModifierItemHasEmpty.vue) */
+/* The reason a filter is hidden, on hover over the eye. */
+/* Roll slider (StatRollSlider.vue) */
+/* .btn of App.vue */
+.pc-price-check .pc-btn {
+  border-radius: 0.25rem;
+  background: var(--pc-700);
+  padding: 0.25rem 0.5rem;
+  color: var(--pc-400);
+  line-height: 1;
+}
+.pc-price-check .pc-table th {
+  position: sticky;
+  top: 0;
+  margin: 0;
+  padding: 0;
+  background: var(--pc-800);
+  white-space: nowrap;
+  font-weight: bold; /* the browser's th: Fontin has no bold, so it is synthesised, as in APT */
+}
+.pc-price-check .pc-table th > div {
+  border-bottom: 1px solid var(--pc-700);
+}
+.pc-price-check .pc-table tbody tr:nth-child(odd) {
+  background: var(--pc-stripe);
+}
+.pc-price-check .pc-status {
+  width: 0.375rem;
+  height: 0.375rem;
+  border-radius: 100%;
+}
+.pc-price-check .pc-status-offline { background: #e53e3e; }
+.pc-price-check .pc-status-afk { background: #ed8936; }
+
+.pc-price-check app-currency.pc-bulk-currency {
+  width: 1.75rem;
+  height: 1.75rem;
+  margin: -0.4375rem 0.125rem -0.4375rem -0.4375rem;
+  filter: grayscale(1);
+}
+
+/* Price of Exile: a label's box is trimmed to its capitals, so flex centring puts them in the middle of the
+   radio or toggle beside it; Fontin SmallCaps sat ~2 px above it (owner's screenshot, 30.11.2026). */
+.pc-price-check .pc-cap-centre {
+  text-box: trim-both cap alphabetic;
+}
+.pc-price-check .pc-radio {
+  display: inline-block;
+  width: 0.875rem;
+  height: 0.875rem;
+  border-radius: 100%;
+  border: 2px solid var(--pc-600);
+}
+.pc-price-check .pc-radio.pc-radio-on {
+  border: 4px solid var(--pc-300);
+}
+
+/* Scrollbars of App.vue */
+/* The app-wide thin scrollbar (styles.css) would hide these: WebView2 uses the ::-webkit ones only
+   while scrollbar-width and scrollbar-color are auto. */
+.pc-price-check .pc-scroll {
+  scrollbar-width: auto;
+  scrollbar-color: auto;
+}
+.pc-price-check .pc-scroll::-webkit-scrollbar {
+  width: 0.875rem;
+}
+.pc-price-check .pc-scroll::-webkit-scrollbar-track {
+  box-shadow: inset 0 0 0.375rem rgba(0, 0, 0, 0.3);
+}
+.pc-price-check .pc-scroll::-webkit-scrollbar-thumb {
+  box-shadow: inset 0 0 0.375rem rgba(0, 0, 0, 0.5);
+}
+
+/* Rate limiting tab (RateLimiterState.vue) */
+.pc-price-check .pc-rate-tab {
+  position: absolute;
+  bottom: 0;
+  margin: 0 1.5rem;
+  padding: 0 1rem;
+  border-radius: 0.25rem 0.25rem 0 0;
+  background: var(--pc-900);
+  color: var(--pc-600);
+  line-height: 1.5rem;
+}
+.pc-price-check .pc-rate-tab.pc-rate-limited {
+  background: #c53030;
+  color: #fed7d7;
+}
+
+/* APT's rows are 22 px: the inline-flex date cell sits on the text baseline. */
+.pc-price-check .pc-table tbody td {
+  height: 22px;
+}
+
+/* FilterModifier.vue reminderText: one line, the rest shows on hover */
+/* Price of Exile: Inscribed Ultimatum listings with the checked item's sacrifice count */
+.pc-price-check .pc-same-count {
+  color: var(--pc-50, #fff);
+  font-weight: 700;
+}
+
+/* ---- The search card (stage 21, "variant 1"): the item as the game's tooltip in a box of its own, a rail of
+   min / max beside it (outside the box). Colours from --apt-* and a few --card-* a theme may set. ---- */
+.pc-price-check .pc-card {
+  --card-rail: 7.25rem;
+  --card-gap: 0.75rem;
+  --card-sans: 'Inter', 'Segoe UI', system-ui, sans-serif;
+  color: var(--pc-200);
+  /* A little smaller than APT's text (the owner: the window should be smaller by default). */
+  font-size: 0.94rem;
+}
+/* The column holds the card's blocks (name, lines, Search), all one width on the window's ground; the rail of
+   min / max stands outside the column, beside the lines, as the listing preview does (it does not widen the column). */
+/* The checks' column: less ground around the blocks than APT's 1rem (the owner, 2026-12-17). */
+.pc-price-check .pc-checks { padding: 0.4rem 0.5rem; }
+.pc-price-check .pc-card-block {
+  margin-bottom: 0.3rem;
+  padding: 0.15rem 0;
+  background: var(--card-box, var(--pc-900));
+  border: 1px solid var(--card-block-line, transparent);
+  border-radius: 0.25rem;
+}
+.pc-price-check .pc-card-block-actions { padding: 0.35rem; }
+.pc-price-check .pc-card-price { padding: 0.35rem 0.6rem 0.4rem; text-align: center; }
+.pc-price-check .pc-card-price-title { font-family: var(--card-sans, 'Inter', 'Segoe UI', sans-serif); font-size: 0.72rem; color: var(--pc-600); }
+.pc-price-check .pc-card-price-value { display: flex; justify-content: center; align-items: center; gap: 0.35rem; font-size: 1.4rem; line-height: 1.8rem; color: var(--pc-200); }
+.pc-price-check .pc-card-price-sign { font-size: 1.1rem; color: var(--pc-600); }
+.pc-price-check .pc-card-price-base { font-size: 0.85rem; color: var(--pc-400); }
+.pc-price-check .pc-card-price-trend { display: inline-flex; align-items: center; gap: 0.4rem; font-family: var(--card-sans, 'Inter', 'Segoe UI', sans-serif); font-size: 0.72rem; color: var(--pc-600); }
+.pc-price-check .pc-card-price-trend:hover { color: var(--pc-200); }
+/* Related items: a panel under the min / max panel, beside the column (it takes no room in the column). */
+.pc-price-check .pc-card-row.pc-card-related-anchor-row { min-height: 0; height: 0; }
+.pc-price-check .pc-card-related-anchor { position: relative; align-self: start; }
+.pc-price-check .pc-card-related {
+  position: absolute;
+  top: 0.3rem;
+  left: 0;
+  z-index: 20;
+  width: 17rem;
+  padding: 0.3rem 0.4rem 0.4rem;
+  background: var(--card-panel, var(--pc-900));
+  border: 1px solid var(--card-panel-line, var(--pc-700));
+  border-radius: 0.25rem;
+}
+.pc-price-check .pc-card-related .pc-card-price-title { text-align: center; margin-bottom: 0.2rem; }
+.pc-price-check .pc-card-related-list { max-height: 45vh; overflow-y: auto; }
+.pc-price-check .pc-card-related-row { display: grid; grid-template-columns: 1.75rem minmax(0, 1fr) auto; align-items: center; gap: 0.4rem; padding: 0.1rem 0.25rem; border-radius: 0.2rem; }
+.pc-price-check .pc-card-related-on { background: var(--pc-700); }
+.pc-price-check .pc-card-related-icon { display: flex; justify-content: center; align-items: center; height: 1.75rem; }
+.pc-price-check .pc-card-related-icon img { max-height: 100%; max-width: 100%; }
+.pc-price-check .pc-card-related-name { color: var(--pc-500); line-height: 1.1rem; overflow-wrap: anywhere; }
+.pc-price-check .pc-card-related-price { color: var(--pc-400); white-space: nowrap; font-family: var(--card-sans, 'Inter', 'Segoe UI', sans-serif); font-size: 0.78rem; }
+/* Checks without the card (waystones, currency): their APT parts in the same blocks. */
+.pc-price-check .pc-plain-block { padding: 0.45rem 0.6rem; }
+.pc-price-check .pc-filter-name.pc-plain-block { margin-bottom: 0.3rem; }
+.pc-price-check .pc-card-row {
+  display: grid;
+  width: calc(100% + var(--card-gap) + var(--card-rail));
+  grid-template-columns: minmax(0, 1fr) var(--card-rail);
+  align-items: center;
+  column-gap: var(--card-gap);
+  min-height: 1.3rem;
+}
+.pc-price-check .pc-card-head {
+  position: relative;
+  text-align: center;
+  padding: 0.5rem 2.5rem 0.4rem;
+}
+.pc-price-check .pc-card-name { font-size: 1.2rem; line-height: 1.4rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pc-price-check .pc-card-base { display: block; width: 100%; color: var(--pc-600); font-size: 0.9rem; text-align: center; }
+.pc-price-check button.pc-card-base:hover { color: var(--pc-400); }
+.pc-price-check .pc-card-base-on { color: var(--pc-200); }
+.pc-price-check .pc-card-base-on { text-decoration: underline; text-underline-offset: 0.2em; }
+.pc-price-check .pc-card-head[data-rarity='normal'] .pc-card-name { color: var(--card-normal, #c8c8c8); }
+.pc-price-check .pc-card-head[data-rarity='magic'] .pc-card-name,
+.pc-price-check .pc-card-rarity[data-rarity='magic'] { color: var(--card-magic, #8888ff); }
+.pc-price-check .pc-card-head[data-rarity='rare'] .pc-card-name,
+.pc-price-check .pc-card-rarity[data-rarity='rare'] { color: var(--card-rare, #ffff77); }
+.pc-price-check .pc-card-head[data-rarity='unique'] .pc-card-name { color: var(--card-unique, #af6025); }
+.pc-price-check .pc-card-value { color: var(--pc-200); }
+.pc-price-check .pc-card-line {
+  display: grid;
+  grid-template-columns: 2.25rem minmax(0, 1fr) 3rem;
+  align-items: center;
+  min-height: 1.3rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--pc-500);
+  text-align: center;
+}
+.pc-price-check button.pc-card-line:hover { background: rgba(255, 255, 255, 0.04); }
+.pc-price-check .pc-card-static { cursor: default; }
+.pc-price-check .pc-card-text {
+  display: inline-block;
+  padding: 0 0.35rem;
+  color: var(--card-mod, #8888ff);
+  overflow-wrap: anywhere;
+  line-height: 1.1rem;
+}
+.pc-price-check .pc-card-text span { color: inherit; }
+.pc-price-check .pc-card-meta-text,
+.pc-price-check .pc-card-text[data-tag='property'] { color: var(--pc-200); }
+.pc-price-check .pc-card-text[data-tag='fractured'] { color: var(--card-fractured, #a29162); }
+.pc-price-check .pc-card-text[data-tag='desecrated'] { color: var(--card-desecrated, #b98ff0); }
+.pc-price-check .pc-card-text[data-tag='crafted'] { color: var(--card-crafted, #b4b4ff); }
+.pc-price-check .pc-card-text[data-tag='rune'],
+.pc-price-check .pc-card-text[data-tag='added-rune'] { color: var(--card-rune, #b8c4d6); }
+.pc-price-check .pc-card-text[data-tag='pseudo'] { color: var(--pc-500); }
+.pc-price-check .pc-card-unknown { color: var(--pc-600); }
+/* A line that is off reads as plainly as the game's tooltip; on is marked by the frame and ground alone. */
+/* On: the text framed, as the game marks a hovered mod; mods in their blue, item lines and properties in gold. */
+.pc-price-check .pc-card-on .pc-card-text {
+  background: var(--card-on-mod-bg, rgba(136, 136, 255, 0.16));
+  outline: 1px solid var(--card-on-mod-line, rgba(136, 136, 255, 0.45));
+}
+.pc-price-check .pc-card-on .pc-card-meta-text,
+.pc-price-check .pc-card-on .pc-card-text[data-tag='property'],
+.pc-price-check .pc-card-on .pc-card-text[data-tag='pseudo'] {
+  color: var(--pc-200);
+  background: var(--card-on-bg, rgba(226, 196, 141, 0.12));
+  outline-color: var(--card-on-line, rgba(226, 196, 141, 0.4));
+}
+.pc-price-check .pc-card-tier,
+.pc-price-check .pc-card-held,
+.pc-price-check .pc-card-rail,
+.pc-price-check .pc-card-note { font-family: var(--card-sans); }
+.pc-price-check .pc-card-tier { font-size: 0.72rem; font-weight: 700; text-align: left; padding-left: 0.4rem; color: var(--card-tier, #8fb3e8); }
+.pc-price-check .pc-card-tier[data-kind='prefix'] { color: var(--card-prefix, #d98c7a); }
+.pc-price-check .pc-card-tier[data-kind='suffix'] { color: var(--card-suffix, var(--card-tier, #8fb3e8)); }
+.pc-price-check .pc-card-tier[data-kind='implicit'],
+.pc-price-check .pc-card-tier[data-kind='rune'],
+.pc-price-check .pc-card-tier[data-kind='sum'] { color: var(--pc-600); font-weight: 400; }
+.pc-price-check .pc-card-held { display: flex; justify-content: flex-end; align-items: center; gap: 0.25rem; font-size: 0.68rem; color: var(--pc-600); padding-right: 0.4rem; white-space: nowrap; }
+/* The rail is one grid for every row: min | max. Selects, choices, oils, notes, the editor and the count take both
+   (.pc-card-wide), so every row's controls line up. The F switch and Q20 sit in the line itself, beside its note. */
+.pc-price-check .pc-card-rail {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  column-gap: 0.25rem;
+  align-items: center;
+  font-size: 0.75rem;
+  color: var(--pc-600);
+}
+.pc-price-check .pc-card-rail > app-num-input { display: block; min-width: 0; grid-column: 1; }
+.pc-price-check .pc-card-rail > app-num-input.pc-card-max { grid-column: 2; }
+.pc-price-check .pc-card-wide { grid-column: 1 / -1; min-width: 0; }
+.pc-price-check .pc-card-choices { display: flex; gap: 0.25rem; }
+.pc-price-check .pc-card[data-rail='left'] .pc-card-related { left: auto; right: 0; }
+/* The rail as a side panel of its own beside the card (as the listing preview stands beside the column): its own
+   ground and edges from the first row under the name plate to the card's last row. */
+/* A column on the screen's right puts the rail on its left. */
+.pc-price-check .pc-card[data-rail='left'] .pc-card-row {
+  direction: rtl;
+  margin-left: calc(-1 * (var(--card-gap) + var(--card-rail)));
+}
+.pc-price-check .pc-card[data-rail='left'] .pc-card-row > * { direction: ltr; }
+.pc-price-check .pc-card-row > .pc-card-rail:not(.pc-card-rail-head) {
+  align-self: stretch;
+  align-content: center;
+  padding: 0.1rem 0.4rem;
+  background: var(--card-panel, var(--pc-900));
+  box-shadow: inset 1px 0 0 var(--card-panel-line, var(--pc-700)), inset -1px 0 0 var(--card-panel-line, var(--pc-700));
+}
+.pc-price-check .pc-card-options { display: flex; gap: 0.25rem; justify-content: center; padding-bottom: 0.2rem; }
+/* Related items in two columns, as EE2 has them: the item's own versions, and the items around it. */
+.pc-price-check .pc-card-related:has(.pc-card-related-two) { width: 30rem; }
+.pc-price-check .pc-card-stats > .pc-card-row:first-child > .pc-card-rail {
+  padding-top: 0.4rem;
+  border-radius: 0.25rem 0.25rem 0 0;
+  box-shadow: inset 1px 0 0 var(--card-panel-line, var(--pc-700)), inset -1px 0 0 var(--card-panel-line, var(--pc-700)), inset 0 1px 0 var(--card-panel-line, var(--pc-700));
+}
+.pc-price-check .pc-card-stats > .pc-card-row:last-child > .pc-card-rail {
+  padding-bottom: 0.4rem;
+  border-radius: 0 0 0.25rem 0.25rem;
+  box-shadow: inset 1px 0 0 var(--card-panel-line, var(--pc-700)), inset -1px 0 0 var(--card-panel-line, var(--pc-700)), inset 0 -1px 0 var(--card-panel-line, var(--pc-700));
+}
+.pc-price-check .pc-card-q { font-size: 0.65rem; color: var(--pc-600); }
+.pc-price-check .pc-card-fractured { padding: 0 0.25rem; border: 1px solid var(--pc-700); border-radius: 0.2rem; font-size: 0.65rem; line-height: 1rem; color: var(--pc-600); cursor: pointer; }
+.pc-price-check .pc-card-fractured-on { border-color: var(--card-fractured, #a29162); color: var(--card-fractured, #a29162); }
+.pc-price-check .pc-card-rail.pc-roll-inputs app-num-input input {
+  width: 100%;
+  height: 1.4rem;
+  font-family: var(--card-sans);
+  font-size: 0.75rem;
+  background: var(--card-input, var(--pc-900));
+  border: 1px solid var(--card-input-line, var(--pc-700));
+  border-radius: 0.15rem;
+}
+/* A line that is off shows its min / max dimmed, full under the pointer or in focus. */
+.pc-price-check .pc-card-rail-off > * { opacity: 0.65; }
+.pc-price-check .pc-card-row:hover .pc-card-rail-off > *,
+.pc-price-check .pc-card-rail-off:focus-within > * { opacity: 1; }
+
+.pc-price-check .pc-card-select {
+  width: 100%;
+  height: 1.4rem;
+  font-family: var(--card-sans);
+  font-size: 0.75rem;
+  background: var(--card-input, var(--pc-900));
+  color: var(--pc-200);
+  border: 1px solid var(--card-input-line, var(--pc-700));
+}
+.pc-price-check .pc-card-sep { height: 1px; margin: 0.35rem 3rem; background: var(--pc-700); }
+.pc-price-check .pc-card-more { display: block; width: 100%; padding: 0.25rem 0; color: var(--pc-600); text-align: center; font-size: 0.9rem; }
+.pc-price-check .pc-card-more:hover { color: var(--pc-400); }
+.pc-price-check .pc-card-note { font-size: 0.75rem; color: var(--pc-600); }
+.pc-price-check .pc-card-center { text-align: center; padding: 0.2rem 0; }
+.pc-price-check .pc-card-state { color: var(--pc-500); padding: 0 0.35rem; }
+.pc-price-check .pc-card-state[data-state='any'] { color: var(--pc-600); }
+.pc-price-check .pc-card-state[data-state='only'] { color: var(--card-corrupted, #d20000); }
+.pc-price-check .pc-card-profiles { display: flex; justify-content: center; gap: 1.25rem; padding: 0.35rem 0 0.45rem; }
+.pc-price-check .pc-card-profile { display: flex; align-items: center; gap: 0.4rem; font-size: 0.95rem; color: var(--pc-600); }
+.pc-price-check .pc-card-profile-on { color: var(--pc-200); }
+.pc-price-check .pc-card-diamond { width: 0.5rem; height: 0.5rem; transform: rotate(45deg); border: 1.5px solid currentColor; }
+.pc-price-check .pc-card-profile-on .pc-card-diamond { border-color: var(--card-accent, var(--pc-500)); background: var(--card-accent, var(--pc-500)); }
+.pc-price-check .pc-card-actions { display: flex; gap: 0.35rem; }
+.pc-price-check .pc-card-profiles { align-items: center; }
+.pc-price-check .pc-card-reset { color: var(--card-accent, var(--pc-400)); }
+.pc-price-check .pc-card-reset:hover { color: var(--pc-200); }
+.pc-price-check .pc-card-action {
+  padding: 0.05rem 0.5rem;
+  font-size: 0.95rem;
+  color: var(--pc-600);
+  border: 1px solid var(--pc-700);
+  border-radius: 0.2rem;
+}
+.pc-price-check .pc-card-action:hover { color: var(--pc-200); border-color: var(--pc-500); }
+.pc-price-check .pc-card-search { flex: 1; height: 2.2rem; font-size: 1.05rem; }
+.pc-price-check .pc-card-search-stale { box-shadow: 0 0 0 1px var(--card-accent, var(--pc-500)), 0 0 0.6rem rgb(226 196 141 / 0.25); }
+.pc-price-check .pc-card-trade { width: 2.2rem; height: 2.2rem; display: flex; align-items: center; justify-content: center; }
+/* Who sells and in what currency: the panel's last row, two fields in the style of the rarity choice. */
+.pc-price-check .pc-card-listing > :where(pc-listing-filters) > span { min-width: 0; }
+.pc-price-check .pc-card-listing > :where(pc-listing-filters) > .pc-online pc-icon { display: none; }
+.pc-price-check .pc-card-listing > :where(pc-listing-filters) > span > button > * { flex: none; }
+.pc-price-check .pc-card-listing > :where(pc-listing-filters) > span > button {
+  width: 100%;
+  height: 1.4rem;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2rem;
+  overflow: hidden;
+  font-family: var(--card-sans);
+  font-size: 0.72rem;
+  background: var(--card-input, var(--pc-900));
+  border: 1px solid var(--card-input-line, var(--pc-700));
+  border-radius: 0.15rem;
+  padding: 0 0.2rem;
+}
+/* The title bar drags the column (column-drag.ts); a double click puts it back. */
+/* The column's bottom edge (column-drag.ts): a strip to drag; the listings scroll inside (not the column: that would clip the side panel). */
+.pc-price-check .pc-column .pc-scroll { min-height: 8rem; }
+
+/* Checks without the card: their chips centred in their block, as the card centres its lines. */
+.pc-price-check .pc-plain-block > .flex.flex-wrap { justify-content: center; }
+.pc-price-check .pc-filter-name.pc-plain-block { display: flex; align-items: center; gap: 0.5rem; }
+
+/* An anointment's oils and their price, a small line under it. */
+.pc-price-check .pc-card-anoint { display: flex; justify-content: center; align-items: center; gap: 0.2rem; margin-top: 0.1rem; font-family: var(--card-sans, 'Inter', 'Segoe UI', sans-serif); font-size: 0.75rem; color: var(--pc-500); }
+.pc-price-check .pc-card-anoint img { width: 1.25rem; height: 1.25rem; }
+.pc-price-check .pc-card-anoint-price { margin-left: 0.3rem; white-space: nowrap; }
+
+/* The tooltip on a line's tier: the mod, its ranges, its score. */
+.pc-price-check .pc-card-tier { position: relative; }
+.pc-price-check .pc-card-tip {
+  display: none;
+  position: absolute;
+  left: 0;
+  top: 100%;
+  z-index: 40;
+  width: 17rem;
+  padding: 0.4rem 0.55rem;
+  flex-direction: column;
+  gap: 0.1rem;
+  text-align: left;
+  font-family: var(--card-sans);
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: var(--pc-200);
+  background: var(--card-panel, var(--pc-900));
+  border: 1px solid var(--card-panel-line, var(--pc-700));
+  border-radius: 0.25rem;
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.6);
+  pointer-events: none;
+}
+.pc-price-check .pc-card-tier:hover .pc-card-tip { display: flex; }
+.pc-price-check .pc-card-tip-head { font-weight: 600; color: var(--card-accent, var(--pc-400)); }
+.pc-price-check .pc-card-tip-range { color: var(--pc-500); }
+.pc-price-check .pc-card-related-two { display: grid; grid-template-columns: 1fr 1fr; gap: 0 0.5rem; }
+.pc-price-check .pc-card-related-column { min-width: 0; }
+
+.pc-price-check .pc-card-pick { margin: 0; color: var(--pc-200); text-align: left; }
+.pc-price-check .pc-card-pick:hover { border-color: var(--card-accent, var(--pc-500)); }
+
+.pc-price-check .pc-card-question { margin: 0; padding: 0.5rem 0.75rem; text-align: center; color: var(--pc-200); }
+
+/* The rail's min / max fields: a border and placeholder that still read over a bright scene (owner, 2026-12-17). */
+.pc-price-check .pc-card-rail.pc-roll-inputs app-num-input input { border-color: var(--card-input-line, var(--pc-600)); }
+.pc-price-check .pc-card-rail.pc-roll-inputs app-num-input input::placeholder { color: var(--card-placeholder, var(--pc-600)); }
+
+/* Item properties as the game's tooltip writes them: the name grey, the value white (owner, 2026-12-17: both in
+   one light colour ran together). Mods keep one colour. */
+.pc-price-check .pc-card-text[data-tag='property'] span,
+.pc-price-check .pc-card-meta-text:has(.pc-card-value, .pc-card-rarity),
+.pc-price-check .pc-card-on .pc-card-meta-text:has(.pc-card-value, .pc-card-rarity) { color: var(--card-label, #8f8a82); }
+.pc-price-check .pc-card-rarity[data-rarity='unique'] { color: var(--card-unique, #af6025); }
+.pc-price-check .pc-card-text[data-tag='property'] span.pc-roll,
+.pc-price-check .pc-card-meta-text .pc-card-value { color: var(--card-label-value, #ffffff); }
+.pc-price-check .pc-card-meta-text .pc-card-rarity:not([data-rarity='magic']):not([data-rarity='rare']):not([data-rarity='unique']) { color: var(--card-label-value, #ffffff); }
+
+/* The eye of a listing, in a column of its own. */
+.pc-price-check .pc-eye { width: 1.5rem; padding-left: 0.25rem; color: var(--pc-600); cursor: default; }
+.pc-price-check .pc-eye svg { vertical-align: middle; }
+.pc-price-check .pc-eye:hover { color: var(--pc-300); }
+
+/* A message instead of the card or the listings. */
+.pc-price-check .pc-error-box { margin-bottom: 0.3rem; padding: 0.5rem 0.6rem; border: 1px solid #c53030; border-radius: 0.25rem; background: var(--card-box, var(--pc-900)); }
+
+/* The title bar drags the column, the strip under it sets its bottom (apt-column.ts). The listings scroll
+   inside, not the column: that would clip the panel beside it. */
+.pc-price-check .pc-drag-bar { display: block; cursor: move; touch-action: none; user-select: none; }
+.pc-price-check .pc-resize { flex: none; height: 0.45rem; cursor: ns-resize; touch-action: none; background: var(--card-box, var(--pc-900)); border-top: 1px solid var(--pc-700); border-radius: 0 0 0.25rem 0.25rem; }
+.pc-price-check .pc-resize:hover { background: var(--pc-700); }
+
+/* A number too long for half of the panel (a Facetor's Lens' experience): min above max, each as wide as the panel. */
+.pc-price-check .pc-card-rail.pc-card-rail-long { grid-template-columns: minmax(0, 1fr); row-gap: 0.2rem; }
+.pc-price-check .pc-card-rail.pc-card-rail-long > app-num-input.pc-card-max { grid-column: 1; }
+
+/* The min / max panel stands outside the column, over the transparent rest of the window, where a click closes the
+   popup: without this that part, later in the page, lies on top of the panel and takes its clicks. */
+.pc-price-check .pc-column { position: relative; z-index: 1; }

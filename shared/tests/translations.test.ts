@@ -7,7 +7,9 @@ import { describe, expect, it } from 'vitest';
 const root = fileURLToPath(new URL('../..', import.meta.url));
 const files = readdirSync(join(root, 'shared'), { recursive: true, withFileTypes: true })
   .filter((entry) => entry.isFile() && /\.(ts|html)$/.test(entry.name) && !/tests|node_modules/.test(entry.parentPath))
-  .map((entry) => readFileSync(join(entry.parentPath, entry.name), 'utf8'));
+  .map((entry) => readFileSync(join(entry.parentPath, entry.name), 'utf8'))
+  // What a choice between texts compares with is no text: `(state === 'any' ? … : …) | tr`.
+  .map((code) => code.replace(/[!=]== '[^']*'/g, ''));
 
 /** Texts that go through `tr`: `'…' | tr`, `(a ? '…' : '…') | tr`, `tr('…'`. */
 const texts = new Set(
@@ -23,6 +25,7 @@ describe('texts of the shared components', () => {
     expect(texts).toContain("The presets' own hotkeys");
     expect(texts).toContain('Version {0} is out');
     expect(texts).toContain('{0} price check');
+    expect(texts).toContain("Nothing found with every mod: the card's choice is searched instead");
   });
 
   it.each(['poe1', 'poe2'].flatMap((game) => ['uk', 'ru'].map((lang) => [game, lang])))('%s has them in %s', (game, lang) => {

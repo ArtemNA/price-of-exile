@@ -1,6 +1,6 @@
 import { Component, input } from '@angular/core';
 
-export type AptIconName =
+export type PcIconName =
   | 'exchange'
   | 'window-close'
   | 'square'
@@ -20,11 +20,11 @@ export type AptIconName =
   | 'question';
 
 /**
- * The Font Awesome glyphs APT uses (fas / far), drawn as small SVGs: 1 em tall, current colour,
+ * The Font Awesome glyphs Awakened PoE Trade uses (fas / far), drawn as small SVGs: 1 em tall, current colour,
  * on the text baseline like an `<i class="fas …">`.
  */
 @Component({
-  selector: 'apt-icon',
+  selector: 'pc-icon',
   template: `
     <svg [attr.viewBox]="'0 0 ' + width() + ' 16'" [attr.width]="width() / 16 + 'em'" height="1em" aria-hidden="true" class="inline-block align-[-0.125em]">
       @switch (name()) {
@@ -90,8 +90,8 @@ export type AptIconName =
   `,
   host: { class: 'inline-flex' },
 })
-export class AptIcon {
-  readonly name = input.required<AptIconName>();
+export class PcIcon {
+  readonly name = input.required<PcIconName>();
 
   /** Narrow glyphs (Font Awesome draws them narrower than 1 em). */
   protected width(): number {

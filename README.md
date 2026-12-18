@@ -95,7 +95,7 @@ it says so and one click makes it the same there; a hotkey changed for both can 
 
 Two themes (Overlay → Theme) for both games: **Game**, the default, in the colours of the game's tooltip with its header
 art, and **Graphite**, the same layout on neutral graphite with an ice-blue accent. How to make your own:
-[Path of Exile](THEMING.md), [Path of Exile 2](games/poe2/THEMING.md).
+[THEMING.md](THEMING.md).
 
 ## Moving from the separate Price of Exile 2 app
 

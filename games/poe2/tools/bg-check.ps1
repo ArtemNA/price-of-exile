@@ -440,7 +440,7 @@ if ([X.H]::RegisterHotKey([IntPtr]::Zero, 1, $MODS, $F20)) { Start-Sleep -Second
     # The rates in the title bar (poe.ninja's live answer: their shape is checked, not their values).
     $bar = PopupText '[data-test=rates-button]'
     Check 'rates: the title bar shows the divine in exalted and in chaos' ($bar -match '^\s*[\d\s\u00a0]+(\.\d)?\s+[\d\s\u00a0]+(\.\d)?\s*$') "'$bar'"
-    $col = Rect '.ee2-column'; $league = Rect '.ee2-titlebar > .truncate'; $barRect = Rect '[data-test=rates-button]'
+    $col = Rect '.pc-column'; $league = Rect '.pc-titlebar > .truncate'; $barRect = Rect '[data-test=rates-button]'
     Check 'rates: the league stays in the middle, clear of them' ($col -and $league -and $barRect -and [math]::Abs(($league[0] + $league[2]) - ($col[0] + $col[2])) -le 4 -and $barRect[2] -le $league[0]) "column $($col -join ' '); league $($league -join ' '); rates $($barRect -join ' ')"
     Send @('click popup [data-test=rates-button]'); Start-Sleep -Milliseconds 800
     $rows = PopupText '[data-test=rates-row]'
@@ -524,10 +524,10 @@ if ([X.H]::RegisterHotKey([IntPtr]::Zero, 1, $MODS, $F20)) { Start-Sleep -Second
   foreach ($part in 'stash', 'map') {
     $section = if ($part -eq 'stash') { 'stash-search' } else { 'map-check' }
     Send @("click main [data-test=section-$section]"); Start-Sleep -Milliseconds 600
-    Send @("click main [data-test=ee2-import-$part]"); Start-Sleep -Milliseconds 1000
+    Send @("click main [data-test=import-$part]"); Start-Sleep -Milliseconds 1000
     $n = LogCount
-    Send @("text main [data-test=ee2-import-$part-text]")
-    $found = (WaitLog "\[test\] text \[data-test=ee2-import-$part-text\]: " 3000 $n).Line -replace '^.*-text\]: ', ''
+    Send @("text main [data-test=import-$part-text]")
+    $found = (WaitLog "\[test\] text \[data-test=import-$part-text\]: " 3000 $n).Line -replace '^.*-text\]: ', ''
     $expected = if (-not (Test-Path $ee2Config)) { 'not found' } elseif ($part -eq 'stash') { '\d+\D+\d+' } else { '\d+' } # counts, in any UI language
     Check "import from EE2 ($part): the summary of what EE2 has" ($found -match $expected) "$found"
   }
@@ -657,7 +657,7 @@ if ([X.H]::RegisterHotKey([IntPtr]::Zero, 1, $MODS, $F20)) { Start-Sleep -Second
     $gr = New-Object BgCheck.Win+RECT; [void][BgCheck.Win]::GetClientRect($gameWin.Hwnd, [ref]$gr); $gameHeight = $gr.B - $gr.T
     $n10 = LogCount
     $tall = foreach ($i in 1..8) {
-      if ($i % 2) { Send @('click popup .ee2-titlebar-close'); Start-Sleep -Milliseconds 500 }
+      if ($i % 2) { Send @('click popup .pc-titlebar-close'); Start-Sleep -Milliseconds 500 }
       $vis = [BgCheck.Win]::IsWindowVisible((Windows | Where-Object { $_.Title -like 'Price of Exile*popup' } | Select-Object -First 1).Hwnd)
       Send @("front $game", "item $(if ($i % 3) { $itemFile } else { $bow })", "hotkey $($keys.price)"); Start-Sleep -Milliseconds 1500
       "$(if ($vis) { 'shown' } else { 'hidden' }):$(PopupHeight)"
@@ -682,7 +682,7 @@ if ([X.H]::RegisterHotKey([IntPtr]::Zero, 1, $MODS, $F20)) { Start-Sleep -Second
     }
     function Spots([string]$Name, [string]$Item, [string]$Side) {
       Popup $Item
-      $box = Rect '.ee2-price-check'; $col = Rect '.ee2-column'; $rel = Rect '.ee2-related'
+      $box = Rect '.pc-price-check'; $col = Rect '.pc-column'; $rel = Rect '[data-test=card-related]'
       if (-not $box -or -not $col) { Check "${Name}: popup drawn" $false "host $box column $col"; return }
       $xs = @()
       if ($col[0] - $box[0] -gt 20) { $xs += [int](($box[0] + $col[0]) / 2) }
@@ -703,7 +703,7 @@ if ([X.H]::RegisterHotKey([IntPtr]::Zero, 1, $MODS, $F20)) { Start-Sleep -Second
       if (-not (PopupShown)) { Popup $Item }
       $targets = @()
       if ($rel) { $targets += , @('related items', [int](($rel[0] + $rel[2]) / 2), [int]($rel[1] + 12)) }
-      $tab = Rect '.ee2-rate-tab'
+      $tab = Rect '.pc-rate-tab'
       if ($tab) { $targets += , @('rate limiting tab', [int](($tab[0] + $tab[2]) / 2), [int](($tab[1] + $tab[3]) / 2)) }
       $closed = foreach ($t in $targets) {
         if (-not (PopupShown)) { Popup $Item }
@@ -711,7 +711,7 @@ if ([X.H]::RegisterHotKey([IntPtr]::Zero, 1, $MODS, $F20)) { Start-Sleep -Second
         if (-not $r.Shown) { "$($t[0]) ($($r.Hit))" }
         # A second click on the tab closes its panel: the tab may have moved meanwhile.
         if ($t[0] -eq 'rate limiting tab' -and $r.Shown) {
-          $tab2 = Rect '.ee2-rate-tab'
+          $tab2 = Rect '.pc-rate-tab'
           $r2 = Press ([int](($tab2[0] + $tab2[2]) / 2)) ([int](($tab2[1] + $tab2[3]) / 2))
           if (-not $r2.Shown) { "rate limiting tab again (tab $($tab -join ',') -> $($tab2 -join ','); $($r2.Hit))" }
         }
@@ -723,7 +723,7 @@ if ([X.H]::RegisterHotKey([IntPtr]::Zero, 1, $MODS, $F20)) { Start-Sleep -Second
     # The editor's popover, beside the column of a rare.
     Popup $bow
     Send @('click popup [data-test=editor-button]'); Start-Sleep -Milliseconds 800
-    $ed = Rect '.ee2-editor.ee2-tippy'
+    $ed = Rect '.pc-editor.pc-tippy'
     $r = if ($ed) { Press ([int](($ed[0] + $ed[2]) / 2)) ([int]($ed[1] + 20)) }
     Check 'centred price check: a click in the editor popover keeps it open' ($ed -and $r.Shown) "editor $($ed -join ','); hit $($r.Hit)"
   }
@@ -813,7 +813,7 @@ if ([X.H]::RegisterHotKey([IntPtr]::Zero, 1, $MODS, $F20)) { Start-Sleep -Second
     $w = Windows | Where-Object { $_.Title -like 'Price of Exile*popup' } | Select-Object -First 1
     $wr = New-Object BgCheck.Win+RECT; [void][BgCheck.Win]::GetWindowRect($w.Hwnd, [ref]$wr)
     # (PowerShell names ignore case: not $sels, that is the parameter.)
-    $tracked = if ($Sels) { $Sels } elseif ($ee2Layout) { '.ee2-column;.ee2-editor.ee2-tippy' } else { 'body;[data-test=filters]' }
+    $tracked = if ($Sels) { $Sels } elseif ($ee2Layout) { '.pc-column;.pc-editor.pc-tippy' } else { 'body;[data-test=filters]' }
     $n = LogCount
     Send @("track popup 900 $tracked"); Start-Sleep -Milliseconds 150
     Send @("$Action popup $Click")
@@ -883,7 +883,7 @@ if ([X.H]::RegisterHotKey([IntPtr]::Zero, 1, $MODS, $F20)) { Start-Sleep -Second
     }
     $cardSearch = { Send @('click popup [data-test=search]'); Start-Sleep -Milliseconds 2500 }
     $cardItemFile = if ($CardItem) { $CardItem } else { $itemFile }
-    $cardSels = '.ee2-column;[data-test=listing-card]'
+    $cardSels = '.pc-column;[data-test=listing-card]'
     Start-Sleep -Milliseconds 4000; & $cardAnswers
     Flash 'card on hover, centred' $cardItemFile '[data-test=listing-eye]' 'hover' $cardSels $cardSearch
     Send @('unhover popup [data-test=listing-eye]'); Start-Sleep -Milliseconds 400
@@ -1053,7 +1053,7 @@ if ([X.H]::RegisterHotKey([IntPtr]::Zero, 1, $MODS, $F20)) { Start-Sleep -Second
   if ($ee2Layout) {
     function OpenStates([string]$Item) {
       $n = LogCount
-      Send @("front $game", "item $Item", "track popup 1500 .ee2-column"); Start-Sleep -Milliseconds 150
+      Send @("front $game", "item $Item", "track popup 1500 .pc-column"); Start-Sleep -Milliseconds 150
       Send @("hotkey $($keys.price)")
       $line = (WaitLog '\[test\] track: ' 5000 $n).Line
       $events = @(NewLog | Select-Object -Skip $n | ForEach-Object {
@@ -1141,9 +1141,9 @@ if ([X.H]::RegisterHotKey([IntPtr]::Zero, 1, $MODS, $F20)) { Start-Sleep -Second
   # a drag back puts it where it was. The settings keep the offset (column-drag.ts).
   function ColumnRect {
     $n = LogCount
-    Send @('rect popup .ee2-column')
-    $line = (WaitLog '\[test\] rect \.ee2-column: ' 3000 $n).Line
-    if ($line) { @(($line -replace '^.*\.ee2-column: ', '') -split ' ' | ForEach-Object { [int]$_ }) } else { @() }
+    Send @('rect popup .pc-column')
+    $line = (WaitLog '\[test\] rect \.pc-column: ' 3000 $n).Line
+    if ($line) { @(($line -replace '^.*\.pc-column: ', '') -split ' ' | ForEach-Object { [int]$_ }) } else { @() }
   }
   $ring = Join-Path $root 'tests\fixtures\items\rare-ring.txt'
   Popup $ring

@@ -10,6 +10,8 @@ Each release takes its "What's new" from the section of its tag.
 - Path of Exile: currency rates and prices come from the game's own Currency Exchange, from your league's trades over the last day, and are renewed every hour; what is hardly traded, or when the exchange does not answer, comes from poe.ninja as before. Settings → Price check switches back to poe.ninja.
 - Path of Exile: the PoEDB link opens the modifiers the item can have, not the page of its base, and in the language of your game.
 - Path of Exile: clear messages in your language when there is no connection, the trade site limits requests or is down; the age of a listing is in your language too.
+- Path of Exile 2: the exchange (currency, runes) shows related items in a panel like the price check's, with whole names and fewer empty lines; the filter lists are dark to the edge; the name plate of a magic item is no longer cut.
+- Settings → Price check: how a listed item is shown is picked with the same buttons in both games.
 - A hotkey pressed while the window still loads (right after the start or after switching games) works once it has loaded; it was lost before.
 
 ## v0.2.0

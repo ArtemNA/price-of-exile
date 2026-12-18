@@ -1,4 +1,4 @@
-import { Component, computed, input, output } from '@angular/core';
+import { Component, input, output } from '@angular/core';
 import { GAME } from '@game/constants';
 import { TrPipe } from '../core/i18n';
 import { gameLabel, OTHER_GAME } from './same-settings';

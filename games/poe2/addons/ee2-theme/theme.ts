@@ -1,7 +1,6 @@
+import { PriceCheckMessage, UnidentifiedPicker } from '@shared/price-check/screens';
 import type { Theme } from '../../src/app/themes';
 import { Ee2PriceCheck } from './ee2-price-check';
-import { Ee2PriceCheckMessage } from './ee2-price-check-message';
-import { Ee2UnidentifiedPicker } from './ee2-unidentified-picker';
 
 /**
  * The price check every theme shares since stage 21: the search card in a column (its layout grew out
@@ -11,8 +10,8 @@ import { Ee2UnidentifiedPicker } from './ee2-unidentified-picker';
  */
 const LAYOUT: Omit<Theme, 'id' | 'label'> = {
   priceCheck: Ee2PriceCheck,
-  priceCheckMessage: Ee2PriceCheckMessage,
-  unidentifiedPicker: Ee2UnidentifiedPicker,
+  priceCheckMessage: PriceCheckMessage,
+  unidentifiedPicker: UnidentifiedPicker,
   priceCheckSize: { width: 480, fullHeight: true },
 };
 

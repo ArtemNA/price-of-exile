@@ -27,7 +27,7 @@ const SRC = new URL('../src/app/', import.meta.url);
 /** Addon themes (addons/<name>) ship in every build: their texts need translations too. */
 const ADDONS = new URL('../addons/', import.meta.url);
 /** Components both games share (shared/README.md). */
-const SHARED = ['core', 'settings', 'stash-search', 'toast-window', 'ui'].map((dir) => new URL(`../../../shared/${dir}/`, import.meta.url));
+const SHARED = ['core', 'popup', 'price-check', 'settings', 'stash-search', 'toast-window', 'ui'].map((dir) => new URL(`../../../shared/${dir}/`, import.meta.url));
 const dirPath = (url: URL) => url.pathname.replace(/^\/([A-Za-z]:)/, '$1');
 const json = (path: string) => JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf-8'));
 const UI_LANGS = ['uk', 'ru'] as const;
@@ -167,7 +167,7 @@ const VARIABLE_TEXTS = [
   ...MAP_CHECK_NUMBERS.map((number) => number.label),
   ...[...LISTING_TYPES, ...BULK_LISTING_TYPES].flatMap((type) => [type.label, type.summary, type.hint]),
   ...DEFAULT_CURRENCY_OPTIONS.map((option) => option.label),
-  ...objectValues('settings/settings-window.ts', 'COPY_KEYS_SOURCES'),
+  ...objectValues('settings/copy-key-settings.ts', 'COPY_KEYS_SOURCES'),
   // Seller status of a listing (trade2 `account.online`), `line.row.accountStatus | tr`.
   'online',
   'offline',
@@ -190,7 +190,7 @@ function tKeys(): string[] {
     for (const match of code.matchAll(/\['\w+', '(item\.[a-z_]+)'\]/g)) keys.add(match[1]);
   }
   // The addon themes keep EE2's keys in tables too ("online_filter.listed_1day" for a radio button).
-  for (const path of sources(dirPath(ADDONS))) {
+  for (const path of [...sources(dirPath(ADDONS)), ...SHARED.flatMap((dir) => sources(dirPath(dir)))]) {
     const code = readFileSync(path, 'utf-8');
     for (const match of code.matchAll(/'((?:item|filters|online_filter|trade_result)\.[a-z_]+)'/g)) keys.add(match[1]);
   }

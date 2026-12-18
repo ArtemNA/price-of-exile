@@ -1,0 +1,239 @@
+<div class="pc-card-block pc-card-block-head">
+  @if (headSide(); as side) {
+    <div class="pc-card-row">
+      <ng-container *ngTemplateOutlet="plate" />
+      <div class="pc-card-rail pc-card-rail-head"><ng-container *ngTemplateOutlet="side" /></div>
+    </div>
+  } @else {
+    <ng-container *ngTemplateOutlet="plate" />
+  }
+</div>
+
+<ng-template #plate>
+  @let view = m().view();
+  <div class="pc-card-head" [attr.data-rarity]="m().rarityKey()">
+    <div class="pc-card-name" [style.font-size]="m().nameSize()" [title]="view.name">{{ view.name }}</div>
+    @if (m().base(); as b) {
+      @if (b.base !== view.name) {
+        <button type="button" class="pc-card-base" [class.pc-card-base-on]="b.exact" [attr.aria-pressed]="b.exact" data-test="card-base"
+          [title]="(b.exact ? 'Searches this base only: click for any {0}' : 'Searches any {0}: click for this base only') | tr: b.category"
+          (click)="m().setBase(!b.exact)">{{ b.base }}</button>
+      } @else if (b.category && m().offersAnyBase) {
+        <!-- A white base, a contract: the name is the base, so the line says the other choice -->
+        <button type="button" class="pc-card-base" [class.pc-card-base-on]="!b.exact" [attr.aria-pressed]="!b.exact" data-test="card-base"
+          [title]="(b.exact ? 'Searches this base only: click for any {0}' : 'Searches any {0}: click for this base only') | tr: b.category"
+          (click)="m().setBase(!b.exact)">{{ 'Any {0}' | tr: b.category }}</button>
+      }
+    } @else if (view.baseType && view.baseType !== view.name) {
+      <div class="pc-card-base">{{ view.baseType }}</div>
+    }
+  </div>
+</ng-template>
+
+<div class="pc-card-block pc-card-stats">
+  <!-- Item lines: rarity, item level, links and the like -->
+  @if (m().rarity(); as choice) {
+    <div class="pc-card-row">
+      <button type="button" class="pc-card-line" [class.pc-card-on]="choice !== 'any'" [attr.aria-pressed]="choice !== 'any'" data-test="card-rarity-line"
+        [title]="(choice === 'any' ? 'Any rarity: click for this rarity only' : 'This rarity only: click for any') | tr" (click)="m().toggleRarity(choice)">
+        <span></span><span><span class="pc-card-text pc-card-meta-text">{{ 'Rarity' | tr }}: <span class="pc-card-rarity" [attr.data-rarity]="m().rarityKey()">{{ m().rarityText(choice) }}</span></span></span><span></span>
+      </button>
+      <div class="pc-card-rail">
+        <select class="pc-card-select pc-card-wide" [attr.aria-label]="'Rarity' | tr" data-test="card-rarity" (change)="m().setRarity($any($event.target).value)">
+          @for (option of m().rarityChoices; track option.value) {
+            <option [value]="option.value" [selected]="option.value === choice">{{ option.label | tr }}</option>
+          }
+        </select>
+      </div>
+    </div>
+  }
+  @for (line of m().itemLines(); track line.key) {
+    @if (line.kind === 'numeric') {
+      <div class="pc-card-row">
+        <button type="button" class="pc-card-line" [class.pc-card-on]="!line.filter.disabled" [attr.aria-pressed]="!line.filter.disabled" data-test="card-property" (click)="m().toggleNumeric(line.filter)">
+          <span></span><span><span class="pc-card-text pc-card-meta-text">{{ line.name }} <span class="pc-card-value">{{ line.filter.value }}</span></span></span><span></span>
+        </button>
+        <div class="pc-card-rail pc-roll-inputs" [class.pc-card-rail-off]="line.filter.disabled" [class.pc-card-rail-long]="line.filter.value >= 1e6">
+          <app-num-input [value]="line.filter.value" [label]="line.name" (valueChange)="m().setNumeric(line.filter, 'value', $event)" (submit)="m().runSearch()" />
+          @if ('max' in line.filter) {
+            <app-num-input class="pc-card-max" [value]="line.filter.max" [label]="line.name" [placeholder]="'max' | tr" (valueChange)="m().setNumeric(line.filter, 'max', $event)" (submit)="m().runSearch()" />
+          }
+        </div>
+      </div>
+    }
+  }
+  @for (line of m().itemLines(); track line.key) {
+    @if (line.kind === 'logical') {
+      <div class="pc-card-row">
+        <button type="button" class="pc-card-line" [class.pc-card-on]="line.active" [class.pc-card-static]="!line.toggle" [attr.aria-pressed]="line.active" data-test="card-switch" (click)="m().clickItemLine(line)">
+          <span></span><span><span class="pc-card-text pc-card-meta-text">@if (line.img) {<span class="pc-card-influence" [class]="line.img"></span>}{{ line.text }}</span></span><span></span>
+        </button>
+        <div class="pc-card-rail"></div>
+      </div>
+    }
+  }
+
+  <!-- The game's groups, each between its separators: properties, implicits, affixes, sums -->
+  @for (section of m().sections(); track section.kind; let first = $first) {
+    @if (!first || m().hasTopLines()) {
+      <ng-container *ngTemplateOutlet="separator" />
+    }
+    @for (line of section.lines; track line.filter) {
+      <ng-container *ngTemplateOutlet="cardLine; context: { $implicit: line }" />
+    }
+    @if (section.kind === 'explicit') {
+      @for (mod of m().unknownMods(); track $index) {
+        <div class="pc-card-row">
+          <div class="pc-card-line pc-card-static"><span class="pc-card-tier"><pc-icon name="warning" class="text-[#f6ad55]" /></span>
+            <span><span class="pc-card-text pc-card-unknown">{{ mod.text }}</span></span><span></span></div>
+          <div class="pc-card-rail"><span class="pc-card-wide pc-card-note">{{ 'Not recognized modifier' | tr }}</span></div>
+        </div>
+      }
+      <ng-container *ngTemplateOutlet="affixRows() ?? null" />
+    }
+  }
+  <!-- A line each, its parts under it -->
+  @for (group of m().groups(); track $index; let first = $first) {
+    @if (first && (m().sections().length || m().hasTopLines())) {
+      <ng-container *ngTemplateOutlet="separator" />
+    }
+    <ng-container *ngTemplateOutlet="cardLine; context: { $implicit: m().lineOf(group.meta), group }" />
+    @if (group.expanded) {
+      @for (stat of group.stats; track $index) {
+        <ng-container *ngTemplateOutlet="cardLine; context: { $implicit: m().lineOf(stat) }" />
+      }
+    }
+  }
+  @if (!m().sections().length && m().emptyNote(); as note) {
+    @if (m().hasTopLines()) {
+      <ng-container *ngTemplateOutlet="separator" />
+    }
+    <div class="pc-card-row"><div class="pc-card-note pc-card-center">{{ note }}</div><div class="pc-card-rail"></div></div>
+  }
+  @if (m().lines().more.length; as count) {
+    <div class="pc-card-row">
+      <button type="button" class="pc-card-more" data-test="card-more" [attr.aria-expanded]="m().showMore()" (click)="m().showMore.set(!m().showMore())">
+        {{ m().showMore() ? '▴' : '▾' }} {{ (m().showMore() ? 'Hide {0} more' : 'Show {0} more') | tr: count }}
+      </button>
+      <div class="pc-card-rail"></div>
+    </div>
+  }
+
+  @if ((m().sections().length || m().groups().length || m().hasTopLines()) && (m().corrupted() || m().searchState() || m().presetTabs().length > 1)) {
+    <ng-container *ngTemplateOutlet="separator" />
+  }
+  @if (m().corrupted(); as state) {
+    <div class="pc-card-row">
+      <button type="button" class="pc-card-line" data-test="card-corrupted" [title]="'Click: not corrupted, corrupted or either' | tr" (click)="m().cycleCorrupted()">
+        <span></span><span><span class="pc-card-state" [attr.data-state]="state">{{ m().corruptedLabel(state) }}</span></span><span></span>
+      </button>
+      <div class="pc-card-rail"></div>
+    </div>
+  }
+  <div class="pc-card-row">
+    @if (m().searchState(); as state) {
+      <!-- No modes to keep track of: the card's own choice ("Auto") or the user's ("Edited", a click goes back);
+           every mod and no mod are one-off actions. -->
+      <div class="pc-card-profiles" data-test="card-state">
+        @if (state === 'auto') {
+          <span class="pc-card-profile pc-card-profile-on" data-test="card-auto" [title]="'The card picked the lines that set the price' | tr"><span class="pc-card-diamond"></span>{{ 'Auto' | tr }}</span>
+        } @else {
+          <button type="button" class="pc-card-profile pc-card-reset" data-test="card-reset" [title]="'Back to the card\'s own choice' | tr" (click)="m().applyCard(null)">↺ {{ 'Edited' | tr }}</button>
+        }
+        @if (m().cardActions().all; as id) {
+          <button type="button" class="pc-card-action" data-test="card-all" [title]="'Every mod at its own value' | tr" (click)="m().applyCard(id)">{{ 'All mods' | tr }}</button>
+        }
+        @if (m().cardActions().none; as id) {
+          @let fractured = m().item().isFractured;
+          <button type="button" class="pc-card-action" data-test="card-none" [title]="(fractured ? 'This base and item level with its fractured mods' : 'This base and item level, no mods') | tr"
+            (click)="m().applyCard(id)">{{ (fractured ? 'Crafting base' : 'No mods') | tr }}</button>
+        }
+      </div>
+    } @else {
+      <!-- Items without the card's own searches (maps, gems, flasks...): upstream's presets in the same row -->
+      <div class="pc-card-profiles" role="radiogroup" data-test="card-presets" [attr.aria-label]="'Search' | tr">
+        @if (m().presetTabs().length > 1) {
+          @for (p of m().presetTabs(); track p.id) {
+            <button type="button" role="radio" class="pc-card-profile" [class.pc-card-profile-on]="p.id === m().presets()!.active" [attr.aria-checked]="p.id === m().presets()!.active"
+              [attr.data-test]="'preset-' + p.id" (click)="m().selectPreset(p.id)"><span class="pc-card-diamond"></span>{{ p.label }}</button>
+          }
+        }
+      </div>
+    }
+    <div class="pc-card-rail pc-card-listing" data-test="card-listing"><pc-listing-filters [m]="m()" /></div>
+  </div>
+  @if (m().searchFellBack()) {
+    <div class="pc-card-row"><div class="pc-card-note pc-card-center" data-test="exact-fallback">{{ 'Nothing found with every mod: the card\'s choice is searched instead' | tr }}</div><div class="pc-card-rail"></div></div>
+  }
+</div>
+<!-- Under the min / max panel, beside the column: it takes no room in the column -->
+<div class="pc-card-row pc-card-related-anchor-row">
+  <div></div>
+  <div class="pc-card-related-anchor"><pc-related-items [m]="m()" /></div>
+</div>
+<pc-ninja-price [m]="m()" />
+
+<ng-template #separator>
+  <div class="pc-card-row"><div class="pc-card-sep"></div><div class="pc-card-rail"></div></div>
+</ng-template>
+
+<!-- One line of the card: the line switches its filter; the panel beside it holds min / max or the filter's own choice. -->
+<ng-template #cardLine let-line let-group="group">
+  @let stat = line.filter;
+  @let options = m().lineOptions(stat);
+  <div class="pc-card-row">
+    <button type="button" class="pc-card-line" [class.pc-card-on]="!stat.disabled" [attr.aria-pressed]="!stat.disabled" data-test="card-line" (click)="m().toggleStat(stat)">
+      <span class="pc-card-tier" [attr.data-kind]="line.tierKind" data-test="card-tier">
+        @if (group) {
+          <span role="button" tabindex="0" class="pc-card-expand" data-test="card-expand" [attr.aria-expanded]="group.expanded" (click)="$event.stopPropagation(); m().expandGroup(group)"
+            (keydown.enter)="$event.stopPropagation(); m().expandGroup(group)"><pc-icon [name]="group.expanded ? 'chevron-down' : 'chevron-right'" /></span>
+        } @else {
+          <ng-container *ngTemplateOutlet="tierMark() ?? null; context: { $implicit: stat }" />
+        }
+        {{ line.tier }}
+        @if (line.tier && m().modDetail(stat); as detail) {
+          <!-- The tooltip on the tier: the mods behind the line, their tiers and ranges -->
+          <span class="pc-card-tip" data-test="card-tip"><ng-container *ngTemplateOutlet="tierTip() ?? null; context: { $implicit: detail }" /></span>
+        }
+      </span>
+      <span>
+        <span class="pc-card-text" [attr.data-tag]="stat.tag" [title]="m().lineTitle(stat)"><ng-container *ngTemplateOutlet="textMark() ?? null; context: { $implicit: stat }" />@for (part of m().lineParts(stat); track $index) {<span [class.pc-roll]="part.roll">{{ part.text }}</span>}</span>
+        @if (m().anointment(stat); as anoint) {
+          <!-- The oils that make an anointment and what they cost, under it -->
+          <span class="pc-card-anoint" data-test="card-anoint" [title]="stat.oils.join(', ')">
+            @for (oil of anoint.oils; track $index) {
+              <img [src]="oil.icon" [alt]="oil.name" />
+            }
+            @if (anoint.price; as price) {
+              <span class="pc-card-anoint-price" [class.pc-golden]="price.div">≈ {{ price.min }} {{ price.currency }}</span>
+            }
+          </span>
+        }
+      </span>
+      <span class="pc-card-held">
+        <ng-container *ngTemplateOutlet="endMark() ?? null; context: { $implicit: stat, group }" />
+        @if (m().item().isFractured && m().fracturedState(stat); as fractured) {
+          <span role="button" tabindex="0" class="pc-card-fractured" [class.pc-card-fractured-on]="fractured === 'on'" [attr.aria-pressed]="fractured === 'on'" data-test="card-fractured"
+            [title]="m().fracturedHint(stat)" (click)="$event.stopPropagation(); m().toggleFractured(stat)" (keydown.enter)="$event.stopPropagation(); m().toggleFractured(stat)">F</span>
+        }
+        @if (m().q20(stat); as q) {<span class="pc-card-q" [title]="q.title">{{ q.text }}</span>}
+        <span [title]="m().holderTitle(stat)" data-test="held-by">{{ line.note ?? '' }}</span>
+      </span>
+    </button>
+    <div class="pc-card-rail pc-roll-inputs" [class.pc-card-rail-off]="stat.disabled">
+      @if (options) {
+        <span class="pc-card-wide pc-card-choices">
+          @for (option of options; track option.value) {
+            <button class="pc-option-btn" [class.pc-option-selected]="option.on" type="button" (click)="m().pickLineOption(stat, option.value)">{{ option.text }}</button>
+          }
+        </span>
+      } @else if (stat.roll && !stat.oils && m().rollShown(stat)) {
+        <app-num-input data-test="roll-min" [value]="stat.roll.min" [decimals]="stat.roll.dp" [label]="'Minimum' | tr" [placeholder]="'min' | tr"
+          (valueChange)="m().setRoll(stat, 'min', $event)" (submit)="m().runSearch()" />
+        <app-num-input class="pc-card-max" [value]="stat.roll.max" [decimals]="stat.roll.dp" [label]="'Maximum' | tr" [placeholder]="'max' | tr"
+          (valueChange)="m().setRoll(stat, 'max', $event)" (submit)="m().runSearch()" />
+      }
+    </div>
+  </div>
+  <ng-container *ngTemplateOutlet="below() ?? null; context: { $implicit: stat }" />
+</ng-template>

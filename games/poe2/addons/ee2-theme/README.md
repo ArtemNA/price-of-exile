@@ -1,35 +1,18 @@
-# Price check layout and themes (addon)
+# Path of Exile 2's own part of the price check
 
-The app's two looks, Game (the default: the game's tooltip colours, header art and Fontin) and Graphite,
-and the price check layout they share: the search card in one column as tall as the game, its min / max
-panel beside it, over our own price check logic (`Ee2PriceCheck extends PriceCheckPanel`). The layout
-grew out of Exiled Exchange 2's (EE2, the Awakened PoE Trade fork for Path of Exile 2), hence the
-folder's name; the Exiled Exchange 2 look itself was dropped on 2026-12-17.
+The price check is shared by both games ([shared/price-check](../../../../shared/price-check/README.md)); here is what only
+Path of Exile 2 has: the item editor (runes, soul cores, idols, catalysts) in a popover beside the column, unrevealed mods,
+how the pick scored a mod, listings priced in odd currencies, what is worth taking out of the sockets. The layout grew out
+of Exiled Exchange 2's (EE2), hence the folder's name.
 
-Built into every build (`src/app/addons.ts`, `angular.json` styles) and offered in Settings → Overlay →
-Theme. How themes work and how to make one: [THEMING.md](../../THEMING.md).
-
-Files: `theme.ts` (registration), `theme.css` (palette over our tokens, fonts, global styles),
-`ee2-price-check.*` (the price check), `ee2-title-bar.ts`, `ee2-unidentified-picker.ts`,
-`ee2-price-check-message.ts` (an item that cannot be read), `ee2-icon.ts` (the Font Awesome glyphs
-EE2 uses, drawn as SVG), `images/` and `fonts/`.
-
-Not reproduced (yet): the poe.ninja volume block ("N /hr", "Highest volume"), the Tip and
-support boxes, the "Reload fallback data" button (our trade data is built in), leagues in the
-online filter (the league menu is in the title bar).
-
-The item editor (runes, soul cores, idols, catalysts) is our `app-item-editor` in EE2's popover: its button
-next to the stats chip, the popover beside the column (the window widens for it), level with the button; ExtractionValue shows under the listings when the cheapest one costs less than what is
-socketed in it minus the Orb of Extraction, as in EE2.
+Files: `ee2-price-check.*` (the view over the shared parts), `ee2-window-width.ts` (room beside the column), `theme.ts`
+(registration of the looks), `theme.css` (its header art), `images/`.
 
 The listed item's card (EE2's listing tooltip, Settings → Price check: off / eye icon / Shift + hover /
-hover) is our `app-listing-card`, shared with our theme: beside the hovered row, centred on it, left of
+hover) is our `app-listing-card`: beside the hovered row, centred on it, left of
 the column when there is room. The window widens for it while it shows, and the card waits for the
 wider window. The eye at the start of each listing (the default) is ours, not EE2's: no key needed.
 
-Credits: the look, `images/404.png`, `images/rune.png`, `images/empty-socket.png`, `images/extractor.png` and the font files (Fontin SmallCaps, Exo 2 SemiBold) come from Exiled Exchange 2,
+Credits: `images/404.png`, `images/rune.png`, `images/empty-socket.png`, `images/extractor.png` come from Exiled Exchange 2,
 MIT © 2020 Alexander Drozdov and the Exiled Exchange 2 contributors (fork by Kvan7,
-https://github.com/Kvan7/Exiled-Exchange-2; `LICENSE-exiled-exchange-2.txt`). Fonts: Fontin
-SmallCaps by Jos Buivenga (exljbris, free font licence), Exo 2 by Natanael Gama (SIL OFL).
-EE2's Cyrillic font (FrizQuadrata ITC, a commercial font with no licence in EE2's repository) is not
-included: Cyrillic falls back to Alegreya SC.
+https://github.com/Kvan7/Exiled-Exchange-2; `LICENSE-exiled-exchange-2.txt`).

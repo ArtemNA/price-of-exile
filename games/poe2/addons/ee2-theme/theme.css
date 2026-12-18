@@ -1,211 +1,23 @@
-/*
- * The app's two looks over our CSS tokens (src/styles.css), each under html[data-theme='<id>']: Graphite
- * (hueless graphite, ice-blue accent) and the game's look (id 'price-of-exile-2', the default). The
- * price check (ee2-price-check.html, a layout grown out of Exiled Exchange 2's) takes its own colours from
- * the --ee2-* variables each block sets. The Exiled Exchange 2 look itself was dropped on 2026-12-17.
- */
+/* The looks are shared/price-check/theme.css; here is what is this game's own. */
 
-/* The price check's own styles (the EE2 components' look). */
+@import '../../../../shared/price-check/theme.css';
 @import './ee2-price-check.css';
 
-@font-face {
-  font-family: 'FontinSmallCaps';
-  src: url('./fonts/Fontin-SmallCaps-Hinted.ttf') format('truetype');
+/* The header art and separators of its tooltip, per rarity (GGG art, public/images/item-display). */
+:root {
+  --art-magic-left: url('/poe2/images/item-display/magic-left.png');
+  --art-magic-middle: url('/poe2/images/item-display/magic-middle.png');
+  --art-magic-right: url('/poe2/images/item-display/magic-right.png');
+  --art-normal-left: url('/poe2/images/item-display/normal-left.png');
+  --art-normal-middle: url('/poe2/images/item-display/normal-middle.png');
+  --art-normal-right: url('/poe2/images/item-display/normal-right.png');
+  --art-rare-double-left: url('/poe2/images/item-display/rare-double-left.png');
+  --art-rare-double-middle: url('/poe2/images/item-display/rare-double-middle.png');
+  --art-rare-double-right: url('/poe2/images/item-display/rare-double-right.png');
+  --art-separator-magic: url('/poe2/images/item-display/separator-magic.png');
+  --art-separator-rare: url('/poe2/images/item-display/separator-rare.png');
+  --art-separator-unique: url('/poe2/images/item-display/separator-unique.png');
+  --art-unique-double-left: url('/poe2/images/item-display/unique-double-left.png');
+  --art-unique-double-middle: url('/poe2/images/item-display/unique-double-middle.png');
+  --art-unique-double-right: url('/poe2/images/item-display/unique-double-right.png');
 }
-@font-face {
-  font-family: 'Exo2';
-  font-weight: 600;
-  src: url('./fonts/Exo2-SemiBold.ttf') format('truetype');
-}
-
-/*
- * "Graphite": the EE2 layout on a hueless dark gray with an ice-blue accent, the default theme. Its
- * base has no hue of its own, so the red, orange and green signals (map check rows, price drops,
- * warnings) are the only saturated colours on screen; it replaced the crimson "Vaal", which swallowed
- * them. Chosen by the owner for the PoE1 app (21.11.2026, palette 10); the app tokens are that app's
- * `graphite` block as it is.
- */
-html[data-theme='graphite'] {
-  --font-sans: 'FontinSmallCaps', 'Alegreya SC', serif;
-  --font-display: 'FontinSmallCaps', 'Alegreya SC', serif;
-
-  --ee2-900: #141518; /* title bar, header bar, inputs, chips */
-  --ee2-800: #1d1f23; /* window body */
-  --ee2-700: #33363c; /* lines, buttons, tags */
-  --ee2-600: #8a8f98; /* dim text, icons */
-  --ee2-500: #a8adb6; /* muted text, active borders */
-  --ee2-400: #eef0f3; /* button text */
-  --ee2-300: #cfe8ff; /* input text */
-  --ee2-200: #e8eaee; /* text */
-  --ee2-stripe: #23252a; /* odd listing rows */
-  --ee2-yellow: #7cc4ff; /* accent: support tiers and the like */
-  --ee2-tier1-bg: #5b9fd6; /* tier 1 fill, toned down */
-  --ee2-tier2: #a9d8ff; /* tier 2 outline and text, brighter */
-  --ee2-yellow-ink: #141518;
-  --ee2-700-ink: #e8eaee;
-
-  --color-chrome: #141518;
-  --color-panel: #1d1f23;
-  --color-raised: #33363c;
-  --color-well: #141518;
-  --color-line: #33363c;
-  --color-line-strong: #4a4e56;
-  --color-frame: #4a4e56;
-  --color-bronze: #5a6270;
-  --color-gold: #7cc4ff;
-  --color-gold-soft: #b8e0ff;
-  --color-text: #e8eaee;
-  --color-bright: #f5f6f8;
-  --color-muted: #a8adb6;
-  --color-mod: #9aa8ff;
-  --color-mod-off: #8a8f98;
-  --color-good: #6fbf73;
-  --color-warn: #f6ad55;
-  --color-bad: #f56565;
-
-  --color-selected: #232a33;
-  --color-selected-hover: #2b3440;
-  --color-error-bg: #3a1a1a;
-  --color-gold-hover: #b8e0ff;
-  --color-warn-bg: #2a1f0e;
-  --color-warn-line: #5a3a12;
-  --color-row-line: #26282d;
-  --color-primary-from: #3b82c4;
-  --color-primary-to: #2c6aa3;
-  --color-primary-text: #ffffff;
-  --color-ink: #1d1f23;
-  --color-menu: #141518;
-  --color-unique: #af6025;
-  --color-tier1: #5b9fd6;
-  --color-tier1-text: #141518;
-  --color-tier2: #1d1f23;
-  --color-tier2-text: #a9d8ff;
-}
-
-/* EE2 rounds its buttons, fields and chips. */
-html[data-theme='graphite'] button,
-html[data-theme='graphite'] input,
-html[data-theme='graphite'] select {
-  border-radius: 0.25rem;
-}
-
-/* The price check brings EE2's own title bar (ee2-title-bar.ts) and has no window frame. */
-html:is([data-theme='graphite'], [data-theme='price-of-exile-2']) section:has(> app-ee2-price-check, > app-ee2-unidentified-picker, > app-ee2-price-check-message) {
-  border: 0;
-  box-shadow: none;
-  /* Transparent beside the column: related items and the rate limiting tab stand there, as in EE2. */
-  background: transparent;
-}
-html:is([data-theme='graphite'], [data-theme='price-of-exile-2']) section:has(> app-ee2-price-check, > app-ee2-unidentified-picker, > app-ee2-price-check-message) > header {
-  display: none;
-}
-
-/* EE2 (Tailwind 3) shows a hand over everything clickable; Tailwind 4 does not by default. */
-html[data-theme='graphite'] button:not(:disabled),
-html[data-theme='graphite'] [role='button'],
-html[data-theme='graphite'] select:not(:disabled),
-html[data-theme='graphite'] input[type='checkbox']:not(:disabled),
-html[data-theme='graphite'] input[type='radio']:not(:disabled),
-html[data-theme='graphite'] label:has(> input[type='checkbox'], > input[type='radio']) {
-  cursor: pointer;
-}
-
-/* The game's look (stage 21, the owner's pick: the poe2-companion card): the EE2 layout in the colours of the
-   game's tooltip (near-black, bronze lines, grey text, gold accents), its header art and separators per rarity
-   (GGG art, public/images/item-display) and Fontin for the card. Only the price check takes it: the other windows
-   keep the app's own palette (src/styles.css). */
-html[data-theme='price-of-exile-2'] {
-  --ee2-900: #050505; /* title bar, inputs */
-  --ee2-800: #15130f; /* window ground, the card's blocks stand on it */
-  --ee2-700: #2b241b; /* lines, buttons (bronze) */
-  --ee2-600: #7f7f7f; /* dim text */
-  --ee2-500: #9a9a9a; /* muted text, borders */
-  --ee2-400: #e2c48d; /* button text (gold) */
-  --ee2-300: #f0e2c4; /* input text */
-  --ee2-200: #c8c8c8; /* text */
-  --ee2-stripe: #100e0c;
-  --ee2-yellow: #e2c48d;
-  --ee2-tier1-bg: #a8874f;
-  --ee2-tier2: #e2c48d;
-  --ee2-yellow-ink: #0c0b0a;
-  --ee2-700-ink: #c8c8c8;
-  --card-box: #080706;
-  --card-block-line: #2b241b;
-  --card-panel: #080808;
-  --card-panel-line: #2b241b;
-  --card-input: #17140f;
-  --card-input-line: #5c4c36; /* lit enough to read over a bright scene behind the window */
-  --card-placeholder: #6e675d;
-  --card-accent: #e2c48d;
-  --card-on-line: rgba(226, 196, 141, 0.4);
-  --card-on-bg: rgba(226, 196, 141, 0.12);
-  --card-tier: #8fb3e8;
-  --card-prefix: #d98c7a;
-  --card-suffix: #8fb3e8;
-}
-html[data-theme='price-of-exile-2'] .ee2-price-check {
-  font-family: 'FontinSmallCaps', 'Alegreya SC', serif;
-}
-/* Buttons, fields and lists inside the price check: EE2's rounding and pointer, as in its own themes. */
-html[data-theme='price-of-exile-2'] .ee2-price-check :is(button, input, select) { border-radius: 0.2rem; }
-html[data-theme='price-of-exile-2'] .ee2-price-check :is(button:not(:disabled), select:not(:disabled), [role='button']) { cursor: pointer; }
-html[data-theme='price-of-exile-2'] .ee2-price-check .ee2-card-block-head { background: none; border: 0; padding: 0; }
-html[data-theme='price-of-exile-2'] .ee2-price-check .ee2-card-head {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  min-height: 46px;
-  margin: 0 0 0.1rem;
-  /* Room above and below: the plate's art stretches with two lines (a normal item's name and base). */
-  padding: 0.3rem 2.75rem;
-  background-repeat: no-repeat, no-repeat, repeat-x;
-  background-position: left center, right center, center;
-  background-size: auto 100%, auto 100%, auto 100%;
-}
-html[data-theme='price-of-exile-2'] .ee2-price-check .ee2-card-head :is(.ee2-card-name, .ee2-card-base) { line-height: 1.25rem; }
-html[data-theme='price-of-exile-2'] .ee2-price-check .ee2-card-head[data-rarity='normal'] {
-  background-image: url('/poe2/images/item-display/normal-left.png'), url('/poe2/images/item-display/normal-right.png'), url('/poe2/images/item-display/normal-middle.png');
-}
-html[data-theme='price-of-exile-2'] .ee2-price-check .ee2-card-head[data-rarity='magic'] {
-  background-image: url('/poe2/images/item-display/magic-left.png'), url('/poe2/images/item-display/magic-right.png'), url('/poe2/images/item-display/magic-middle.png');
-}
-html[data-theme='price-of-exile-2'] .ee2-price-check .ee2-card-head[data-rarity='rare'] {
-  min-height: 58px;
-  background-image: url('/poe2/images/item-display/rare-double-left.png'), url('/poe2/images/item-display/rare-double-right.png'), url('/poe2/images/item-display/rare-double-middle.png');
-}
-html[data-theme='price-of-exile-2'] .ee2-price-check .ee2-card-head[data-rarity='unique'] {
-  min-height: 58px;
-  background-image: url('/poe2/images/item-display/unique-double-left.png'), url('/poe2/images/item-display/unique-double-right.png'), url('/poe2/images/item-display/unique-double-middle.png');
-}
-/* The game's separator, per rarity (normal and magic share the magic one, as the companion card does). */
-html[data-theme='price-of-exile-2'] .ee2-price-check .ee2-card-sep {
-  height: 8px;
-  margin: 0.15rem 0;
-  background: url('/poe2/images/item-display/separator-magic.png') center / 221px 8px no-repeat;
-}
-html[data-theme='price-of-exile-2'] .ee2-price-check .ee2-card[data-rarity='rare'] .ee2-card-sep { background-image: url('/poe2/images/item-display/separator-rare.png'); }
-html[data-theme='price-of-exile-2'] .ee2-price-check .ee2-card[data-rarity='unique'] .ee2-card-sep { background-image: url('/poe2/images/item-display/separator-unique.png'); }
-html[data-theme='price-of-exile-2'] .ee2-price-check :is(.ee2-card-search, .ee2-card-trade) {
-  color: #e2c48d;
-  background: linear-gradient(180deg, #1d1710, #0f0c08);
-  border: 1px solid #6e5634;
-  letter-spacing: 0.06em;
-}
-html[data-theme='price-of-exile-2'] .ee2-price-check :is(.ee2-card-search, .ee2-card-trade):hover { border-color: #a8874f; color: #f6e2b5; }
-/* Listings and the small print in a plain face, as the companion card has them. */
-html[data-theme='price-of-exile-2'] .ee2-price-check :is(table, .ee2-sans) { font-family: 'Inter', 'Segoe UI', system-ui, sans-serif; }
-/* Checks without the card (currency, waystones, gems): the name on the game's plain plate, centred. */
-html[data-theme='price-of-exile-2'] .ee2-price-check .ee2-filter-name.ee2-plain-block {
-  justify-content: center;
-  min-height: 46px;
-  padding: 0 2.75rem;
-  background: url('/poe2/images/item-display/normal-left.png') left center / auto 100% no-repeat,
-    url('/poe2/images/item-display/normal-right.png') right center / auto 100% no-repeat,
-    url('/poe2/images/item-display/normal-middle.png') center / auto 100% repeat-x;
-  border: 0;
-  font-size: 1.15rem;
-}
-html[data-theme='price-of-exile-2'] .ee2-price-check .ee2-filter-name.ee2-plain-block[data-rarity='magic'] {
-  background-image: url('/poe2/images/item-display/magic-left.png'), url('/poe2/images/item-display/magic-right.png'), url('/poe2/images/item-display/magic-middle.png');
-}
-html[data-theme='price-of-exile-2'] .ee2-price-check .ee2-filter-name.ee2-plain-block button { border-color: transparent; color: #e8d9b0; }

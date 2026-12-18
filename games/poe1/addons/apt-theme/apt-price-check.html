@@ -1,686 +1,95 @@
 <!-- The price check: one column of blocks on a dark ground. The name plate; the item as the game's tooltip, each
      line its own switch; the poe.ninja price; Search; the listings. On its right: the min / max panel and
-     related items. -->
-<!-- Left of the column: the "Rate limiting" tab -->
-<div class="relative min-w-0 flex-1" data-apt-backdrop>
-  <button class="apt-rate-tab right-0" [class.apt-rate-limited]="isLimited()" (click)="showRateLimits.set(!showRateLimits())">Rate limiting</button>
-  @if (showRateLimits()) {
-    <div class="apt-sans absolute right-0 bottom-0 z-20 mb-8 border-4 border-(--apt-900) bg-(--apt-800) p-4 text-(--apt-400)">
-      @for (limit of rateLimits(); track limit.policy) {
-        <div [class.text-[#fc8181]]="limit.hasQueue">Policy: {{ limit.policy }}</div>
-        @for (rule of limit.rules; track $index) {
-          <div>{{ rule.active }} / {{ rule.max }} over {{ rule.window }}s{{ rule.queue ? ' (queue: ' + rule.queue + ')' : '' }}</div>
-        }
-      }
-    </div>
-  }
-</div>
-<apt-column #column>
+     related items. The parts are shared/price-check; here stands what only Path of Exile has. -->
+<div class="relative min-w-0 flex-1" data-pc-backdrop><pc-rate-limits [m]="this" side="left" /></div>
+<pc-column #column (dragStarted)="rowLeave()">
   @if (error(); as message) {
-    <div class="apt-error-box m-2">{{ message | trError }}</div>
+    <div class="pc-error-box m-2">{{ message | trError }}</div>
   }
 
   @if (active()) {
-    <div class="apt-checks flex min-h-0 grow flex-col">
+    <div class="pc-checks flex min-h-0 grow flex-col">
       @if (activeTab() === 'bulk') {
-        <!-- The exchange keeps its own results; its name, price and stock stand in the card's blocks -->
-        <div class="apt-filter-name apt-card-block apt-plain-block" [attr.data-rarity]="rarityKey()">{{ view().name }}</div>
-        <ng-container *ngTemplateOutlet="priceBlock" />
-        @if (chips().length) {
-          <div class="apt-card-block apt-plain-block flex flex-wrap justify-center gap-2">
-            @for (chip of chips(); track chip.key) {
-              @if (chip.kind === 'numeric') {
-                <div class="apt-chip pr-1" [class.apt-chip-active]="!chip.filter.disabled">
-                  <button class="pl-2" (click)="toggleNumeric(chip.filter)">{{ chip.name }}</button>
-                  <app-num-input class="apt-chip-input" [style.width]="chipInputWidth(chip.filter.value)" [value]="chip.filter.value" [label]="chip.name"
-                    (valueChange)="setNumeric(chip.filter, 'value', $event)" (submit)="runSearch()" />
-                </div>
-              } @else {
-                <button class="apt-chip px-2" [class.apt-chip-active]="chip.active" (click)="clickChip(chip)">{{ chip.text }}</button>
-              }
-            }
-          </div>
+        <pc-exchange-head [m]="this"><pc-ninja-price [m]="this" /></pc-exchange-head>
+        @if (!showResults()) {
+          <pc-search-row [m]="this" />
+        } @else {
+          <pc-exchange-offers [m]="this" [ratioLabel]="'trade_result.market_ratio' | t"><div notes class="pc-legacy-message">{{ 'trade_result.legacy_bulk_xchg_msg' | t }}</div></pc-exchange-offers>
         }
       } @else {
-        <ng-container *ngTemplateOutlet="searchCard" />
-      }
-      @if (activeTab() !== 'bulk' || !showResults()) {
-        <!-- Search stays above the listings: after an edit they are old, and the button (lit then) searches again -->
-        <div class="apt-card-block apt-card-block-actions">
-          <div class="apt-card-actions">
-            <button class="apt-btn apt-card-search" [class.apt-card-search-stale]="searched() && stale()" data-test="search" (click)="runSearch()">{{ 'Search' | tr }}</button>
-            @if (activeTab() !== 'bulk') {
-              <ng-container *ngTemplateOutlet="tradeLink" />
-            }
-          </div>
-        </div>
-      }
-      @if (showResults()) {
-        @if (activeTab() === 'bulk') {
-          <ng-container *ngTemplateOutlet="bulkResults" />
-        } @else {
-          <ng-container *ngTemplateOutlet="tradeResults" />
+        <pc-card [m]="this" [tierMark]="mercTier" [tierTip]="mods" [textMark]="gem" [endMark]="badges" />
+        <pc-search-row [m]="this" />
+        @if (showResults()) {
+          <pc-listings [m]="this" [columns]="listingColumns()" [price]="price">
+            <ng-container notes>
+              @if (item().info.exchangeable) {
+                <div class="pc-legacy-message">{{ 'trade_result.legacy_bulk_xchg_msg' | t }}</div>
+              }
+              @if (sacrificeCount() != null) {
+                <!-- Inscribed Ultimatum, the trade site has no count filter (owner, 25.11.2026) -->
+                <div class="pc-legacy-message">{{ sacrificeCountNote | tr }}</div>
+              }
+            </ng-container>
+          </pc-listings>
         }
       }
 
-      <!-- Stack value (StackValue.vue); uniques: the disenchanting value -->
-      @if (stackValue(); as value) {
-        <div class="mt-2 flex-none rounded border border-dashed border-(--apt-600) p-2">
-          <div class="flex leading-none text-(--apt-400)">
-            <div class="w-1/2">
-              {{ 'trade_result.you_have' | t }} <span class="apt-sans">×</span> {{ value.have.amount }}
-              <apt-icon name="arrow-right" class="px-1 text-xs text-(--apt-600)" /> {{ value.have.price }}
-            </div>
-            @if (value.stack; as stack) {
-              <div class="w-1/2 pl-2">
-                {{ 'trade_result.stack' | t }} <span class="apt-sans">×</span> {{ stack.amount }}
-                <apt-icon name="arrow-right" class="px-1 text-xs text-(--apt-600)" /> {{ stack.price }}
-              </div>
-            }
-          </div>
-        </div>
-      } @else if (item().dustEquivalent; as dust) {
-        <div class="mt-2 flex-none rounded border border-dashed border-(--apt-600) p-2">
-          <div class="flex items-center leading-none text-(--apt-400)">
-            {{ 'item.disenchanting' | t }} <apt-icon name="arrow-right" class="px-1 text-xs text-(--apt-600)" /> {{ dust.toLocaleString('en') }}
-            <span class="apt-sans">&nbsp;×&nbsp;</span><span class="apt-dust" [title]="'Thaumaturgic Dust'"></span>
+      <pc-stack-value [m]="this" />
+      @if (!stackValue() && item().dustEquivalent; as dust) {
+        <!-- Uniques: the disenchanting value -->
+        <div class="mt-2 flex-none rounded border border-dashed border-(--pc-600) p-2">
+          <div class="flex items-center leading-none text-(--pc-400)">
+            {{ 'item.disenchanting' | t }} <pc-icon name="arrow-right" class="px-1 text-xs text-(--pc-600)" /> {{ dust.toLocaleString('en') }}
+            <span class="pc-sans">&nbsp;×&nbsp;</span><span class="pc-dust" [title]="'Thaumaturgic Dust'"></span>
           </div>
         </div>
       }
     </div>
   }
-</apt-column>
+</pc-column>
 <!-- Right of it, under the min / max panel of the card: the exchange's related items -->
-<div class="relative min-w-0 flex-1" data-apt-backdrop>
+<div class="relative min-w-0 flex-1" data-pc-backdrop>
   @if (activeTab() === 'bulk') {
-    <div class="absolute top-6 left-2" [style.transform]="column.transform()"><ng-container *ngTemplateOutlet="relatedPanel" /></div>
+    <div class="absolute top-6 left-2" [style.transform]="column.transform()"><pc-related-items [m]="this" /></div>
   }
 </div>
 
-<!-- The card -->
-<ng-template #searchCard>
-  <div class="apt-card" data-test="card" [attr.data-rarity]="rarityKey()">
-    <div class="apt-card-block apt-card-block-head">
-      <div class="apt-card-head" [attr.data-rarity]="rarityKey()">
-        <div class="apt-card-name" [style.font-size]="nameSize()" [title]="view().name">{{ view().name }}</div>
-        @if (base(); as b) {
-          @if (b.base !== view().name) {
-            <button type="button" class="apt-card-base" [class.apt-card-base-on]="b.exact" [attr.aria-pressed]="b.exact" data-test="card-base"
-              [title]="(b.exact ? 'Searches this base only: click for any {0}' : 'Searches any {0}: click for this base only') | tr: b.category"
-              (click)="setBase(!b.exact)">{{ b.base }}</button>
-          } @else if (b.category) {
-            <!-- A white base, a contract: the name is the base, so the line says the other choice -->
-            <button type="button" class="apt-card-base" [class.apt-card-base-on]="!b.exact" [attr.aria-pressed]="!b.exact" data-test="card-base"
-              [title]="(b.exact ? 'Searches this base only: click for any {0}' : 'Searches any {0}: click for this base only') | tr: b.category"
-              (click)="setBase(!b.exact)">{{ 'Any {0}' | tr: b.category }}</button>
-          }
-        } @else if (view().baseType && view().baseType !== view().name) {
-          <div class="apt-card-base">{{ view().baseType }}</div>
-        }
-      </div>
-    </div>
-
-    <div class="apt-card-block apt-card-stats">
-      <!-- Item lines: rarity, item level, links and the like -->
-      @if (rarity(); as choice) {
-        <div class="apt-card-row">
-          <button type="button" class="apt-card-line" [class.apt-card-on]="choice !== 'any'" [attr.aria-pressed]="choice !== 'any'" data-test="card-rarity-line"
-            [title]="(choice === 'any' ? 'Any rarity: click for this rarity only' : 'This rarity only: click for any') | tr" (click)="toggleRarity(choice)">
-            <span></span><span><span class="apt-card-text apt-card-meta-text">{{ 'Rarity' | tr }}: <span class="apt-card-rarity" [attr.data-rarity]="rarityKey()">{{ rarityLabel(choice) | tr }}</span></span></span><span></span>
-          </button>
-          <div class="apt-card-rail">
-            <select class="apt-card-select apt-card-wide" [attr.aria-label]="'Rarity' | tr" data-test="card-rarity" (change)="setRarity($any($event.target).value)">
-              @for (option of rarityChoices; track option.value) {
-                <option [value]="option.value" [selected]="option.value === choice">{{ option.label | tr }}</option>
-              }
-            </select>
-          </div>
-        </div>
-      }
-      @for (chip of chips(); track chip.key) {
-        @if (chip.kind === 'numeric') {
-          <div class="apt-card-row">
-            <button type="button" class="apt-card-line" [class.apt-card-on]="!chip.filter.disabled" [attr.aria-pressed]="!chip.filter.disabled" data-test="card-property" (click)="toggleNumeric(chip.filter)">
-              <span></span><span><span class="apt-card-text apt-card-meta-text">{{ chip.name }} <span class="apt-card-value">{{ chip.filter.value }}</span></span></span><span></span>
-            </button>
-            <div class="apt-card-rail apt-roll-inputs" [class.apt-card-rail-off]="chip.filter.disabled" [class.apt-card-rail-long]="chip.filter.value >= 1e6">
-              <app-num-input [value]="chip.filter.value" [label]="chip.name" (valueChange)="setNumeric(chip.filter, 'value', $event)" (submit)="runSearch()" />
-              @if ('max' in chip.filter) {
-                <app-num-input class="apt-card-max" [value]="chip.filter.max" [label]="chip.name" [placeholder]="'max' | tr" (valueChange)="setNumeric(chip.filter, 'max', $event)" (submit)="runSearch()" />
-              }
-            </div>
-          </div>
-        }
-      }
-      @for (chip of chips(); track chip.key) {
-        @if (chip.kind === 'logical') {
-          <div class="apt-card-row">
-            <button type="button" class="apt-card-line" [class.apt-card-on]="chip.active" [class.apt-card-static]="!chip.toggle" [attr.aria-pressed]="chip.active" data-test="card-switch" (click)="clickChip(chip)">
-              <span></span><span><span class="apt-card-text apt-card-meta-text">@if (chip.img) {<span class="apt-card-influence" [class]="chip.img"></span>}{{ chip.text }}</span></span><span></span>
-            </button>
-            <div class="apt-card-rail"></div>
-          </div>
-        }
-      }
-
-      <!-- The game's groups, each between its separators: properties, implicits, affixes, sums -->
-      @for (section of sections(); track section.kind; let first = $first) {
-        @if (!first || rarity() || chips().length) {
-          <ng-container *ngTemplateOutlet="separator" />
-        }
-        @for (line of section.lines; track line.filter) {
-          <ng-container *ngTemplateOutlet="cardLine; context: { $implicit: line }" />
-        }
-        @if (section.kind === 'explicit') {
-          @for (mod of unknownMods(); track $index) {
-            <div class="apt-card-row">
-              <div class="apt-card-line apt-card-static"><span class="apt-card-tier"><apt-icon name="warning" class="text-[#f6ad55]" /></span>
-                <span><span class="apt-card-text apt-card-unknown">{{ mod.text }}</span></span><span></span></div>
-              <div class="apt-card-rail"><span class="apt-card-wide apt-card-note">{{ 'Not recognized modifier' | tr }}</span></div>
-            </div>
-          }
-        }
-      }
-      <!-- Skills of a mercenary, the keystones of a Timeless Jewel: a line each, its parts under it -->
-      @for (group of groups(); track $index; let first = $first) {
-        @if (first && (sections().length || rarity() || chips().length)) {
-          <ng-container *ngTemplateOutlet="separator" />
-        }
-        <ng-container *ngTemplateOutlet="cardLine; context: { $implicit: lineOf(group.meta), group }" />
-        @if (group.expanded) {
-          @for (stat of group.stats; track $index) {
-            <ng-container *ngTemplateOutlet="cardLine; context: { $implicit: lineOf(stat) }" />
-          }
-        }
-      }
-      @if (lines().more.length) {
-        <div class="apt-card-row">
-          <button type="button" class="apt-card-more" data-test="card-more" [attr.aria-expanded]="showMore()" (click)="showMore.set(!showMore())">
-            {{ showMore() ? '▴' : '▾' }} {{ (showMore() ? 'Hide {0} more' : 'Show {0} more') | tr: lines().more.length }}
-          </button>
-          <div class="apt-card-rail"></div>
-        </div>
-      }
-
-      @if ((sections().length || groups().length || rarity() || chips().length) && (corrupted() || searches.state() || presets()!.presets.length > 1)) {
-        <ng-container *ngTemplateOutlet="separator" />
-      }
-      @if (corrupted(); as state) {
-        <div class="apt-card-row">
-          <button type="button" class="apt-card-line" data-test="card-corrupted" [title]="'Click: not corrupted, corrupted or either' | tr" (click)="cycleCorrupted()">
-            <span></span><span><span class="apt-card-state" [attr.data-state]="state">{{ corruptedLabel(state) }}</span></span><span></span>
-          </button>
-          <div class="apt-card-rail"></div>
-        </div>
-      }
-      <div class="apt-card-row">
-        @if (searches.state(); as state) {
-          <div class="apt-card-profiles" data-test="card-state">
-            @if (state === 'auto') {
-              <span class="apt-card-profile apt-card-profile-on" data-test="card-auto" [title]="'The card picked the lines that set the price' | tr"><span class="apt-card-diamond"></span>{{ 'Auto' | tr }}</span>
-            } @else {
-              <button type="button" class="apt-card-profile apt-card-reset" data-test="card-reset" [title]="'Back to the card\'s own choice' | tr" (click)="applyCard(null)">↺ {{ 'Edited' | tr }}</button>
-            }
-            @if (hasSearch('card.exact')) {
-              <button type="button" class="apt-card-action" data-test="card-all" [title]="'Every mod at its own value' | tr" (click)="applyCard('card.exact')">{{ 'All mods' | tr }}</button>
-              @if (hasSearch('card.base')) {
-                <button type="button" class="apt-card-action" data-test="card-none" [title]="(item().isFractured ? 'This base and item level with its fractured mods' : 'This base and item level, no mods') | tr"
-                  (click)="applyCard('card.base')">{{ (item().isFractured ? 'Crafting base' : 'No mods') | tr }}</button>
-              }
-            }
-          </div>
-        } @else {
-          <!-- Items without the card's own searches (maps, gems, flasks...): APT's presets in the same row -->
-          <div class="apt-card-profiles" role="radiogroup" data-test="card-presets" [attr.aria-label]="'Search' | tr">
-            @if (presets()!.presets.length > 1) {
-              @for (p of presets()!.presets; track p.id) {
-                <button type="button" role="radio" class="apt-card-profile" [class.apt-card-profile-on]="p.id === presets()!.active" [attr.aria-checked]="p.id === presets()!.active"
-                  (click)="selectPreset(p.id)"><span class="apt-card-diamond"></span>{{ p.id | t }}</button>
-              }
-            }
-          </div>
-        }
-        <div class="apt-card-rail apt-card-listing" data-test="card-listing"><ng-container *ngTemplateOutlet="onlineFilter" /></div>
-      </div>
-      @if (searches.fellBack()) {
-        <div class="apt-card-row"><div class="apt-card-note apt-card-center" data-test="exact-fallback">{{ 'Nothing found with every mod: the card\'s choice is searched instead' | tr }}</div><div class="apt-card-rail"></div></div>
-      }
-    </div>
-    <div class="apt-card-related-anchor"><ng-container *ngTemplateOutlet="relatedPanel" /></div>
-    <ng-container *ngTemplateOutlet="priceBlock" />
-  </div>
+<ng-template #mercTier let-stat>
+  @if (mercTierOf(stat); as merc) {<span [class]="merc.cls">{{ merc.text }}</span>}
 </ng-template>
 
-<ng-template #separator>
-  <div class="apt-card-row"><div class="apt-card-sep"></div><div class="apt-card-rail"></div></div>
-</ng-template>
-
-<!-- One line of the card: the line switches its filter; the panel beside it holds min / max or the filter's own choice. -->
-<ng-template #cardLine let-line let-group="group">
-  @let stat = line.filter;
-  @let options = rollOptionsOf(stat);
-  <div class="apt-card-row">
-    <button type="button" class="apt-card-line" [class.apt-card-on]="!stat.disabled" [attr.aria-pressed]="!stat.disabled" data-test="card-line" (click)="toggleStat(stat)">
-      <span class="apt-card-tier" [attr.data-kind]="line.tierKind" data-test="card-tier">
-        @if (group) {
-          <span role="button" tabindex="0" class="apt-card-expand" data-test="card-expand" [attr.aria-expanded]="group.expanded" (click)="$event.stopPropagation(); toggleGroup(group)"
-            (keydown.enter)="$event.stopPropagation(); toggleGroup(group)"><apt-icon [name]="group.expanded ? 'chevron-down' : 'chevron-right'" /></span>
-        } @else if (mercTierOf(stat); as merc) {
-          <span [class]="merc.cls">{{ merc.text }}</span>
-        }
-        {{ line.tier }}
-        @if (line.tier && modDetail(stat); as detail) {
-          <!-- The tooltip on the tier: the mods behind the line, their tiers and ranges -->
-          <span class="apt-card-tip" data-test="card-tip">
-            @for (mod of detail; track $index) {
-              <span class="apt-card-tip-head">{{ mod.title }}</span>
-              @for (text of mod.lines; track $index) {
-                <span class="apt-card-tip-range">{{ text }}</span>
-              }
-            }
-          </span>
-        }
-      </span>
-      <span>
-        <span class="apt-card-text" [attr.data-tag]="stat.tag" [title]="lineTitle(stat)">@if (stat.mercenary?.icon; as icon) {<img [src]="icon" alt="" class="apt-card-gem" />}@if (stat.not) {<span class="apt-card-not">{{ 'filters.tag_not' | t }}</span>}@for (part of lineParts(stat); track $index) {<span [class.apt-roll]="part.roll">{{ part.text }}</span>}</span>
-        @if (anointment(stat); as anoint) {
-          <span class="apt-card-anoint" data-test="card-anoint" [title]="stat.oils.join(', ')">
-            @for (oil of anoint.oils; track $index) {
-              <img [src]="oil.icon" [alt]="oil.name" />
-            }
-            @if (anoint.price; as price) {
-              <span class="apt-card-anoint-price" [class.apt-golden]="price.div">≈ {{ price.min }} {{ price.div ? 'div' : 'chaos' }}</span>
-            }
-          </span>
-        }
-      </span>
-      <span class="apt-card-held">
-        @if (group?.group === 'mercenary') {
-          <span class="apt-links">
-            @for (link of mercLinks(group); track $index) {
-              <span [class]="link.skill ? 'apt-link-skill' : 'apt-link-support'" [class.apt-link-sixlink]="link.sixlink"
-                [class.apt-link-tier3]="link.tier3" [class.apt-link-gilded]="link.gilded" [class.apt-link-checked]="link.checked"></span>
-            }
-          </span>
-        }
-        @if (item().isFractured && fracturedState(stat); as fractured) {
-          <span role="button" tabindex="0" class="apt-card-fractured" [class.apt-card-fractured-on]="fractured === 'on'" [attr.aria-pressed]="fractured === 'on'" data-test="card-fractured"
-            [title]="(fractured === 'on' ? 'Searched as a fractured mod: click to search it as a regular one' : 'Click to search it as a fractured mod') | tr"
-            (click)="$event.stopPropagation(); toggleFractured(stat)" (keydown.enter)="$event.stopPropagation(); toggleFractured(stat)">F</span>
-        }
-        @if (kindBadge(stat); as badge) {<span class="apt-card-kind" [class]="badge.cls" [title]="badge.title">{{ badge.text }}</span>}
-        @if (q20(stat); as q) {<span class="apt-card-q" [title]="q.title">{{ q.text }}</span>}
-        <span data-test="held-by">{{ line.note ?? '' }}</span>
-      </span>
-    </button>
-    <div class="apt-card-rail apt-roll-inputs" [class.apt-card-rail-off]="stat.disabled">
-      @if (options) {
-        <span class="apt-card-wide apt-card-choices">
-          @for (option of options; track option.value) {
-            <button class="apt-option-btn" [class.apt-option-selected]="stat.option.value === option.value" type="button" (click)="pickOption(stat, option.value)">{{ option.key | t }}</button>
-          }
-        </span>
-      } @else if (stat.roll && !stat.oils && rollShown(stat)) {
-        <app-num-input data-test="roll-min" [value]="stat.roll.min" [decimals]="stat.roll.dp" [label]="'Minimum' | tr" [placeholder]="'min' | tr"
-          (valueChange)="setRoll(stat, 'min', $event)" (submit)="runSearch()" />
-        <app-num-input class="apt-card-max" [value]="stat.roll.max" [decimals]="stat.roll.dp" [label]="'Maximum' | tr" [placeholder]="'max' | tr"
-          (valueChange)="setRoll(stat, 'max', $event)" (submit)="runSearch()" />
-      }
-    </div>
-  </div>
-</ng-template>
-
-<!-- Related items: the item's own set and what it drops or turns into, in two columns under the min / max panel -->
-<ng-template #relatedPanel>
-  @if (relatedColumns().length) {
-    <div class="apt-card-related" data-test="card-related" [class.apt-card-related-wide]="relatedColumns().length > 1">
-      <div class="apt-card-price-title">{{ 'Related items' | tr }}</div>
-      <div class="apt-card-related-list" [class.apt-card-related-two]="relatedColumns().length > 1">
-        @for (column of relatedColumns(); track $index) {
-          <div class="apt-card-related-column">
-            @for (entry of column; track $index) {
-              <div class="apt-card-related-row" [class.apt-card-related-on]="entry.highlight" [title]="entry.name">
-                <span class="apt-card-related-icon"><img [src]="entry.icon" alt="" /></span>
-                <span class="apt-card-related-name">{{ entry.name }}</span>
-                @if (relatedQuick(entry.chaos); as price) {
-                  <span class="apt-card-related-price" [class.apt-golden]="price.div">{{ price.min }}{{ price.max ? ' ~ ' + price.max : '' }} {{ price.div ? 'div' : 'chaos' }}</span>
-                } @else {
-                  <span class="apt-card-related-price">?</span>
-                }
-              </div>
-            }
-          </div>
-        }
-      </div>
-    </div>
+<ng-template #mods let-mods>
+  @for (mod of mods; track $index) {
+    <span class="pc-card-tip-head">{{ mod.title }}</span>
+    @for (text of mod.lines; track $index) {
+      <span class="pc-card-tip-range">{{ text }}</span>
+    }
   }
 </ng-template>
 
-<!-- The poe.ninja price as a block of its own -->
-<ng-template #priceBlock>
-  @if (ninjaQuick() || ninjaUnknown()) {
-    <div class="apt-card-block apt-card-price" data-test="card-price">
-      <div class="apt-card-price-title">{{ 'Price on poe.ninja' | tr }}</div>
-      @if (ninjaQuick(); as price) {
-        <div class="apt-card-price-value">
-          @if (ninjaBaseOnly()) {<span class="apt-card-price-base">{{ 'trade_result.base_item' | t }}</span>}
-          <span [class.apt-golden]="price.div">{{ price.min }}</span>
-          @if (price.max) {<span class="apt-card-price-sign">~</span><span [class.apt-golden]="price.div">{{ price.max }}</span>}
-          <app-currency [tag]="price.div ? 'divine' : 'chaos'" [size]="28" />
-        </div>
-        @if (trendView(); as trend) {
-          <button type="button" class="apt-card-price-trend" [title]="'Open on poe.ninja' | tr" (click)="openNinja()">
-            <span [class]="trend.forecast === 'down' ? 'text-[#e53e3e]' : trend.forecast === 'up' ? 'text-[#48bb78]' : ''">{{ trend.forecast === 'down' ? '▼' : trend.forecast === 'up' ? '▲' : '±' }} {{ trend.text }}</span>
-            <span>{{ 'trade_result.graph_7d' | t }}</span>
-            <svg viewBox="0 0 48 32" class="h-4 w-10 overflow-visible" preserveAspectRatio="none">
-              <path [attr.d]="trend.path.area" style="fill: var(--apt-700)" />
-              <path [attr.d]="trend.path.line" fill="none" style="stroke: var(--apt-500)" stroke-width="1" />
-            </svg>
-          </button>
-        }
-      } @else {
-        <div class="apt-card-price-value"><span class="apt-card-price-sign">?</span></div>
-      }
-    </div>
-  }
-</ng-template>
+<ng-template #gem let-stat>@if (stat.mercenary?.icon; as icon) {<img [src]="icon" alt="" class="pc-card-gem" />}@if (stat.not) {<span class="pc-card-not">{{ 'filters.tag_not' | t }}</span>}</ng-template>
 
-<ng-template #tradeLink>
-  <button class="apt-btn apt-card-trade" [title]="'trade_result.trade' | t" data-test="card-trade" (click)="openTradeSite()"><apt-icon name="external-link" /></button>
-</ng-template>
-
-<!-- OnlineFilter.vue: the button and its popover -->
-<ng-template #onlineFilter>
-  @if (active(); as preset) {
-    <span class="apt-filter-popover apt-online relative">
-      <button class="mr-1 truncate rounded px-2" [class]="onlineWarning() ? 'text-[#ed8936]' : 'text-(--apt-500)'" [title]="onlineTitle()" data-test="online-button" (click)="toggleOnline()">
-        <apt-icon name="history" /> {{ onlineLabel() }}
-      </button>
-      @if (onlineOpen()) {
-        <div class="apt-tippy apt-tippy-dark absolute top-full left-0 z-30 mt-2 p-0!">
-          <div class="apt-tippy-arrow left-6"></div>
-          <div class="flex gap-x-8 rounded bg-(--apt-800) p-2 text-(--apt-400)">
-            <div class="flex flex-col gap-y-1">
-              <div class="mb-1">
-                <ng-container *ngTemplateOutlet="flag; context: { on: preset.filters.trade.offline, label: 'online_filter.offline_toggle', act: 'offline' }" />
-              </div>
-              @if (activeTab() !== 'bulk') {
-                @for (option of listedOptions; track option.key) {
-                  <ng-container *ngTemplateOutlet="radio; context: { on: preset.filters.trade.listed === option.value, label: option.key, act: 'listed', value: option.value }" />
-                }
-              }
-            </div>
-            <div class="flex flex-col gap-y-1">
-              <div class="mb-1" [class.invisible]="preset.filters.trade.offline">
-                @if (activeTab() === 'bulk') {
-                  <ng-container *ngTemplateOutlet="flag; context: { on: hideBait(), label: 'Hide offers far below poe.ninja', act: 'bait', tr: true }" />
-                } @else {
-                  <ng-container *ngTemplateOutlet="flag; context: { on: preset.filters.trade.merchantOnly, label: 'online_filter.merchant_toggle', act: 'merchant' }" />
-                }
-              </div>
-            </div>
-          </div>
-        </div>
+<ng-template #badges let-stat let-group="group">
+  @if (group?.group === 'mercenary') {
+    <span class="pc-links">
+      @for (link of mercLinks(group); track $index) {
+        <span [class]="link.skill ? 'pc-link-skill' : 'pc-link-support'" [class.pc-link-sixlink]="link.sixlink"
+          [class.pc-link-tier3]="link.tier3" [class.pc-link-gilded]="link.gilded" [class.pc-link-checked]="link.checked"></span>
       }
     </span>
-    @if (activeTab() !== 'bulk') {
-      <!-- Price of Exile: the price currency as a button of its own (APT keeps it in the popover above; owner, 30.11.2026) -->
-      <span class="apt-filter-popover relative">
-        <button class="flex items-center gap-x-0.5 rounded px-1.5 whitespace-nowrap" data-test="currency-button" [class]="currencyWarning() ? 'text-[#ed8936]' : 'text-(--apt-500)'"
-          [title]="currencyTitle() | t" (click)="toggleCurrency()">
-          @if (currencyIcons(); as tags) {
-            @for (tag of tags; track tag) {
-              <app-currency [tag]="tag" [size]="16" />
-            }
-          } @else {
-            <span class="apt-approx" [title]="'online_filter.currency_any' | t">≈</span><app-currency tag="chaos" [size]="16" />
-          }
-          <apt-icon name="chevron-down" class="pl-0.5 text-[0.625rem]" />
-        </button>
-        @if (currencyOpen()) {
-          <div class="apt-tippy apt-tippy-dark absolute top-full left-0 z-30 mt-2 p-0!">
-            <div class="apt-tippy-arrow left-4"></div>
-            <div class="flex flex-col gap-y-1 rounded bg-(--apt-800) p-2 text-(--apt-400)">
-              @for (option of currencyOptions; track option.key) {
-                <ng-container *ngTemplateOutlet="radio; context: { on: preset.filters.trade.currency === option.value, label: option.key, act: 'currency', value: option.value }" />
-              }
-            </div>
-          </div>
-        }
-      </span>
-    }
   }
+  @if (kindBadge(stat); as badge) {<span class="pc-card-kind" [class]="badge.cls" [title]="badge.title">{{ badge.text }}</span>}
 </ng-template>
 
-<ng-template #flag let-on="on" let-label="label" let-act="act" let-useTr="tr">
-  <button class="flex items-center whitespace-nowrap" style="height: 1.375rem"
-    (click)="act === 'offline' ? setOffline() : act === 'merchant' ? toggleMerchantOnly() : toggleHideBait()">
-    <apt-icon [name]="on ? 'toggle-on' : 'toggle-off'" class="pr-1" [class]="on ? 'text-(--apt-300)' : 'text-(--apt-600)'" />
-    <span class="apt-cap-centre">{{ useTr ? (label | tr) : (label | t) }}</span>
-  </button>
-</ng-template>
-
-<ng-template #radio let-on="on" let-label="label" let-act="act" let-value="value">
-  <button class="flex h-5 items-center gap-x-1 whitespace-nowrap" (click)="act === 'listed' ? setListed(value) : setCurrency(value)">
-    <span class="apt-radio" [class.apt-radio-on]="on"></span><span class="apt-cap-centre">{{ label | t }}</span>
-  </button>
-</ng-template>
-
-<!-- TradeListing.vue -->
-<ng-template #tradeResults>
-  @if (search.error(); as message) {
-    <ng-container *ngTemplateOutlet="errorBox; context: { $implicit: message }" />
-  } @else {
-    <div class="flex min-h-0 flex-col">
-      @if (item().info.exchangeable) {
-        <div class="apt-legacy-message">{{ 'trade_result.legacy_bulk_xchg_msg' | t }}</div>
+<ng-template #price let-row>
+  <span [class.line-through]="row.priceCurrency === 'exalted'">{{ row.priceAmount }} {{ row.priceCurrency }}</span>
+  @if (row.listedTimes > 2) {
+    <span class="-mr-2 ml-1 rounded bg-(--pc-400) px-1 text-(--pc-800)"><span class="pc-sans">×</span> {{ row.listedTimes }}</span>
+  } @else if (!row.hasFee) {
+    <span class="pc-stash-listing"><span class="pc-stash-icon"></span>
+      @if (!row.hasNote) {
+        <pc-icon name="question" class="pc-stash-question" />
       }
-      @if (sacrificeCount() != null) {
-        <!-- Price of Exile: Inscribed Ultimatum, the trade site has no count filter (owner, 25.11.2026) -->
-        <div class="apt-legacy-message">{{ sacrificeCountNote | tr }}</div>
-      }
-      <div class="mb-1 flex items-baseline pl-2 text-(--apt-500)">
-        <span class="mr-1">{{ 'trade_result.matched' | t: '' }}</span>
-        @if (search.searchResult(); as list) {
-          <span data-test="matched">{{ list.total }}{{ list.inexact ? '+' : '' }}</span>
-        } @else {
-          <span class="text-(--apt-600)">...</span>
-        }
-      </div>
-      <div class="apt-scroll flex min-h-0 flex-col overflow-x-hidden overflow-y-auto" (scroll)="cardHover.leave()">
-        <table class="apt-table w-full">
-          <thead>
-            <tr class="text-left">
-              @if (cardHover.eyes) {
-                <th><div>&nbsp;</div></th>
-              }
-              <th><div class="px-2">{{ 'trade_result.price' | t }}</div></th>
-              @if (item().stackSize) {
-                <th><div class="px-2">{{ 'trade_result.stock' | t }}</div></th>
-              }
-              @if (sacrificeCount() != null) {
-                <th><div class="px-2">{{ 'Sacrifice' | tr }}</div></th>
-              }
-              @if (active()!.filters.itemLevel) {
-                <th><div class="px-2">{{ 'trade_result.item_level' | t }}</div></th>
-              }
-              @if (item().category === 'Gem') {
-                <th><div class="px-2">{{ 'trade_result.gem_level' | t }}</div></th>
-              }
-              @if (active()!.filters.quality || item().category === 'Gem') {
-                <th><div class="px-2">{{ 'trade_result.quality' | t }}</div></th>
-              }
-              @if (item().info.refName === "Facetor's Lens") {
-                <th><div class="px-2">{{ 'trade_result.stored_experience' | t }}</div></th>
-              }
-              <th class="w-full"><div class="pr-2 pl-4"><span class="ml-1" style="padding-left: 0.375rem">{{ 'trade_result.listed' | t }}</span></div></th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (row of aptRows(); track $index) {
-              @if (!row) {
-                <tr><td colspan="100" class="text-transparent">***</td></tr>
-              } @else {
-                <tr data-listing-row (mouseenter)="cardHover.pointer($event, row)" (mousemove)="cardHover.pointer($event, row)" (mouseleave)="cardHover.leave()">
-                  @if (cardHover.eyes) {
-                    <td class="apt-eye" data-test="listing-eye" (mouseenter)="cardHover.eye($event, row)" (mouseleave)="cardHover.eyeLeave()">
-                      @if (row.item) {
-                        <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M8 3C4.4 3 1.6 5.6 0.6 8c1 2.4 3.8 5 7.4 5s6.4-2.6 7.4-5C14.4 5.6 11.6 3 8 3zm0 8.2A3.2 3.2 0 1 1 8 4.8a3.2 3.2 0 0 1 0 6.4zm0-1.6a1.6 1.6 0 1 0 0-3.2 1.6 1.6 0 0 0 0 3.2z" fill="currentColor"/></svg>
-                      }
-                    </td>
-                  }
-                  <td class="px-2 whitespace-nowrap">
-                    <span [class.line-through]="row.priceCurrency === 'exalted'">{{ row.priceAmount }} {{ row.priceCurrency }}</span>
-                    @if (row.listedTimes > 2) {
-                      <span class="-mr-2 ml-1 rounded bg-(--apt-400) px-1 text-(--apt-800)"><span class="apt-sans">×</span> {{ row.listedTimes }}</span>
-                    } @else if (!row.hasFee) {
-                      <span class="apt-stash-listing"><span class="apt-stash-icon"></span>
-                        @if (!row.hasNote) {
-                          <apt-icon name="question" class="apt-stash-question" />
-                        }
-                      </span>
-                    }
-                  </td>
-                  @if (item().stackSize) {
-                    <td class="px-2 text-right">{{ row.stackSize }}</td>
-                  }
-                  @if (sacrificeCount() != null) {
-                    <!-- Price of Exile: the trade site cannot filter the count; the checked item's count stands out -->
-                    <td class="px-2 text-right whitespace-nowrap" [class.apt-same-count]="sameSacrifice(row)">{{ row.sacrificeCount != null ? 'x' + row.sacrificeCount : '' }}</td>
-                  }
-                  @if (active()!.filters.itemLevel) {
-                    <td class="px-2 text-right whitespace-nowrap">{{ row.itemLevel }}</td>
-                  }
-                  @if (item().category === 'Gem') {
-                    <td class="pl-2 whitespace-nowrap">{{ row.level }}</td>
-                  }
-                  @if (active()!.filters.quality || item().category === 'Gem') {
-                    <td class="px-2 text-right whitespace-nowrap text-[#63b3ed]">{{ row.quality }}</td>
-                  }
-                  @if (item().info.refName === "Facetor's Lens") {
-                    <td class="px-2 text-right" data-test="listing-experience">{{ row.storedExperience }}</td>
-                  }
-                  <td class="pr-2 pl-4 whitespace-nowrap">
-                    <div class="inline-flex items-center">
-                      <div class="apt-status" [class]="'apt-status-' + row.accountStatus"></div>
-                      <div class="apt-sans ml-1 text-xs">{{ row.relativeDate }}</div>
-                    </div>
-                    @if (row.isMine) {
-                      <span class="ml-1 rounded bg-(--apt-400) px-1 text-(--apt-800)">{{ 'You' | tr }}</span>
-                    }
-                  </td>
-                </tr>
-              }
-            }
-          </tbody>
-        </table>
-      </div>
-    </div>
+    </span>
   }
-</ng-template>
-
-<!-- TradeBulk.vue -->
-<ng-template #bulkResults>
-  @if (bulk.error(); as message) {
-    <ng-container *ngTemplateOutlet="errorBox; context: { $implicit: message }" />
-  } @else {
-    <div class="flex min-h-0 flex-col">
-      <div class="apt-legacy-message">{{ 'trade_result.legacy_bulk_xchg_msg' | t }}</div>
-      <div class="mb-2 flex items-center justify-between pl-2" style="min-height: 2.2rem">
-        <div class="flex items-center text-(--apt-500)">
-          <span class="mr-1">{{ 'trade_result.matched' | t: '' }}</span>
-          @if (!bulk.haves().length) {
-            <span class="text-(--apt-600)">...</span>
-          } @else {
-            <div class="flex items-center">
-              @for (have of bulk.haves(); track have) {
-                <button class="apt-btn mr-1 flex items-center" [style.background]="have !== bulk.selected() ? 'transparent' : null" (click)="selectHave(have)">
-                  <app-currency class="apt-bulk-currency" [tag]="have" [size]="28" />
-                  <span>{{ bulk.results()[have]?.total ?? '?' }}</span>
-                </button>
-              }
-              <span class="ml-1"><ng-container *ngTemplateOutlet="onlineFilter" /></span>
-            </div>
-          }
-        </div>
-        @if (bulk.current()) {
-          <ng-container *ngTemplateOutlet="tradeLink" />
-        }
-      </div>
-      <div class="apt-scroll flex min-h-0 flex-col overflow-x-hidden overflow-y-auto">
-        <table class="apt-table w-full">
-          <thead>
-            <tr class="text-left">
-              <th><div class="px-2">{{ 'trade_result.price' | t }}</div></th>
-              <th>
-                <div class="flex pr-2 pl-1 text-xs" style="line-height: 1.3125rem">
-                  <span class="-ml-px mr-px inline-block w-8 text-right">{{ bulk.selected() === 'chaos' ? 'chaos' : 'div' }}</span><span>&thinsp;/&thinsp;</span><span class="inline-block w-8">{{ 'trade_result.bulk' | t }}</span>
-                </div>
-              </th>
-              <th><div class="px-1">{{ 'trade_result.stock' | t }}</div></th>
-              <th><div class="px-1">{{ 'trade_result.fulfill' | t }}</div></th>
-              <th class="w-full"><div class="pr-2 pl-4"><span class="ml-1" style="padding-left: 0.375rem">{{ 'trade_result.listed' | t }}</span></div></th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (line of aptBulkLines(); track $index) {
-              @if (!line) {
-                <tr><td colspan="100" class="text-transparent">***</td></tr>
-              } @else if (line.kind === 'ratio') {
-                <tr class="apt-market-ratio">
-                  <td class="px-2">{{ bulkNumber(line.ratio.exchangeAmount / line.ratio.itemAmount, 4) }}</td>
-                  <td class="pl-1 whitespace-nowrap">
-                    <span class="inline-block w-8 text-right">{{ bulkNumber(line.ratio.exchangeAmount, 1) }}</span><span>&thinsp;/&thinsp;</span><span class="inline-block w-8">{{ bulkNumber(line.ratio.itemAmount, 1) }}</span>
-                  </td>
-                  <td class="pr-2 pl-1 text-center whitespace-nowrap" colspan="3">{{ 'trade_result.market_ratio' | t }}</td>
-                </tr>
-              } @else {
-                <tr [class.opacity-50]="line.row.isBait">
-                  <td class="px-2">{{ bulkNumber(line.row.exchangeAmount / line.row.itemAmount, 4) }}</td>
-                  <td class="pl-1 whitespace-nowrap">
-                    <span class="inline-block w-8 text-right">{{ bulkNumber(line.row.exchangeAmount, 1) }}</span><span>&thinsp;/&thinsp;</span><span class="inline-block w-8">{{ bulkNumber(line.row.itemAmount, 1) }}</span>
-                  </td>
-                  <td class="px-1 text-right">{{ line.row.stock }}</td>
-                  <td class="px-1 text-right">
-                    @if (line.row.stock < line.row.itemAmount) {
-                      <apt-icon name="warning" class="mr-1 text-(--apt-500)" />
-                    }
-                    {{ floor(line.row.stock / line.row.itemAmount) }}
-                  </td>
-                  <td class="pr-2 pl-4 whitespace-nowrap">
-                    <div class="inline-flex items-center">
-                      <div class="apt-status" [class]="'apt-status-' + line.row.accountStatus"></div>
-                      <div class="apt-sans ml-1 text-xs">{{ line.row.relativeDate }}</div>
-                    </div>
-                    @if (line.row.isMine) {
-                      <span class="ml-1 rounded bg-(--apt-400) px-1 text-(--apt-800)">{{ 'You' | tr }}</span>
-                    }
-                  </td>
-                </tr>
-              }
-            }
-          </tbody>
-        </table>
-      </div>
-    </div>
-  }
-</ng-template>
-
-<!-- UiErrorBox.vue -->
-<ng-template #errorBox let-message>
-  <div class="apt-error-box">
-    <div class="mb-1 text-[#fc8181]">{{ 'trade_result.error' | t }}</div>
-    @if (message === cloudflareError) {
-      <p class="apt-sans">{{ '{0}. Pass the check in the built-in browser; the overlay then searches through it.' | tr: (message | tr) }}</p>
-      <div class="mt-2 flex gap-x-2">
-        <button class="apt-btn" (click)="openBrowserForCheck()">{{ 'Open browser' | tr }}</button>
-      </div>
-    } @else {
-      <p class="apt-sans">Error: {{ message | trError }}</p>
-      <div class="mt-2 flex gap-x-2">
-        <button class="apt-btn" (click)="runSearch()">{{ 'Retry' | tr }}</button>
-        <button class="apt-btn" (click)="openTradeSite()">{{ 'Browser' | tr }}</button>
-      </div>
-    }
-  </div>
 </ng-template>

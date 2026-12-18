@@ -1,47 +1,35 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, ElementRef, afterEveryRender, computed, effect, inject, signal, untracked } from '@angular/core';
-import { openUrl } from '@tauri-apps/plugin-opener';
+import { Component, computed, effect, signal } from '@angular/core';
 import { ItemCategory, ItemRarity, itemIsModifiable } from '@/parser';
 import { GEM, GRANTS_REAL_SKILL } from '@/parser/meta';
 import { ModifierType } from '@/parser/modifiers';
-import { applyIncr } from '@/parser/advanced-mod-desc';
-import { CLIENT_STRINGS as _$, ITEM_BY_REF } from '@/assets/data';
-import {
-  FilterTag,
-  INTERNAL_TRADE_IDS,
-  ItemIsElementalModifier,
-  type FilterNumeric,
-  type ItemFilters,
-  type StatFilter,
-} from '../../src/lib/ee2/web/price-check/filters/interfaces';
-import { percentRoll, roundRoll } from '../../src/lib/ee2/web/price-check/filters/util';
+import { ITEM_BY_REF } from '@/assets/data';
+import { SearchCard } from '@shared/price-check/card';
+import { PcColumn } from '@shared/price-check/column';
+import { PcIcon } from '@shared/price-check/icon';
+import { ExchangeHead, NinjaPrice, RateLimits, RelatedItems, SearchRow, StackValue } from '@shared/price-check/parts';
+import { type CurrencyOption, type ItemLine, type ListingColumn, type ListingOption, PriceCheckView, type QuickPrice } from '@shared/price-check/price-check-view';
+import { ExchangeOffers, Listings } from '@shared/price-check/results';
+import { modTextParts, type TextPart } from '@shared/price-check/text-parts';
+import { INTERNAL_TRADE_IDS, ItemIsElementalModifier, type FilterNumeric, type ItemFilters, type StatFilter } from '../../src/lib/ee2/web/price-check/filters/interfaces';
+import { scoreBreakdown } from '../../src/lib/ee2/web/price-check/filters/rank-mods';
 import { RATE_LIMIT_RULES, RATE_LIMIT_RULES_REVISION } from '../../src/lib/ee2/web/price-check/trade/common';
-import { CATEGORY_TO_TRADE_ID } from '../../src/lib/ee2/web/price-check/trade/pathofexile-trade';
 import { ANY_CURRENCY_EQUIVALENT, MODS_PRESET_ID } from '../../src/app/constants';
 import { currencyRates, ninjaLeague, requestNinjaPrices } from '../../src/app/core/currency-rates';
 import { exchangeChosen, requestExchangePrices } from '../../src/app/core/exchange-prices';
+import { t, tr, TranslatePipe, TrPipe } from '../../src/app/core/i18n';
 import { autoCurrency } from '../../src/app/core/ninja-prices';
+import { settings } from '../../src/app/core/settings';
 import { displayRounding, usePoeninja } from '../../src/app/ee2-shims/prices';
-import { t, tr, TranslatePipe, TrErrorPipe, TrPipe } from '../../src/app/core/i18n';
-import { cardProfile } from '../../src/app/price-check/search-card';
-import { cardLines, cardSections, type CardLine } from '../../src/app/price-check/card-view';
-import { ownLine } from '../../src/app/price-check/filter-view';
-import { NumInput } from '../../src/app/price-check/num-input';
-import { PriceCheckPanel } from '../../src/app/price-check/price-check-panel';
+import { type BulkHave, shownOffers } from '../../src/app/price-check/bulk-search';
+import { cardLines, type CardLine } from '../../src/app/price-check/card-view';
+import { type CorruptedState, ownLine, type RarityChoice } from '../../src/app/price-check/filter-view';
 import { currentCatalyst } from '../../src/app/price-check/item-editor';
 import { ItemEditorView } from '../../src/app/price-check/item-editor-view';
-import { ListingCardView, ListingEye } from '../../src/app/price-check/listing-card-view';
-import { type BulkHave, shownOffers } from '../../src/app/price-check/bulk-search';
-import { Currency } from '../../src/app/shared/currency';
-import { Ee2Icon } from './ee2-icon';
-import { Ee2TitleBar } from './ee2-title-bar';
+import { ListingCardView } from '../../src/app/price-check/listing-card-view';
+import { cardProfile } from '../../src/app/price-check/search-card';
+import type { GroupedResult } from '../../src/app/price-check/trade-search';
 import { ee2WindowWidth } from './ee2-window-width';
-import { settings, updateSettings } from '../../src/app/core/settings';
-import { type ColumnOffset, dragColumn, resizeColumn } from '../../src/app/price-check/column-drag';
-import { scoreBreakdown } from '../../src/lib/ee2/web/price-check/filters/rank-mods';
-
-/** How tall the column may be by default, % of the game's height (the user's bottom edge overrides it). */
-const DEFAULT_COLUMN_SHARE = 80;
 
 interface ModDetail {
   name: string | null;
@@ -50,47 +38,9 @@ interface ModDetail {
   ranges: string[];
   score: { tier: string; tags: string; tagParts: string; roll: string; rollPct: number | null; bonus: string | null; total: string } | null;
 }
-import { themeById } from '../../src/app/themes';
-
-
-/** One part of a mod text: the rolled number is drawn in Exo 2 white (EE2 `ItemModifierText`). */
-export interface TextPart {
-  text: string;
-  roll?: boolean;
-}
-
-/** A chip of the filter row (EE2 `FilterBtnNumeric` / `FilterBtnLogical`). */
-type Chip =
-  | { kind: 'numeric'; key: string; name: string; filter: FilterNumeric }
-  | { kind: 'logical'; key: string; text: string; active: boolean; toggle?: () => void; collapse?: boolean };
-
-/** An EE2 price: "4.5", "1 / 12", a range "3 ~ 5"; `div` prices are golden. */
-interface QuickPrice {
-  min: string;
-  max: string | null;
-  div: boolean;
-  /** The currency as EE2 writes it after the amount: "exalted", "div", "chaos". */
-  currency: string;
-}
-
-/** Rows of EE2's listing tables: always 20, empty ones keep the stripes going. */
-const TABLE_ROWS = 20;
-/** Bulk tables: at least 8 rows. */
-const BULK_TABLE_ROWS = 8;
 
 /** Bulk: EE2's three currencies to pay with, in its order. */
 const BULK_CURRENCIES: readonly BulkHave[] = ['exalted', 'chaos', 'divine'];
-
-/** Mod text with the rolled value in place of `#` (EE2 splits on `[+-]?#`, dropping the sign). */
-export function modTextParts(text: string, roll: number | undefined): TextPart[] {
-  const parts: TextPart[] = [];
-  const pieces = text.split(/(?<![#])[+-]?[#]/gm);
-  pieces.forEach((piece, i) => {
-    if (piece !== '') parts.push({ text: piece });
-    if (i !== pieces.length - 1) parts.push(roll == null ? { text: '#' } : { text: String(roll), roll: true });
-  });
-  return parts;
-}
 
 /**
  * EE2 `TradeListing.vue` `isLikelyPriceFixed`: a full page of listings of which fewer than five
@@ -108,288 +58,200 @@ export function isLikelyPriceFixed(rows: ReadonlyArray<{ priceCurrency: string; 
 }
 
 /**
- * The price check as Exiled Exchange 2 lays it out (one column as tall as the game), over the
- * same logic as ours: everything comes from PriceCheckPanel, the template is EE2's. What EE2
- * shows and the base class does not compute (its chips, tags, tier badges, the mods behind a
- * filter, the trend arrows, "likely price fixed") is computed here.
+ * Path of Exile 2's price check: the shared card in its column, with what only this game has: the item editor
+ * (runes, catalysts), unrevealed mods, how the pick scored a mod, what is worth taking out of the sockets. The
+ * layout grew out of Exiled Exchange 2's (hence the folder's name).
  */
 @Component({
-  selector: 'app-ee2-price-check',
-  imports: [NgTemplateOutlet, TranslatePipe, TrPipe, TrErrorPipe, NumInput, Currency, Ee2Icon, Ee2TitleBar, ItemEditorView, ListingCardView, ListingEye],
+  selector: 'pc-price-check',
+  imports: [NgTemplateOutlet, TranslatePipe, TrPipe, PcIcon, PcColumn, SearchCard, ExchangeHead, NinjaPrice, RelatedItems, SearchRow, Listings, ExchangeOffers, StackValue, RateLimits, ItemEditorView, ListingCardView],
   templateUrl: './ee2-price-check.html',
-  host: { class: 'ee2-price-check relative flex min-h-0 flex-1 flex-row', '(mousedown)': 'backdropDown($event)', '(document:mousedown)': 'closeOnline($event)' },
+  host: { class: 'pc-price-check relative flex min-h-0 flex-1 flex-row', '(mousedown)': 'backdropDown($event)', '(document:mousedown)': 'closePopovers($event)' },
 })
-export class Ee2PriceCheck extends PriceCheckPanel {
-  /** Related items stand beside the column (the window grows by their panel), as in EE2. */
-  protected readonly relatedBeside = computed(() => {
-    const group = this.related();
-    return !!group && ('error' in group || group.related.length > 0 || group.items.length > 0);
-  });
+export class Ee2PriceCheck extends PriceCheckView {
+  constructor() {
+    super();
+    // The oils of an instilment have their own poe.ninja prices.
+    effect(() => {
+      const oils = (this.active()?.stats ?? []).flatMap((filter) => filter.oils ?? []);
+      if (oils.length) requestNinjaPrices(oils.map((name) => `ITEM::${name}`));
+    });
+  }
+
+  protected override newItem(): void {
+    super.newItem();
+    // The title bar's rates: asked for only when a new hour is out.
+    if (exchangeChosen()) void requestExchangePrices(ninjaLeague());
+    this.editorOpen.set(false);
+  }
+
+  protected override closePopovers(event: MouseEvent): void {
+    super.closePopovers(event);
+    if (this.editorOpen() && !(event.target as Element | null)?.closest?.('.pc-editor')) this.editorOpen.set(false);
+  }
 
   /**
    * Beside the column, on the side facing the screen centre: related items and the "Rate limiting"
    * tab, over the transparent rest of the window. Centred, the window grows on both sides so the
    * column itself stays in the centre of the game.
    */
-  protected override themeWindowWidth(width: number): number {
+  override themeWindowWidth(width: number): number {
     // The rate limiting panel, once opened, needs about as much room as the related items. The
     // editor's and the card's room is there from the start, never only while they show
     // (`ee2WindowWidth`, FINDINGS F-49, F-58).
     return ee2WindowWidth(width, this.popupSide(), {
-      wide: this.relatedBeside() || this.showRateLimits(),
+      wide: this.relatedColumns().length > 0 || this.showRateLimits(),
       editor: !!this.editorKind(),
       listingCard: settings().priceCheck.listingCard,
     });
   }
 
-  protected readonly tableRows = TABLE_ROWS;
-  /** "Collapse": the filters fold into the "N of M, stats" chip. */
-  protected readonly statsFolded = signal(false);
-  protected readonly showRateLimits = signal(false);
-  protected readonly onlineOpen = signal(false);
-  /** The buyout currency's popover: a button of its own next to the online one (EE2 keeps it in the online popover). */
-  protected readonly currencyOpen = signal(false);
-  protected readonly editorOpen = signal(false);
-  /** Where the editor's popover starts: level with its button, measured from the window's top. */
-  protected readonly editorTop = signal(0);
+  // The item editor, in a popover beside the column
 
-  /** While the title bar is dragged: the offset so far (saved on release); else the one saved for this side. */
-  private readonly dragOffset = signal<ColumnOffset | null>(null);
-  protected readonly columnOffset = computed<ColumnOffset>(() => this.dragOffset() ?? settings().columnOffsets[this.popupSide()] ?? { x: 0, y: 0 });
-
-  /**
-   * The title bar drags the column inside the window (column-drag.ts); the window does not move, what
-   * stands beside the column moves with it. A press on the bar's own buttons is theirs.
-   */
-  protected dragStart(event: PointerEvent): void {
-    const bar = event.currentTarget as HTMLElement;
-    if (event.button !== 0 || (event.target as Element).closest('button, a, input, select, [role="button"]')) return;
-    const column = bar.closest<HTMLElement>('.ee2-column');
-    if (!column) return;
-    event.preventDefault();
-    const start = this.columnOffset();
-    const rect = column.getBoundingClientRect();
-    const bounds = {
-      left: rect.left - start.x,
-      top: rect.top - start.y,
-      width: rect.width,
-      titleHeight: bar.getBoundingClientRect().height,
-      windowWidth: window.innerWidth,
-      windowHeight: window.innerHeight,
-    };
-    const [x0, y0] = [event.clientX, event.clientY];
-    try {
-      bar.setPointerCapture(event.pointerId);
-    } catch {
-      // a pointer the page made up (the test's drag) cannot be captured
-    }
-    const move = (e: PointerEvent) => this.dragOffset.set(dragColumn(start, e.clientX - x0, e.clientY - y0, bounds));
-    const up = () => {
-      document.removeEventListener('pointermove', move);
-      document.removeEventListener('pointerup', up);
-      const offset = this.dragOffset();
-      if (offset) this.saveOffset(offset);
-      this.dragOffset.set(null);
-    };
-    document.addEventListener('pointermove', move);
-    document.addEventListener('pointerup', up);
-  }
-
-  /** A double click on the title bar puts the column back where the popup opens it (its bottom stays as set). */
-  protected dragReset(event: MouseEvent): void {
-    if ((event.target as Element).closest('button, a, input, select, [role="button"]')) return;
-    const height = this.columnOffset().height;
-    this.saveOffset(height ? { x: 0, y: 0, height } : null);
-  }
-
-  /** The bottom edge sets how far down the column may reach (its listings scroll inside); kept with the place. */
-  protected resizeStart(event: PointerEvent): void {
-    if (event.button !== 0) return;
-    const column = (event.currentTarget as HTMLElement).closest<HTMLElement>('.ee2-column');
-    if (!column) return;
-    event.preventDefault();
-    const start = this.columnOffset();
-    const rect = column.getBoundingClientRect();
-    const y0 = event.clientY;
-    const move = (e: PointerEvent) => this.dragOffset.set({ ...start, height: resizeColumn(rect.height, e.clientY - y0, rect.top, window.innerHeight) });
-    const up = () => {
-      document.removeEventListener('pointermove', move);
-      document.removeEventListener('pointerup', up);
-      const offset = this.dragOffset();
-      if (offset) this.saveOffset(offset);
-      this.dragOffset.set(null);
-    };
-    document.addEventListener('pointermove', move);
-    document.addEventListener('pointerup', up);
-  }
-
-  /** A double click on the bottom edge lets the column reach the window's bottom again. */
-  protected resizeReset(): void {
-    const { x, y } = this.columnOffset();
-    this.saveOffset(x || y ? { x, y } : null);
-  }
-
-  private saveOffset(offset: ColumnOffset | null): void {
-    const offsets = { ...settings().columnOffsets };
-    if (offset) offsets[this.popupSide()] = offset;
-    else delete offsets[this.popupSide()];
-    updateSettings({ columnOffsets: offsets });
-  }
-
-  /** The column's height at most: the user's bottom, or 80% of the window by default; the listings scroll inside. */
-  protected readonly columnLimit = computed(() => {
-    const { y, height } = this.columnOffset();
-    // Without the user's bottom: 80% of the game's height (the owner: at full height nobody finds out it can be set).
-    const limit = height ? `min(${height}px, calc(100% - ${y}px))` : `min(${DEFAULT_COLUMN_SHARE}%, calc(100% - ${y}px))`;
-    // A tall card leaves the listings their least height (8rem) below the limit: then the column goes down past it,
-    // never past the window's bottom (the owner's screenshots, 2026-12-17: the rows ran out of the column).
-    const need = this.columnNeed();
-    return need ? `max(${limit}, min(${need}px, calc(100% - ${y}px)))` : limit;
-  });
-
-  /** The column's height the card and the listings' least height take (0 = no listings, the limit holds). */
-  private readonly columnNeed = signal(0);
-  private readonly hostElement = inject<ElementRef<HTMLElement>>(ElementRef);
-
-  /** Measures `columnNeed`: from the column's top to the listings' top, plus their least height and what is below them. */
-  private measureColumn(): void {
-    const column = this.hostElement.nativeElement.querySelector<HTMLElement>('.ee2-column');
-    const scroll = column?.querySelector<HTMLElement>('.ee2-scroll');
-    let need = 0;
-    if (column && scroll) {
-      const least = parseFloat(getComputedStyle(scroll).minHeight) || 0;
-      const top = scroll.getBoundingClientRect().top - column.getBoundingClientRect().top;
-      need = Math.ceil(top + least + 16);
-    }
-    if (Math.abs(need - this.columnNeed()) > 1) this.columnNeed.set(need);
-  }
-  protected toggleEditor(event: MouseEvent): void {
+  readonly editorOpen = signal(false);
+  /** Where its popover starts: level with its button, measured from the window's top. */
+  readonly editorTop = signal(0);
+  toggleEditor(event: MouseEvent): void {
     const button = event.currentTarget as HTMLElement;
     this.editorTop.set(Math.max(0, button.getBoundingClientRect().top - 8));
     this.editorOpen.set(!this.editorOpen());
   }
 
   /** The editor button shows the catalyst on the item (EE2 `currentCatalyst`), else a rune or an empty socket. */
-  protected readonly editorButtonIcon = computed(() =>
+  readonly editorButtonIcon = computed(() =>
     this.editorKind() === 'catalyst' ? currentCatalyst(this.checkedItem())?.icon : undefined,
   );
-  protected readonly hasSocketed = computed(() => this.checkedItem().augmentSockets?.augments.some((augment) => augment) ?? false);
+  readonly hasSocketed = computed(() => this.checkedItem().augmentSockets?.augments.some((augment) => augment) ?? false);
 
-  /** A price in divines as EE2's `ItemQuickPrice` writes it with the currency as text. */
-  protected ee2Money(div: number): string {
-    const value = usePoeninja().autoCurrency(div);
-    return `${displayRounding(value.min)} ${value.currency === 'div' ? 'div' : value.currency === 'exalted' ? 'ex' : value.currency}`;
-  }
+  /** What stands beside the column keeps clear of the card's side panel: its width, the gap and a little air. */
+  readonly sideOffset = 'calc(var(--card-side, 8rem) + 0.5rem)';
 
-  constructor() {
-    super();
-    afterEveryRender({ read: () => this.measureColumn() });
-    // The oils of an instilment have their own poe.ninja prices.
-    effect(() => {
-      const oils = (this.active()?.stats ?? []).flatMap((filter) => filter.oils ?? []);
-      if (oils.length) requestNinjaPrices(oils.map((name) => `ITEM::${name}`));
-    });
-    // A new item: filters unfolded, hidden ones not shown (EE2 `FiltersBlock`).
-    effect(() => {
-      this.item();
-      untracked(() => {
-        // The title bar's rates: asked for only when a new hour is out.
-        if (exchangeChosen()) void requestExchangePrices(ninjaLeague());
-        this.statsFolded.set(false);
-        this.showHidden.set(false);
-        this.onlineOpen.set(false);
-        this.currencyOpen.set(false);
-        this.editorOpen.set(false);
-        this.showMore.set(false);
-      });
-    });
-  }
-
-  // The search card (stage 21, "variant 1"): the item as the game's tooltip, each line its own
-  // switch, min / max in a rail beside it. Equipment only; other items keep EE2's rows below.
-
-  protected readonly isCard = computed(() => {
-    const active = this.active();
-    return !!active && !!cardProfile(active.id);
-  });
+  // The card
 
   /**
-   * Every trade check is drawn as the card (the owner: waystones, gems and the rest looked like the old
-   * layout); only the bulk exchange (currency, runes) keeps its own blocks. Equipment has the card's own
-   * searches (Auto / All mods / No mods); the other items keep EE2's presets, shown in the same row.
+   * Every trade check is drawn as the card, only the exchange (currency, runes) keeps its own blocks; with mods
+   * to search by it would be the card too.
    */
-  protected readonly cardLayout = computed(() => !!this.active() && this.activeTab() !== 'bulk');
+  readonly cardLayout = computed(() => this.activeTab() !== 'bulk' || (this.active()?.stats.length ?? 0) > 0);
 
-  protected readonly cardLines = computed(() => {
+  readonly itemLines = computed<ItemLine[]>(() => {
+    const filters = this.active()?.filters;
+    if (!filters) return [];
+    const chips: ItemLine[] = [];
+    const numeric = (key: string, filter: FilterNumeric | undefined, i18n: string) => {
+      if (filter) chips.push({ kind: 'numeric', key, name: t(i18n, ''), filter });
+    };
+    const logical = (key: string, filter: { disabled: boolean } | undefined, text: string, always = false) => {
+      if (filter) {
+        chips.push({ kind: 'logical', key, text, active: always || !filter.disabled, toggle: () => (filter.disabled = !filter.disabled) });
+      }
+    };
+    numeric('socketNumber', filters.socketNumber, 'item.gem_sockets');
+    numeric('linkedSockets', filters.linkedSockets, 'item.linked_sockets');
+    numeric('mapTier', filters.mapTier, 'item.map_tier');
+    numeric('awardedAscendancyPoints', filters.awardedAscendancyPoints, 'item.ascendancy_points');
+    numeric('areaLevel', filters.areaLevel, 'item.area_level');
+    numeric('heistWingsRevealed', filters.heistWingsRevealed, 'item.heist_wings_revealed');
+    numeric('sentinelCharge', filters.sentinelCharge, 'item.sentinel_charge');
+    numeric('itemLevel', filters.itemLevel, 'item.item_level');
+    numeric('requiresLevel', filters.requires?.level, 'item.requires_level');
+    numeric('stackSize', filters.stackSize, 'item.stock');
+    numeric('whiteSockets', filters.whiteSockets, 'item.white_sockets');
+    numeric('augmentSockets', filters.augmentSockets, 'item.augment_sockets');
+    numeric('gemLevel', filters.gemLevel, 'item.gem_level');
+    numeric('quality', filters.quality, 'item.quality');
+    if (filters.unidentifiedTier) {
+      numeric('unidentifiedTier', filters.unidentifiedTier as FilterNumeric, 'item.unidentified_tier');
+    } else {
+      logical('unidentified', filters.unidentified, t('item.unidentified'));
+    }
+    logical('veiled', filters.veiled, t('item.veiled'));
+    logical('foil', filters.foil, t('item.foil_unique'));
+    if (filters.mirrored) logical('mirrored', filters.mirrored, t(filters.mirrored.disabled ? 'item.not_mirrored' : 'item.mirrored'), true);
+    if (filters.sanctified) {
+      logical('sanctified', filters.sanctified, t(filters.sanctified.disabled ? 'item.not_sanctified' : 'item.sanctified'), true);
+    }
+    if (filters.ultimatumHint) logical('ultimatum', filters.ultimatumHint, t(`item.${filters.ultimatumHint.value.toLowerCase()}`));
+    return chips;
+  });
+
+
+  readonly lines = computed(() => {
     const active = this.active();
     return active ? cardLines(active.stats, this.checkedItem()) : { shown: [] as CardLine[], more: [] as CardLine[] };
   });
 
-  /** "Show N more": the folded pseudo totals and hidden filters. */
-  protected readonly showMore = signal(false);
-
-  /** The card's groups (properties, implicits, affixes, sums); unfolded lines go back into their own group, in the item's order. */
-  protected readonly cardSections = computed(() => {
-    const { shown, more } = this.cardLines();
-    const stats = this.active()?.stats ?? [];
-    const lines = this.showMore() ? [...shown, ...more].sort((a, b) => stats.indexOf(a.filter) - stats.indexOf(b.filter)) : shown;
-    return cardSections(lines, this.unknownMods().length > 0 || this.unrevealed() != null || this.missingFractured());
+  /** Unknown mods are listed after the filters (EE2 `UnknownModifier.vue`), except on sentinels and unique maps. */
+  readonly unknownMods = computed(() => {
+    const item = this.item();
+    if (item.category === ItemCategory.Sentinel || (item.category === ItemCategory.Map && item.rarity === ItemRarity.Unique)) return [];
+    return item.unknownModifiers;
   });
 
-  /** The header's rarity colour (and, in the game look, its tooltip art). */
-  protected readonly rarityKey = computed(() => (this.item().rarity ?? 'Normal').toLowerCase());
-
-  /** Item level, sockets, quality…: a line each, their numbers in the rail. */
-  protected readonly cardNumeric = computed(() => this.ee2Chips().filter((chip) => chip.kind === 'numeric'));
-
-  /** Mirrored, sanctified, unidentified…: a line each that switches. */
-  protected readonly cardLogical = computed(() =>
-    this.ee2Chips().filter((chip) => chip.kind === 'logical' && chip.key !== 'stats' && chip.toggle),
-  );
-
-  /** The column's width: the theme's (the card needs its rail beside it). */
-  protected readonly columnWidth = computed(() => themeById(settings().theme).priceCheckSize?.width ?? 600);
-
-  protected lineParts(filter: StatFilter): TextPart[] {
-    return this.parts(this.filterText(filter), filter.roll?.value);
-  }
-  /** What stands beside the column (the editor, related items) keeps clear of the card's side panel: its width, the gap and a little air. */
-  protected readonly sideOffset = 'calc(var(--card-side, 8rem) + 0.5rem)';
-
-  /** A line that is off and has no value to search (a fixed roll, a mod without a number) shows no empty min / max. */
-  protected rollShown(stat: StatFilter): boolean {
-    const has = (value: number | '' | undefined) => value !== '' && value != null;
-    return !stat.disabled || has(this.rollValue(stat, 'min')) || has(this.rollValue(stat, 'max'));
-  }
-
-  /** The rarity line: between this item's own rarity (a unique stays a unique: not unique) and any. */
-  protected toggleRarity(choice: string): void {
-    const own = this.rarityKey();
-    const mine = own === 'normal' || own === 'magic' || own === 'rare' ? own : 'nonunique';
-    this.setRarityValue(choice === 'any' ? mine : 'any');
-  }
-
-  protected rarityLabel(choice: string): string {
-    return this.rarityChoices.find((option) => option.value === choice)?.label ?? choice;
-  }
-
-  /** The search card's related items block: one list, the item's versions first, then the items around it. */
-  protected readonly relatedEntries = computed(() => {
-    const group = this.related();
-    return !group || 'error' in group ? [] : [...group.related, ...group.items];
+  /** The unrevealed desecrated mods, searched as one filter: a row of its own after the stats. */
+  readonly unrevealed = computed(() => {
+    this.active();
+    return this.statView().groups.find((group) => group.unrevealed)?.unrevealed ?? null;
   });
 
-  /** The two columns of related items, as EE2 has them: the item's own versions, and the items around it (one source). */
-  protected readonly relatedColumns = computed(() => {
-    const group = this.related();
-    return !group || 'error' in group ? [] : [group.related, group.items].filter((column) => column.length);
+  /** EE2 `showMissingFracturedWarning`: a fractured item on "Base item" without a fractured mod. */
+  readonly missingFractured = computed(() => {
+    const item = this.item();
+    return (
+      !!item.isFractured &&
+      (this.presets()?.active === 'filters.preset_base_item' || cardProfile(this.presets()?.active ?? '') === 'base') &&
+      !item.statsByType.some((calc) => calc.type === ModifierType.Fractured)
+    );
   });
+
+  override readonly keepsExplicit = computed(() => this.unknownMods().length > 0 || this.unrevealed() != null || this.missingFractured());
+  override emptyNote(): string {
+    return t('filters.empty');
+  }
+
+  readonly searchState = this.cardState;
+  readonly searchFellBack = this.exactFellBack;
+  /** EE2's own presets; our extra "Mods" is not offered. */
+  private readonly offered = computed(() => (this.presets()?.presets ?? []).filter((preset) => preset.id !== MODS_PRESET_ID));
+  readonly presetTabs = computed(() => this.offered().map(({ id }) => ({ id, label: this.presetLabel(id) })));
+  readonly cardActions = computed(() => {
+    const find = (profile: string) => this.offered().find((preset) => cardProfile(preset.id) === profile)?.id ?? null;
+    return { all: find('exact'), none: find('base') };
+  });
+
+  rarityText(choice: RarityChoice): string {
+    if (choice === 'any' || choice === this.rarityKey()) return this.view().rarity;
+    return tr(this.rarityChoices.find((option) => option.value === choice)?.label ?? choice);
+  }
+
+  corruptedLabel(state: CorruptedState): string {
+    return tr(state === 'only' ? 'Corrupted' : state === 'not' ? 'Not corrupted' : 'Corrupted or not');
+  }
+
+  filterText(filter: StatFilter): string {
+    // "Adds 15 to 19 Physical Damage" as the item has it, not both numbers as the filter's one average.
+    const own = ownLine(filter, this.item().rawText);
+    if (own) return own;
+    return INTERNAL_TRADE_IDS.includes(filter.tradeId[0]) ? t(filter.tradeId[0], '#', '#') : filter.text;
+  }
+
+  lineParts(filter: StatFilter): TextPart[] {
+    return modTextParts(this.filterText(filter), filter.roll?.value);
+  }
+
+  lineTitle(filter: StatFilter): string {
+    return this.filterText(filter);
+  }
+
+  override holderTitle(filter: StatFilter): string {
+    return this.holderName(filter) ?? '';
+  }
 
   /**
    * What the tooltip on a line's tier says: the mod's name and tier, the range each of its values rolls
    * in, and how the pick scored it (rank-mods.ts `scoreBreakdown`; none for what the pick does not rank).
    */
-  protected modDetail(stat: StatFilter): ModDetail | null {
+  modDetail(stat: StatFilter): ModDetail | null {
     const mod = stat.sources[0]?.modifier;
     if (!mod || (mod.info.tier == null && !mod.info.name)) return null;
     const kind = mod.info.generation === 'prefix' ? 'Prefix' : mod.info.generation === 'suffix' ? 'Suffix' : null;
@@ -414,344 +276,29 @@ export class Ee2PriceCheck extends PriceCheckPanel {
       },
     };
   }
-  /** A long name (a magic item's prefix and suffix) gets smaller to stay on one line of the name plate. */
-  protected readonly nameSize = computed(() => {
-    const length = this.view().name.length;
-    return length <= 22 ? null : `${Math.max(0.72, (1.3 * 22) / length).toFixed(2)}rem`;
-  });
-
-  /** The card's one-off actions: the id of its Exact (every mod) or Base (no mod) search, when the item has it. */
-  protected cardAction(profile: 'exact' | 'base'): string | null {
-    return this.ee2Presets().find((preset) => cardProfile(preset.id) === profile)?.id ?? null;
-  }
-
-  /** The card's corrupted line: a click goes not corrupted → corrupted → either → not corrupted. */
-  protected cycleCorrupted(): void {
-    const state = this.corrupted();
-    if (!state) return;
-    this.setCorruptedState(state === 'not' ? 'only' : state === 'only' ? 'any' : 'not');
-  }
-
-  protected setRarityValue(value: string): void {
-    this.setRarity(value as Parameters<PriceCheckPanel['setRarity']>[0]);
-  }
-
-  // Name bar (EE2 `FilterName.vue`)
-
-  protected readonly nameLabel = computed(() => {
-    const filters = this.active()?.filters;
-    if (!filters) return this.item().info.name;
-    const search = filters.searchRelaxed && !filters.searchRelaxed.disabled ? filters.searchRelaxed : filters.searchExact;
-    if (search.name) return search.name;
-    if (search.baseType) return search.baseType;
-    if (search.category) {
-      const tradeId = CATEGORY_TO_TRADE_ID.get(search.category);
-      if (tradeId) return t('item_category.prop', t(`item_category.${tradeId.replace('.', '_')}`));
-    }
-    return '???';
-  });
-
-  /** The name is framed when the search is narrowed from the category to it (EE2 `showAsActive`). */
-  protected readonly nameExact = computed(() => this.active()?.filters.searchRelaxed?.disabled === true);
-
-  protected toggleNameAccuracy(): void {
-    const relaxed = this.active()?.filters.searchRelaxed;
-    if (relaxed) this.setBase(!relaxed.disabled);
-  }
-
-  /**
-   * EE2 has two states, Corrupted / Not Corrupted: the filter's value, flipped by a click (an
-   * "only corrupted" search stays one). Ours: any / not / only corrupted (the same filter object).
-   */
-  protected readonly isCorrupted = computed(() => this.corrupted() !== 'not');
-
-  protected toggleCorrupted(): void {
-    const corrupted = this.active()?.filters.corrupted;
-    if (!corrupted) return;
-    corrupted.value = !corrupted.value;
-    this.markChanged();
-  }
-
-  // poe.ninja line (EE2 `PriceTrend.vue` + `ItemQuickPrice.vue`)
-
-  protected toQuick(min: number, max: number, currency: string, fraction: boolean): QuickPrice {
-    const a = displayRounding(min, fraction);
-    const b = displayRounding(max, fraction);
-    return { min: a, max: a === b ? null : b, div: currency === 'div', currency };
-  }
-
-  /**
-   * EE2 shows poe.ninja's price in its core currency (exalted, the Exalted Orb itself too) or in
-   * divines from about one up; the Divine Orb always in exalted (EE2 `PriceTrend.vue`).
-   */
-  protected readonly ninjaQuick = computed(() => {
-    const div = this.ninja()?.price?.primaryValue;
-    if (div == null || !currencyRates.rates()) return null;
-    const value = usePoeninja().autoCurrency(div, this.item().info.refName === 'Divine Orb');
-    return this.toQuick(value.min, value.max, value.currency, this.active()?.filters.stackSize != null);
-  });
-
-  /** The currency icon after "N ×" (EE2: divine, chaos or its core currency, exalted). */
-  protected quickIcon(price: QuickPrice): string {
-    return price.currency === 'div' ? 'divine' : price.currency;
-  }
-
-  /** No poe.ninja line: EE2 still shows "icon → ?" for items that are not crafting bases. */
-  protected readonly ninjaUnknown = computed(() => this.ninja() != null && !this.ninjaQuick() && !this.ninjaLoading() && !this.item().info.craftable);
-
-  /** EE2 sizes the item picture by its inventory cells: 2 tall, 2 wide or 1×1. */
-  protected readonly itemImgSize = computed(() => {
-    const info = this.item().info;
-    const base = info.unique ? (ITEM_BY_REF('ITEM', info.unique.base)?.[0] ?? info) : info;
-    const w = base.w ?? 1;
-    const h = base.h ?? 1;
-    return h > 1 ? 'w-8 h-10 -my-1' : w > 1 ? 'w-12 h-8' : 'w-8 h-8';
-  });
-
-  /** The item picture, or EE2's "not found" picture. */
-  protected readonly itemImg = computed(() => this.item().info.icon || '404');
-
-  /**
-   * Arrows and the sparkline. The number is ours (the week's change), the look EE2's: ⌃⌃ green
-   * when up, ⌄⌄ red when down, ± when flat.
-   */
-  protected readonly trendView = computed(() => {
-    const trend = this.ninja()?.trend;
-    if (!trend) return null;
-    const rounded = Math.round(Math.abs(trend.change));
-    const forecast = rounded === 0 ? 'const' : trend.change > 0 ? 'up' : 'down';
-    return { forecast, text: `${rounded} %`, path: this.trendPaths(trend.graph) };
-  });
-
-  /** EE2's 3 × 2 rem area chart: smooth line, gray-700 fill below, a little air above and below. */
-  private trendPaths(graph: Array<number | null>): { line: string; area: string } {
-    const points = graph.filter((p): p is number => p != null);
-    if (!points.length) return { line: '', area: '' };
-    const mean = points.reduce((a, b) => a + b, 0) / points.length;
-    const spread = Math.sqrt(points.map((x) => (x - mean) ** 2).reduce((a, b) => a + b, 0) / Math.max(1, points.length - 1));
-    const lo = Math.min(...points) - (spread || 1);
-    const hi = Math.max(...points) + (spread || 1);
-    const W = 48;
-    const H = 32;
-    const xy = points.map((p, i) => [points.length > 1 ? (i / (points.length - 1)) * W : 0, H - ((p - lo) / (hi - lo)) * H]);
-    const r = (n: number) => Math.round(n * 10) / 10;
-    let line = `M${r(xy[0][0])},${r(xy[0][1])}`;
-    for (let i = 1; i < xy.length; i++) {
-      // Catmull-Rom → Bézier: the "smooth" curve of ApexCharts.
-      const p0 = xy[Math.max(0, i - 2)];
-      const p1 = xy[i - 1];
-      const p2 = xy[i];
-      const p3 = xy[Math.min(xy.length - 1, i + 1)];
-      const c1 = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6];
-      const c2 = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
-      line += ` C${r(c1[0])},${r(c1[1])} ${r(c2[0])},${r(c2[1])} ${r(p2[0])},${r(p2[1])}`;
-    }
-    return { line, area: `${line} L${W},${H} L0,${H} Z` };
-  }
-
-  protected openNinja(): void {
-    const url = this.ninja()?.url;
-    if (url) void openUrl(url);
-  }
-
-  // Chips (EE2 `FiltersBlock.vue`, in its order)
-
-  protected readonly ee2Chips = computed<Chip[]>(() => {
-    const filters = this.active()?.filters;
-    if (!filters) return [];
-    const chips: Chip[] = [];
-    const numeric = (key: string, filter: FilterNumeric | undefined, i18n: string) => {
-      if (filter) chips.push({ kind: 'numeric', key, name: t(i18n, ''), filter });
-    };
-    const readonly = (key: string, text: string) => chips.push({ kind: 'logical', key, text, active: true });
-    const logical = (key: string, filter: { disabled: boolean } | undefined, text: string, always = false) => {
-      if (filter) {
-        chips.push({ kind: 'logical', key, text, active: always || !filter.disabled, toggle: () => (filter.disabled = !filter.disabled) });
-      }
-    };
-    numeric('socketNumber', filters.socketNumber, 'item.gem_sockets');
-    numeric('linkedSockets', filters.linkedSockets, 'item.linked_sockets');
-    numeric('mapTier', filters.mapTier, 'item.map_tier');
-    numeric('awardedAscendancyPoints', filters.awardedAscendancyPoints, 'item.ascendancy_points');
-    numeric('areaLevel', filters.areaLevel, 'item.area_level');
-    numeric('heistWingsRevealed', filters.heistWingsRevealed, 'item.heist_wings_revealed');
-    numeric('sentinelCharge', filters.sentinelCharge, 'item.sentinel_charge');
-    if (filters.mapBlighted) readonly('blighted', t(filters.mapBlighted.value));
-    // The search card has its own rarity choice beside the chips.
-    const card = !!this.cardRarity();
-    if (!card && filters.rarity?.value === 'magic') readonly('magic', t('Magic'));
-    if (!card && filters.rarity?.value === 'normal') readonly('normal', tr('Normal'));
-    if (filters.discriminator?.value) readonly('discriminator', filters.discriminator.value);
-    numeric('itemLevel', filters.itemLevel, 'item.item_level');
-    numeric('requiresLevel', filters.requires?.level, 'item.requires_level');
-    numeric('stackSize', filters.stackSize, 'item.stock');
-    numeric('whiteSockets', filters.whiteSockets, 'item.white_sockets');
-    numeric('augmentSockets', filters.augmentSockets, 'item.augment_sockets');
-    numeric('gemLevel', filters.gemLevel, 'item.gem_level');
-    numeric('quality', filters.quality, 'item.quality');
-    if (filters.unidentifiedTier) {
-      numeric('unidentifiedTier', filters.unidentifiedTier as FilterNumeric, 'item.unidentified_tier');
-    } else {
-      logical('unidentified', filters.unidentified, t('item.unidentified'));
-    }
-    logical('veiled', filters.veiled, t('item.veiled'));
-    logical('foil', filters.foil, t('item.foil_unique'));
-    if (filters.mirrored) logical('mirrored', filters.mirrored, t(filters.mirrored.disabled ? 'item.not_mirrored' : 'item.mirrored'), true);
-    if (filters.sanctified) {
-      logical('sanctified', filters.sanctified, t(filters.sanctified.disabled ? 'item.not_sanctified' : 'item.sanctified'), true);
-    }
-    if (filters.ultimatumHint) logical('ultimatum', filters.ultimatumHint, t(`item.${filters.ultimatumHint.value.toLowerCase()}`));
-    if (this.hasStats()) {
-      const on = this.counts().on;
-      chips.push({
-        kind: 'logical',
-        key: 'stats',
-        text: on > 0 ? t('filters.selected_some', on, this.counts().all) : t('filters.selected_none'),
-        active: on > 0,
-        toggle: () => this.statsFolded.update((folded) => !folded),
-        collapse: this.statsFolded(),
-      });
-    }
-    return chips;
-  });
-
-  protected clickChip(chip: Chip): void {
-    if (chip.kind !== 'logical' || !chip.toggle) return;
-    chip.toggle();
-    if (chip.key !== 'stats') this.markChanged();
-  }
-
-  protected toggleNumeric(filter: FilterNumeric): void {
-    filter.disabled = !filter.disabled;
-    this.markChanged();
-  }
-
-  /** The chip field grows with its number, like EE2's (`1.2 + digits` ch). */
-  protected chipInputWidth(value: number | '' | undefined): string {
-    return `${1.2 + Math.max(String(value ?? '').length, 2)}ch`;
-  }
-
-  // Stat filters
-
-  /** Unknown mods are listed after the filters (EE2 `UnknownModifier.vue`), except on sentinels and unique maps. */
-  protected readonly unknownMods = computed(() => {
-    const item = this.item();
-    if (item.category === ItemCategory.Sentinel || (item.category === ItemCategory.Map && item.rarity === ItemRarity.Unique)) return [];
-    return item.unknownModifiers;
-  });
-
-  protected readonly hasStats = computed(
-    () =>
-      (this.active()?.stats.length ?? 0) > 0 ||
-      (this.unknownMods().length > 0 && this.item().rarity === ItemRarity.Unique) ||
-      this.ee2Presets().length > 1,
-  );
-
-  /** Hidden on: only the hidden filters; off: only the others (EE2 `filteredStats`). */
-  protected readonly ee2Stats = computed(() => (this.active()?.stats ?? []).filter((filter) => (filter.hidden != null) === this.showHidden()));
-
-  protected readonly anyHidden = computed(() => (this.active()?.stats ?? []).some((filter) => filter.hidden != null));
-
-  /** "Hidden", or "Explicit" for maps and waystones (EE2 `hiddenLabel`). */
-  protected readonly hiddenLabel = computed(() => {
-    const category = this.item().category;
-    return category === ItemCategory.Map || category === ItemCategory.Waystone ? 'filters.hidden_explicit_toggle' : 'filters.hidden_toggle';
-  });
-
-  /** The unrevealed desecrated mods, searched as one filter: a row of its own after the stats. */
-  protected readonly unrevealed = computed(() => {
-    this.active();
-    return this.showHidden() ? null : (this.statView().groups.find((group) => group.unrevealed)?.unrevealed ?? null);
-  });
-
-  /** EE2 `showMissingFracturedWarning`: a fractured item on "Base item" without a fractured mod. */
-  protected readonly missingFractured = computed(() => {
-    const item = this.item();
-    return (
-      !!item.isFractured &&
-      (this.presets()?.active === 'filters.preset_base_item' || cardProfile(this.presets()?.active ?? '') === 'base') &&
-      !item.statsByType.some((calc) => calc.type === ModifierType.Fractured)
-    );
-  });
-
-  /** Pseudo / Base item like EE2; our extra "Mods" preset is not offered in this theme. */
-  protected readonly ee2Presets = computed(() => (this.presets()?.presets ?? []).filter((preset) => preset.id !== MODS_PRESET_ID));
-
-  protected filterText(filter: StatFilter): string {
-    // "Adds 15 to 19 Physical Damage" as the item has it, not both numbers as the filter's one average.
-    const own = ownLine(filter, this.item().rawText);
-    if (own) return own;
-    return INTERNAL_TRADE_IDS.includes(filter.tradeId[0]) ? t(filter.tradeId[0], '#', '#') : filter.text;
-  }
-
-  /** EE2 `showShortText`: "Grants Skill: Level 20 Fireball" shows as "Level 20 Fireball" until hovered. */
-  protected shortText(text: string): string {
-    return _$.GRANTS_SKILL && text.startsWith(_$.GRANTS_SKILL) ? text.slice(_$.GRANTS_SKILL.length) : text;
-  }
-
-  protected parts(text: string, roll?: number): TextPart[] {
-    return modTextParts(text, roll);
-  }
-
   /** "Q 20%" next to the defences and DPS of an item that can still take quality. */
-  protected q20(filter: StatFilter): string | null {
+  q20(filter: StatFilter): { text: string; title: string } | null {
     const ids = ['item.armour', 'item.evasion_rating', 'item.energy_shield', 'item.total_dps', 'item.physical_dps'];
-    return ids.includes(filter.tradeId[0]) && itemIsModifiable(this.item()) ? t('item.prop_quality', Math.max(20, this.item().quality || 0)) : null;
-  }
-
-  /** EE2 `showTag`: the kind of the stat, not for properties, the empty-mod filter and plain unique mods. */
-  protected tagOf(filter: StatFilter): { cls: string; text: string } | null {
-    const item = this.item();
-    const show =
-      filter.tag !== FilterTag.Property &&
-      filter.tradeId[0] !== 'item.has_empty_modifier' &&
-      !['Chronicle of Atzoatl', 'Mirrored Tablet', 'Filled Coffin'].includes(item.info.refName) &&
-      !(item.rarity === ItemRarity.Unique && (filter.tag === FilterTag.Explicit || filter.tag === FilterTag.Pseudo));
-    if (!show) return null;
-    const count = filter.sources.length > 1 ? ` x ${filter.sources.length}` : '';
-    return { cls: `ee2-tag-${filter.tag}`, text: t(`filters.tag_${filter.tag.replace('-', '_')}`) + count };
-  }
-
-  /**
-   * Our "search as fractured" switch is EE2's own tag: on a mod the trade site knows both ways, a
-   * click on its "explicit" / "fractured" tag switches between them.
-   */
-  protected fracturedHint(filter: StatFilter): string {
-    return this.fracturedState(filter) === 'on'
-      ? tr('Searched as a fractured mod: click to search it as a regular one')
-      : tr('Click to search it as a fractured mod');
-  }
-
-  /** Tier badges (EE2 `FilterModifierTiers.vue`; "tier 3+" only with "Always show tier", off by default). */
-  protected tiers(filter: StatFilter): Array<{ cls: string; tier: number }> {
-    const category = this.item().category;
-    if (category === ItemCategory.Map || category === ItemCategory.Tablet) return [];
-    const out: Array<{ cls: string; tier: number }> = [];
-    const plainTags: string[] = [FilterTag.Explicit, FilterTag.Desecrated, FilterTag.Fractured, FilterTag.Crafted, FilterTag.Pseudo, FilterTag.Property];
-    const jewel = [ItemCategory.Jewel, ItemCategory.ClusterJewel, ItemCategory.MemoryLine].includes(category!);
-    for (const source of filter.sources) {
-      const tier = source.modifier.info.tier;
-      if (!tier) continue;
-      if (plainTags.includes(filter.tag) && !jewel) {
-        if (tier === 1) out.push({ cls: 'ee2-tier-1', tier });
-        else if (tier === 2) out.push({ cls: 'ee2-tier-2', tier });
-      } else if (tier >= 2) {
-        out.push({ cls: 'ee2-not-tier-1', tier });
-      }
-    }
-    return out.sort((a, b) => a.tier - b.tier);
+    if (!ids.includes(filter.tradeId[0]) || !itemIsModifiable(this.item())) return null;
+    return { text: 'Q20', title: t('item.prop_quality', Math.max(20, this.item().quality || 0)) };
   }
 
   private readonly emptyAffixKeys = ['item.has_empty_affix', 'item.has_empty_prefix', 'item.has_empty_suffix'];
 
   /** Any / Prefix / Suffix, those the item has room for (EE2 `FilterModifierItemHasEmpty.vue`). */
-  protected emptyAffixChoices(filter: StatFilter): Array<{ value: number; key: string }> {
+  lineOptions(filter: StatFilter): Array<{ value: number; text: string; on: boolean }> | null {
+    const chosen = this.emptyAffix(filter);
+    if (chosen == null) return null;
     const info = filter.additionalInfo?.emptyModifierInfo as Record<number, number> | undefined;
-    return this.emptyAffixKeys.map((key, value) => ({ value, key })).filter((option) => !info || info[option.value]);
+    return this.emptyAffixKeys.map((key, value) => ({ value, text: t(key), on: chosen === value })).filter((option) => !info || info[option.value]);
+  }
+
+  pickLineOption(filter: StatFilter, value: number): void {
+    this.setEmptyAffix(filter, value);
   }
 
   /** "Elemental DPS": Any / Fire / Cold / Lightning (EE2 `FilterModifierItemIsElemental.vue`). */
-  protected elementalOptions(filter: StatFilter): Array<{ value: ItemIsElementalModifier; key: string; tag: string; selected: boolean }> {
+  elementalOptions(filter: StatFilter): Array<{ value: ItemIsElementalModifier; key: string; tag: string; selected: boolean }> {
     const info = filter.additionalInfo?.elementalInfo;
     if (filter.tradeId[0] !== 'item.elemental_dps' || !info || !filter.option) return [];
     const all = [
@@ -765,7 +312,7 @@ export class Ee2PriceCheck extends PriceCheckPanel {
       .filter((option) => option.key in info);
   }
 
-  protected selectElemental(filter: StatFilter, value: ItemIsElementalModifier, onlyType = false): void {
+  selectElemental(filter: StatFilter, value: ItemIsElementalModifier, onlyType = false): void {
     filter.option!.value = value;
     filter.disabled = false;
     const roll = filter.additionalInfo?.elementalInfo?.[INTERNAL_TRADE_IDS[12 + value]];
@@ -780,42 +327,11 @@ export class Ee2PriceCheck extends PriceCheckPanel {
     this.markChanged();
   }
 
-  /** Mods on: the mods behind the filter under it while hovered (EE2 `showSourceInfo`). */
-  protected showSourceInfo(filter: StatFilter): boolean {
-    if (!this.showSources() || !filter.sources.length) return false;
-    if (filter.option != null && filter.tradeId[0] !== 'item.elemental_dps') return false;
-    const first = filter.sources[0].modifier.info;
-    return filter.tag === FilterTag.Pseudo || filter.sources.length >= 2 || first.name != null || first.tier != null || first.rank != null;
-  }
-
-  /** One mod behind a filter (EE2 `SourceInfo.vue`): `Explicit "Rapturous" (Tier: 2)` and its lines. */
-  protected sourceInfo(filter: StatFilter, source: StatFilter['sources'][number]) {
-    const { info } = source.modifier;
-    let title = t(`item.mod_${info.type}`);
-    if (info.name != null) title += ` "${info.name}"`;
-    if (info.tier != null) title += ` (${t('item.mod_tier', info.tier)})`;
-    if (info.rank != null) title += ` (${t('item.mod_rank', info.rank)})`;
-
-    let contribution = source.contributes?.value;
-    if (contribution != null && filter.roll) {
-      contribution = roundRoll(contribution * (filter.roll.isNegated ? -1 : 1), filter.roll.dp);
-    }
-    const lines = source.modifier.stats.map((parsed) => {
-      if (parsed.stat.ref !== source.stat.stat.ref) {
-        return { parts: modTextParts(parsed.translation.string, undefined), contributes: false, contribution: undefined };
-      }
-      const applied = applyIncr(info, parsed) ?? parsed;
-      const roll = applied.roll ? roundRoll(applied.roll.value * (applied.translation.negate ? -1 : 1), applied.roll.dp) : undefined;
-      return { parts: modTextParts(applied.translation.string, roll), contributes: true, contribution };
-    });
-    return { title, lines };
-  }
-
   /**
    * The oils of an instilment ("Allocates Cooked") and what they cost together (EE2
    * `FilterModifierAnointment.vue`); "?" while poe.ninja has no price for one of them.
    */
-  protected anointment(filter: StatFilter): { oils: Array<{ icon: string; name: string }>; price: QuickPrice | null } | null {
+  anointment(filter: StatFilter): { oils: Array<{ icon: string; name: string }>; price: QuickPrice | null } | null {
     if (!filter.oils) return null;
     const oils = filter.oils.map((name) => ITEM_BY_REF('ITEM', name)?.[0]);
     if (oils.some((oil) => !oil)) return null;
@@ -831,198 +347,52 @@ export class Ee2PriceCheck extends PriceCheckPanel {
     const value = div != null && currencyRates.rates() ? usePoeninja().autoCurrency(div) : null;
     return {
       oils: oils.map((oil) => ({ icon: oil!.icon, name: oil!.name })),
-      price: value ? this.toQuick(value.min, value.max, value.currency, false) : null,
+      price: value ? this.quick(value.min, value.max, value.currency, false) : null,
     };
   }
 
-  // Roll slider (EE2 `StatRollSlider.vue`)
+  // Prices, in divines
 
-  protected slider(filter: StatFilter) {
-    const roll = filter.roll!;
-    const bounds = roll.bounds!;
-    const span = bounds.max - bounds.min || 1;
-    const min = roll.min;
-    const max = roll.max;
-    const tick = ((roll.value - bounds.min) / span) * 100;
-    if (typeof min === 'number' && typeof max !== 'number') {
-      return { mode: 'min', left: ((min - bounds.min) / span) * 100, right: 0, minIn: false, maxIn: true, tick };
-    }
-    if (typeof min !== 'number' && typeof max === 'number') {
-      return { mode: 'max', left: 0, right: ((bounds.max - max) / span) * 100, minIn: true, maxIn: false, tick };
-    }
-    if (typeof min === 'number' && typeof max === 'number' && min <= max) {
-      return {
-        mode: 'range',
-        left: ((min - bounds.min) / span) * 100,
-        right: ((bounds.max - max) / span) * 100,
-        minIn: min <= bounds.min,
-        maxIn: max >= bounds.max,
-        tick,
-      };
-    }
-    return { mode: 'none', left: 0, right: 0, minIn: false, maxIn: false, tick };
+  private quick(min: number, max: number, currency: string, fraction: boolean): QuickPrice {
+    const a = displayRounding(min, fraction);
+    const b = displayRounding(max, fraction);
+    return { min: a, max: a === b ? null : b, div: currency === 'div', currency };
   }
 
-  /** Dragging on the slider moves the min (or the max, when only that is set). */
-  protected slide(event: MouseEvent, filter: StatFilter, track: HTMLElement): void {
-    const mode = this.slider(filter).mode;
-    if (mode !== 'min' && mode !== 'max') return;
-    event.preventDefault();
-    const roll = filter.roll!;
-    const bounds = roll.bounds!;
-    const move = (e: MouseEvent) => {
-      const rect = track.getBoundingClientRect();
-      const k = Math.max(0, Math.min((e.clientX - rect.x) / rect.width, 1));
-      const value = (bounds.max - bounds.min) * k + bounds.min;
-      if (mode === 'min') this.setRoll(filter, 'min', percentRoll(value, -0, Math.floor, roll.dp));
-      else this.setRoll(filter, 'max', percentRoll(value, +0, Math.ceil, roll.dp));
+  /**
+   * EE2 shows poe.ninja's price in its core currency (exalted, the Exalted Orb itself too) or in
+   * divines from about one up; the Divine Orb always in exalted (EE2 `PriceTrend.vue`).
+   */
+  readonly ninjaQuick = computed(() => {
+    const div = this.ninja()?.price?.primaryValue;
+    if (div == null || !currencyRates.rates()) return null;
+    const value = usePoeninja().autoCurrency(div, this.item().info.refName === 'Divine Orb');
+    return this.quick(value.min, value.max, value.currency, this.active()?.filters.stackSize != null);
+  });
+
+  /** No poe.ninja line: EE2 still shows "?" for items that are not crafting bases. */
+  readonly ninjaUnknown = computed(() => this.ninja() != null && !this.ninjaQuick() && !this.ninjaLoading() && !this.item().info.craftable);
+
+  /** The item's own versions, and the items around it. */
+  readonly relatedColumns = computed(() => {
+    const group = this.related();
+    const rates = currencyRates.rates();
+    const price = (div: number | undefined) => {
+      if (div == null || !rates) return null;
+      const value = autoCurrency(div, rates);
+      return this.quick(value.min, value.max, value.currency, true);
     };
-    const stop = () => {
-      document.removeEventListener('mousemove', move);
-      document.removeEventListener('mouseup', stop);
-    };
-    move(event);
-    document.addEventListener('mousemove', move);
-    document.addEventListener('mouseup', stop);
-  }
-
-  // Results
-
-  /** After Search (and until a filter changes) the listings take the place of the Search button. */
-  protected readonly showResults = computed(() => !this.stale() || this.isSearching());
-
-  /** Always 20 rows once the search answered; empty ones keep the stripes (EE2 `groupedResults`). */
-  protected readonly ee2Rows = computed(() => {
-    const rows: Array<ReturnType<typeof this.search.rows>[number] | null> = this.search.searchResult() ? [...this.search.rows()] : [];
-    while (rows.length < TABLE_ROWS) rows.push(null);
-    return rows;
+    const columns = !group || 'error' in group ? [] : [group.related, group.items];
+    return columns.filter((column) => column.length).map((column) => column.map((entry) => ({ ...entry, price: price(entry.div) })));
   });
 
-  protected readonly isGem = computed(() => GEM.has(this.item().category!));
-  protected readonly grantsSkill = computed(() => GRANTS_REAL_SKILL.has(this.item().category!));
-  protected readonly isUncutGem = computed(() => this.item().category === ItemCategory.UncutGem);
-  protected readonly showQuality = computed(() => {
-    const quality = this.active()?.filters.quality;
-    return (quality != null && !quality.disabled) || this.isGem();
-  });
-
-  /** "1 regal (0.1 ex)": the core currency's worth next to other currencies (EE2 `TradeItem.vue`). */
-  protected listingPrice(row: ReturnType<typeof this.search.rows>[number]): string {
-    const normalized =
-      row.normalizedPriceCurrency && row.priceCurrency !== row.normalizedPriceCurrency.id && row.priceCurrency !== 'divine' && row.normalizedPrice
-        ? ` (${row.normalizedPrice} ${row.normalizedPriceCurrency.abbrev})`
-        : '';
-    return `${row.priceAmount} ${row.priceCurrency}${normalized}`;
+  /** A price in divines as EE2's `ItemQuickPrice` writes it with the currency as text. */
+  money(div: number): string {
+    const value = usePoeninja().autoCurrency(div);
+    return `${displayRounding(value.min)} ${value.currency === 'div' ? 'div' : value.currency === 'exalted' ? 'ex' : value.currency}`;
   }
 
-  protected readonly likelyPriceFixed = computed(() => isLikelyPriceFixed(this.search.groupedResults()));
-
-  /** "Filter by Exalt/Divine": EE2 sets the currency to exalted or divine and searches again. */
-  protected filterExaltDivine(): void {
-    this.setCurrency('exalted_divine');
-  }
-
-  /** Bulk: EE2's three currencies; one we do not search with (the item itself) stays "?". */
-  protected readonly bulkCurrencies = BULK_CURRENCIES;
-
-  protected bulkCanSelect(have: BulkHave): boolean {
-    return this.bulk.haves().includes(have);
-  }
-
-  /** Bulk: at least 8 rows (EE2 `selectedResults`); bait offers are left out silently, as EE2 shows none. */
-  protected readonly ee2BulkRows = computed(() => {
-    const rows: Array<ReturnType<typeof this.bulkPriced>[number] | null> = this.bulk.current()
-      ? shownOffers(this.bulkPriced(), this.hideBait())
-      : [];
-    while (rows.length < BULK_TABLE_ROWS) rows.push(null);
-    return rows;
-  });
-
-  protected readonly floor = Math.floor;
-
-  protected bulkNumber(value: number, digits: number): number {
-    return Number(value.toFixed(digits));
-  }
-
-  /** "⟲ Instant" / "Online" / "Offline" (EE2 `OnlineFilter.vue`). */
-  protected readonly onlineLabel = computed(() => {
-    const type = this.active()?.filters.trade.listingType;
-    return type === 'securable' ? tr('Instant') : type === 'any' ? tr('Offline') : tr('Online');
-  });
-
-  /** Orange when the listings are narrowed by time (the currency has its own button, `currencyWarning`). */
-  protected readonly onlineWarning = computed(() => {
-    const trade = this.active()?.filters.trade;
-    return Boolean(trade && trade.listed && ['1day', '3days', '1week'].includes(trade.listed));
-  });
-
-  /** The currency button: the chosen currencies' icons; null for any currency ("≈" and the site's equivalent). */
-  protected readonly currencyIcons = computed(() => {
-    const currency = this.active()?.filters.trade.currency ?? null;
-    return currency == null ? null : currency === 'exalted_divine' ? ['exalted', 'divine'] : [currency];
-  });
-
-  protected readonly anyCurrencyEquivalent = ANY_CURRENCY_EQUIVALENT;
-
-  /** The currency button's tooltip: "Buyout currency: Divine Orb". */
-  protected readonly currencyTitle = computed(() => {
-    const currency = this.active()?.filters.trade.currency ?? null;
-    const option = this.currencyOptions.find((o) => o.value === currency);
-    return `${tr('Buyout currency')}: ${option ? tr(option.label) : currency}`;
-  });
-
-  protected toggleOnline(): void {
-    this.currencyOpen.set(false);
-    this.onlineOpen.update((open) => !open);
-  }
-
-  protected toggleCurrency(): void {
-    this.onlineOpen.set(false);
-    this.currencyOpen.update((open) => !open);
-  }
-
-  protected readonly tradeListingTypes: Array<{ value: ItemFilters['trade']['listingType']; label: string; ee2Key?: string }> = [
-    { value: 'available', label: 'Instant or Online' },
-    { value: 'securable', label: 'Instant' },
-    { value: 'online', label: 'Online' },
-    { value: 'any', label: '', ee2Key: 'online_filter.offline_toggle' },
-  ];
-
-  protected readonly bulkListingTypes: Array<{ value: ItemFilters['trade']['listingType']; label: string; ee2Key?: string }> = [
-    { value: 'onlineleague', label: '', ee2Key: 'online_filter.in_league_toggle' },
-    { value: 'online', label: 'Online' },
-    { value: 'any', label: '', ee2Key: 'online_filter.offline_toggle' },
-  ];
-
-  protected readonly listedOptions: Array<{ value: string | undefined; key: string }> = [
-    { value: undefined, key: 'online_filter.listed_any_time' },
-    { value: '1day', key: 'online_filter.listed_1day' },
-    { value: '3days', key: 'online_filter.listed_3days' },
-    { value: '1week', key: 'online_filter.listed_1week' },
-    { value: '2weeks', key: 'online_filter.listed_2weeks' },
-    { value: '1month', key: 'online_filter.listed_1month' },
-    { value: '2months', key: 'online_filter.listed_2months' },
-  ];
-
-  /** A click anywhere but the online or currency filter closes its popover, as tippy does. */
-  protected closeOnline(event: MouseEvent): void {
-    const target = event.target as Element | null;
-    if (this.onlineOpen() && !target?.closest?.('.ee2-online')) this.onlineOpen.set(false);
-    if (this.currencyOpen() && !target?.closest?.('.ee2-currency')) this.currencyOpen.set(false);
-    if (this.editorOpen() && !target?.closest?.('.ee2-editor')) this.editorOpen.set(false);
-  }
-
-  protected setListed(value: string | undefined): void {
-    const trade = this.active()!.filters.trade;
-    if (trade.listed === value) return;
-    trade.listed = value;
-    this.markChanged(false);
-    this.runSearchSoon();
-  }
-
-  // Stack value (EE2 `StackValue.vue`): in the core currency, or divines from about one up.
-
-  protected readonly stackValue = computed(() => {
+  readonly stackValue = computed(() => {
     const filters = this.active()?.filters;
     const div = this.ninja()?.price?.primaryValue;
     if (!filters?.stackSize || div == null || !currencyRates.rates()) return null;
@@ -1039,34 +409,100 @@ export class Ee2PriceCheck extends PriceCheckPanel {
     };
   });
 
-  // Related items (EE2 `RelatedItems.vue`): "→ 2.3 div" with the currency as text.
+  // Who sells, and for what
 
-  protected relatedQuick(div: number | undefined): QuickPrice | null {
-    const rates = currencyRates.rates();
-    if (div == null || !rates) return null;
-    const value = autoCurrency(div, rates);
-    return this.toQuick(value.min, value.max, value.currency, true);
-  }
-
-  // Rate limiting tab (EE2 `RateLimiterState.vue`)
-
-  protected readonly rateLimits = computed(() => {
-    RATE_LIMIT_RULES_REVISION();
-    const policies = [
-      { policy: 'trade-search-request-limit', rules: RATE_LIMIT_RULES.SEARCH },
-      { policy: 'trade-exchange-request-limit', rules: RATE_LIMIT_RULES.EXCHANGE },
-      { policy: 'trade-fetch-request-limit', rules: RATE_LIMIT_RULES.FETCH },
-    ];
-    return policies.map(({ policy, rules }) => {
-      const list = Array.from(rules);
-      list.forEach((rule) => rule.revision());
-      return {
-        policy,
-        hasQueue: list.some((rule) => rule.queue()),
-        rules: list.map((rule) => ({ max: rule.max, window: rule.window, active: rule.stack.length, queue: rule.queue() })),
-      };
-    });
+  /** "Instant" / "Online" / "Offline" (EE2 `OnlineFilter.vue`). */
+  readonly onlineLabel = computed(() => {
+    const type = this.active()?.filters.trade.listingType;
+    return type === 'securable' ? tr('Instant') : type === 'any' ? tr('Offline') : tr('Online');
   });
 
-  protected readonly isLimited = computed(() => this.rateLimits().some((limit) => limit.hasQueue));
+  readonly listingChoices = computed<ListingOption[][]>(() => {
+    const trade = this.active()?.filters.trade;
+    const option = (value: ItemFilters['trade']['listingType'], text: string): ListingOption => ({
+      kind: 'radio',
+      text,
+      on: trade?.listingType === value,
+      pick: () => this.setListingType(value),
+    });
+    const offline = option('any', t('online_filter.offline_toggle'));
+    if (this.activeTab() === 'bulk') return [[option('onlineleague', t('online_filter.in_league_toggle')), option('online', tr('Online')), offline]];
+    const types = [option('available', tr('Instant or Online')), option('securable', tr('Instant')), option('online', tr('Online')), offline];
+    return [[...types, ...this.listedChoices().map((choice, i) => ({ ...choice, apart: i === 0 }))]];
+  });
+
+  readonly anyTime = undefined;
+  readonly anyCurrencyTag = ANY_CURRENCY_EQUIVALENT;
+  readonly currencyChoices = computed<CurrencyOption[]>(() => this.currencyOptions.map(({ value, label }) => ({ value, text: tr(label) })));
+
+  /** The chosen currencies' icons; null for any currency ("≈" and the site's equivalent). */
+  readonly currencyIcons = computed(() => {
+    const currency = this.active()?.filters.trade.currency ?? null;
+    return currency == null ? null : currency === 'exalted_divine' ? ['exalted', 'divine'] : [currency];
+  });
+
+  /** "Buyout currency: Divine Orb". */
+  readonly currencyTitle = computed(() => {
+    const currency = this.active()?.filters.trade.currency ?? null;
+    return `${tr('Buyout currency')}: ${this.currencyChoices().find(({ value }) => value === currency)?.text ?? currency}`;
+  });
+
+  // Results
+
+  /** Until a filter changes; then the listings go and Search is what is left. */
+  readonly showResults = computed(() => !this.stale() || this.isSearching());
+
+  readonly listingColumns = computed<ListingColumn<GroupedResult>[]>(() => {
+    const category = this.item().category!;
+    const filters = this.active()?.filters;
+    const gem = GEM.has(category);
+    const right = 'px-2 text-right whitespace-nowrap';
+    const left = 'pl-2 whitespace-nowrap';
+    const columns: ListingColumn<GroupedResult>[] = [];
+    if (this.item().stackSize) columns.push({ label: t('trade_result.stock'), cls: 'px-2 text-right', value: (row) => row.stackSize });
+    if (filters?.itemLevel) columns.push({ label: t('trade_result.item_level'), cls: right, value: (row) => row.itemLevel });
+    if (gem || category === ItemCategory.UncutGem) columns.push({ label: t('trade_result.gem_level'), cls: left, value: (row) => row.level });
+    if (gem || GRANTS_REAL_SKILL.has(category)) columns.push({ label: t('trade_result.gem_sockets'), cls: left, value: (row) => row.gemSockets });
+    if (gem || (filters?.quality && !filters.quality.disabled)) columns.push({ label: t('trade_result.quality'), cls: `${right} text-[#63b3ed]`, value: (row) => row.quality });
+    return columns;
+  });
+
+  hasCard(row: GroupedResult): boolean {
+    return !!row.displayItem;
+  }
+
+  override sellerStatus(row: GroupedResult): string {
+    return row.isInstantBuyout ? 'instant' : row.accountStatus;
+  }
+
+  /** "1 regal (0.1 ex)": the core currency's worth next to other currencies (EE2 `TradeItem.vue`). */
+  listingPrice(row: ReturnType<typeof this.search.rows>[number]): string {
+    const normalized =
+      row.normalizedPriceCurrency && row.priceCurrency !== row.normalizedPriceCurrency.id && row.priceCurrency !== 'divine' && row.normalizedPrice
+        ? ` (${row.normalizedPrice} ${row.normalizedPriceCurrency.abbrev})`
+        : '';
+    return `${row.priceAmount} ${row.priceCurrency}${normalized}`;
+  }
+
+  readonly likelyPriceFixed = computed(() => isLikelyPriceFixed(this.search.groupedResults()));
+
+  /** "Filter by Exalt/Divine": EE2 sets the currency to exalted or divine and searches again. */
+  filterExaltDivine(): void {
+    this.setCurrency('exalted_divine');
+  }
+
+  /** EE2's three currencies; one we do not search with (the item itself) stays "?". */
+  shownHaves() {
+    return BULK_CURRENCIES;
+  }
+
+  /** Bait offers are left out silently, as EE2 shows none; no row of poe.ninja's price either. */
+  bulkTable() {
+    return shownOffers(this.bulkPriced(), this.hideBait()).map((row) => ({ kind: 'offer' as const, row }));
+  }
+
+  limiters() {
+    RATE_LIMIT_RULES_REVISION();
+    return { search: RATE_LIMIT_RULES.SEARCH, exchange: RATE_LIMIT_RULES.EXCHANGE, fetch: RATE_LIMIT_RULES.FETCH };
+  }
 }

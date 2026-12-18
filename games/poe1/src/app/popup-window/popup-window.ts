@@ -206,7 +206,7 @@ export class PopupWindow {
 
   /**
    * The stash search panel moves by its title bar: each step of the drag moves the window (kept inside the
-   * game), and the place is kept from the game's centre. The price check's column has its own (apt-column.ts).
+   * game), and the place is kept from the game's centre. The price check's column has its own (shared/price-check/column.ts).
    */
   protected headerDown(event: PointerEvent): void {
     if (this.target() !== 'stash-search' || event.button !== 0 || (event.target as Element).closest('button')) return;
