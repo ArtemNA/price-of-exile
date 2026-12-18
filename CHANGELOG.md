@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.4.0
 
 - Expedition price reader: the prices come from the game's own Currency Exchange, made of your league's trades and renewed right after each hour ends: the newest hours for what trades a lot, up to a day for the rest. poe.ninja steps in for items hardly traded at all and when the exchange data cannot be had. The rates in the price check's title bar come from there too (their week still from poe.ninja). Settings → price check switches both back to poe.ninja alone; everything else keeps using poe.ninja.
 - Price check: the title bar no longer starts with a divine's icon, which read as one with the exalted's; its list of rates (and of leagues) no longer stays open for the next item when the window was closed with it.
