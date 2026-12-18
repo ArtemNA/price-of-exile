@@ -10,6 +10,7 @@ import { getDetailsId, isValuableBasetype } from '../../lib/ee2/web/price-check/
 import {
   CURRENCY_ABBREVIATIONS,
   DIVINE_FRACTIONS,
+  MAIN_RATES,
   NINJA_DIVINE_ROUNDING,
   POE_NINJA_GEM_TYPES,
   POE_NINJA_ITEM_ROUTES,
@@ -342,6 +343,58 @@ export function sparkline(graph: Array<number | null>, width: number, height: nu
     ? `${line} L${round(x(known[known.length - 1].i))},${height} L${round(x(known[0].i))},${height} Z`
     : '';
   return { line, area, zeroY: round(y(0)) };
+}
+
+// --- Rates between the main currencies ----------------------------------------------------------
+
+/** `1 from = amount to`, trade ids ("divine", "exalted"), and how that changed over the week. */
+export interface MainRate {
+  from: string;
+  to: string;
+  amount: number;
+  trend: PriceTrend | null;
+}
+
+const MAIN_CURRENCIES: Record<string, string> = {
+  divine: 'Divine Orb',
+  exalted: 'Exalted Orb',
+  chaos: 'Chaos Orb',
+  mirror: 'Mirror of Kalandra',
+};
+
+/**
+ * The `MAIN_RATES` poe.ninja knows, each the way round that reads as one or more ("1 chaos = 66 ex",
+ * not "1 ex = 0.015 chaos"). A currency poe.ninja has no price of (a mirror early in a league) is left out.
+ */
+export function mainRates(db: PriceDb, rates: NinjaRates): MainRate[] {
+  const price = (tag: string) => lookupPrice(db, { ns: 'ITEM', name: MAIN_CURRENCIES[tag] });
+  const inDivines = (tag: string): number | undefined => {
+    if (tag === 'divine') return 1;
+    if (tag === 'exalted' || tag === 'chaos') return 1 / rates[tag];
+    return price(tag)?.primaryValue;
+  };
+  // Prices are in divines, so the divine itself is the flat line the others move against.
+  const graph = (tag: string) => (tag === 'divine' ? null : (price(tag)?.sparkline.data ?? []));
+  return MAIN_RATES.flatMap(([a, b]) => {
+    const [divA, divB] = [inDivines(a), inDivines(b)];
+    if (!divA || !divB) return [];
+    const [from, to] = divA >= divB ? [a, b] : [b, a];
+    return [{ from, to, amount: Math.max(divA / divB, divB / divA), trend: priceTrend(crossGraph(graph(from), graph(to))) }];
+  });
+}
+
+/** The week's graph of `from` in `to`, out of their graphs in divines (null: the divine); a gap in either is a gap. */
+function crossGraph(from: Array<number | null> | null, to: Array<number | null> | null): Array<number | null> {
+  return (from ?? to ?? []).map((_, i) => {
+    const [a, b] = [from ? from[i] : 0, to ? to[i] : 0];
+    return a == null || b == null || b <= -100 ? null : ((1 + a / 100) / (1 + b / 100) - 1) * 100;
+  });
+}
+
+/** A rate as shown: one decimal below 100 ("10.2", "66"), whole above, thousands apart ("6 107"). */
+export function formatRate(amount: number): string {
+  if (amount < 99.95) return String(Math.round(amount * 10) / 10);
+  return String(Math.round(amount)).replace(/\B(?=(\d{3})+$)/g, '\u00a0');
 }
 
 // --- What the windows show -----------------------------------------------------------------------

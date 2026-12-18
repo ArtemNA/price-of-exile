@@ -665,3 +665,14 @@ export const MAP_MOD_TYPE_LABELS: Record<string, string> = {
  */
 export const UNIQUE_PLACEHOLDER_NAME = 'INCOMPLETE';
 export const ITEM_ICON_NOT_FOUND = '%NOT_FOUND%';
+
+/**
+ * The rates a click on the price check's title bar lists, `1 from = N to` (trade ids); the divine's
+ * own stand in the bar itself.
+ */
+export const MAIN_RATES: ReadonlyArray<readonly [from: string, to: string]> = [
+  ['mirror', 'divine'],
+  ['divine', 'exalted'],
+  ['divine', 'chaos'],
+  ['chaos', 'exalted'],
+];

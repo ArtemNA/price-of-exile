@@ -9,10 +9,12 @@ import {
   buildPriceDb,
   divineFractions,
   formatAmount,
+  formatRate,
   formatValue,
   idsToPrice,
   itemQuote,
   lookupPrice,
+  mainRates,
   type NinjaPrice,
   ninjaLeagueSlug,
   ninjaTypesFor,
@@ -351,5 +353,44 @@ describe('loading poe.ninja', () => {
     trackCurrencyRates(undefined);
     expect(currencyRates.rates()).toBeNull();
     expect(currencyRates.prices().size).toBe(0);
+  });
+});
+
+describe('rates of the main currencies (title bar)', () => {
+  const currency = () => pricesFromOverview('Currency', OVERVIEWS['Currency']);
+  const read = (prices: NinjaPrice[], rates = RATES) =>
+    mainRates(buildPriceDb([prices]), rates).map((r) => `1 ${r.from} = ${formatRate(r.amount)} ${r.to}`);
+
+  it('lists the mirror, the divine in both small currencies and the chaos', () => {
+    expect(read(currency())).toEqual(['1 mirror = 6\u00a0107 divine', '1 divine = 673 exalted', '1 divine = 10.2 chaos', '1 chaos = 66 exalted']);
+  });
+
+  it('turns a rate round when it would read below one', () => {
+    expect(read(currency(), { exalted: 5, chaos: 20 })).toContain('1 exalted = 4 chaos');
+  });
+
+  it('leaves out a currency poe.ninja has no price of', () => {
+    expect(read(currency().filter((p) => p.name !== 'Mirror of Kalandra'))).toHaveLength(3);
+  });
+
+  it('gives the week of the rate, not of one currency', () => {
+    const trends = mainRates(buildPriceDb([currency()]), RATES).map((r) => r.trend!);
+    // Against divines: mirror +13.15 %, exalted +2.79 %, chaos -5.27 %.
+    [13.15, -2.714, 5.563, -7.841].forEach((change, i) => expect(trends[i].change).toBeCloseTo(change, 2));
+    expect(trends.every((t) => t.graph.length === 7)).toBe(true);
+  });
+
+  it('keeps gaps of either graph and shows no week without one', () => {
+    const prices = currency().map((p) => {
+      if (p.name === 'Exalted Orb') return { ...p, sparkline: { totalChange: 0, data: [null, ...p.sparkline.data.slice(1)] } };
+      return p.name === 'Mirror of Kalandra' ? { ...p, sparkline: { totalChange: 0, data: [] } } : p;
+    });
+    const [mirror, exalted, , chaos] = mainRates(buildPriceDb([prices]), RATES);
+    expect(mirror.trend).toBeNull();
+    expect([exalted.trend!.graph[0], chaos.trend!.graph[0]]).toEqual([null, null]);
+  });
+
+  it('writes rates short', () => {
+    expect([66, 10.2, 99.94, 99.96, 672.9, 1234567].map(formatRate)).toEqual(['66', '10.2', '99.9', '100', '673', '1\u00a0234\u00a0567']);
   });
 });

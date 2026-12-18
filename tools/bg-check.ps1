@@ -424,6 +424,16 @@ if ([X.H]::RegisterHotKey([IntPtr]::Zero, 1, $MODS, $F20)) { Start-Sleep -Second
     $currencyButton = PopupText '[data-test=currency-button]'
     Check 'currency: the button is there before the first search' ($searchButton -and $searchButton -ne 'no such element' -and $currencyButton -and $currencyButton -ne 'no such element') "search '$searchButton', currency '$currencyButton'"
     PopupShot "$shotPrefix-currency-before-search"
+    # The rates in the title bar (poe.ninja's live answer: their shape is checked, not their values).
+    $bar = PopupText '[data-test=rates-button]'
+    Check 'rates: the title bar shows the divine in exalted and in chaos' ($bar -match '^\s*[\d\s\u00a0]+(\.\d)?\s+[\d\s\u00a0]+(\.\d)?\s*$') "'$bar'"
+    $col = Rect '.ee2-column'; $league = Rect '.ee2-titlebar > .truncate'; $barRect = Rect '[data-test=rates-button]'
+    Check 'rates: the league stays in the middle, clear of them' ($col -and $league -and $barRect -and [math]::Abs(($league[0] + $league[2]) - ($col[0] + $col[2])) -le 4 -and $barRect[2] -le $league[0]) "column $($col -join ' '); league $($league -join ' '); rates $($barRect -join ' ')"
+    Send @('click popup [data-test=rates-button]'); Start-Sleep -Milliseconds 800
+    $rows = PopupText '[data-test=rates-row]'
+    Check 'rates: a click lists all four with their week' ($rows -and @($rows -split ' \| ').Count -eq 4 -and @($rows -split ' \| ' | Where-Object { $_ -match '%' }).Count -eq 4) "$rows"
+    PopupShot "$shotPrefix-rates-open"
+    Send @('click popup [data-test=rates-button]'); Start-Sleep -Milliseconds 400
     Send @('click popup [data-test=currency-button]'); Start-Sleep -Milliseconds 600
     $options = PopupText '[data-test=currency-popover] button'
     Check 'currency: the popover lists 5 choices' ($options -and @($options -split ' \| ').Count -eq 5) "$options"
