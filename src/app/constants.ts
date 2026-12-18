@@ -101,12 +101,17 @@ export const PRICE_CHECK_DEFAULTS = {
   builtinBrowser: false,
   /** The card of a listed item over the listings (EE2 `itemHoverTooltip`): on the eye at the row's start, no Shift needed. */
   listingCard: 'eye' as ListingCardMode,
+  /** Where the Expedition price reader takes its prices. */
+  readerPrices: 'exchange' as ReaderPriceSource,
 };
 
 /**
  * When the card of a listed item shows (EE2 `itemHoverTooltip` plus our eye): never, on the eye
  * icon of a row, on the row while Shift is held, on the row.
  */
+export type ReaderPriceSource = 'exchange' | 'ninja';
+export const READER_PRICE_SOURCES: readonly ReaderPriceSource[] = ['exchange', 'ninja'];
+
 export type ListingCardMode = 'off' | 'eye' | 'keybind' | 'always';
 export const LISTING_CARD_MODES: readonly ListingCardMode[] = ['off', 'eye', 'keybind', 'always'];
 
@@ -279,6 +284,26 @@ export const POE_NINJA_API = {
 export const POE_NINJA_REFRESH_MS = 60 * 60 * 1000;
 /** After a failed request, the type may be asked for again this much later. */
 export const POE_NINJA_RETRY_MS = 4 * 60 * 1000;
+/** Currency Exchange item ids (without `Metadata/Items/`) → English names. */
+export const EXCHANGE_IDS_URL = 'data/exchange-ids.json';
+/**
+ * GGG publishes an hour's trades right after the hour ends (seen at XX:00:04): the next hour is asked
+ * for from XX:01, whenever the last request was, and not before. Same as `PUBLISH_DELAY` in exchange.rs.
+ */
+export const EXCHANGE_PUBLISH_DELAY_MS = 60 * 1000;
+/** The hour was not there yet: again on a read after this long. */
+export const EXCHANGE_RETRY_MS = 60 * 1000;
+/** The request failed: again on a read after this long; poe.ninja's prices until then. */
+export const EXCHANGE_ERROR_RETRY_MS = 4 * 60 * 1000;
+/** Not here after this long: poe.ninja's prices show until it is. */
+export const EXCHANGE_PATIENCE_MS = 6 * 1000;
+/** Prices whose newest hour ended longer ago than this are too old to show: poe.ninja's are taken. */
+export const EXCHANGE_MAX_AGE_MS = 3 * 60 * 60 * 1000;
+/**
+ * Traded less than this over a day: poe.ninja's price is taken when it has one. Nothing else is held
+ * against poe.ninja: it lags behind a jump (1 div for a rune the exchange sold at 2.4, 2026-12-18).
+ */
+export const EXCHANGE_MIN_TRADED = 10;
 /** The overview type with the currency rates (`core.rates`); loaded first, with the league. */
 export const POE_NINJA_RATES_TYPE = 'Currency';
 /**

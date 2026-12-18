@@ -365,8 +365,9 @@ const MAIN_CURRENCIES: Record<string, string> = {
 /**
  * The `MAIN_RATES` poe.ninja knows, each the way round that reads as one or more ("1 chaos = 66 ex",
  * not "1 ex = 0.015 chaos"). A currency poe.ninja has no price of (a mirror early in a league) is left out.
+ * `direct`: rates of another source by `from:to`, which go first; the week is poe.ninja's either way.
  */
-export function mainRates(db: PriceDb, rates: NinjaRates): MainRate[] {
+export function mainRates(db: PriceDb, rates: NinjaRates, direct: Readonly<Record<string, number | undefined>> = {}): MainRate[] {
   const price = (tag: string) => lookupPrice(db, { ns: 'ITEM', name: MAIN_CURRENCIES[tag] });
   const inDivines = (tag: string): number | undefined => {
     if (tag === 'divine') return 1;
@@ -377,9 +378,10 @@ export function mainRates(db: PriceDb, rates: NinjaRates): MainRate[] {
   const graph = (tag: string) => (tag === 'divine' ? null : (price(tag)?.sparkline.data ?? []));
   return MAIN_RATES.flatMap(([a, b]) => {
     const [divA, divB] = [inDivines(a), inDivines(b)];
-    if (!divA || !divB) return [];
-    const [from, to] = divA >= divB ? [a, b] : [b, a];
-    return [{ from, to, amount: Math.max(divA / divB, divB / divA), trend: priceTrend(crossGraph(graph(from), graph(to))) }];
+    const rate = direct[`${a}:${b}`] ?? (divA && divB ? divA / divB : undefined);
+    if (!rate) return [];
+    const [from, to] = rate >= 1 ? [a, b] : [b, a];
+    return [{ from, to, amount: Math.max(rate, 1 / rate), trend: priceTrend(crossGraph(graph(from), graph(to))) }];
   });
 }
 

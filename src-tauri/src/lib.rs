@@ -9,6 +9,7 @@ mod game_config;
 mod hotkeys;
 mod platform;
 mod popup;
+mod exchange;
 mod reader;
 mod runes;
 mod stash;
@@ -336,6 +337,12 @@ fn reader_hide(app: AppHandle) {
     reader::hide(&app);
 }
 
+/// Item prices from the game's Currency Exchange, for the price reader.
+#[tauri::command]
+async fn exchange_prices(app: AppHandle, league: String) -> Result<exchange::Prices, String> {
+    exchange::load(&app, league).await
+}
+
 /// Exiled Exchange 2's settings file (`%APPDATA%\exiled-exchange-2\apt-data\config.json`), for the
 /// "Import from Exiled Exchange 2" buttons; None when EE2 is not installed. Only read, never written.
 #[tauri::command]
@@ -499,7 +506,8 @@ pub fn run() {
             reader_set_config,
             reader_show,
             reader_labels,
-            reader_hide
+            reader_hide,
+            exchange_prices
         ])
         .setup(|app| {
             let identifier = &app.config().identifier;

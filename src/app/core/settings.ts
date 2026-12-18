@@ -20,6 +20,8 @@ import {
   LISTING_TYPES,
   ListingCardMode,
   ListingType,
+  READER_PRICE_SOURCES,
+  ReaderPriceSource,
   UI_LANGS,
   UiLang,
   PopupPosition,
@@ -58,6 +60,8 @@ export interface PriceCheckSettings {
   builtinBrowser: boolean;
   /** The card of a listed item when the pointer is over its row (EE2 `itemHoverTooltip`). */
   listingCard: ListingCardMode;
+  /** Where the Expedition price reader takes its prices. */
+  readerPrices: ReaderPriceSource;
 }
 
 /** A chat command (APT `Config.commands`): `text` is typed into the chat, `send` presses Enter. */
@@ -123,6 +127,7 @@ export function defaultSettings(): Settings {
     smartInitialSearch,
     builtinBrowser,
     listingCard,
+    readerPrices,
   } = PRICE_CHECK_DEFAULTS;
   return {
     configVersion: SETTINGS_VERSION,
@@ -148,6 +153,7 @@ export function defaultSettings(): Settings {
       smartInitialSearch,
       builtinBrowser,
       listingCard,
+      readerPrices,
     },
     mapCheck: DEFAULT_MAP_CHECK,
     runes: { position: null, opacity: RUNES_OPACITY_DEFAULT },
@@ -177,6 +183,7 @@ export function upgradeSettings(raw: unknown): Settings {
   const { merchantOnly, ...priceCheck } = (stored.priceCheck ?? {}) as Partial<PriceCheckSettings> & { merchantOnly?: boolean };
   if (!LISTING_TYPES.some((type) => type.value === priceCheck.listingType)) delete priceCheck.listingType;
   if (!LISTING_CARD_MODES.includes(priceCheck.listingCard as ListingCardMode)) delete priceCheck.listingCard;
+  if (!READER_PRICE_SOURCES.includes(priceCheck.readerPrices as ReaderPriceSource)) delete priceCheck.readerPrices;
   if (priceCheck.listingType == null && typeof merchantOnly === 'boolean') {
     priceCheck.listingType = merchantOnly ? 'securable' : 'online';
   }

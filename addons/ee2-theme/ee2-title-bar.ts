@@ -1,10 +1,12 @@
-import { Component, computed, ElementRef, inject, signal } from '@angular/core';
-import { currencyRates } from '../../src/app/core/currency-rates';
+import { Component, computed, effect, ElementRef, inject, signal, untracked } from '@angular/core';
+import { currencyRates, ninjaLeague } from '../../src/app/core/currency-rates';
+import { currentMainRates, exchangeChosen, requestExchangePrices } from '../../src/app/core/exchange-prices';
 import { TrPipe } from '../../src/app/core/i18n';
 import { Leagues } from '../../src/app/core/leagues';
-import { formatPercent, formatRate, mainRates, sparkline } from '../../src/app/core/ninja-prices';
+import { formatPercent, formatRate, sparkline } from '../../src/app/core/ninja-prices';
 import { settings } from '../../src/app/core/settings';
 import { host } from '../../src/app/host';
+import { popupRevealed } from '../../src/app/popup-window/reveal';
 import { Currency } from '../../src/app/shared/currency';
 import { Ee2Icon } from './ee2-icon';
 
@@ -12,7 +14,9 @@ import { Ee2Icon } from './ee2-icon';
  * EE2's title bar (`AppTitlebar.vue`): 24 px, gray-900, gray-600 text; the rates on the left, the
  * league in the middle, close on the right. The league opens our league menu (EE2 opens its settings).
  * The rates are ours (the owner, 2026-12-18) in place of EE2's "⇄ 573": the divine in exalted and in
- * chaos, and a click lists all the main rates with their week (EE2's tenths of a divine are gone).
+ * chaos, without an icon of its own (it read as one with the exalted's), and a click lists all the main
+ * rates with their week (EE2's tenths of a divine are gone). They come from the game's Currency Exchange
+ * or poe.ninja (settings), the week always from poe.ninja.
  */
 @Component({
   selector: 'ee2-title-bar',
@@ -23,7 +27,6 @@ import { Ee2Icon } from './ee2-icon';
         <button class="ee2-rates-button" data-test="rates-button" [class.ee2-titlebar-open]="menu() === 'rates'" (click)="toggle('rates')">
           @for (rate of barRates(); track rate.from + rate.to) {
             <span class="flex items-center gap-x-1">
-              @if ($first) { <app-currency [tag]="rate.from" /> }
               <span class="ee2-rate">{{ rate.text }}</span>
               <app-currency [tag]="rate.to" />
             </span>
@@ -83,9 +86,7 @@ export class Ee2TitleBar {
   protected readonly settings = settings;
   protected readonly leagues = inject(Leagues);
   protected readonly rates = computed(() => {
-    const perDivine = currencyRates.rates();
-    if (!perDivine) return [];
-    return mainRates(currencyRates.prices(), perDivine).map(({ from, to, amount, trend }) => ({
+    return currentMainRates().map(({ from, to, amount, trend }) => ({
       from,
       to,
       text: formatRate(amount),
@@ -94,6 +95,18 @@ export class Ee2TitleBar {
   });
   protected readonly barRates = computed(() => this.rates().filter((rate) => rate.from === 'divine'));
   protected readonly menu = signal<'rates' | 'league' | null>(null);
+
+  constructor() {
+    // The popup was closed (Esc, a click beside it) or opens for another item: no list stays open.
+    effect(() => {
+      if (!popupRevealed()) this.menu.set(null);
+    });
+    // Opened, or another league (poe.ninja's rates go and come with it) or source.
+    effect(() => {
+      currencyRates.rates();
+      if (exchangeChosen()) untracked(() => void requestExchangePrices(ninjaLeague()));
+    });
+  }
 
   protected toggle(menu: 'rates' | 'league'): void {
     this.menu.update((open) => (open === menu ? null : menu));

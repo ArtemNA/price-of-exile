@@ -18,7 +18,8 @@ import { percentRoll, roundRoll } from '../../src/lib/ee2/web/price-check/filter
 import { RATE_LIMIT_RULES, RATE_LIMIT_RULES_REVISION } from '../../src/lib/ee2/web/price-check/trade/common';
 import { CATEGORY_TO_TRADE_ID } from '../../src/lib/ee2/web/price-check/trade/pathofexile-trade';
 import { ANY_CURRENCY_EQUIVALENT, MODS_PRESET_ID } from '../../src/app/constants';
-import { currencyRates, requestNinjaPrices } from '../../src/app/core/currency-rates';
+import { currencyRates, ninjaLeague, requestNinjaPrices } from '../../src/app/core/currency-rates';
+import { exchangeChosen, requestExchangePrices } from '../../src/app/core/exchange-prices';
 import { autoCurrency } from '../../src/app/core/ninja-prices';
 import { displayRounding, usePoeninja } from '../../src/app/ee2-shims/prices';
 import { t, tr, TranslatePipe, TrErrorPipe, TrPipe } from '../../src/app/core/i18n';
@@ -292,6 +293,8 @@ export class Ee2PriceCheck extends PriceCheckPanel {
     effect(() => {
       this.item();
       untracked(() => {
+        // The title bar's rates: asked for only when a new hour is out.
+        if (exchangeChosen()) void requestExchangePrices(ninjaLeague());
         this.statsFolded.set(false);
         this.showHidden.set(false);
         this.onlineOpen.set(false);

@@ -1,9 +1,10 @@
-import { effect, type Injector, signal, untracked } from '@angular/core';
+import { computed, effect, type Injector, signal, untracked } from '@angular/core';
 import { listen } from '@tauri-apps/api/event';
 import { GEM_NS_NAMES, ITEM_BY_TRANSLATED, ITEM_NS_NAMES, UNIQUE_NS_NAMES, type BaseType } from '@/assets/data';
-import { READER_LINES_EVENT } from '../constants';
+import { EXCHANGE_MIN_TRADED, READER_LINES_EVENT } from '../constants';
 import { currencyIcon, currencyName, currencyRates, ninjaLeague, requestNinjaPrices, requestNinjaTypes } from '../core/currency-rates';
-import { type CurrencyValue, currencyTag, formatAmount, formatValue, lookupPrice, ninjaTypesFor, type PriceDb, priceOf, queryId } from '../core/ninja-prices';
+import { type CurrencyValue, currencyTag, formatAmount, formatValue, lookupPrice, ninjaTypesFor, type NinjaRates, priceOf, queryId } from '../core/ninja-prices';
+import { exchange, exchangeChosen, requestExchangePrices } from '../core/exchange-prices';
 import { gameDataLanguage } from '../game-data';
 import { host, type ReaderLabel, type ReaderPricePart } from '../host';
 import { testReport } from '../test-fixtures';
@@ -31,15 +32,18 @@ function* gameNames(): Generator<NameEntry> {
  */
 export const READER_NINJA_TYPES = ['Currency', 'Runes', 'SoulCores', 'Idols', 'Expedition', 'Verisium', 'UncutGems', 'Ritual', 'Fragments', 'Essences', 'Breach', 'Delirium', 'Abyss'];
 
-/** poe.ninja's item names (English), for rows the game data does not know. */
-let ninjaMatcher: { db: PriceDb; matcher: NameMatcher } | null = null;
+/** Item names (English) the price sources know, for rows the game data does not. */
+const sourceNames = computed(() => [
+  ...((exchangeChosen() && exchange.prices()?.prices.keys()) || []),
+  ...[...currencyRates.prices().values()].filter((price) => price.ns === 'ITEM').map((price) => price.name),
+]);
+let sourceMatcher: { names: string[]; matcher: NameMatcher } | null = null;
 
-function ninjaMatcherFor(db: PriceDb): NameMatcher {
-  if (ninjaMatcher?.db !== db) {
-    const entries = [...db.values()].filter((price) => price.ns === 'ITEM').map((price) => ({ ns: 'ITEM', name: price.name, refName: price.name }));
-    ninjaMatcher = { db, matcher: new NameMatcher(entries) };
+function sourceMatcherFor(names: string[]): NameMatcher {
+  if (sourceMatcher?.names !== names) {
+    sourceMatcher = { names, matcher: new NameMatcher([...new Set(names)].map((name) => ({ ns: 'ITEM', name, refName: name }))) };
   }
-  return ninjaMatcher.matcher;
+  return sourceMatcher.matcher;
 }
 
 let matcher: { lang: string; matcher: NameMatcher } | null = null;
@@ -55,10 +59,19 @@ function part(value: CurrencyValue): ReaderPricePart {
   return { amount: formatAmount(value.min), currency: currencyName(tag) ?? tag, icon: currencyIcon(tag) };
 }
 
-const rowName = (row: PricedRow) => `${row.quantity}x ${row.item.name}${row.ninjaOnly ? ' (poe.ninja)' : ''}`;
+/** For the log. `ninjaOnly`: the game data does not know the item, a price source does. */
+const rowName = (row: PricedRow) => `${row.quantity}x ${row.item.name}${row.ninjaOnly ? ' (not in the game data)' : ''}`;
 
-/** A row's price label: the stack's price, and each one's when there are several. */
-export function rowLabel(row: PricedRow): ReaderLabel {
+function priceLabel(row: PricedRow, divines: number, rates: NinjaRates): ReaderLabel {
+  const { y, height } = row.line;
+  const total = priceOf(divines * row.quantity, rates, row.item.refName).value;
+  const one = priceOf(divines, rates, row.item.refName).value;
+  const each = row.quantity > 1 ? ` (${formatValue(one)})` : '';
+  const parts = [part(total), ...(row.quantity > 1 ? [{ ...part(one), each: true }] : [])];
+  return { y, height, text: formatValue(total) + each, kind: 'price', parts, row: rowName(row) };
+}
+
+function ninjaLabel(row: PricedRow): ReaderLabel {
   const { y, height } = row.line;
   const query = { ns: row.item.ns, name: row.item.refName };
   const price = lookupPrice(currencyRates.prices(), query);
@@ -72,11 +85,22 @@ export function rowLabel(row: PricedRow): ReaderLabel {
     const loading = !!ninjaLeague() && !currencyRates.error() && (!rates || types.some((type) => !settled(type)));
     return { y, height, text: loading && types.length ? '…' : '?', kind: loading && types.length ? 'pending' : 'unknown', row: rowName(row) };
   }
-  const total = priceOf(price.primaryValue * row.quantity, rates, row.item.refName).value;
-  const one = priceOf(price.primaryValue, rates, row.item.refName).value;
-  const each = row.quantity > 1 ? ` (${formatValue(one)})` : '';
-  const parts = [part(total), ...(row.quantity > 1 ? [{ ...part(one), each: true }] : [])];
-  return { y, height, text: formatValue(total) + each, kind: 'price', parts, row: rowName(row) };
+  return priceLabel(row, price.primaryValue, rates);
+}
+
+/** A row's price label: the stack's price, and each one's when there are several. */
+export function rowLabel(row: PricedRow): ReaderLabel {
+  if (!exchangeChosen()) return ninjaLabel(row);
+  const { y, height } = row.line;
+  // Not poe.ninja's price for a moment and then another one.
+  if (exchange.state() === 'loading') return { y, height, text: '…', kind: 'pending', row: rowName(row) };
+  const found = exchange.prices();
+  const own = row.item.ns === 'UNIQUE' ? undefined : found?.prices.get(row.item.refName);
+  if (!found || !own) return ninjaLabel(row);
+  const ownLabel = () => priceLabel(row, own.primaryValue, found.rates);
+  if (own.traded >= EXCHANGE_MIN_TRADED) return ownLabel();
+  const ninja = ninjaLabel(row);
+  return ninja.kind === 'unknown' ? ownLabel() : ninja;
 }
 
 /**
@@ -91,6 +115,7 @@ export function installPriceReader(injector: Injector, dataReady: () => Promise<
     } catch {
       return;
     }
+    if (exchangeChosen()) void requestExchangePrices(ninjaLeague());
     requestNinjaTypes(READER_NINJA_TYPES);
     lines.set(payload.lines);
   });
@@ -100,19 +125,20 @@ export function installPriceReader(injector: Injector, dataReady: () => Promise<
       const read = lines();
       if (!read) return;
       // Again when prices or rates come in: a row only poe.ninja names appears once its overview is in.
-      const db = currencyRates.prices();
+      const named = sourceNames();
       currencyRates.rates();
       currencyRates.states();
+      if (exchangeChosen()) exchange.state();
       const shown = untracked(() => {
         const started = performance.now();
-        const found = matchRows(read, matcherFor(gameDataLanguage() ?? 'en'), ninjaMatcherFor(db));
-        const text = found.map((row) => `${row.quantity}x ${row.item.name}${row.ninjaOnly ? ' (poe.ninja)' : ''}`).join(' | ') || 'none';
+        const found = matchRows(read, matcherFor(gameDataLanguage() ?? 'en'), sourceMatcherFor(named));
+        const text = found.map(rowName).join(' | ') || 'none';
         if (text !== reported) testReport(`[test] reader rows (${Math.round(performance.now() - started)} ms): ${(reported = text)}`);
         return found;
       });
       const labels = untracked(() => shown.map(rowLabel));
       testReport(
-        `[test] reader prices: league ${ninjaLeague() ?? 'none'}, rates ${currencyRates.rates() ? 'yes' : 'no'}${currencyRates.error() ? ` (${currencyRates.error()})` : ''}, ` +
+        `[test] reader prices from ${exchangeChosen() ? `the exchange (${exchange.state()})` : 'poe.ninja'}: league ${ninjaLeague() ?? 'none'}, rates ${currencyRates.rates() ? 'yes' : 'no'}${currencyRates.error() ? ` (${currencyRates.error()})` : ''}, ` +
           `types ${[...currencyRates.states()].map(([type, state]) => `${type}=${state}`).join(' ') || 'none'}: ${labels.map((label) => label.text).join(' | ')}`,
       );
       requestNinjaPrices(shown.map((row) => queryId({ ns: row.item.ns, name: row.item.refName })));

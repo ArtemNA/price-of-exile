@@ -12,6 +12,7 @@ import {
   DEFAULT_CURRENCY_OPTIONS,
   LISTING_TYPES,
   type ListingCardMode,
+  type ReaderPriceSource,
   GAME_LANGS,
   HotkeyAction,
   Lang,
@@ -95,6 +96,10 @@ export class SettingsWindow {
     { value: 'eye', label: 'Eye icon' },
     { value: 'keybind', label: 'Shift + hover' },
     { value: 'always', label: 'Hover' },
+  ];
+  protected readonly readerPriceSources: Array<{ value: ReaderPriceSource; label: string }> = [
+    { value: 'exchange', label: 'Currency Exchange' },
+    { value: 'ninja', label: 'poe.ninja' },
   ];
   /** What "Import from Exiled Exchange 2" found: a summary, and Replace when there is something to take. */
   protected readonly ee2Import = signal<{ kind: 'stash' | 'map'; text: string; apply?: () => void } | null>(null);

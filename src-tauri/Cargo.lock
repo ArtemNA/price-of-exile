@@ -3017,6 +3017,7 @@ name = "price-of-exile-2"
 version = "0.3.0"
 dependencies = [
  "arboard",
+ "flate2",
  "log",
  "serde",
  "serde_json",

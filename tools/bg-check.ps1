@@ -433,7 +433,12 @@ if ([X.H]::RegisterHotKey([IntPtr]::Zero, 1, $MODS, $F20)) { Start-Sleep -Second
     $rows = PopupText '[data-test=rates-row]'
     Check 'rates: a click lists all four with their week' ($rows -and @($rows -split ' \| ').Count -eq 4 -and @($rows -split ' \| ' | Where-Object { $_ -match '%' }).Count -eq 4) "$rows"
     PopupShot "$shotPrefix-rates-open"
-    Send @('click popup [data-test=rates-button]'); Start-Sleep -Milliseconds 400
+    # The popup closed with the list open: the next check opened with it still there (owner, 2026-12-18).
+    Send @('popup-hide'); Start-Sleep -Milliseconds 600
+    Popup $itemFile
+    $bar = PopupText '[data-test=rates-button]'; $left = PopupText '[data-test=rates-popover]'
+    Check 'rates: the next price check opens with the list closed' ($bar -and $bar -ne 'no such element' -and $left -eq 'no such element') "bar '$bar', list '$left'"
+    if ($left -ne 'no such element') { Send @('click popup [data-test=rates-button]'); Start-Sleep -Milliseconds 400 }
     Send @('click popup [data-test=currency-button]'); Start-Sleep -Milliseconds 600
     $options = PopupText '[data-test=currency-popover] button'
     Check 'currency: the popover lists 5 choices' ($options -and @($options -split ' \| ').Count -eq 5) "$options"

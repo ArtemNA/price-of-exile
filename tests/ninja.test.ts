@@ -390,6 +390,11 @@ describe('rates of the main currencies (title bar)', () => {
     expect([exalted.trend!.graph[0], chaos.trend!.graph[0]]).toEqual([null, null]);
   });
 
+  it('puts the rates of another source first, the week stays', () => {
+    const [mirror, , , chaos] = mainRates(buildPriceDb([currency()]), RATES, { 'chaos:exalted': 70, 'mirror:divine': undefined });
+    expect([formatRate(mirror.amount), chaos.amount, chaos.trend!.graph.length]).toEqual(['6\u00a0107', 70, 7]);
+  });
+
   it('writes rates short', () => {
     expect([66, 10.2, 99.94, 99.96, 672.9, 1234567].map(formatRate)).toEqual(['66', '10.2', '99.9', '100', '673', '1\u00a0234\u00a0567']);
   });
