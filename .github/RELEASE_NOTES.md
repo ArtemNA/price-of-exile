@@ -7,7 +7,9 @@
 
 Both need Microsoft Edge WebView2, which Windows 10 and 11 already have. If Windows SmartScreen warns you, click **More info → Run anyway**.
 
-After the start the overlay lives in the tray: hover an item in the game and press **Ctrl+D** (price check) or **Alt+D** (item and map check).
+One app for **Path of Exile** and **Path of Exile 2**.
+
+After the start the overlay lives in the tray: hover an item in either game and press **Ctrl+D** (price check) or **Alt+D** (item and map check).
 
 <details>
 <summary>🇺🇦 <b>Українська: який файл завантажити?</b></summary>
@@ -19,7 +21,9 @@ After the start the overlay lives in the tray: hover an item in the game and pre
 
 Обом потрібен Microsoft Edge WebView2, він уже є у Windows 10 і 11. Якщо Windows SmartScreen попереджає, натисни **Докладніше → Виконати однаково**.
 
-Після запуску оверлей живе в треї: наведи курсор на предмет у грі й натисни **Ctrl+D** (ціна) або **Alt+D** (предмет і мапа).
+Одна апка для **Path of Exile** і **Path of Exile 2**.
+
+Після запуску оверлей живе в треї: наведи курсор на предмет у будь-якій із двох ігор і натисни **Ctrl+D** (ціна) або **Alt+D** (предмет і мапа).
 
 </details>
 
@@ -33,7 +37,9 @@ After the start the overlay lives in the tray: hover an item in the game and pre
 
 Обоим нужен Microsoft Edge WebView2, он уже есть в Windows 10 и 11. Если Windows SmartScreen предупреждает, нажми **Подробнее → Выполнить в любом случае**.
 
-После запуска оверлей живёт в трее: наведи курсор на предмет в игре и нажми **Ctrl+D** (цена) или **Alt+D** (предмет и карта).
+Одно приложение для **Path of Exile** и **Path of Exile 2**.
+
+После запуска оверлей живёт в трее: наведи курсор на предмет в любой из двух игр и нажми **Ctrl+D** (цена) или **Alt+D** (предмет и карта).
 
 </details>
 

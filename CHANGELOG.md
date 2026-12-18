@@ -2,6 +2,16 @@
 
 Each release takes its "What's new" from the section of its tag.
 
+## Unreleased
+
+- One app for Path of Exile and Path of Exile 2. It sees which game is in front and works with that one: its prices, its hotkeys, its settings. Everything the separate Price of Exile 2 app did is here.
+- Price of Exile 2 updates to this app by itself. On the first start its settings and shortcuts are taken over and the old app is removed. Hotkeys and chat commands that differ from your Path of Exile ones stay as they were, for Path of Exile 2 only. If it was pinned to the taskbar, pin the new one.
+- Settings have tabs for the two games; from the game they open on that game. The interface language, the theme, the hotkeys and the chat commands are shared. Where a setting both games have differs, a line under it says what the other game has and one click makes it the same there. A hotkey changed for both can be kept to one game.
+- Path of Exile: currency rates and prices come from the game's own Currency Exchange, from your league's trades over the last day, and are renewed every hour; what is hardly traded, or when the exchange does not answer, comes from poe.ninja as before. Settings → Price check switches back to poe.ninja.
+- Path of Exile: the PoEDB link opens the modifiers the item can have, not the page of its base, and in the language of your game.
+- Path of Exile: clear messages in your language when there is no connection, the trade site limits requests or is down; the age of a listing is in your language too.
+- A hotkey pressed while the window still loads (right after the start or after switching games) works once it has loaded; it was lost before.
+
 ## v0.2.0
 
 - Price check: a new look, the search card. The item reads as the game's tooltip and every line is its own switch; a searched line is framed. The tier stands on the left (P1, S2), the property a mod is part of on the right (pDPS, AR…), its min / max in a panel beside the card. Every mod of the item is a line, also the ones behind a weapon's DPS, a defence or a total; totals that are off fold into "Show N more". The tier's tooltip names the mods behind the line and their ranges; pointing at a line shows its roll range (the roll sliders of uniques are gone).

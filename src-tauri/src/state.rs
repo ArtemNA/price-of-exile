@@ -40,6 +40,8 @@ pub struct AppState {
     game: AtomicUsize,
     /// The popup's page listens for checks; false while it loads.
     page_ready: AtomicBool,
+    /// When that page began to load: the log says how long it took.
+    page_asked: Mutex<std::time::Instant>,
     /// The game whose settings the settings window shows.
     pub settings_game: AtomicUsize,
     /// The first page of the settings window took the work of the app's start (`claim_start`).
@@ -77,6 +79,7 @@ impl Default for AppState {
             games: Mutex::new(Game::ALL.map(GameConfig::new)),
             game: AtomicUsize::new(0),
             page_ready: AtomicBool::new(false),
+            page_asked: Mutex::new(std::time::Instant::now()),
             settings_game: AtomicUsize::new(0),
             start_claimed: AtomicBool::new(false),
             failed_hotkeys: Mutex::new(Vec::new()),
@@ -114,6 +117,7 @@ impl AppState {
         let changed = self.game.swap(game.index(), Ordering::SeqCst) != game.index();
         if changed {
             self.page_ready.store(false, Ordering::SeqCst);
+            *self.page_asked.lock().unwrap() = std::time::Instant::now();
             // Sizes of the other game's checks.
             self.fitted.lock().unwrap().clear();
         }
@@ -121,8 +125,8 @@ impl AppState {
     }
     /// The popup's page of `game` listens now; a page left meanwhile does not count.
     pub fn set_page_ready(&self, game: Game) {
-        if game == self.game() {
-            self.page_ready.store(true, Ordering::SeqCst);
+        if game == self.game() && !self.page_ready.swap(true, Ordering::SeqCst) {
+            log::info!("[game] {} page ready in {} ms", game.name(), self.page_asked.lock().unwrap().elapsed().as_millis());
         }
     }
     /// Waits (never on the main thread) until the popup's page listens: an event sent earlier is lost.

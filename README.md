@@ -1,9 +1,20 @@
 # Price of Exile
 
-A Path of Exile price check overlay for Windows: trade listings, poe.ninja prices, item and map check,
-stash search presets and chat commands. Downloads: [Releases](https://github.com/ArtemNA/price-of-exile/releases/latest).
+A price check overlay for **Path of Exile** and **Path of Exile 2** on Windows: trade listings, currency rates from
+the game's own Currency Exchange, poe.ninja prices, bulk exchange, item and map check, stash search presets and chat
+commands. Downloads: [Releases](https://github.com/ArtemNA/price-of-exile/releases/latest).
 
-## Screenshots
+One app for both games: it sees which game is in front and works with that one. Hotkeys: **Ctrl + D** price check,
+**Alt + D** item and map check, **Shift + Space** settings (all can be changed). The interface is in English, Ukrainian
+and Russian; the English and Russian game clients are supported. The installed version updates itself.
+
+- [Path of Exile](#path-of-exile)
+- [Path of Exile 2](#path-of-exile-2)
+- [Settings for two games](#settings-for-two-games)
+- [Moving from the separate Price of Exile 2 app](#moving-from-the-separate-price-of-exile-2-app)
+- [Development](#development)
+
+## Path of Exile
 
 The items, listings and prices in these pictures are examples, not live data.
 
@@ -43,77 +54,86 @@ The **Graphite** theme:
 |---|---|
 | ![A rare body armour in Graphite](docs/readme/graphite-rare.png) | ![A unique in Graphite](docs/readme/graphite-unique.png) |
 
-The message in the screen corner when the overlay starts:
+## Path of Exile 2
 
-![Start message](docs/readme/start-message.png)
+The price check in the default Game look: the item as the game's tooltip, each line its own switch,
+its min / max in a panel beside it. Auto turns on the mods that matter for this kind of item (hover a
+tier for its score); All mods and No mods are one click away.
 
-Two themes ship with the app (Settings → Overlay → Theme): **Game**, the default, in the colours of the game's tooltip with its header art, and **Graphite**, the same layout on neutral graphite with an ice-blue accent. How to make your own: [THEMING.md](THEMING.md).
+![Price check of a rare amulet](games/poe2/docs/readme/price-check-rare.png)
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 22.2.0.
+A unique searches at once; its related items stand beside it in two columns.
 
-## Running the app in development
+![Price check of a unique](games/poe2/docs/readme/price-check-unique.png)
 
-```bash
-npm run dev
+A magic weapon with its physical DPS, and a waystone, in the same card.
+
+![Price check of a magic weapon](games/poe2/docs/readme/price-check-magic.png) ![Price check of a waystone](games/poe2/docs/readme/price-check-waystone.png)
+
+Bulk exchange with the poe.ninja price, its 7 day trend and the stack's value.
+
+![Exalted Orb bulk offers](games/poe2/docs/readme/bulk-currency.png)
+
+The Graphite theme:
+
+![Price check in the Graphite look](games/poe2/docs/readme/graphite-rare.png) ![A unique in the Graphite look](games/poe2/docs/readme/graphite-unique.png)
+
+Item check (DPS, wiki, PoE2DB, Find in Stash) and waystone check with marked mods.
+
+![Item check of a crossbow](games/poe2/docs/readme/item-check.png) ![Waystone check](games/poe2/docs/readme/map-check.png)
+
+Only in Path of Exile 2: an item editor in the price check (runes, catalysts), the Expedition rune overlay (Alt + R) and
+the price reader for the Runeshape Combinations panel (Alt + X).
+
+## Settings for two games
+
+Each game has its own settings behind the PoE 1 / PoE 2 tabs: from the game the settings open on that game. The interface
+language, the theme, the hotkeys and the chat commands are shared. Where a setting both games have differs, a line under
+it says so and one click makes it the same there; a hotkey changed for both can be kept to one game the same way.
+
+![Settings with the tabs of both games](docs/readme/settings-two-games.png)
+
+Two themes (Overlay → Theme) for both games: **Game**, the default, in the colours of the game's tooltip with its header
+art, and **Graphite**, the same layout on neutral graphite with an ice-blue accent. How to make your own:
+[Path of Exile](THEMING.md), [Path of Exile 2](games/poe2/THEMING.md).
+
+## Moving from the separate Price of Exile 2 app
+
+Path of Exile 2 had an app of its own until this one took it in. Its update installs this app, which on the first start
+takes over its settings and shortcuts and removes it. Hotkeys and chat commands that differ from your Path of Exile ones
+stay as they were, for Path of Exile 2 only. A Price of Exile 2 shortcut pinned to the taskbar has to be pinned again.
+The portable version does not update itself: download this one.
+
+## Development
+
+```
+games/poe1   the Path of Exile page: parser and data from Awakened PoE Trade, filters, map check
+games/poe2   the Path of Exile 2 page: parser and data from Exiled Exchange 2, runes, price reader, item editor
+shared       code both pages use (shared/README.md)
+src-tauri    the host: game detection, hotkeys, windows, tray; what only PoE 2 needs is in src/poe2
 ```
 
-This is `tauri dev` with `src-tauri/tauri.dev.conf.json`: the dev build runs under the identifier
-`com.artemna.poe-trade-overlay.dev`, so its settings file, WebView data and logs are separate from an
-installed release. A debug build started with the release identifier (plain `tauri dev`) refuses to start.
+`npm run dev` serves both pages and starts the app under the identifier `com.artemna.poe-trade-overlay.dev`, so its
+settings, WebView data and logs are apart from an installed release. Testing without the game: run
+`scripts/fake-game.ps1` and start the app with `POE_GAME_TITLE="PoE Fake Game"` (`POE_GAME2_TITLE` for Path of Exile 2).
 
-Testing without the game: run `scripts/fake-game.ps1` and start the app with `POE_GAME_TITLE="PoE Fake Game"`
-(and `POE_KEEP_POPUP=1` for screenshots); see the comments in `scripts/`.
+`npm run gate` runs the checks a change needs: a change in one game runs that game's and the common ones, a change in
+shared code all of them. `npm run gate -- all` runs everything. Checks of the running app on a hidden desktop:
+`tools/two-games.ps1`, `games/poe1/tools/popup-shots.ps1`, `games/poe2/tools/bg-check.ps1`.
 
-## Releases
+`npx tauri build` builds the installer; the updater signature needs the key in the shell.
+
+### Releases
 
 Push a tag that matches `version` in `src-tauri/tauri.conf.json` (`git tag v0.1.0 && git push origin v0.1.0`):
-`.github/workflows/release.yml` builds the NSIS installer and the portable exe, signs the installer for the
-updater and publishes the release with `latest.json`, `SHA256SUMS.txt` and notes from `.github/RELEASE_NOTES.md`
-plus the tag's section of `CHANGELOG.md` (write it before tagging). The signing key is the repository secret `TAURI_SIGNING_PRIVATE_KEY`; its public half is in
-`tauri.conf.json`. Bump `version` in `tauri.conf.json`, `Cargo.toml` and `package.json` together.
+`.github/workflows/release.yml` builds the NSIS installer and the portable exe, signs the installer for the updater and
+publishes the release with `latest.json`, `SHA256SUMS.txt` and notes from `.github/RELEASE_NOTES.md` plus the tag's
+section of `CHANGELOG.md` (write it before tagging). The signing key is the repository secret
+`TAURI_SIGNING_PRIVATE_KEY`; its public half is in `tauri.conf.json`. Bump `version` in `tauri.conf.json`, `Cargo.toml`
+and `package.json` together.
 
-## Code scaffolding
+## Credits
 
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
-
-```bash
-ng generate component component-name
-```
-
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
-
-```bash
-ng generate --help
-```
-
-## Building
-
-To build the project run:
-
-```bash
-ng build
-```
-
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
-
-## Running unit tests
-
-To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:
-
-```bash
-ng test
-```
-
-## Running end-to-end tests
-
-For end-to-end (e2e) testing, run:
-
-```bash
-ng e2e
-```
-
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+Item parsers, trade queries and game data come from [Awakened PoE Trade](https://github.com/SnosMe/awakened-poe-trade)
+and [Exiled Exchange 2](https://github.com/Kvan7/Exiled-Exchange-2) (both MIT); see
+[THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md). Not affiliated with Grinding Gear Games.

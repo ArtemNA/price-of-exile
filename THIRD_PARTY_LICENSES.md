@@ -1,46 +1,50 @@
 # Third-party code
 
+The Path of Exile page (`games/poe1`) and code shared by both pages are listed here; what the Path of Exile 2 page
+(`games/poe2`) takes from Exiled Exchange 2 and others is in [games/poe2/THIRD_PARTY_LICENSES.md](games/poe2/THIRD_PARTY_LICENSES.md).
+Some of the files listed for either game have moved to `shared`.
+
 ## Awakened PoE Trade
 
 - Source: https://github.com/SnosMe/awakened-poe-trade
-- License: MIT, © 2020 Alexander Drozdov (full text: [src/lib/apt/LICENSE](src/lib/apt/LICENSE))
-- Upstream commit: see [src/lib/apt/UPSTREAM_COMMIT](src/lib/apt/UPSTREAM_COMMIT)
+- License: MIT, © 2020 Alexander Drozdov (full text: [games/poe1/src/lib/apt/LICENSE](games/poe1/src/lib/apt/LICENSE))
+- Upstream commit: see [games/poe1/src/lib/apt/UPSTREAM_COMMIT](games/poe1/src/lib/apt/UPSTREAM_COMMIT)
 
 Used parts:
 
-- `src/lib/apt/parser/*`: item text parser, copied unchanged.
-- `src/lib/apt/data/*`: game data lookup. `index.ts` is adapted: loading goes through a
+- `games/poe1/src/lib/apt/parser/*`: item text parser, copied unchanged.
+- `games/poe1/src/lib/apt/data/*`: game data lookup. `index.ts` is adapted: loading goes through a
   pluggable `DataSource`; changed lines are marked `// [port]`.
-- `src/lib/apt/web/price-check/filters/**`, `trade/pathofexile-trade.ts`, `trade/pathofexile-bulk.ts`,
+- `games/poe1/src/lib/apt/web/price-check/filters/**`, `trade/pathofexile-trade.ts`, `trade/pathofexile-bulk.ts`,
   `trade/Cache.ts`, `trends/getDetailsId.ts`: copied unchanged.
-- `src/lib/apt/web/price-check/trade/RateLimiter.ts`, `common.ts`: adapted (Vue reactivity → Angular
+- `games/poe1/src/lib/apt/web/price-check/trade/RateLimiter.ts`, `common.ts`: adapted (Vue reactivity → Angular
   signals), changed lines are marked `// [port]`.
-- `src/lib/apt/web/background/Leagues.ts`: not an APT file — a stand-in exporting `PERMANENT_SC`.
-- `src/app/price-check/price-check.ts`, `trade-search.ts`: ports of the logic in `CheckedItem.vue` and
+- `games/poe1/src/lib/apt/web/background/Leagues.ts`: not an APT file — a stand-in exporting `PERMANENT_SC`.
+- `games/poe1/src/app/price-check/price-check.ts`, `trade-search.ts`: ports of the logic in `CheckedItem.vue` and
   `TradeListing.vue`;
-  `src/app/price-check/bulk-search.ts`: port of the logic in `TradeBulk.vue` and `StackValue.vue`.
-- `src/app/core/leagues.ts`: port of `renderer/src/web/background/Leagues.ts`.
-- `src/app/core/ninja-prices.ts`: port of `background/Prices.ts`, the trend in `trends/PriceTrend.vue`
+  `games/poe1/src/app/price-check/bulk-search.ts`: port of the logic in `TradeBulk.vue` and `StackValue.vue`.
+- `games/poe1/src/app/core/leagues.ts`: port of `renderer/src/web/background/Leagues.ts`.
+- `games/poe1/src/app/core/ninja-prices.ts`: port of `background/Prices.ts`, the trend in `trends/PriceTrend.vue`
   and `related-items/RelatedItems.vue`; the poe.ninja tab also shows what `expected-value/DustValue.vue` shows.
-- `src/app/core/item-links.ts`, `src/app/item-check/*`: port of `item-check/hotkeyable-actions.ts` and
+- `games/poe1/src/app/core/item-links.ts`, `games/poe1/src/app/item-check/*`: port of `item-check/hotkeyable-actions.ts` and
   `item-check/ItemInfo.vue`; `src-tauri/src/stash.rs` and `clipboard.rs` `paste_text`: port of
   `main/src/shortcuts/text-box.ts` `stashSearch` and `HostClipboard.restoreShortly`.
-- `src/lib/apt/web/map-check/*`: APT `renderer/src/web/map-check/common.ts` and `prepare-map-stats.ts`, unchanged;
-  `src/app/map-check/*`: port of `MapCheck.vue`, `MapStatButton.vue`, `settings-maps.vue`,
+- `games/poe1/src/lib/apt/web/map-check/*`: APT `renderer/src/web/map-check/common.ts` and `prepare-map-stats.ts`, unchanged;
+  `games/poe1/src/app/map-check/*`: port of `MapCheck.vue`, `MapStatButton.vue`, `settings-maps.vue`,
   `SettingsMatcherEntry.vue`, `ui/ItemModifierText.vue` and `isMapLike` of `item-check/WidgetItemCheck.vue`.
-- `src/app/settings/*`, `src/app/core/settings.ts`: port of `settings/SettingsWindow.vue`, `settings/HotkeyInput.vue`,
+- `games/poe1/src/app/settings/*`, `games/poe1/src/app/core/settings.ts`: port of `settings/SettingsWindow.vue`, `settings/HotkeyInput.vue`,
   `price-check/settings-price-check.vue` and the versioned config of `web/Config.ts` (`upgradeConfig`);
   `src-tauri/src/hotkeys.rs`: hotkeys from the settings, as `main/src/shortcuts/Shortcuts.ts`;
   `src-tauri/src/chat.rs`: port of `main/src/shortcuts/text-box.ts` `typeInChat` and `settings/chat.vue` defaults.
-- `src/app/stash-search/*` and the Stash search section of the settings: port of `stash-search/WidgetStashSearch.vue`
+- `games/poe1/src/app/stash-search/*` and the Stash search section of the settings: port of `stash-search/WidgetStashSearch.vue`
   and `stash-search/stash-search-editor.vue`.
-- `src-tauri/src/browser.rs`, the browser parts of `src/app/core/http.ts`: the idea of `main/src/proxy.ts`
+- `src-tauri/src/browser.rs`, the browser parts of `games/poe1/src/app/core/http.ts`: the idea of `main/src/proxy.ts`
   (requests with the browser's session) and `price-check/trade/TradeLinks.vue`; own implementation.
-- `src/app/price-check/unidentified*.ts`: port of `price-check/unidentified-resolver/UnidentifiedResolver.vue`.
-- `public/images/maven-witness.png`: APT image (from Path of Exile game art, which belongs to Grinding Gear Games).
-- `public/images/item-display/*`: the game's item tooltip header and separator art (from Path of Exile 2 game art by way of
+- `games/poe1/src/app/price-check/unidentified*.ts`: port of `price-check/unidentified-resolver/UnidentifiedResolver.vue`.
+- `games/poe1/public/images/maven-witness.png`: APT image (from Path of Exile game art, which belongs to Grinding Gear Games).
+- `games/poe1/public/images/item-display/*`: the game's item tooltip header and separator art (from Path of Exile 2 game art by way of
   Exiled Exchange 2, which belongs to Grinding Gear Games); used by the Game theme's search card.
-- `scripts/make-data-indexes.mjs`: port of `renderer/src/assets/make-index-files.mjs`.
-- `public/data/en/app_i18n.json`: APT UI strings.
-- `public/data/en/*`, `public/data/item-drop.json`: game data files generated by APT
+- `games/poe1/scripts/make-data-indexes.mjs`: port of `renderer/src/assets/make-index-files.mjs`.
+- `games/poe1/public/data/en/app_i18n.json`: APT UI strings.
+- `games/poe1/public/data/en/*`, `games/poe1/public/data/item-drop.json`: game data files generated by APT
   (derived from Path of Exile game files, which belong to Grinding Gear Games).
