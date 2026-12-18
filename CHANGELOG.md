@@ -2,7 +2,7 @@
 
 Each release takes its "What's new" from the section of its tag.
 
-## Unreleased
+## v0.2.0
 
 - Price check: a new look, the search card. The item reads as the game's tooltip and every line is its own switch; a searched line is framed. The tier stands on the left (P1, S2), the property a mod is part of on the right (pDPS, AR…), its min / max in a panel beside the card. Every mod of the item is a line, also the ones behind a weapon's DPS, a defence or a total; totals that are off fold into "Show N more". The tier's tooltip names the mods behind the line and their ranges.
 - No presets to keep track of on equipment: the card opens on its own choice ("Auto"), any change makes it "Edited", and a click goes back. "All mods" searches every mod at the item's own value, "No mods" this base and its item level. Auto turns on the same filters as before, except that the DPS total is no longer searched next to the physical or elemental DPS.
