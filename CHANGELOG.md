@@ -2,7 +2,7 @@
 
 Each release takes its "What's new" from the section of its tag.
 
-## Unreleased
+## v1.0.0
 
 - One app for Path of Exile and Path of Exile 2. It sees which game is in front and works with that one: its prices, its hotkeys, its settings. Everything the separate Price of Exile 2 app did is here.
 - Price of Exile 2 updates to this app by itself. On the first start its settings and shortcuts are taken over and the old app is removed. Hotkeys and chat commands that differ from your Path of Exile ones stay as they were, for Path of Exile 2 only. If it was pinned to the taskbar, pin the new one.

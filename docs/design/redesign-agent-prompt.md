@@ -1,5 +1,5 @@
 You are designing the next look of the price check in Price of Exile, a Path of Exile price check
-overlay. The project is at C:\Users\Artem\Documents\AI\poe-trade-overlay. Do not change any code: this
+overlay. The project is this repository. Do not change any code: this
 is a design exploration, and its result is a set of design proposals, not an implementation.
 
 Start by reading docs/design/REDESIGN_BRIEF.md. It has the owner's own words, the windows and how they
