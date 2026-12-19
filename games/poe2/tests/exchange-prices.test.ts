@@ -35,9 +35,9 @@ describe('when the exchange was last updated', () => {
 
   it('is told in the time zone of the computer, not in UTC', () => {
     LuxonSettings.defaultZone = 'Europe/Kyiv'; // past midnight there: the date is the next one too
-    expect(syncedTimes(synced, 'A', 'uk')).toEqual({ at: expect.stringMatching(/^19 груд.*00:01$/), until: '00:00' });
+    expect(syncedTimes(synced, 'A', 'uk')).toEqual({ at: expect.stringMatching(/^19 груд.*00:01$/), until: '00:00', next: '01:01' });
     LuxonSettings.defaultZone = 'America/New_York';
-    expect(syncedTimes(synced, 'A', 'ru')).toEqual({ at: expect.stringMatching(/^18 дек.*17:01$/), until: '17:00' });
+    expect(syncedTimes(synced, 'A', 'ru')).toEqual({ at: expect.stringMatching(/^18 дек.*17:01$/), until: '17:00', next: '18:01' });
   });
 
   it('is nothing before the first update and for another league', () => {

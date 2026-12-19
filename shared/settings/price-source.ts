@@ -24,7 +24,7 @@ type PriceSource = 'exchange' | 'ninja';
       @if (value() === 'exchange') {
         <span class="text-[11px] text-muted" data-test="exchange-synced">
           @if (times(); as times) {
-            {{ 'Last updated: {0}, with trades up to {1}' | tr: times.at : times.until }}
+            {{ 'Prices include trades made before {0}. Downloaded {1}; newer ones come with the first price check after {2}.' | tr: times.until : times.at : times.next }}
           } @else {
             {{ 'Not updated yet: it happens with the next price check.' | tr }}
           }

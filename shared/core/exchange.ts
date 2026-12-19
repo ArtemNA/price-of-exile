@@ -39,15 +39,18 @@ export interface ExchangeSynced {
 export const exchangeSynced = () => invoke<ExchangeSynced | null>('exchange_synced', { game: GAME });
 
 /**
- * Both times on the user's own clock: the computer's time zone, written as `locale` does. Null when
- * nothing was fetched for `league` yet.
+ * When the prices were fetched, which trades they end with and when newer ones can be there, on the user's own
+ * clock: the computer's time zone, written as `locale` does. Null when nothing was fetched for `league` yet.
  */
-export function syncedTimes(synced: ExchangeSynced | null, league: string | undefined, locale: string): { at: string; until: string } | null {
+export function syncedTimes(synced: ExchangeSynced | null, league: string | undefined, locale: string): { at: string; until: string; next: string } | null {
   if (!synced || (league && synced.league !== league)) return null;
   const local = (seconds: number) => DateTime.fromSeconds(seconds).setLocale(locale);
+  const time = (seconds: number) => local(seconds).toLocaleString({ hour: '2-digit', minute: '2-digit' });
   return {
     at: local(synced.at).toLocaleString({ day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }),
-    until: local(synced.until).toLocaleString({ hour: '2-digit', minute: '2-digit' }),
+    until: time(synced.until),
+    // The hour after `until` has to end and be published (`nextRequestAt`).
+    next: time(synced.until + (HOUR_MS + EXCHANGE_PUBLISH_DELAY_MS) / 1000),
   };
 }
 

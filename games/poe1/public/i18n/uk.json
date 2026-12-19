@@ -461,7 +461,7 @@
     "For stacks: only sellers with at least as many as you hover.": "Для стосів: лише продавці, у яких є щонайменше стільки, скільки під курсором.",
     "For uniques, currency, gems and other items whose price rarely needs filter changes.": "Для унікальних предметів, валюти, камінців та інших речей, ціна яких рідко потребує зміни фільтрів.",
     "Fractured": "Fractured",
-    "Last updated: {0}, with trades up to {1}": "Останнє оновлення: {0}, угоди до {1}",
+    "Prices include trades made before {0}. Downloaded {1}; newer ones come with the first price check after {2}.": "Ціни враховують обміни до {0}. Завантажено {1}; новіші прийдуть із першим прайс-чеком після {2}.",
     "Not updated yet: it happens with the next price check.": "Ще не оновлювалось: оновиться з наступним прайс-чеком.",
     "The game's own exchange: prices follow the day's trades, the last hours count most. Hardly traded items take poe.ninja's price.": "Біржа самої гри: ціни йдуть за обмінами доби, найбільше важать останні години. Для предметів, які майже не міняють, — ціна poe.ninja.",
     "Currency Exchange": "Біржа гри",
