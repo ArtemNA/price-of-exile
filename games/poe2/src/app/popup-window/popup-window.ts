@@ -172,9 +172,9 @@ export class PopupWindow {
       // Fit even when the height did not change: the host has just shown the window at the default size.
       afterNextRender(() => {
         this.fit();
-        // A price check with its panel shows once the panel has its size (PriceCheckPanel); the rest now.
-        const panel = this.target() === 'price-check' && this.parsed() && !this.variants().length;
-        if (!panel && this.target() === 'price-check') revealPopup();
+        // A price check's views show once the window has their size (PriceCheckPanel, `fitColumn`); our own layouts now.
+        const view = this.variants().length ? this.themePicker() : this.parsed() || this.themeMessageView();
+        if (!view && this.target() === 'price-check') revealPopup();
       }, { injector: this.injector });
     });
     // Link and stash search hotkeys: act on the item, the popup stays as it is.

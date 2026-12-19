@@ -2,6 +2,10 @@
 
 Each release takes its "What's new" from the section of its tag.
 
+## v1.0.1
+
+- Path of Exile 2: the "Which one?" window of an unidentified unique is whole again when the price check was moved aside by its title bar; its side was cut. The same for the message about an item that cannot be read.
+
 ## v1.0.0
 
 - One app for Path of Exile and Path of Exile 2. It sees which game is in front and works with that one: its prices, its hotkeys, its settings. Everything the separate Price of Exile 2 app did is here.

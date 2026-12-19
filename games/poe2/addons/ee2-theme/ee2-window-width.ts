@@ -1,5 +1,6 @@
 import type { ListingCardMode } from '../../src/app/constants';
 import type { PopupSide } from '../../src/app/host';
+import { BESIDE_WIDTH } from '../../src/app/price-check/column-place';
 
 /** EE2's related items panel beside the column: max-width 24 rem. */
 export const EE2_RELATED_WIDTH = 384;
@@ -8,7 +9,7 @@ export const EE2_RATE_TAB_WIDTH = 192;
 /** The item editor's popover beside the column: w-96 and its gap to the column. */
 export const EE2_EDITOR_WIDTH = 400;
 /** A listed item's card beside the column: art and text as wide as most items need. */
-export const EE2_CARD_WIDTH = 520;
+export const EE2_CARD_WIDTH = BESIDE_WIDTH;
 
 /** What may stand beside the column of an EE2-layout price check. */
 export interface Ee2Beside {

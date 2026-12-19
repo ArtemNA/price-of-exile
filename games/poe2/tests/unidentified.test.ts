@@ -44,6 +44,11 @@ describe('unidentified uniques', () => {
     expect(variants.every((u) => u.icon?.startsWith('https://'))).toBe(true);
   });
 
+  it('lists them for a base with an unmet requirement in its text', () => {
+    const mitts = parse(items.UNIQUE_UNIDENTIFIED_MITTS);
+    expect(identifiedVariants(mitts).map((u) => u.refName).sort()).toEqual(["Atziri's Acuity", 'Hateforge']);
+  });
+
   it('skips the data placeholders: unnamed and "INCOMPLETE" uniques', () => {
     const spear = parse(items.UNIQUE_UNIDENTIFIED.replace('Helmets', 'Spears').replace('Felt Cap', 'Hunting Spear'));
     expect(identifiedVariants(spear).map((u) => u.refName)).toEqual(['Chainsting']);

@@ -34,6 +34,8 @@ export const UNCUT_GEM = fixture('uncut-gem');
 export const UNIQUE_UNIDENTIFIED = fixture('unique-unid');
 /** Unidentified unique Sapphire Ring: Dream Fragments, Polcirkeln or Whisper of the Brotherhood. */
 export const UNIQUE_UNIDENTIFIED_SEVERAL = fixture('unique-unid-several');
+/** Unidentified unique Moulded Mitts, the strength not met: Atziri's Acuity or Hateforge. */
+export const UNIQUE_UNIDENTIFIED_MITTS = fixture('unique-unid-mitts');
 /** Unidentified rare Volatile Wand. */
 export const RARE_UNIDENTIFIED = fixture('rare-unid');
 /** Mirage Archer, level 14, without the Item Class line. */
