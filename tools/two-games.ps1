@@ -34,6 +34,15 @@ function File-Json { try { [IO.File]::ReadAllText($settings) | ConvertFrom-Json 
 function Start-App { Remove-Item $log, "$work\commands.txt" -ErrorAction SilentlyContinue; $script:app = [PopupShots]::Start('two-games', $exe, '') }
 function Stop-App { & taskkill /PID $script:app /T /F 2>&1 | Out-Null; [void](Wait-Until { -not (Get-Process -Id $script:app -ErrorAction SilentlyContinue) }) }
 
+# An update where GitHub opens and its files do not load: a web page in place of the first latest.json, an
+# installer that stops after 20 KB (tools/update-server.mjs). Signed with a key made for this run.
+$updatePort = 18917; $setup = Join-Path $work 'setup.exe'; $signKey = Join-Path $work 'update.key'
+Remove-Item "$signKey*", "$setup*" -ErrorAction SilentlyContinue
+[IO.File]::WriteAllBytes($setup, (New-Object byte[] 300000))
+$tauriCli = Join-Path $root 'node_modules\@tauri-apps\cli\tauri.js'
+& node $tauriCli signer generate --ci -p '' -w $signKey *> $null
+& node $tauriCli signer sign -f $signKey -p '' $setup *> $null
+
 $answers = @(@('/api/trade/search/', "$work\search.json"), @('/api/trade/fetch/', "$fixtures\fetch-rare-chest-crafted.json"), @('poe.ninja', "$fixtures\ninja-shots.json"), @('leagues', "$fixtures\leagues.json"))
 [IO.File]::WriteAllText("$work\answers.json", (ConvertTo-Json $answers), $utf8)
 $ids = @((Get-Content "$fixtures\fetch-rare-chest-crafted.json" -Raw | ConvertFrom-Json).result.id)
@@ -44,13 +53,16 @@ $old = @{ configVersion = 3; leagueId = 'Standard'; theme = 'graphite'; accountN
 
 $desk = [PopupShots]::CreateDesktop('two-games', 0, 0, 0, 0x10000000, 0)
 if ($desk -eq 0) { throw 'CreateDesktop failed' }
-$names = 'POE_GAME_TITLE', 'POE_GAME2_TITLE', 'POE_TEST_DIR', 'HTTPS_PROXY', 'HTTP_PROXY'
+$names = 'POE_GAME_TITLE', 'POE_GAME2_TITLE', 'POE_TEST_DIR', 'HTTPS_PROXY', 'HTTP_PROXY', 'NO_PROXY', 'POE_TEST_UPDATE_FEEDS', 'POE_TEST_UPDATE_MIRROR', 'POE_TEST_UPDATE_KEY'
 $saved = $names | ForEach-Object { [Environment]::GetEnvironmentVariable($_) }
 $games = @()
 $check = "check price-check $fixtures\items\rare-axe.txt"
 $item = "document.querySelector('section') && getComputedStyle(document.querySelector('section')).visibility + ' ' + document.body.innerText.toLowerCase().includes('skull span')"
 try {
   $env:POE_GAME_TITLE = 'PoE Fake One'; $env:POE_GAME2_TITLE = 'PoE Fake Two'; $env:POE_TEST_DIR = $work; $env:HTTPS_PROXY = $env:HTTP_PROXY = 'http://127.0.0.1:9'
+  $env:NO_PROXY = 'localhost,127.0.0.1'; $env:POE_TEST_UPDATE_KEY = [IO.File]::ReadAllText("$signKey.pub").Trim()
+  $env:POE_TEST_UPDATE_FEEDS = "http://localhost:$updatePort/page http://localhost:$updatePort/latest.json"; $env:POE_TEST_UPDATE_MIRROR = "http://127.0.0.1:$updatePort"
+  $games += [PopupShots]::Start('two-games', (Get-Command node).Source, "`"$root\tools\update-server.mjs`" $updatePort `"$setup`" `"$setup.sig`"")
   foreach ($title in 'PoE Fake One', 'PoE Fake Two') {
     $games += [PopupShots]::Start('two-games', "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe", "-NoProfile -ExecutionPolicy Bypass -STA -File `"$root\scripts\fake-game.ps1`" -X 0 -Y 0 -Width 1920 -Height 1080 -HideText -Title `"$title`"")
   }
@@ -106,6 +118,7 @@ try {
   Stop-App
   $f = File-Json; $f.lastGame = 'poe2'; [IO.File]::WriteAllText($settings, ($f | ConvertTo-Json -Depth 20), $utf8)
   Start-App
+  Send 'update' # the stalled download takes 10 s: read at the end
   Check 'played PoE 2 last: the next start opens its pages' ((Page-Is main 'location.pathname' '/poe2/index.html') -and (Page-Is popup 'location.pathname' '/poe2/index.html'))
   Send 'front PoE Fake One', $check
   Check 'and PoE 1 works from there' (Page-Is popup $item 'visible true')
@@ -113,6 +126,8 @@ try {
   Send 'memory'
   $windows = 'main', 'popup', 'card', 'toast'
   Check 'WebView2 keeps the low memory target after the games switched' (Wait-Until { $t = ReadLog; -not ($windows | Where-Object { $t -notmatch "memory target now ${_}: Low" }) })
+  Check 'update: a page instead of latest.json, the next address is asked' (Wait-Until { (ReadLog).Contains('[test] update found: Ok(Some("99.0.0"))') })
+  Check 'update: a download that stops goes on from the mirror, signature checked' ((Wait-Until { (ReadLog).Contains('[test] update downloaded: Ok(300000)') } 45000) -and (ReadLog).Contains('Update download from localhost: stopped at 20480 bytes'))
   Check 'no errors in the log' (-not ([regex]::IsMatch((ReadLog), 'page error|\[ERROR\]|did not load in time')))
 } finally {
   if ($script:failed) { "last value: $($script:last)"; (ReadLog) -split "`n" | Where-Object { $_ -notmatch 'value \d+' } | Select-Object -Last 25 }

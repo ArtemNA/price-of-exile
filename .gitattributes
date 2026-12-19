@@ -1,2 +1,4 @@
 # Game data is indexed by character offsets: never rewrite its line endings.
 public/data/** -text
+# Run by bash, on Linux too.
+*.sh text eol=lf

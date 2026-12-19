@@ -1,0 +1,40 @@
+# Copies a release that is already on GitHub to the SourceForge mirror (tools/publish-mirror.sh): the same
+# files, nothing is built or signed. release.yml calls it after every release; by hand for one that is
+# out: Actions -> Mirror -> Run workflow -> the tag. Without the secrets (release.yml) it does nothing.
+name: Mirror
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        type: string
+        required: true
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Tag of a published release, e.g. v1.0.0
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      SOURCEFORGE_USER: ${{ secrets.SOURCEFORGE_USER }}
+    steps:
+      - uses: actions/checkout@v4
+        if: env.SOURCEFORGE_USER != ''
+
+      - name: Copy the release to SourceForge
+        if: env.SOURCEFORGE_USER != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SOURCEFORGE_SSH_KEY: ${{ secrets.SOURCEFORGE_SSH_KEY }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          install -m 600 /dev/null "$RUNNER_TEMP/mirror.key"
+          printf '%s\n' "$SOURCEFORGE_SSH_KEY" | tr -d '\r' > "$RUNNER_TEMP/mirror.key"
+          SOURCEFORGE_KEY_FILE="$RUNNER_TEMP/mirror.key" bash tools/publish-mirror.sh "$TAG"

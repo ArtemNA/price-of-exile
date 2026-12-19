@@ -4,6 +4,7 @@
 //!   front <window title>          that window (the fake game) is now in front
 //!   check <action> <item file>    the action's hotkey was pressed over this item (`price-check`)
 //!   memory                        the WebView2 memory target of every window, as it is now, goes to the log
+//!   update                        the update check and download (POE_TEST_UPDATE_*), nothing is installed
 //!   stash                         the stash search panel's hotkey
 //!   hide                          the popup hides as its close button hides it
 //!   eval <window> <script>        runs the script in that window's page; `testLog(text)` there logs a line
@@ -19,7 +20,7 @@ use crate::constants::{ENV_TEST_DIR, TEST_COMMANDS_PERIOD};
 use crate::hotkeys::{self, HotkeyAction};
 use crate::platform;
 use crate::state::AppState;
-use crate::{on_foreground, popup};
+use crate::{on_foreground, popup, updates};
 
 /// The test's folder; None in a release, whatever the environment says.
 pub fn dir() -> Option<PathBuf> {
@@ -96,6 +97,18 @@ fn run(app: &AppHandle, line: &str) -> Result<(), String> {
             hotkeys::act_on_text(app, game, action, text, platform::cursor_pos(), 0);
         }
         "memory" => app.webview_windows().values().for_each(platform::log_memory_target),
+        // Everything but the install, which would close the app and run an installer.
+        "update" => {
+            let app = app.clone();
+            tauri::async_runtime::spawn(async move {
+                let found = updates::check(&app).await;
+                log::info!("[test] update found: {found:?}");
+                if let Ok(Some(_)) = found {
+                    let got = updates::download(&app).await.map(|(_, bytes)| bytes.len());
+                    log::info!("[test] update downloaded: {got:?}");
+                }
+            });
+        }
         "stash" => hotkeys::open_stash_panel(app),
         "hide" => popup::hide(app, false),
         "eval" => {

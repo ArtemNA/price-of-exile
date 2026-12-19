@@ -16,6 +16,7 @@ mod test_instance;
 mod toast;
 mod card;
 mod tray;
+mod updates;
 
 use std::collections::HashMap;
 
@@ -364,6 +365,18 @@ async fn exchange_prices(app: AppHandle, game: Game, league: String) -> Result<s
     serde_json::to_value(exchange::load(&app, game, league).await?).map_err(|e| e.to_string())
 }
 
+/// The newer version on GitHub Releases or its mirror; None: this one is the latest.
+#[tauri::command]
+async fn update_check(app: AppHandle) -> Result<Option<String>, String> {
+    updates::check(&app).await
+}
+
+/// Downloads the version found and starts its installer, which closes the app.
+#[tauri::command]
+async fn update_install(app: AppHandle) -> Result<(), String> {
+    updates::install(&app).await
+}
+
 /// When those prices were last fetched, for the settings window.
 #[tauri::command]
 async fn exchange_synced(app: AppHandle, game: Game) -> Option<exchange::Synced> {
@@ -594,6 +607,8 @@ pub fn run() {
             reader_hide,
             exchange_prices,
             exchange_synced,
+            update_check,
+            update_install,
             test_instance::is_test_instance,
             test_instance::has_test_answers,
             test_instance::test_log,

@@ -12,6 +12,7 @@ Each release takes its "What's new" from the section of its tag.
 - Path of Exile: clear messages in your language when there is no connection, the trade site limits requests or is down; the age of a listing is in your language too.
 - Path of Exile 2: the exchange (currency, runes) shows related items in a panel like the price check's, with whole names and fewer empty lines; the filter lists are dark to the edge; the name plate of a magic item is no longer cut.
 - Settings → Price check: how a listed item is shown is picked with the same buttons in both games.
+- Updates also come from a mirror on SourceForge: when GitHub does not answer, or opens but its files do not load or stop halfway, the app takes the same signed installer from there instead of hanging. The release page links the mirror too.
 - A hotkey pressed while the window still loads (right after the start or after switching games) works once it has loaded; it was lost before.
 
 ## v0.2.0

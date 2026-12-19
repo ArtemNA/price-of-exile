@@ -12,12 +12,11 @@ let latest: string | null = '0.2.0';
 vi.mock('@tauri-apps/api/app', () => ({ getIdentifier: async () => 'com.artemna.poe-trade-overlay' }));
 vi.mock('@tauri-apps/plugin-opener', () => ({ openUrl: vi.fn(async () => undefined) }));
 vi.mock('@tauri-apps/plugin-process', () => ({ relaunch: relaunched }));
-vi.mock('@tauri-apps/plugin-updater', () => ({
-  check: async () => (latest ? { version: latest, downloadAndInstall: installed } : null),
-}));
 vi.mock('../src/app/host', () => ({
   host: {
     isPortable: async () => portable,
+    updateCheck: async () => latest,
+    updateInstall: installed,
     showToast: async (message: unknown) => void toasts.push(message),
   },
 }));

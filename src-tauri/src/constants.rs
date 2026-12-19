@@ -59,6 +59,25 @@ pub const BROWSER_POLL_DELAY: Duration = Duration::from_millis(25);
 pub const BROWSER_LOAD_TIMEOUT: Duration = Duration::from_secs(20);
 pub const BROWSER_REQUEST_TIMEOUT: Duration = Duration::from_secs(30);
 
+/// Updates (`updates.rs`). The release files on the SourceForge mirror: `<this>/v<version>/<file>`
+/// (tools/publish-mirror.sh puts them there), and on GitHub, when `latest.json` came from the mirror.
+/// The `latest.json` addresses themselves are in tauri.conf.json (`plugins.updater.endpoints`).
+pub const UPDATE_MIRROR: &str = "https://downloads.sourceforge.net/project/price-of-exile";
+pub const UPDATE_GITHUB: &str = "https://github.com/ArtemNA/price-of-exile/releases/download";
+/// An address that has not answered with `latest.json` by then is skipped.
+pub const UPDATE_CHECK_TIMEOUT: Duration = Duration::from_secs(10);
+/// A download is looked at this often: one that brought less than `UPDATE_FAIR_PROGRESS` bytes (25 KB/s)
+/// goes on from the next place, so a dead one costs this long and a throttled one does not take hours.
+/// When every place is that slow, one that brings at least `UPDATE_MIN_PROGRESS` is waited for
+/// (more than the 16-20 KB after which some networks cut a blocked download: that one is dead).
+pub const UPDATE_STALL: Duration = Duration::from_secs(10);
+pub const UPDATE_FAIR_PROGRESS: u64 = 256 * 1024;
+pub const UPDATE_MIN_PROGRESS: u64 = 32 * 1024;
+/// Debug builds only: a test's own `latest.json` addresses (split by spaces), mirror and public key.
+pub const ENV_TEST_UPDATE_FEEDS: &str = "POE_TEST_UPDATE_FEEDS";
+pub const ENV_TEST_UPDATE_MIRROR: &str = "POE_TEST_UPDATE_MIRROR";
+pub const ENV_TEST_UPDATE_KEY: &str = "POE_TEST_UPDATE_KEY";
+
 /// Log file size before it is started over (only the latest file is kept).
 pub const LOG_MAX_BYTES: u128 = 2 * 1024 * 1024;
 pub const TRAY_ID: &str = "main";

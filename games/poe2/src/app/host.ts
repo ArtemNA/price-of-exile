@@ -189,6 +189,10 @@ export const host = {
   logTrade: (timing: TradeTiming) => void invoke<void>('log_trade', { timing }).catch(() => undefined),
   /** The bare exe without the installer: no self-update. */
   isPortable: () => invoke<boolean>('is_portable'),
+  /** The newer version, if there is one (GitHub, then the mirror). */
+  updateCheck: () => invoke<string | null>('update_check'),
+  /** Downloads the version found and starts its installer, which closes the app. */
+  updateInstall: () => invoke<void>('update_install'),
   /** Shows the built-in browser (pathofexile.com), on `url` if given. */
   browserOpen: (url?: string) => invoke<void>('browser_open', { url: url ?? null }),
   /** The rune overlay: on or off, and move mode. */

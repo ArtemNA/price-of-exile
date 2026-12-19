@@ -9,9 +9,11 @@ const root = fileURLToPath(new URL('../..', import.meta.url));
 const ALLOWED_OUTSIDE = ['shared', 'src-tauri/tauri.conf.json'];
 
 function files(dir: string): string[] {
-  return readdirSync(join(root, dir), { recursive: true, withFileTypes: true })
-    .filter((entry) => entry.isFile() && /\.(ts|mts|css)$/.test(entry.name) && !entry.parentPath.includes('node_modules'))
-    .map((entry) => join(entry.parentPath, entry.name));
+  // node_modules is not entered: the games' tests running at the same time make and delete folders there.
+  return readdirSync(join(root, dir), { withFileTypes: true }).flatMap((entry) => {
+    if (entry.isDirectory()) return entry.name === 'node_modules' ? [] : files(`${dir}/${entry.name}`);
+    return entry.isFile() && /\.(ts|mts|css)$/.test(entry.name) ? [join(root, dir, entry.name)] : [];
+  });
 }
 
 /** Files a file names relatively: imports, dynamic imports, mocks, stylesheets. */

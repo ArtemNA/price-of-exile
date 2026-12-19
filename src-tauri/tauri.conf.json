@@ -94,7 +94,8 @@
     "updater": {
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEY0QzlGRkU3OURBMDk3NDUKUldSRmw2Q2Q1Ly9KOU9SUTl3dXViWUJyNnprZmVTeG5rUzcvUTNtdUI4VGZEYVlNUWZWMCtyemwK",
       "endpoints": [
-        "https://github.com/ArtemNA/price-of-exile/releases/latest/download/latest.json"
+        "https://github.com/ArtemNA/price-of-exile/releases/latest/download/latest.json",
+        "https://downloads.sourceforge.net/project/price-of-exile/latest.json"
       ],
       "windows": {
         "installMode": "passive"

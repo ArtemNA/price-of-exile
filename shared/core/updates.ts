@@ -2,7 +2,6 @@ import { signal } from '@angular/core';
 import { getIdentifier } from '@tauri-apps/api/app';
 import { openUrl } from '@tauri-apps/plugin-opener';
 import { relaunch } from '@tauri-apps/plugin-process';
-import { check, type Update } from '@tauri-apps/plugin-updater';
 import { DEV_IDENTIFIER_SUFFIX, RELEASES_URL, UPDATE_CHECK_INTERVAL_MS } from '@game/constants';
 import { host } from '@game/host';
 import { settings } from '@game/core/settings';
@@ -13,7 +12,8 @@ const status = signal<UpdateStatus>('idle');
 const version = signal<string | null>(null);
 const error = signal<string | null>(null);
 const portable = signal(false);
-let pending: Update | null = null;
+/** The host has found a version it can install. */
+let pending = false;
 /** Versions already announced in the corner during this run: once each. */
 const announced = new Set<string>();
 const portableKnown = host.isPortable().then(
@@ -37,13 +37,13 @@ function announce(found: string): void {
  * the banner of an installed build ("Install and restart"), as the dev build counts as portable.
  */
 export function setTestUpdate(found: string, installed: boolean): void {
-  pending = null;
+  pending = false;
   if (installed) portable.set(false);
   version.set(found);
   status.set('available');
 }
 
-/** App updates from GitHub Releases (tauri-plugin-updater; APT uses electron-updater the same way). */
+/** App updates from GitHub Releases and its mirror; the host checks and downloads (src-tauri/src/updates.rs). */
 export const updates = {
   status: status.asReadonly(),
   /** Version of the update found. */
@@ -56,8 +56,9 @@ export const updates = {
     status.set('checking');
     error.set(null);
     try {
-      pending = await check();
-      version.set(pending?.version ?? null);
+      const found = await host.updateCheck();
+      pending = found != null;
+      version.set(found);
       status.set(pending ? 'available' : 'latest');
     } catch (e) {
       error.set(String(e));
@@ -74,7 +75,7 @@ export const updates = {
     if (!pending) return;
     status.set('installing');
     try {
-      await pending.downloadAndInstall();
+      await host.updateInstall();
       await relaunch();
     } catch (e) {
       error.set(String(e));
