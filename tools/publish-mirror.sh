@@ -53,8 +53,8 @@ echo "ready: $(ls "$tag" | tr '\n' ' ')"
 if [[ -n ${DRY_RUN:-} ]]; then cat latest.json; exit 0; fi
 
 : "${SOURCEFORGE_USER:?set SOURCEFORGE_USER}"
-ssh-keyscan -T 20 -t ed25519 "$HOST" > known_hosts 2> /dev/null || true
-[[ $(ssh-keygen -lf known_hosts 2> /dev/null | awk '{ print $2 }') == "$HOST_KEY" ]] || { echo "$HOST did not show its published key" >&2; exit 1; }
+ssh-keyscan -T 20 -t ed25519 "$HOST" > known_hosts || true
+[[ $(ssh-keygen -lf known_hosts 2> /dev/null | awk '{ print $2 }') == "$HOST_KEY" ]] || { echo "$HOST did not answer, or not with its published key" >&2; exit 1; }
 options=(-b - -o BatchMode=yes -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$work/known_hosts")
 [[ -n ${SOURCEFORGE_KEY_FILE:-} ]] && options+=(-o IdentitiesOnly=yes -i "$SOURCEFORGE_KEY_FILE")
 upload() { sftp "${options[@]}" "$SOURCEFORGE_USER@$HOST"; }

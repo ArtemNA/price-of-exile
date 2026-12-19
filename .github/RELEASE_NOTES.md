@@ -5,7 +5,7 @@
 | **{{SETUP}}** | {{SETUP_SIZE}} | 👍 **Recommended. Not sure? Take this one.** Installs in a few seconds, no administrator rights needed, and updates itself. |
 | **{{PORTABLE}}** | {{PORTABLE_SIZE}} | A single exe: run it, nothing to install. Does not update itself: it shows when a new version is out. |
 
-<!--mirror-->Does the download from GitHub not start or stop halfway? The same files are on the [mirror](https://sourceforge.net/projects/price-of-exile/files/{{TAG}}/).
+<!--mirror Does the download from GitHub not start or stop halfway? The same files are on the [mirror](https://sourceforge.net/projects/price-of-exile/files/{{TAG}}/). mirror-->
 
 Both need Microsoft Edge WebView2, which Windows 10 and 11 already have. If Windows SmartScreen warns you, click **More info → Run anyway**.
 
@@ -21,7 +21,7 @@ After the start the overlay lives in the tray: hover an item in either game and 
 | **{{SETUP}}** | {{SETUP_SIZE}} | 👍 **Рекомендовано. Не впевнений — бери цей.** Встановлюється за кілька секунд, без прав адміністратора, оновлюється сам. |
 | **{{PORTABLE}}** | {{PORTABLE_SIZE}} | Один exe: запустив, і працює, нічого не встановлює. Сам не оновлюється: лише показує, що вийшла нова версія. |
 
-<!--mirror-->Завантаження з GitHub не починається чи обривається? Ті самі файли є на [дзеркалі](https://sourceforge.net/projects/price-of-exile/files/{{TAG}}/).
+<!--mirror Завантаження з GitHub не починається чи обривається? Ті самі файли є на [дзеркалі](https://sourceforge.net/projects/price-of-exile/files/{{TAG}}/). mirror-->
 
 Обом потрібен Microsoft Edge WebView2, він уже є у Windows 10 і 11. Якщо Windows SmartScreen попереджає, натисни **Докладніше → Виконати однаково**.
 
@@ -39,7 +39,7 @@ After the start the overlay lives in the tray: hover an item in either game and 
 | **{{SETUP}}** | {{SETUP_SIZE}} | 👍 **Рекомендуется. Не уверен — бери этот.** Устанавливается за несколько секунд, без прав администратора, обновляется сам. |
 | **{{PORTABLE}}** | {{PORTABLE_SIZE}} | Один exe: запустил, и работает, ничего не устанавливает. Сам не обновляется: только показывает, что вышла новая версия. |
 
-<!--mirror-->Загрузка с GitHub не начинается или обрывается? Те же файлы есть на [зеркале](https://sourceforge.net/projects/price-of-exile/files/{{TAG}}/).
+<!--mirror Загрузка с GitHub не начинается или обрывается? Те же файлы есть на [зеркале](https://sourceforge.net/projects/price-of-exile/files/{{TAG}}/). mirror-->
 
 Обоим нужен Microsoft Edge WebView2, он уже есть в Windows 10 и 11. Если Windows SmartScreen предупреждает, нажми **Подробнее → Выполнить в любом случае**.
 
