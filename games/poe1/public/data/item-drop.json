@@ -559,7 +559,9 @@
       "ITEM::Turbulent Catalyst",
       "ITEM::Unstable Catalyst",
       "ITEM::Accelerating Catalyst",
-      "ITEM::Noxious Catalyst"
+      "ITEM::Noxious Catalyst",
+      "ITEM::Dextral Catalyst",
+      "ITEM::Sinistral Catalyst"
     ],
     "items": []
   },

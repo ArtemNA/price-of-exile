@@ -474,7 +474,10 @@ export interface RelatedEntry {
   highlight: boolean;
 }
 
-export type RelatedItems = { error: string } | { related: RelatedEntry[]; items: RelatedEntry[] };
+export interface RelatedItems {
+  related: RelatedEntry[];
+  items: RelatedEntry[];
+}
 
 function findItemById(id: string): BaseType | undefined {
   const [ns, encodedName] = id.split('::');
@@ -518,22 +521,16 @@ export function relatedItems(id: string, db: PriceDb): RelatedItems | null {
   if (!found) return null;
   const { drop, same } = found;
 
-  const entry = (itemId: string): RelatedEntry | string => {
+  // A set may name an item the data does not have: the others are still shown.
+  const entry = (itemId: string): RelatedEntry[] => {
     const item = findItemById(itemId);
-    if (!item) return `Can't find "${itemId}".`;
+    if (!item) return [];
     const price = lookupPrice(db, parseQueryId(itemId));
-    return { id: itemId, name: item.name, icon: item.icon, div: price?.primaryValue, highlight: same(itemId) };
+    return [{ id: itemId, name: item.name, icon: item.icon, div: price?.primaryValue, highlight: same(itemId) }];
   };
-  const related: RelatedEntry[] = [];
-  const items: RelatedEntry[] = [];
-  for (const [ids, out] of [[drop.query, related], [drop.items, items]] as const) {
-    for (const itemId of ids) {
-      const result = entry(itemId);
-      if (typeof result === 'string') return { error: result };
-      out.push(result);
-    }
-  }
-  return { related, items };
+  const related = drop.query.flatMap(entry);
+  const items = drop.items.flatMap(entry);
+  return related.length + items.length > 1 ? { related, items } : null;
 }
 
 /** Item ids whose prices a check of `item` shows: the item and its related items. */

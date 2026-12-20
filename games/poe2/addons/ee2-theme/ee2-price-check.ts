@@ -382,7 +382,7 @@ export class Ee2PriceCheck extends PriceCheckView {
       const value = autoCurrency(div, rates);
       return this.quick(value.min, value.max, value.currency, true);
     };
-    const columns = !group || 'error' in group ? [] : [group.related, group.items];
+    const columns = !group ? [] : [group.related, group.items];
     return columns.filter((column) => column.length).map((column) => column.map((entry) => ({ ...entry, price: price(entry.div) })));
   });
 

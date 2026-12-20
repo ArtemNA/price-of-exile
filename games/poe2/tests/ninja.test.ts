@@ -246,7 +246,7 @@ describe('item quotes', () => {
 describe('related items', () => {
   it('lists the set and what it drops, with prices from the same index', () => {
     const group = relatedItems('ITEM::Deadly Fate', DB);
-    if (!group || 'error' in group) throw new Error(`unexpected ${JSON.stringify(group)}`);
+    if (!group) throw new Error('no group');
     expect(group.related.map((e) => [e.name, e.div, e.highlight])).toEqual([
       ['Deadly Fate', 13.44, true],
       ['Victorious Fate', 9.47, false],
@@ -255,7 +255,7 @@ describe('related items', () => {
     expect(group.items.find((e) => e.name === "Ixchel's Torment")?.div).toBe(0.286);
     expect(group.items.find((e) => e.name === "Zerphi's Genesis")?.div).toBeUndefined(); // not in the trimmed fixture
     const exalted = relatedItems('ITEM::Exalted Orb', DB);
-    expect(exalted && 'related' in exalted && exalted.related.map((e) => e.name)).toEqual(['Exalted Orb', 'Greater Exalted Orb', 'Perfect Exalted Orb']);
+    expect(exalted?.related.map((e) => e.name)).toEqual(['Exalted Orb', 'Greater Exalted Orb', 'Perfect Exalted Orb']);
     expect(relatedItems('GEM::Mirage Archer', DB)).toBeNull();
   });
 

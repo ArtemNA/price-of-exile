@@ -218,7 +218,7 @@ export class AptPriceCheck extends PriceCheckView {
 
   readonly relatedColumns = computed(() => {
     const group = this.related();
-    const columns = !group || 'error' in group ? [] : [group.related, group.items];
+    const columns = !group ? [] : [group.related, group.items];
     return columns.filter((column) => column.length).map((column) => column.map((entry) => ({ ...entry, price: this.quickOf(entry.chaos) })));
   });
 

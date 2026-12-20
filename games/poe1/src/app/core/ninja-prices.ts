@@ -197,7 +197,10 @@ export interface RelatedEntry {
   highlight: boolean;
 }
 
-export type RelatedItems = { error: string } | { related: RelatedEntry[]; items: RelatedEntry[] };
+export interface RelatedItems {
+  related: RelatedEntry[];
+  items: RelatedEntry[];
+}
 
 function findItemById(id: string): BaseType | undefined {
   const [ns, encodedName] = id.split('::');
@@ -258,19 +261,13 @@ export function relatedItems(id: string, db: PriceDb): RelatedItems | null {
   const drop = ITEM_DROP.find((entry) => entry.query.includes(id)) ?? ITEM_DROP.find((entry) => entry.query.some(same));
   if (!drop) return null;
 
-  const entry = (itemId: string): RelatedEntry | string => {
+  // A set may name an item the data does not have: the others are still shown.
+  const entry = (itemId: string): RelatedEntry[] => {
     const item = findItemById(itemId);
-    if (!item) return `Can't find "${itemId}".`;
-    return { name: item.name, icon: item.icon, chaos: db.get(itemId)?.chaos, highlight: same(itemId) };
+    if (!item) return [];
+    return [{ name: item.name, icon: item.icon, chaos: db.get(itemId)?.chaos, highlight: same(itemId) }];
   };
-  const related: RelatedEntry[] = [];
-  const items: RelatedEntry[] = [];
-  for (const [ids, out] of [[drop.query, related], [drop.items, items]] as const) {
-    for (const itemId of ids) {
-      const found = entry(itemId);
-      if (typeof found === 'string') return { error: found };
-      out.push(found);
-    }
-  }
-  return { related, items };
+  const related = drop.query.flatMap(entry);
+  const items = drop.items.flatMap(entry);
+  return related.length + items.length > 1 ? { related, items } : null;
 }

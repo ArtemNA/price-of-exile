@@ -78,7 +78,7 @@ describe('poe.ninja prices', () => {
   it('lists the set and its rewards with prices', () => {
     const query = findItemPrice(DB, parse(FRAGMENT_OF_THE_CHIMERA))!.query;
     const group = relatedItems(`${query.ns}::${query.name}`, DB);
-    if (!group || 'error' in group) throw new Error(`unexpected ${JSON.stringify(group)}`);
+    if (!group) throw new Error('no group');
     expect(group.related.map((e) => e.name)).toEqual([
       'Fragment of the Minotaur',
       'Fragment of the Chimera',

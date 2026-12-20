@@ -138,7 +138,7 @@
   },
   {
     "query": [
-      "GEM::Techrod's Revenge",
+      "GEM::Tecrod's Revenge",
       "GEM::Kulemak's Dominion",
       "GEM::Kurgal's Leash"
     ],
@@ -285,6 +285,9 @@
   },
   {
     "query": [
+      "ITEM::Potent Liquid Contempt",
+      "ITEM::Potent Liquid Ferocity",
+      "ITEM::Potent Liquid Melancholy",
       "ITEM::Concentrated Liquid Isolation",
       "ITEM::Concentrated Liquid Suffering",
       "ITEM::Concentrated Liquid Fear",
@@ -302,11 +305,30 @@
   },
   {
     "query": [
+      "ITEM::Ancient Potent Liquid Contempt",
+      "ITEM::Ancient Potent Liquid Ferocity",
+      "ITEM::Ancient Potent Liquid Melancholy",
+      "ITEM::Ancient Concentrated Liquid Isolation",
+      "ITEM::Ancient Concentrated Liquid Suffering",
+      "ITEM::Ancient Concentrated Liquid Fear",
+      "ITEM::Ancient Liquid Despair",
+      "ITEM::Ancient Liquid Disgust",
+      "ITEM::Ancient Liquid Envy",
+      "ITEM::Ancient Liquid Paranoia",
+      "ITEM::Ancient Diluted Liquid Greed",
+      "ITEM::Ancient Diluted Liquid Guilt",
+      "ITEM::Ancient Diluted Liquid Ire"
+    ],
+    "items": []
+  },
+  {
+    "query": [
       "ITEM::Adaptive Catalyst",
       "ITEM::Carapace Catalyst",
       "ITEM::Chayula's Catalyst",
       "ITEM::Esh's Catalyst",
       "ITEM::Flesh Catalyst",
+      "ITEM::Necrotic Catalyst",
       "ITEM::Neural Catalyst",
       "ITEM::Reaver Catalyst",
       "ITEM::Sibilant Catalyst",
@@ -314,6 +336,24 @@
       "ITEM::Tul's Catalyst",
       "ITEM::Uul-Netol's Catalyst",
       "ITEM::Xoph's Catalyst"
+    ],
+    "items": []
+  },
+  {
+    "query": [
+      "ITEM::Refined Adaptive Catalyst",
+      "ITEM::Refined Carapace Catalyst",
+      "ITEM::Refined Chayula's Catalyst",
+      "ITEM::Refined Esh's Catalyst",
+      "ITEM::Refined Flesh Catalyst",
+      "ITEM::Refined Necrotic Catalyst",
+      "ITEM::Refined Neural Catalyst",
+      "ITEM::Refined Reaver Catalyst",
+      "ITEM::Refined Sibilant Catalyst",
+      "ITEM::Refined Skittering Catalyst",
+      "ITEM::Refined Tul's Catalyst",
+      "ITEM::Refined Uul-Netol's Catalyst",
+      "ITEM::Refined Xoph's Catalyst"
     ],
     "items": []
   },
@@ -389,8 +429,15 @@
       "ITEM::Ancient Collarbone",
       "ITEM::Ancient Jawbone",
       "ITEM::Ancient Rib",
+      "ITEM::Altered Collarbone",
+      "ITEM::Preserved Collarbone",
+      "ITEM::Preserved Jawbone",
+      "ITEM::Preserved Rib",
       "ITEM::Preserved Cranium",
-      "ITEM::Preserved Vertebrae"
+      "ITEM::Preserved Vertebrae",
+      "ITEM::Gnawed Collarbone",
+      "ITEM::Gnawed Jawbone",
+      "ITEM::Gnawed Rib"
     ],
     "items": [
       "ITEM::Omen of Dextral Necromancy",
@@ -462,7 +509,8 @@
       "ITEM::Omen of Catalysing Exaltation",
       "ITEM::Omen of Sinistral Exaltation",
       "ITEM::Omen of Dextral Exaltation",
-      "ITEM::Omen of Greater Exaltation"
+      "ITEM::Omen of Greater Exaltation",
+      "ITEM::Omen of Homogenising Exaltation"
     ],
     "items": [
       "ITEM::Exalted Orb",
@@ -496,6 +544,14 @@
       "ITEM::Quipolatl's Thesis"
     ],
     "items": []
+  },
+  {
+    "query": [
+      "ITEM::Transmutation Shard"
+    ],
+    "items": [
+      "ITEM::Orb of Transmutation"
+    ]
   },
   {
     "query": [
@@ -599,8 +655,8 @@
   },
   {
     "query": [
-      "ITEM::Legacy of Edyrns Tusks",
-      "UNIQUE::Edyrns Tusks // Iron Cuirass"
+      "ITEM::Legacy of Edyrn's Tusks",
+      "UNIQUE::Edyrn's Tusks // Iron Cuirass"
     ],
     "items": [
       "ITEM::Aldur's Legacy"
@@ -986,7 +1042,8 @@
   },
   {
     "query": [
-      "ITEM::Legacy of Duality"
+      "ITEM::Legacy of Duality",
+      "UNIQUE::Duality // Warding Quarterstaff"
     ],
     "items": [
       "ITEM::Aldur's Legacy"
@@ -1075,7 +1132,8 @@
   },
   {
     "query": [
-      "ITEM::Legacy of Spiteful Floret"
+      "ITEM::Legacy of Spiteful Floret",
+      "UNIQUE::Spiteful Floret // Nettle Talisman"
     ],
     "items": [
       "ITEM::Aldur's Legacy"
@@ -1118,7 +1176,8 @@
   },
   {
     "query": [
-      "ITEM::Legacy of Serle's Grit"
+      "ITEM::Legacy of Serle's Grit",
+      "UNIQUE::Serle's Grit // Kalguuran Forgehammer"
     ],
     "items": [
       "ITEM::Aldur's Legacy"
@@ -1126,7 +1185,17 @@
   },
   {
     "query": [
-      "ITEM::Legacy of Runeseeker's Call"
+      "ITEM::Legacy of Runeseeker's Call",
+      "UNIQUE::Runeseeker's Call // Runic Fork"
+    ],
+    "items": [
+      "ITEM::Aldur's Legacy"
+    ]
+  },
+  {
+    "query": [
+      "ITEM::Legacy of Facebreaker",
+      "UNIQUE::Facebreaker // Stocky Mitts"
     ],
     "items": [
       "ITEM::Aldur's Legacy"
