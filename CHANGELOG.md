@@ -2,7 +2,7 @@
 
 Each release takes its "What's new" from the section of its tag.
 
-## Unreleased
+## v1.0.2
 
 - Path of Exile 2: related items are whole again. Necrotic Catalyst is listed with the other catalysts; Refined Catalysts and Ancient Liquids have lists of their own; Potent Liquids, all bones, Omen of Homogenising Exaltation, Transmutation Shard and the missing Legacies joined theirs.
 - Path of Exile: Dextral and Sinistral Catalyst are listed with the other catalysts.
