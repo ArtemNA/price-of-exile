@@ -56,6 +56,30 @@ describe('groups of related items (item-drop.json)', () => {
     expect(group('Bloodvial of Sevira')).toEqual(['Bloodvial of Komaki', 'Bloodvial of Eldra', 'Bloodvial of Rithva', 'Bloodvial of Sevira']);
   });
 
+  it('put each essence with its own tiers, weakest first, and the corrupted ones together', () => {
+    // Owner, 2026-12-22: "essence of the Body, all 4 tiers", the six without tiers in one group.
+    const group = (name: string) => relatedItems(`ITEM::${name}`, new Map())?.related.map((entry) => entry.name);
+    const essences = names(ITEMS_ITERATOR('Essence of ')).filter((name) => /^(Lesser |Greater |Perfect )?Essence of /.test(name));
+    const kinds = essences.filter((name) => name.startsWith('Perfect ')).map((name) => name.slice('Perfect '.length));
+    expect(kinds).toHaveLength(19);
+    for (const kind of kinds) expect(group(kind), kind).toEqual([`Lesser ${kind}`, kind, `Greater ${kind}`, `Perfect ${kind}`]);
+    const corrupted = ['Essence of Delirium', 'Essence of Horror', 'Essence of Hysteria', 'Essence of Insanity', 'Essence of the Abyss', 'Essence of the Breach'];
+    expect(essences.filter((name) => !kinds.some((kind) => name.endsWith(kind)))).toEqual([...corrupted].sort());
+    for (const name of corrupted) expect(group(name), name).toEqual(corrupted);
+  });
+
+  it('put the Ritual omens together, the Abyss ones apart', () => {
+    // poe.ninja "Ritual" (2026-12-22); owner, 2026-12-22: Abyss omens in a group of their own.
+    const group = (name: string) => relatedItems(`ITEM::${name}`, new Map())?.related.map((entry) => entry.name) ?? [];
+    const ritual = group('Omen of Gambling');
+    expect(ritual).toHaveLength(26);
+    for (const name of ['Omen of Bartering', 'Omen of the Hunt', 'Omen of Chaotic Rarity', 'Omen of the Blessed']) expect(group(name), name).toEqual(ritual);
+    const abyss = group('Omen of Putrefaction');
+    expect(abyss).toEqual(['Omen of Abyssal Echoes', 'Omen of Putrefaction', 'Omen of Light', 'Omen of Sinistral Necromancy', 'Omen of Dextral Necromancy', 'Omen of the Sovereign', 'Omen of the Liege', 'Omen of the Blackblooded']);
+    expect(group('Omen of Abyssal Echoes')).toEqual(abyss);
+    expect(ritual.filter((name) => abyss.includes(name))).toEqual([]);
+  });
+
   it("are priced by the game's exchange too: it knows their ids", () => {
     // Traded in Conquerors of Wraeclast (the app's own exchange cache, 2026-12-21); poe2wiki.net gives each item's id.
     const ids = JSON.parse(readFileSync(new URL('../public/data/exchange-ids.json', import.meta.url), 'utf-8')) as Record<string, string>;

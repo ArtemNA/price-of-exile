@@ -1192,3 +1192,14 @@
   `tools/popup-shots.ps1` з відповіддю біржі.
 - **PoE2: так.**
 
+## F-105. Групи related для есенцій і оменів (PoE 2, 22.12.2026)
+
+- **Симптом (власник):** омени Ritual і есенції без related.
+- **Зроблено:** 19 груп есенцій, кожна з 4 рівнів (Lesser → звичайна → Greater → Perfect), і одна група 6 зіпсованих (Delirium, Horror,
+  Hysteria, Insanity, Abyss, Breach). Омени Abyss (Abyssal Echoes, Putrefaction, Light, Necromancy, Sovereign, Liege, Blackblooded) однією
+  групою разом із кістками, які вони дають; самотня група Abyssal Echoes → Light, Annulment прибрана. Решта 26 оменів з типу poe.ninja
+  `Ritual` (без Saga) — одна група.
+- **Обмеження:** предмет бере першу групу, де він у `query`. Омени, що вже мають свою групу з орбами (Exaltation, Erasure, Annulment,
+  Chance, Crystallisation, Sanctification), показують її, а не групу Ritual; Light показує групу Abyss.
+- **Як перевірено:** `tests/related-groups.test.ts` падає на старих даних, імена — з poe.ninja `Ritual` і `Essences` 22.12.
+- **PoE2: так.**

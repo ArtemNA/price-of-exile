@@ -417,15 +417,6 @@
   },
   {
     "query": [
-      "ITEM::Omen of Abyssal Echoes"
-    ],
-    "items": [
-      "ITEM::Omen of Light",
-      "ITEM::Orb of Annulment"
-    ]
-  },
-  {
-    "query": [
       "ITEM::Ancient Collarbone",
       "ITEM::Ancient Jawbone",
       "ITEM::Ancient Rib",
@@ -449,11 +440,14 @@
   },
   {
     "query": [
-      "ITEM::Omen of Dextral Necromancy",
+      "ITEM::Omen of Abyssal Echoes",
+      "ITEM::Omen of Putrefaction",
+      "ITEM::Omen of Light",
       "ITEM::Omen of Sinistral Necromancy",
-      "ITEM::Omen of the Blackblooded",
+      "ITEM::Omen of Dextral Necromancy",
+      "ITEM::Omen of the Sovereign",
       "ITEM::Omen of the Liege",
-      "ITEM::Omen of the Sovereign"
+      "ITEM::Omen of the Blackblooded"
     ],
     "items": [
       "ITEM::Ancient Collarbone",
@@ -1234,6 +1228,219 @@
       "ITEM::Bloodvial of Eldra",
       "ITEM::Bloodvial of Rithva",
       "ITEM::Bloodvial of Sevira"
+    ],
+    "items": []
+  },
+  {
+    "query": [
+      "ITEM::Omen of Amelioration",
+      "ITEM::Omen of Bartering",
+      "ITEM::Omen of Catalysing Exaltation",
+      "ITEM::Omen of Chance",
+      "ITEM::Omen of Chaotic Effectiveness",
+      "ITEM::Omen of Chaotic Monsters",
+      "ITEM::Omen of Chaotic Quantity",
+      "ITEM::Omen of Chaotic Rarity",
+      "ITEM::Omen of Dextral Annulment",
+      "ITEM::Omen of Dextral Crystallisation",
+      "ITEM::Omen of Dextral Erasure",
+      "ITEM::Omen of Dextral Exaltation",
+      "ITEM::Omen of Gambling",
+      "ITEM::Omen of Greater Exaltation",
+      "ITEM::Omen of Refreshment",
+      "ITEM::Omen of Resurgence",
+      "ITEM::Omen of Sanctification",
+      "ITEM::Omen of Secret Compartments",
+      "ITEM::Omen of Sinistral Annulment",
+      "ITEM::Omen of Sinistral Crystallisation",
+      "ITEM::Omen of Sinistral Erasure",
+      "ITEM::Omen of Sinistral Exaltation",
+      "ITEM::Omen of Whittling",
+      "ITEM::Omen of the Ancients",
+      "ITEM::Omen of the Blessed",
+      "ITEM::Omen of the Hunt"
+    ],
+    "items": []
+  },
+  {
+    "query": [
+      "ITEM::Lesser Essence of Abrasion",
+      "ITEM::Essence of Abrasion",
+      "ITEM::Greater Essence of Abrasion",
+      "ITEM::Perfect Essence of Abrasion"
+    ],
+    "items": []
+  },
+  {
+    "query": [
+      "ITEM::Lesser Essence of Alacrity",
+      "ITEM::Essence of Alacrity",
+      "ITEM::Greater Essence of Alacrity",
+      "ITEM::Perfect Essence of Alacrity"
+    ],
+    "items": []
+  },
+  {
+    "query": [
+      "ITEM::Lesser Essence of Battle",
+      "ITEM::Essence of Battle",
+      "ITEM::Greater Essence of Battle",
+      "ITEM::Perfect Essence of Battle"
+    ],
+    "items": []
+  },
+  {
+    "query": [
+      "ITEM::Lesser Essence of Command",
+      "ITEM::Essence of Command",
+      "ITEM::Greater Essence of Command",
+      "ITEM::Perfect Essence of Command"
+    ],
+    "items": []
+  },
+  {
+    "query": [
+      "ITEM::Lesser Essence of Electricity",
+      "ITEM::Essence of Electricity",
+      "ITEM::Greater Essence of Electricity",
+      "ITEM::Perfect Essence of Electricity"
+    ],
+    "items": []
+  },
+  {
+    "query": [
+      "ITEM::Lesser Essence of Enhancement",
+      "ITEM::Essence of Enhancement",
+      "ITEM::Greater Essence of Enhancement",
+      "ITEM::Perfect Essence of Enhancement"
+    ],
+    "items": []
+  },
+  {
+    "query": [
+      "ITEM::Lesser Essence of Flames",
+      "ITEM::Essence of Flames",
+      "ITEM::Greater Essence of Flames",
+      "ITEM::Perfect Essence of Flames"
+    ],
+    "items": []
+  },
+  {
+    "query": [
+      "ITEM::Lesser Essence of Grounding",
+      "ITEM::Essence of Grounding",
+      "ITEM::Greater Essence of Grounding",
+      "ITEM::Perfect Essence of Grounding"
+    ],
+    "items": []
+  },
+  {
+    "query": [
+      "ITEM::Lesser Essence of Haste",
+      "ITEM::Essence of Haste",
+      "ITEM::Greater Essence of Haste",
+      "ITEM::Perfect Essence of Haste"
+    ],
+    "items": []
+  },
+  {
+    "query": [
+      "ITEM::Lesser Essence of Ice",
+      "ITEM::Essence of Ice",
+      "ITEM::Greater Essence of Ice",
+      "ITEM::Perfect Essence of Ice"
+    ],
+    "items": []
+  },
+  {
+    "query": [
+      "ITEM::Lesser Essence of Insulation",
+      "ITEM::Essence of Insulation",
+      "ITEM::Greater Essence of Insulation",
+      "ITEM::Perfect Essence of Insulation"
+    ],
+    "items": []
+  },
+  {
+    "query": [
+      "ITEM::Lesser Essence of Opulence",
+      "ITEM::Essence of Opulence",
+      "ITEM::Greater Essence of Opulence",
+      "ITEM::Perfect Essence of Opulence"
+    ],
+    "items": []
+  },
+  {
+    "query": [
+      "ITEM::Lesser Essence of Ruin",
+      "ITEM::Essence of Ruin",
+      "ITEM::Greater Essence of Ruin",
+      "ITEM::Perfect Essence of Ruin"
+    ],
+    "items": []
+  },
+  {
+    "query": [
+      "ITEM::Lesser Essence of Seeking",
+      "ITEM::Essence of Seeking",
+      "ITEM::Greater Essence of Seeking",
+      "ITEM::Perfect Essence of Seeking"
+    ],
+    "items": []
+  },
+  {
+    "query": [
+      "ITEM::Lesser Essence of Sorcery",
+      "ITEM::Essence of Sorcery",
+      "ITEM::Greater Essence of Sorcery",
+      "ITEM::Perfect Essence of Sorcery"
+    ],
+    "items": []
+  },
+  {
+    "query": [
+      "ITEM::Lesser Essence of Thawing",
+      "ITEM::Essence of Thawing",
+      "ITEM::Greater Essence of Thawing",
+      "ITEM::Perfect Essence of Thawing"
+    ],
+    "items": []
+  },
+  {
+    "query": [
+      "ITEM::Lesser Essence of the Body",
+      "ITEM::Essence of the Body",
+      "ITEM::Greater Essence of the Body",
+      "ITEM::Perfect Essence of the Body"
+    ],
+    "items": []
+  },
+  {
+    "query": [
+      "ITEM::Lesser Essence of the Infinite",
+      "ITEM::Essence of the Infinite",
+      "ITEM::Greater Essence of the Infinite",
+      "ITEM::Perfect Essence of the Infinite"
+    ],
+    "items": []
+  },
+  {
+    "query": [
+      "ITEM::Lesser Essence of the Mind",
+      "ITEM::Essence of the Mind",
+      "ITEM::Greater Essence of the Mind",
+      "ITEM::Perfect Essence of the Mind"
+    ],
+    "items": []
+  },
+  {
+    "query": [
+      "ITEM::Essence of Delirium",
+      "ITEM::Essence of Horror",
+      "ITEM::Essence of Hysteria",
+      "ITEM::Essence of Insanity",
+      "ITEM::Essence of the Abyss",
+      "ITEM::Essence of the Breach"
     ],
     "items": []
   }
