@@ -46,13 +46,13 @@ describe('groups of related items (item-drop.json)', () => {
     for (const [name, all] of kinds) expect(groupOf(`ITEM::${name}`), name).toEqual(all);
   });
 
-  it('put the reforging currency of Conquerors of Wraeclast together by what it applies', () => {
-    // Weapon or quiver, armour or belt, jewellery (and the jewel's Raw Bloodstone): poe2wiki.net, 2026-12-21.
+  it('put the reforging currency of Conquerors of Wraeclast together by what it goes on, weakest first', () => {
+    // Upgrading, plain, Greater and Perfect Forgemark (poe2wiki.net, 2026-12-21; owner, 2026-12-21).
     const group = (name: string) => relatedItems(`ITEM::${name}`, new Map())?.related.map((entry) => entry.name);
-    expect(group('Undying Hide')).toEqual(['Sovereign Iron', 'Undying Hide', 'Eternal Gold']); // Perfect Forgemark
-    expect(group('Auric Gold')).toEqual(['Sanguine Iron', 'Incurable Hide', 'Auric Gold']); // Greater Forgemark
-    expect(group('Raw Bloodstone')).toEqual(['Crimson Iron', 'Scarlet Hide', 'Vermilion Gold', 'Raw Bloodstone']); // Forgemark
-    expect(group('Sanguar Thread')).toEqual(['Sanguar Resin', 'Sanguar Thread', 'Sanguar Oil']); // Upgrading Forgemark
+    expect(group('Sanguine Iron')).toEqual(['Sanguar Resin', 'Crimson Iron', 'Sanguine Iron', 'Sovereign Iron']); // weapon or quiver
+    expect(group('Undying Hide')).toEqual(['Sanguar Thread', 'Scarlet Hide', 'Incurable Hide', 'Undying Hide']); // armour or belt
+    expect(group('Sanguar Oil')).toEqual(['Sanguar Oil', 'Vermilion Gold', 'Auric Gold', 'Eternal Gold']); // amulet or ring
+    expect(group('Raw Bloodstone')).toBeUndefined(); // the only one for jewels
     expect(group('Bloodvial of Sevira')).toEqual(['Bloodvial of Komaki', 'Bloodvial of Eldra', 'Bloodvial of Rithva', 'Bloodvial of Sevira']);
   });
 

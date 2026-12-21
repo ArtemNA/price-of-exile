@@ -2,6 +2,10 @@
 
 Each release takes its "What's new" from the section of its tag.
 
+## Unreleased
+
+- Path of Exile 2: Forgemark currency is grouped in related items by what it goes on (weapons, armour, jewellery), weakest first, instead of by tier.
+
 ## v1.1.1
 
 - Path of Exile 2: Forgemark and Bloodmark currency of Conquerors of Wraeclast has prices (poe.ninja and the game's exchange) and related items by what it applies: Perfect, Greater, plain (with Raw Bloodstone) and Upgrading Forgemarks, and the Bloodvials.

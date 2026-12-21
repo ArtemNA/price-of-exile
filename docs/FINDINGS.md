@@ -1185,6 +1185,8 @@
 - **Групи related за описом (poe2wiki.net):** Perfect / Greater / звичайний / Upgrading Forgemark, кожна: зброя (Iron, Resin), броня (Hide,
   Thread), біжутерія (Gold, Oil). Raw Bloodstone (звичайний Forgemark на самоцвіт) — у групі звичайних. 4 Bloodvial окремо.
   Id біржі: `ModTier` = Upgrading, `Low` = звичайний, без суфікса = Greater, `High` = Perfect (звірено з Metadata ID на вікі).
+- **21.12.2026, власник:** групи related за типом предмета, а не за ступенем: зброя, броня, біжутерія, у кожній Upgrading → звичайний →
+  Greater → Perfect. Raw Bloodstone (єдиний для самоцвітів) лишився без групи.
 - **Не зроблено:** ключі `Currency/Conquerors/EzomyteKey`, `KaruiKey`, `MarakethKey` (біржа ними торгує) — назв не звіряв.
 - **Як перевірено:** `tests/related-groups.test.ts`, `tests/ninja-routes.test.ts` (імена з poe.ninja 21.12) падають на старих даних;
   `tools/popup-shots.ps1` з відповіддю біржі.

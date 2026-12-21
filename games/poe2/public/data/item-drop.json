@@ -1203,34 +1203,28 @@
   },
   {
     "query": [
-      "ITEM::Sovereign Iron",
-      "ITEM::Undying Hide",
-      "ITEM::Eternal Gold"
-    ],
-    "items": []
-  },
-  {
-    "query": [
-      "ITEM::Sanguine Iron",
-      "ITEM::Incurable Hide",
-      "ITEM::Auric Gold"
-    ],
-    "items": []
-  },
-  {
-    "query": [
-      "ITEM::Crimson Iron",
-      "ITEM::Scarlet Hide",
-      "ITEM::Vermilion Gold",
-      "ITEM::Raw Bloodstone"
-    ],
-    "items": []
-  },
-  {
-    "query": [
       "ITEM::Sanguar Resin",
+      "ITEM::Crimson Iron",
+      "ITEM::Sanguine Iron",
+      "ITEM::Sovereign Iron"
+    ],
+    "items": []
+  },
+  {
+    "query": [
       "ITEM::Sanguar Thread",
-      "ITEM::Sanguar Oil"
+      "ITEM::Scarlet Hide",
+      "ITEM::Incurable Hide",
+      "ITEM::Undying Hide"
+    ],
+    "items": []
+  },
+  {
+    "query": [
+      "ITEM::Sanguar Oil",
+      "ITEM::Vermilion Gold",
+      "ITEM::Auric Gold",
+      "ITEM::Eternal Gold"
     ],
     "items": []
   },
