@@ -2,7 +2,7 @@
 
 Each release takes its "What's new" from the section of its tag.
 
-## Unreleased
+## v1.1.3
 
 - Path of Exile 2: related items for essences (each with its four tiers, weakest first; the six corrupted essences together) and for omens (Ritual omens together, Abyss omens apart).
 - Path of Exile 2: more related items: runes with their tiers, Orbs of Sacrifice, Infusers, quality currency, Gazes, Sevira's Signets, Origin fragments, the Triskelion, Fluxes and Thaumaturgic Flux, uncut gems by level, Alloys, Starlit Ores, Crests, Soul Cores and Idols.
