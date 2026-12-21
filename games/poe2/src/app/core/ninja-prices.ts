@@ -516,7 +516,7 @@ export function relatedIds(id: string): string[] {
  * EE2 `RelatedItems`: for fragments, keys, splinters… the set the item belongs to (`related`)
  * and what that set drops or turns into (`items`), with poe.ninja prices.
  */
-export function relatedItems(id: string, db: PriceDb): RelatedItems | null {
+export function relatedItems(id: string, db: PriceDb, own: (name: string) => number | undefined = () => undefined): RelatedItems | null {
   const found = dropEntry(id);
   if (!found) return null;
   const { drop, same } = found;
@@ -525,8 +525,9 @@ export function relatedItems(id: string, db: PriceDb): RelatedItems | null {
   const entry = (itemId: string): RelatedEntry[] => {
     const item = findItemById(itemId);
     if (!item) return [];
-    const price = lookupPrice(db, parseQueryId(itemId));
-    return [{ id: itemId, name: item.name, icon: item.icon, div: price?.primaryValue, highlight: same(itemId) }];
+    // The exchange's price (`own`, by the English name) where it traded enough; uniques are not traded there.
+    const div = (item.namespace === 'UNIQUE' ? undefined : own(item.refName)) ?? lookupPrice(db, parseQueryId(itemId))?.primaryValue;
+    return [{ id: itemId, name: item.name, icon: item.icon, div, highlight: same(itemId) }];
   };
   const related = drop.query.flatMap(entry);
   const items = drop.items.flatMap(entry);

@@ -107,7 +107,8 @@ export abstract class PriceCheckPanel {
 
   /** poe.ninja entry for the item (null: it has no poe.ninja id). */
   readonly ninja = computed(() =>
-    itemQuote(currencyRates.prices(), this.item(), settings().leagueId, currencyRates.divine()),
+    // poe.ninja's price at poe.ninja's rate: this block is poe.ninja's alone (the rest takes the exchange's).
+    itemQuote(currencyRates.prices(), this.item(), settings().leagueId, currencyRates.ninjaDivine()),
   );
 
   readonly ninjaBaseOnly = computed(() => this.ninja()?.baseOnly ?? false);
@@ -116,9 +117,10 @@ export abstract class PriceCheckPanel {
   readonly related = computed(() => {
     // Inscribed Ultimatum: what it takes and what it gives, at poe.ninja prices (owner, 25.11.2026).
     const trial = this.item().ultimatum;
-    if (trial) return ultimatumItems(trial, currencyRates.prices());
+    if (trial) return ultimatumItems(trial, currencyRates.prices(), currencyRates.rates());
     const query = this.ninja()?.query;
-    return query ? relatedItems(queryId(query), currencyRates.prices()) : null;
+    // Prices: the exchange's where it traded enough (`currencyRates.rates`), else poe.ninja's.
+    return query ? relatedItems(queryId(query), currencyRates.prices(), currencyRates.rates()) : null;
   });
 
   // Bulk

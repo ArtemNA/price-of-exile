@@ -224,7 +224,8 @@ export class AptPriceCheck extends PriceCheckView {
 
   readonly stackValue = computed(() => {
     const filters = this.active()?.filters;
-    const chaos = this.ninja()?.price?.chaos;
+    // The exchange's price when traded enough (`currencyRates.rates`), else poe.ninja's; the block above stays poe.ninja's.
+    const chaos = currencyRates.rates().get(this.item().info.refName) ?? this.ninja()?.price?.chaos;
     if (!filters?.stackSize || chaos == null) return null;
     const isDivine = this.item().info.refName === 'Divine Orb';
     const priceFor = (n: number) => {

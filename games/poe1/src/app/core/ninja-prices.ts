@@ -213,9 +213,14 @@ function findItemById(id: string): BaseType | undefined {
   return found?.[0];
 }
 
-/** poe.ninja chaos price of an item: its plain line, else its cheapest variant (a unique's links). */
-function ninjaChaos(item: BaseType, db: PriceDb): number | undefined {
+/**
+ * Chaos price of an item: the game's exchange (`rates`: what it traded enough of, by the English name, over
+ * poe.ninja's currency lines; `currency-rates.ts`), else poe.ninja's plain line, else its cheapest variant (a unique's links).
+ */
+function ninjaChaos(item: BaseType, db: PriceDb, rates?: ReadonlyMap<string, number>): number | undefined {
   if (item.refName === 'Chaos Orb') return 1;
+  const own = item.namespace === 'ITEM' ? rates?.get(item.refName) : undefined;
+  if (own != null) return own;
   const id = `${item.namespace}::${item.refName}`;
   const exact = db.get(id)?.chaos;
   if (exact != null) return exact;
@@ -232,10 +237,10 @@ function ninjaChaos(item: BaseType, db: PriceDb): number | undefined {
  * sacrifice on the left, the reward on the right (twice the sacrifice, or the unique), each
  * priced for its count. Null when the sacrifice is not a known item (a mirrorable rare).
  */
-export function ultimatumItems(trial: UltimatumTrial, db: PriceDb): RelatedItems | null {
+export function ultimatumItems(trial: UltimatumTrial, db: PriceDb, rates?: ReadonlyMap<string, number>): RelatedItems | null {
   const priced = (item: BaseType | undefined, count: number): RelatedEntry | null => {
     if (!item) return null;
-    const chaos = ninjaChaos(item, db);
+    const chaos = ninjaChaos(item, db, rates);
     return { name: count > 1 ? `${item.name} x${count}` : item.name, icon: item.icon, chaos: chaos == null ? undefined : chaos * count, highlight: false };
   };
   const count = trial.sacrificeCount ?? 1;
@@ -254,7 +259,7 @@ export function ultimatumItems(trial: UltimatumTrial, db: PriceDb): RelatedItems
  * APT `RelatedItems`: for fragments, splinters, divination cards… the set the item belongs to
  * (`related`) and what that set drops or turns into (`items`), with poe.ninja prices.
  */
-export function relatedItems(id: string, db: PriceDb): RelatedItems | null {
+export function relatedItems(id: string, db: PriceDb, rates?: ReadonlyMap<string, number>): RelatedItems | null {
   // poe.ninja names a variant by links ("Farrul's Fur // 6L"), the sets by base: match by name then.
   const name = `${id.split(' // ')[0]} // `;
   const same = (itemId: string) => itemId === id || itemId.startsWith(name);
@@ -265,7 +270,9 @@ export function relatedItems(id: string, db: PriceDb): RelatedItems | null {
   const entry = (itemId: string): RelatedEntry[] => {
     const item = findItemById(itemId);
     if (!item) return [];
-    return [{ name: item.name, icon: item.icon, chaos: db.get(itemId)?.chaos, highlight: same(itemId) }];
+    // The exchange's price (`rates`, by the English name) where it traded enough; uniques and gems are not traded there.
+    const own = item.namespace === 'ITEM' ? rates?.get(item.refName) : undefined;
+    return [{ name: item.name, icon: item.icon, chaos: own ?? db.get(itemId)?.chaos, highlight: same(itemId) }];
   };
   const related = drop.query.flatMap(entry);
   const items = drop.items.flatMap(entry);

@@ -5,8 +5,11 @@ const host = vi.hoisted(() => ({ answer: null as null | (() => Promise<unknown>)
 vi.mock('@tauri-apps/api/core', () => ({ invoke: () => host.answer!() }));
 
 import { requestNinjaTypes, trackCurrencyRates } from '../src/app/core/currency-rates';
-import { currentMainRates, requestExchangePrices } from '../src/app/core/exchange-prices';
+import { currentMainRates, marketDivines, marketRates, ownDivines, requestExchangePrices } from '../src/app/core/exchange-prices';
+import { relatedItems } from '../src/app/core/ninja-prices';
+import { usePoeninja } from '../src/app/ee2-shims/prices';
 import { setHttpFetch } from '../src/app/core/http';
+import { currencyRates } from '../src/app/core/currency-rates';
 import { settings, updateSettings } from '../src/app/core/settings';
 import { rowLabel } from '../src/app/reader/reader-pricing';
 import { loadGameDataFromDisk } from './game-data';
@@ -120,4 +123,30 @@ it("shows the title bar's rates from the exchange, or from poe.ninja whenever it
     await vi.advanceTimersByTimeAsync(20);
     expect(rates()).toEqual(ninja);
   }
+});
+
+it('prices stacks, bulk offers, listings and related items like the reader: the exchange, else poe.ninja', async () => {
+  const annul = { ns: 'ITEM', name: 'Orb of Annulment' };
+  const listing = () => usePoeninja().cachedCurrencyByQuery(annul, 1);
+  const related = () => relatedItems('ITEM::Orb of Annulment', currencyRates.prices(), ownDivines)?.related.find((entry) => entry.name === annul.name)?.div;
+  const seen = () => [marketDivines(annul), listing()?.min, related(), marketRates()?.chaos];
+
+  host.answer = answer(70, 5000);
+  void start();
+  await vi.advanceTimersByTimeAsync(20);
+  expect(seen()).toEqual([0.35, 70, 0.35, 21]);
+  expect(marketDivines({ ns: 'UNIQUE', name: annul.name })).toBeUndefined(); // uniques are not on the exchange
+
+  // Hardly traded: poe.ninja's 0.2 div (40 ex), the exchange's rates stay.
+  host.answer = answer(70, 9);
+  void start();
+  await vi.advanceTimersByTimeAsync(20);
+  expect(seen()).toEqual([0.2, 40, 0.2, 21]);
+
+  host.answer = answer(70, 5000);
+  void start();
+  await vi.advanceTimersByTimeAsync(20);
+  updateSettings({ priceCheck: { ...settings().priceCheck, readerPrices: 'ninja' } });
+  expect(seen()).toEqual([0.2, 40, 0.2, 20]);
+  updateSettings({ priceCheck: { ...settings().priceCheck, readerPrices: 'exchange' } });
 });

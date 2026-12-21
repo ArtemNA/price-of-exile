@@ -9,6 +9,7 @@
 import { ITEM_BY_REF, ITEM_DROP } from '@/assets/data';
 import { SMALL_CURRENCIES } from '../constants';
 import { currencyRates, ninjaLeague, requestNinjaPrices } from '../core/currency-rates';
+import { exchange, marketDivines, marketRates } from '../core/exchange-prices';
 import { autoCurrency as divToValue, lookupPrice, ninjaTypesFor, ninjaUrl } from '../core/ninja-prices';
 
 interface DbQuery {
@@ -76,7 +77,7 @@ function findPriceByQuery(query: DbQuery): NinjaInfo | null {
 
 /** Divines in the core currency, or in divines from about one up (EE2 `autoCurrency`). */
 function autoCurrency(value: number | [number, number], coreOnly: boolean = false): CurrencyValue {
-  const rates = currencyRates.rates();
+  const rates = marketRates();
   if (!rates) {
     // EE2: "this should never run, assuming we have loaded a currency".
     const [min, max] = Array.isArray(value) ? value : [value, value];
@@ -86,7 +87,7 @@ function autoCurrency(value: number | [number, number], coreOnly: boolean = fals
 }
 
 function toDivine(value: CurrencyValue): CurrencyValue {
-  const rates = currencyRates.rates();
+  const rates = marketRates();
   if (value.currency === 'div' || !rates) return value;
   return { min: value.min / rates[value.currency], max: value.max / rates[value.currency], currency: 'div' };
 }
@@ -95,17 +96,19 @@ function toDivine(value: CurrencyValue): CurrencyValue {
  * EE2 caches per load; here the cache lives as long as the price index it was made from. Made on
  * first use: this module is imported (through EE2 trade code) before the price state exists.
  */
-let cache: { db: unknown; rates: unknown; values: Map<string, CurrencyValue> } | undefined;
+let cache: { db: unknown; own: unknown; rates: unknown; values: Map<string, CurrencyValue> } | undefined;
 
+/** A listing's price in the core currency: by the exchange's prices and rates, else poe.ninja's (`marketDivines`). */
 function cachedCurrencyByQuery(query: DbQuery, count: number): CurrencyValue | undefined {
   const db = currencyRates.prices();
-  const rates = currencyRates.rates();
-  if (!cache || cache.db !== db || cache.rates !== rates) cache = { db, rates, values: new Map() };
+  const own = exchange.prices();
+  const rates = marketRates();
+  if (!cache || cache.db !== db || cache.own !== own || cache.rates !== rates) cache = { db, own, rates, values: new Map() };
   const key = `${query.ns}:${query.name}:${query.variant ?? ''}:${count}`;
   if (cache.values.has(key)) return cache.values.get(key);
-  const price = rates ? findPriceByQuery(query) : null;
-  if (!price) return undefined;
-  const value = autoCurrency(price.primaryValue * count);
+  const div = rates && findPriceByQuery(query) ? marketDivines(query) : undefined;
+  if (div == null) return undefined;
+  const value = autoCurrency(div * count);
   cache.values.set(key, value);
   return value;
 }
@@ -114,7 +117,7 @@ const api = {
   /** Core currency per divine (EE2: core/div). */
   xchgRate: {
     get value(): number | undefined {
-      return currencyRates.rates()?.[CORE_ID];
+      return marketRates()?.[CORE_ID];
     },
   },
   /** The core currency prices are shown in. */

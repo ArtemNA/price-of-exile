@@ -91,6 +91,8 @@ export const currencyRates = {
   updatedAt: updatedAt.asReadonly(),
   error: error.asReadonly(),
   divine: computed(() => rates().get('Divine Orb')),
+  /** poe.ninja's own divine rate, for its "Price on poe.ninja" block. */
+  ninjaDivine: computed(() => ninjaRates().get('Divine Orb')),
   mirrorDivine: computed(() => mirrorInDivines(rates())),
 };
 

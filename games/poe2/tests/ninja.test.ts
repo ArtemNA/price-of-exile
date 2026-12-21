@@ -173,11 +173,13 @@ describe('prices as shown', () => {
   });
 
   it('converts listing prices to divines', () => {
-    expect(toDivine(2, 'divine', RATES, DB)).toBe(2);
-    expect(toDivine(672.9, 'exalted', RATES, DB)).toBe(1);
-    expect(toDivine(5.1, 'chaos', RATES, DB)).toBe(0.5);
-    expect(toDivine(2, 'vaal', RATES, DB)).toBeCloseTo(0.03022);
-    expect(toDivine(1, 'exalted', null, DB)).toBeUndefined();
+    const ninjaOf = (name: string) => lookupPrice(DB, { ns: 'ITEM', name })?.primaryValue;
+    expect(toDivine(2, 'divine', RATES, ninjaOf)).toBe(2);
+    expect(toDivine(672.9, 'exalted', RATES, ninjaOf)).toBe(1);
+    expect(toDivine(5.1, 'chaos', RATES, ninjaOf)).toBe(0.5);
+    expect(toDivine(2, 'vaal', RATES, ninjaOf)).toBeCloseTo(0.03022);
+    expect(toDivine(2, 'vaal', RATES, () => 0.5)).toBe(1);
+    expect(toDivine(1, 'exalted', null, ninjaOf)).toBeUndefined();
   });
 });
 

@@ -16,6 +16,7 @@ import {
   PRICE_CHECK_WIDTH,
 } from '../constants';
 import { currencyName, currencyRates, requestNinjaPrices, toDivine } from '../core/currency-rates';
+import { marketDivines, marketRates, ownDivines } from '../core/exchange-prices';
 import { applyEdits, editorKind, editorPriceIds, extractionValue, type ItemEdits, NO_EDITS } from './item-editor';
 import { cardPlace, cardShown, type CardPlace } from './listing-card';
 import {
@@ -289,11 +290,11 @@ export class PriceCheckPanel {
     this.markChanged();
   }
 
-  /** Divine value of a listing price, by the poe.ninja rates (null until they arrive). */
+  /** Divine value of a listing price, by the exchange's rates and prices, else poe.ninja's (null until there are rates). */
   readonly toDivine = computed(() => {
-    const rates = currencyRates.rates();
-    const db = currencyRates.prices();
-    return rates ? (amount: number, currency: string) => toDivine(amount, currency, rates, db) : null;
+    const rates = marketRates();
+    currencyRates.prices();
+    return rates ? (amount: number, currency: string) => toDivine(amount, currency, rates, (name) => marketDivines({ ns: 'ITEM', name })) : null;
   });
 
   readonly summary = computed(() => summarizeListings(this.search.groupedResults(), this.toDivine()));
@@ -341,16 +342,16 @@ export class PriceCheckPanel {
 
   readonly related = computed(() => {
     const query = this.ninja()?.query;
-    return query ? relatedItems(queryId(query), currencyRates.prices()) : null;
+    return query ? relatedItems(queryId(query), currencyRates.prices(), ownDivines) : null;
   });
 
   // Bulk
 
-  /** poe.ninja price of the item being priced (currency, fragment, rune, …) and the currency rates. */
-  private readonly bulkPrices = computed<BulkPrices>(() => ({
-    div: this.ninja()?.price?.primaryValue,
-    rates: currencyRates.rates(),
-  }));
+  /** Price of the item being priced (currency, fragment, rune, …) and the rates: the exchange's, else poe.ninja's. */
+  private readonly bulkPrices = computed<BulkPrices>(() => {
+    const query = this.ninja()?.query;
+    return { div: query ? marketDivines(query) : undefined, rates: marketRates() };
+  });
 
   readonly bulkPriced = computed(() =>
     priceOffers(this.bulk.current()?.listed ?? [], this.bulk.selected(), this.bulkPrices()),

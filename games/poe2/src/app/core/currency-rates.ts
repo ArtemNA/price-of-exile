@@ -56,15 +56,15 @@ export function currencyIcon(tradeTag: string): string | undefined {
 
 /**
  * Divine value of `amount` units of a trade currency: divine, exalted and chaos by the rates,
- * anything else ("alch", "annul") by its poe.ninja price. Undefined while poe.ninja does not know it.
+ * anything else ("alch", "annul") by `priceOf` its English name (in divines). Undefined while that is unknown.
  */
-export function toDivine(amount: number, tradeTag: string, rates: NinjaRates | null, db: PriceDb): number | undefined {
+export function toDivine(amount: number, tradeTag: string, rates: NinjaRates | null, priceOf: (name: string) => number | undefined): number | undefined {
   if (tradeTag === 'divine') return amount;
   if (!rates) return undefined;
   if (tradeTag === 'exalted' || tradeTag === 'chaos') return amount / rates[tradeTag];
   const name = currencyItem(tradeTag)?.refName;
-  const price = name ? lookupPrice(db, { ns: 'ITEM', name }) : undefined;
-  return price ? amount * price.primaryValue : undefined;
+  const price = name ? priceOf(name) : undefined;
+  return price != null ? amount * price : undefined;
 }
 
 interface TypeEntry {

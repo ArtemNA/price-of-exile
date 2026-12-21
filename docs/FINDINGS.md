@@ -1163,3 +1163,17 @@
 - **Лишилось:** у даних PoE 2 немає унікального Sekhema's Resolve і двох ключів Zarokh's Reliquary Key (Sandstorm Visage, Sekhema's Resolve).
 - **Як перевірено:** `tests/related-groups.test.ts` в обох іграх: види за тегом мають бути повні, назви відомі. На старих даних падає.
 - **PoE2: так** (спільна апка).
+
+## F-103. Ціни біржі гри в related, стаках і (PoE 2) переведенні валют (21.12.2026)
+
+- **Рішення власника:** related, «You have / Stack», переведення цін лотів і орієнтир bulk беруть ціну біржі гри; блок «Price on poe.ninja» лишається
+  чистим poe.ninja, навіть курс для нього — poe.ninja.
+- **Правило:** ціна біржі, якщо за добу продано щонайменше `EXCHANGE_MIN_TRADED` (10); інакше poe.ninja. Тих, що продаються рідко, біржа не підмінює.
+  Унікальні предмети на біржі не торгуються: завжди poe.ninja. Перемикач у налаштуваннях вимикає все разом.
+- **PoE 2:** `marketDivines` / `marketRates` / `ownDivines` у `core/exchange-prices.ts`; шим EE2 `usePoeninja` переводить ціни лотів через них.
+  **PoE 1:** курси й bulk уже були з біржі (`currencyRates.rates`), тепер related, Ultimatum і стак теж. Блок poe.ninja переводив chaos у divine
+  за курсом біржі: тепер за курсом poe.ninja (`ninjaDivine`).
+- **Як перевірено:** `tests/exchange-fallback.test.ts` (PoE 2), `tests/related-groups.test.ts` (PoE 1), обидва падають на старому коді;
+  `tools/popup-shots.ps1` з відповіддю біржі в `exchange.json` тестової теки, обидві гри.
+- **PoE2: так** (спільна апка).
+

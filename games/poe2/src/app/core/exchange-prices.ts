@@ -4,7 +4,7 @@ import { computed } from '@angular/core';
 import { createExchange, HOUR_MS, type HostPrices } from '@shared/core/exchange';
 import { EXCHANGE_MIN_TRADED } from '../constants';
 import { currencyRates } from './currency-rates';
-import { type MainRate, mainRates, type NinjaRates } from './ninja-prices';
+import { lookupPrice, type MainRate, mainRates, type NinjaRates } from './ninja-prices';
 import { settings } from './settings';
 
 export interface ExchangePrice {
@@ -39,6 +39,29 @@ export { exchangeSynced, type ExchangeSynced, nextRequestAt, syncedTimes } from 
 export const exchangeChosen = computed(() => settings().priceCheck.readerPrices === 'exchange');
 
 export const { exchange, request: requestExchangePrices } = createExchange(namedPrices);
+
+/** The exchange's price of an item it traded enough of in a day, in divines (by its English name); else undefined. */
+export function exchangeDivines(prices: ReadonlyMap<string, ExchangePrice> | null | undefined, name: string): number | undefined {
+  const own = prices?.get(name);
+  return own && own.traded >= EXCHANGE_MIN_TRADED ? own.primaryValue : undefined;
+}
+
+/** The exchange's prices when the settings take them and they are at hand. */
+const chosenPrices = () => (exchangeChosen() ? exchange.prices() : null);
+
+/** The exchange's price of an item by its English name, or undefined: poe.ninja's is taken then. */
+export const ownDivines = (name: string): number | undefined => exchangeDivines(chosenPrices()?.prices, name);
+
+/** Divine, exalted and chaos rates for turning one into another: the exchange's when chosen and at hand, else poe.ninja's. */
+export const marketRates = (): NinjaRates | null => chosenPrices()?.rates ?? currencyRates.rates();
+
+/**
+ * What an item is worth, in divines: the exchange's price when chosen and traded enough, else poe.ninja's.
+ * Uniques are not traded there. The "Price on poe.ninja" block keeps poe.ninja's own price.
+ */
+export function marketDivines(query: { ns: string; name: string; variant?: string }): number | undefined {
+  return (query.ns === 'UNIQUE' ? undefined : ownDivines(query.name)) ?? lookupPrice(currencyRates.prices(), query)?.primaryValue;
+}
 
 /** The title bar's rates: the exchange's when chosen and at hand, else poe.ninja's. */
 export function currentMainRates(): MainRate[] {

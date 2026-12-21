@@ -2,6 +2,10 @@
 
 Each release takes its "What's new" from the section of its tag.
 
+## Unreleased
+
+- Prices from the game's Currency Exchange in more places, in both games: related items and the value of your stack ("You have" / "Stack"); in Path of Exile 2 also listing prices in other currencies and the bulk offers' market price. What the exchange hardly trades (under 10 a day) keeps poe.ninja's price. The "Price on poe.ninja" block stays poe.ninja's alone, at poe.ninja's rates. Settings → Price check switches all of it back to poe.ninja.
+
 ## v1.0.2
 
 - Path of Exile 2: related items are whole again. Necrotic Catalyst is listed with the other catalysts; Refined Catalysts and Ancient Liquids have lists of their own; Potent Liquids, all bones, Omen of Homogenising Exaltation, Transmutation Shard and the missing Legacies joined theirs.

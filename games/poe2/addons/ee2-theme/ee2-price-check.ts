@@ -16,7 +16,7 @@ import { scoreBreakdown } from '../../src/lib/ee2/web/price-check/filters/rank-m
 import { RATE_LIMIT_RULES, RATE_LIMIT_RULES_REVISION } from '../../src/lib/ee2/web/price-check/trade/common';
 import { ANY_CURRENCY_EQUIVALENT, MODS_PRESET_ID } from '../../src/app/constants';
 import { currencyRates, ninjaLeague, requestNinjaPrices } from '../../src/app/core/currency-rates';
-import { exchangeChosen, requestExchangePrices } from '../../src/app/core/exchange-prices';
+import { exchangeChosen, marketDivines, marketRates, requestExchangePrices } from '../../src/app/core/exchange-prices';
 import { t, tr, TranslatePipe, TrPipe } from '../../src/app/core/i18n';
 import { autoCurrency } from '../../src/app/core/ninja-prices';
 import { settings } from '../../src/app/core/settings';
@@ -365,8 +365,10 @@ export class Ee2PriceCheck extends PriceCheckView {
    */
   readonly ninjaQuick = computed(() => {
     const div = this.ninja()?.price?.primaryValue;
-    if (div == null || !currencyRates.rates()) return null;
-    const value = usePoeninja().autoCurrency(div, this.item().info.refName === 'Divine Orb');
+    const rates = currencyRates.rates();
+    if (div == null || !rates) return null;
+    // poe.ninja's price at poe.ninja's rates: this block is poe.ninja's alone (the rest takes the exchange's).
+    const value = autoCurrency(div, rates, undefined, this.item().info.refName === 'Divine Orb');
     return this.quick(value.min, value.max, value.currency, this.active()?.filters.stackSize != null);
   });
 
@@ -376,7 +378,7 @@ export class Ee2PriceCheck extends PriceCheckView {
   /** The item's own versions, and the items around it. */
   readonly relatedColumns = computed(() => {
     const group = this.related();
-    const rates = currencyRates.rates();
+    const rates = marketRates();
     const price = (div: number | undefined) => {
       if (div == null || !rates) return null;
       const value = autoCurrency(div, rates);
@@ -394,8 +396,10 @@ export class Ee2PriceCheck extends PriceCheckView {
 
   readonly stackValue = computed(() => {
     const filters = this.active()?.filters;
-    const div = this.ninja()?.price?.primaryValue;
-    if (!filters?.stackSize || div == null || !currencyRates.rates()) return null;
+    // The exchange's price when traded enough, else poe.ninja's (the "Price on poe.ninja" block above stays poe.ninja's).
+    const query = this.ninja()?.query;
+    const div = query ? marketDivines(query) : undefined;
+    if (!filters?.stackSize || div == null || !marketRates()) return null;
     const ninja = usePoeninja();
     const priceFor = (n: number) => {
       const value = ninja.autoCurrency(n * div);
