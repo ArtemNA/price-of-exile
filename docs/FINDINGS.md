@@ -1202,4 +1202,9 @@
 - **Обмеження:** предмет бере першу групу, де він у `query`. Омени, що вже мають свою групу з орбами (Exaltation, Erasure, Annulment,
   Chance, Crystallisation, Sanctification), показують її, а не групу Ritual; Light показує групу Abyss.
 - **Як перевірено:** `tests/related-groups.test.ts` падає на старих даних, імена — з poe.ninja `Ritual` і `Essences` 22.12.
+- **22.12.2026, власник «роби всі»:** ще 36 груп за категоріями poe.ninja: руни з рівнями (15, разом з Vision Rune, якої на poe.ninja
+  зараз немає), Orb of Sacrifice, Infuser, валюта якості, Gaze, Sevira's Signet, Origin, Triskelion, Flux, Thaumaturgic Flux і
+  Uncut Skill/Spirit/Support за рівнем (рівні — ті, що є на poe.ninja), Alloy, Starlit Ore, Crest, Soul Core of …, Atziri's і
+  Jiquani's Soul Core, ідоли (звірі, Idol of …, Carved). Порядок Origin не з'ясовано — за абеткою. Lineage-камені без груп.
+  Sevira's Signet немає в `exchange-ids.json`: їхня ціна завжди з poe.ninja.
 - **PoE2: так.**

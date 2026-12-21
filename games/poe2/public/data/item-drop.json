@@ -1443,5 +1443,410 @@
       "ITEM::Essence of the Breach"
     ],
     "items": []
+  },
+  {
+    "query": [
+      "ITEM::Lesser Adept Rune",
+      "ITEM::Adept Rune",
+      "ITEM::Greater Adept Rune",
+      "ITEM::Perfect Adept Rune"
+    ],
+    "items": []
+  },
+  {
+    "query": [
+      "ITEM::Lesser Body Rune",
+      "ITEM::Body Rune",
+      "ITEM::Greater Body Rune",
+      "ITEM::Perfect Body Rune"
+    ],
+    "items": []
+  },
+  {
+    "query": [
+      "ITEM::Charging Rune",
+      "ITEM::Greater Charging Rune",
+      "ITEM::Perfect Charging Rune"
+    ],
+    "items": []
+  },
+  {
+    "query": [
+      "ITEM::Lesser Desert Rune",
+      "ITEM::Desert Rune",
+      "ITEM::Greater Desert Rune",
+      "ITEM::Perfect Desert Rune"
+    ],
+    "items": []
+  },
+  {
+    "query": [
+      "ITEM::Lesser Glacial Rune",
+      "ITEM::Glacial Rune",
+      "ITEM::Greater Glacial Rune",
+      "ITEM::Perfect Glacial Rune"
+    ],
+    "items": []
+  },
+  {
+    "query": [
+      "ITEM::Lesser Inspiration Rune",
+      "ITEM::Inspiration Rune",
+      "ITEM::Greater Inspiration Rune",
+      "ITEM::Perfect Inspiration Rune"
+    ],
+    "items": []
+  },
+  {
+    "query": [
+      "ITEM::Lesser Iron Rune",
+      "ITEM::Iron Rune",
+      "ITEM::Greater Iron Rune",
+      "ITEM::Perfect Iron Rune"
+    ],
+    "items": []
+  },
+  {
+    "query": [
+      "ITEM::Lesser Mind Rune",
+      "ITEM::Mind Rune",
+      "ITEM::Greater Mind Rune",
+      "ITEM::Perfect Mind Rune"
+    ],
+    "items": []
+  },
+  {
+    "query": [
+      "ITEM::Lesser Rebirth Rune",
+      "ITEM::Rebirth Rune",
+      "ITEM::Greater Rebirth Rune",
+      "ITEM::Perfect Rebirth Rune"
+    ],
+    "items": []
+  },
+  {
+    "query": [
+      "ITEM::Lesser Resolve Rune",
+      "ITEM::Resolve Rune",
+      "ITEM::Greater Resolve Rune",
+      "ITEM::Perfect Resolve Rune"
+    ],
+    "items": []
+  },
+  {
+    "query": [
+      "ITEM::Lesser Robust Rune",
+      "ITEM::Robust Rune",
+      "ITEM::Greater Robust Rune",
+      "ITEM::Perfect Robust Rune"
+    ],
+    "items": []
+  },
+  {
+    "query": [
+      "ITEM::Lesser Stone Rune",
+      "ITEM::Stone Rune",
+      "ITEM::Greater Stone Rune",
+      "ITEM::Perfect Stone Rune"
+    ],
+    "items": []
+  },
+  {
+    "query": [
+      "ITEM::Lesser Storm Rune",
+      "ITEM::Storm Rune",
+      "ITEM::Greater Storm Rune",
+      "ITEM::Perfect Storm Rune"
+    ],
+    "items": []
+  },
+  {
+    "query": [
+      "ITEM::Lesser Ward Rune",
+      "ITEM::Ward Rune",
+      "ITEM::Greater Ward Rune",
+      "ITEM::Perfect Ward Rune"
+    ],
+    "items": []
+  },
+  {
+    "query": [
+      "ITEM::Lesser Vision Rune",
+      "ITEM::Vision Rune",
+      "ITEM::Greater Vision Rune",
+      "ITEM::Perfect Vision Rune"
+    ],
+    "items": []
+  },
+  {
+    "query": [
+      "ITEM::Kamasa's Orb of Sacrifice",
+      "ITEM::Kopec's Orb of Sacrifice",
+      "ITEM::Yaomac's Orb of Sacrifice",
+      "ITEM::Yugul's Orb of Sacrifice"
+    ],
+    "items": []
+  },
+  {
+    "query": [
+      "ITEM::Vaal Arcanist's Infuser",
+      "ITEM::Vaal Armourer's Infuser",
+      "ITEM::Vaal Blacksmith's Infuser",
+      "ITEM::Vaal Catalysing Infuser",
+      "ITEM::Ancient Infuser"
+    ],
+    "items": []
+  },
+  {
+    "query": [
+      "ITEM::Armourer's Scrap",
+      "ITEM::Blacksmith's Whetstone",
+      "ITEM::Arcanist's Etcher",
+      "ITEM::Glassblower's Bauble",
+      "ITEM::Gemcutter's Prism"
+    ],
+    "items": []
+  },
+  {
+    "query": [
+      "ITEM::Amanamu's Gaze",
+      "ITEM::Kurgal's Gaze",
+      "ITEM::Tecrod's Gaze",
+      "ITEM::Ulaman's Gaze"
+    ],
+    "items": []
+  },
+  {
+    "query": [
+      "ITEM::Sevira's First Signet",
+      "ITEM::Sevira's Second Signet",
+      "ITEM::Sevira's Third Signet"
+    ],
+    "items": []
+  },
+  {
+    "query": [
+      "ITEM::Origin Core",
+      "ITEM::Origin Cradle",
+      "ITEM::Origin Spark"
+    ],
+    "items": []
+  },
+  {
+    "query": [
+      "ITEM::Shattered Triskelion",
+      "ITEM::The Triskelion Reforged"
+    ],
+    "items": []
+  },
+  {
+    "query": [
+      "ITEM::Blazing Flux",
+      "ITEM::Chilling Flux",
+      "ITEM::Crackling Flux",
+      "ITEM::Void Flux",
+      "ITEM::Perfect Flux"
+    ],
+    "items": []
+  },
+  {
+    "query": [
+      "ITEM::Thaumaturgic Flux (Level 13)",
+      "ITEM::Thaumaturgic Flux (Level 15)",
+      "ITEM::Thaumaturgic Flux (Level 16)",
+      "ITEM::Thaumaturgic Flux (Level 17)",
+      "ITEM::Thaumaturgic Flux (Level 18)",
+      "ITEM::Thaumaturgic Flux (Level 19)",
+      "ITEM::Thaumaturgic Flux (Level 20)"
+    ],
+    "items": []
+  },
+  {
+    "query": [
+      "ITEM::Uncut Skill Gem (Level 1)",
+      "ITEM::Uncut Skill Gem (Level 2)",
+      "ITEM::Uncut Skill Gem (Level 3)",
+      "ITEM::Uncut Skill Gem (Level 4)",
+      "ITEM::Uncut Skill Gem (Level 5)",
+      "ITEM::Uncut Skill Gem (Level 6)",
+      "ITEM::Uncut Skill Gem (Level 7)",
+      "ITEM::Uncut Skill Gem (Level 8)",
+      "ITEM::Uncut Skill Gem (Level 9)",
+      "ITEM::Uncut Skill Gem (Level 10)",
+      "ITEM::Uncut Skill Gem (Level 11)",
+      "ITEM::Uncut Skill Gem (Level 12)",
+      "ITEM::Uncut Skill Gem (Level 13)",
+      "ITEM::Uncut Skill Gem (Level 14)",
+      "ITEM::Uncut Skill Gem (Level 15)",
+      "ITEM::Uncut Skill Gem (Level 16)",
+      "ITEM::Uncut Skill Gem (Level 17)",
+      "ITEM::Uncut Skill Gem (Level 18)",
+      "ITEM::Uncut Skill Gem (Level 19)",
+      "ITEM::Uncut Skill Gem (Level 20)"
+    ],
+    "items": []
+  },
+  {
+    "query": [
+      "ITEM::Uncut Spirit Gem (Level 4)",
+      "ITEM::Uncut Spirit Gem (Level 5)",
+      "ITEM::Uncut Spirit Gem (Level 6)",
+      "ITEM::Uncut Spirit Gem (Level 7)",
+      "ITEM::Uncut Spirit Gem (Level 8)",
+      "ITEM::Uncut Spirit Gem (Level 9)",
+      "ITEM::Uncut Spirit Gem (Level 10)",
+      "ITEM::Uncut Spirit Gem (Level 11)",
+      "ITEM::Uncut Spirit Gem (Level 12)",
+      "ITEM::Uncut Spirit Gem (Level 13)",
+      "ITEM::Uncut Spirit Gem (Level 14)",
+      "ITEM::Uncut Spirit Gem (Level 15)",
+      "ITEM::Uncut Spirit Gem (Level 16)",
+      "ITEM::Uncut Spirit Gem (Level 17)",
+      "ITEM::Uncut Spirit Gem (Level 18)",
+      "ITEM::Uncut Spirit Gem (Level 19)",
+      "ITEM::Uncut Spirit Gem (Level 20)"
+    ],
+    "items": []
+  },
+  {
+    "query": [
+      "ITEM::Uncut Support Gem (Level 1)",
+      "ITEM::Uncut Support Gem (Level 2)",
+      "ITEM::Uncut Support Gem (Level 3)",
+      "ITEM::Uncut Support Gem (Level 4)",
+      "ITEM::Uncut Support Gem (Level 5)"
+    ],
+    "items": []
+  },
+  {
+    "query": [
+      "ITEM::Adaptive Alloy",
+      "ITEM::Celestial Alloy",
+      "ITEM::Cyclonic Alloy",
+      "ITEM::Expansive Alloy",
+      "ITEM::Mystic Alloy",
+      "ITEM::Prismatic Alloy",
+      "ITEM::Protective Alloy",
+      "ITEM::Runic Alloy",
+      "ITEM::Sovereign Alloy",
+      "ITEM::Swift Alloy",
+      "ITEM::The Runebinder's Alloy",
+      "ITEM::The Runefather's Alloy",
+      "ITEM::Transcendent Alloy"
+    ],
+    "items": []
+  },
+  {
+    "query": [
+      "ITEM::Revered Starlit Ore",
+      "ITEM::Venerable Starlit Ore",
+      "ITEM::Veridical Starlit Ore",
+      "ITEM::Warding Starlit Ore"
+    ],
+    "items": []
+  },
+  {
+    "query": [
+      "ITEM::Medved's Crest of the Circle",
+      "ITEM::Olroth's Crest of the Sun",
+      "ITEM::Uhtred's Crest of the Chalice",
+      "ITEM::Vorana's Crest of the Scythe"
+    ],
+    "items": []
+  },
+  {
+    "query": [
+      "ITEM::Soul Core of Atmohua",
+      "ITEM::Soul Core of Azcapa",
+      "ITEM::Soul Core of Cholotl",
+      "ITEM::Soul Core of Citaqualotl",
+      "ITEM::Soul Core of Jiquani",
+      "ITEM::Soul Core of Opiloti",
+      "ITEM::Soul Core of Puhuarte",
+      "ITEM::Soul Core of Quipolatl",
+      "ITEM::Soul Core of Tacati",
+      "ITEM::Soul Core of Ticaba",
+      "ITEM::Soul Core of Topotante",
+      "ITEM::Soul Core of Tzamoto",
+      "ITEM::Soul Core of Xopec",
+      "ITEM::Soul Core of Zalatl",
+      "ITEM::Soul Core of Zantipi"
+    ],
+    "items": []
+  },
+  {
+    "query": [
+      "ITEM::Atziri's Soul Core of Alacrity",
+      "ITEM::Atziri's Soul Core of Devotion",
+      "ITEM::Atziri's Soul Core of Inoculation",
+      "ITEM::Atziri's Soul Core of Vitality"
+    ],
+    "items": []
+  },
+  {
+    "query": [
+      "ITEM::Jiquani's Soul Core of Abundance",
+      "ITEM::Jiquani's Soul Core of Automation",
+      "ITEM::Jiquani's Soul Core of Malediction",
+      "ITEM::Jiquani's Soul Core of Munitions",
+      "ITEM::Jiquani's Soul Core of Quaking",
+      "ITEM::Jiquani's Soul Core of Radiance",
+      "ITEM::Jiquani's Soul Core of Rallying",
+      "ITEM::Jiquani's Soul Core of Rippling",
+      "ITEM::Jiquani's Soul Core of Severing",
+      "ITEM::Jiquani's Soul Core of Snares",
+      "ITEM::Jiquani's Soul Core of Squalls",
+      "ITEM::Jiquani's Soul Core of Targeting",
+      "ITEM::Jiquani's Soul Core of Thundering"
+    ],
+    "items": []
+  },
+  {
+    "query": [
+      "ITEM::Bear Idol",
+      "ITEM::Boar Idol",
+      "ITEM::Cat Idol",
+      "ITEM::Hawk Idol",
+      "ITEM::Owl Idol",
+      "ITEM::Ox Idol",
+      "ITEM::Panther Idol",
+      "ITEM::Primate Idol",
+      "ITEM::Rabbit Idol",
+      "ITEM::Snake Idol",
+      "ITEM::Stag Idol",
+      "ITEM::Stoat Idol",
+      "ITEM::Wolf Idol"
+    ],
+    "items": []
+  },
+  {
+    "query": [
+      "ITEM::Idol of Alira",
+      "ITEM::Idol of Eeshta",
+      "ITEM::Idol of Egrin",
+      "ITEM::Idol of Greust",
+      "ITEM::Idol of Grold",
+      "ITEM::Idol of Kraityn",
+      "ITEM::Idol of Maxarius",
+      "ITEM::Idol of Oak",
+      "ITEM::Idol of Ralakesh",
+      "ITEM::Idol of Silk",
+      "ITEM::Idol of Sirrius",
+      "ITEM::Idol of Thruldana",
+      "ITEM::Idol of Yeena",
+      "ITEM::Idol of the Martyr",
+      "ITEM::Idol of the Pharisee",
+      "ITEM::Idol of the Sycophant"
+    ],
+    "items": []
+  },
+  {
+    "query": [
+      "ITEM::Carved Cunning",
+      "ITEM::Carved Majesty",
+      "ITEM::Carved Mischief",
+      "ITEM::Carved Tenacity"
+    ],
+    "items": []
   }
 ]

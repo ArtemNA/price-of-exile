@@ -80,6 +80,37 @@ describe('groups of related items (item-drop.json)', () => {
     expect(ritual.filter((name) => abyss.includes(name))).toEqual([]);
   });
 
+  it('put the kinds of poe.ninja exchange items together, tiers and levels weakest first', () => {
+    // Owner, 2026-12-22: "do them all" (runes, currency, fragments, expedition, uncut gems, verisium, soul cores, idols).
+    const group = (name: string) => relatedItems(`ITEM::${name}`, new Map())?.related.map((entry) => entry.name) ?? [];
+    const all = (re: RegExp) => names(ITEMS_ITERATOR('"tradeTag":')).filter((name) => re.test(name));
+    expect(group('Greater Iron Rune')).toEqual(['Lesser Iron Rune', 'Iron Rune', 'Greater Iron Rune', 'Perfect Iron Rune']);
+    expect(group('Perfect Charging Rune')).toEqual(['Charging Rune', 'Greater Charging Rune', 'Perfect Charging Rune']);
+    expect(all(/^Perfect \w+ Rune$/).filter((name) => group(name).length < 3)).toEqual([]);
+    expect(group("Yugul's Orb of Sacrifice")).toHaveLength(4);
+    expect(group('Ancient Infuser')).toHaveLength(5);
+    expect(group("Gemcutter's Prism")).toEqual(["Armourer's Scrap", "Blacksmith's Whetstone", "Arcanist's Etcher", "Glassblower's Bauble", "Gemcutter's Prism"]);
+    expect(group("Ulaman's Gaze")).toHaveLength(4);
+    expect(group("Sevira's Second Signet")).toEqual(["Sevira's First Signet", "Sevira's Second Signet", "Sevira's Third Signet"]);
+    expect(group('Origin Spark')).toHaveLength(3);
+    expect(group('Shattered Triskelion')).toEqual(['Shattered Triskelion', 'The Triskelion Reforged']);
+    expect(group('Void Flux')).toEqual(['Blazing Flux', 'Chilling Flux', 'Crackling Flux', 'Void Flux', 'Perfect Flux']);
+    const levels = (name: string) => group(name).map((entry) => Number(/Level (\d+)/.exec(entry)?.[1]));
+    expect(levels('Thaumaturgic Flux (Level 20)')).toEqual([13, 15, 16, 17, 18, 19, 20]);
+    expect(levels('Uncut Skill Gem (Level 7)')).toEqual(Array.from({ length: 20 }, (_, i) => i + 1));
+    expect(levels('Uncut Spirit Gem (Level 4)')).toEqual(Array.from({ length: 17 }, (_, i) => i + 4));
+    expect(levels('Uncut Support Gem (Level 1)')).toEqual([1, 2, 3, 4, 5]);
+    expect(group('Runic Alloy')).toHaveLength(13);
+    expect(group('Warding Starlit Ore')).toHaveLength(4);
+    expect(group("Olroth's Crest of the Sun")).toHaveLength(4);
+    expect(group('Soul Core of Xopec')).toEqual(all(/^Soul Core of /));
+    expect(group("Atziri's Soul Core of Vitality")).toHaveLength(4);
+    expect(group("Jiquani's Soul Core of Snares")).toHaveLength(13);
+    expect(group('Wolf Idol')).toHaveLength(13);
+    expect(group('Idol of Silk')).toHaveLength(16);
+    expect(group('Carved Majesty')).toHaveLength(4);
+  });
+
   it("are priced by the game's exchange too: it knows their ids", () => {
     // Traded in Conquerors of Wraeclast (the app's own exchange cache, 2026-12-21); poe2wiki.net gives each item's id.
     const ids = JSON.parse(readFileSync(new URL('../public/data/exchange-ids.json', import.meta.url), 'utf-8')) as Record<string, string>;
