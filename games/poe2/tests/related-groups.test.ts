@@ -68,16 +68,23 @@ describe('groups of related items (item-drop.json)', () => {
     for (const name of corrupted) expect(group(name), name).toEqual(corrupted);
   });
 
-  it('put the Ritual omens together, the Abyss ones apart', () => {
-    // poe.ninja "Ritual" (2026-12-22); owner, 2026-12-22: Abyss omens in a group of their own.
+  it('put omens with what they change, the Abyss ones apart, a few per group', () => {
+    // Owner, 2026-12-22: one group of 26 Ritual omens was too many; by what they change, league mechanics without a group.
     const group = (name: string) => relatedItems(`ITEM::${name}`, new Map())?.related.map((entry) => entry.name) ?? [];
-    const ritual = group('Omen of Gambling');
-    expect(ritual).toHaveLength(26);
-    for (const name of ['Omen of Bartering', 'Omen of the Hunt', 'Omen of Chaotic Rarity', 'Omen of the Blessed']) expect(group(name), name).toEqual(ritual);
+    const items = (name: string) => relatedItems(`ITEM::${name}`, new Map())?.items.map((entry) => entry.name) ?? [];
+    expect(group('Omen of Chaotic Rarity')).toEqual(['Omen of Chaotic Rarity', 'Omen of Chaotic Quantity', 'Omen of Chaotic Monsters', 'Omen of Chaotic Effectiveness']);
+    expect(items('Omen of Chaotic Quantity')).toEqual(['Chaos Orb']);
+    expect(group('Omen of the Blessed')).toEqual(['Omen of the Blessed', 'Omen of Sanctification']);
+    expect(items('Omen of Sanctification')).toContain('Divine Orb');
+    expect(group('Omen of Resurgence')).toEqual(['Omen of Amelioration', 'Omen of Resurgence', 'Omen of Refreshment']);
+    expect(group('Omen of Dextral Coronation')).toEqual(['Omen of Sinistral Coronation', 'Omen of Dextral Coronation', 'Omen of Homogenising Coronation']);
+    expect(items('Omen of Homogenising Coronation')).toEqual(['Regal Orb', 'Greater Regal Orb', 'Perfect Regal Orb']);
+    for (const name of ['Omen of Bartering', 'Omen of Gambling', 'Omen of Secret Compartments', 'Omen of the Hunt']) expect(group(name), name).toEqual([]);
     const abyss = group('Omen of Putrefaction');
     expect(abyss).toEqual(['Omen of Abyssal Echoes', 'Omen of Putrefaction', 'Omen of Light', 'Omen of Sinistral Necromancy', 'Omen of Dextral Necromancy', 'Omen of the Sovereign', 'Omen of the Liege', 'Omen of the Blackblooded']);
     expect(group('Omen of Abyssal Echoes')).toEqual(abyss);
-    expect(ritual.filter((name) => abyss.includes(name))).toEqual([]);
+    const omenGroups = ITEM_DROP.filter((entry) => entry.query.some((id) => id.startsWith('ITEM::Omen of ')));
+    expect(Math.max(...omenGroups.map((entry) => entry.query.length))).toBeLessThanOrEqual(8);
   });
 
   it('put the kinds of poe.ninja exchange items together, tiers and levels weakest first', () => {

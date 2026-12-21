@@ -2,6 +2,10 @@
 
 Each release takes its "What's new" from the section of its tag.
 
+## Unreleased
+
+- Path of Exile 2: omens are grouped in related items by what they change (Chaotic omens with Chaos Orb, Blessed with Sanctification, Coronation omens with Regal Orbs, Amelioration, Resurgence and Refreshment together) instead of one group of all Ritual omens; league mechanic omens have no group.
+
 ## v1.1.3
 
 - Path of Exile 2: related items for essences (each with its four tiers, weakest first; the six corrupted essences together) and for omens (Ritual omens together, Abyss omens apart).

@@ -1207,4 +1207,7 @@
   Uncut Skill/Spirit/Support за рівнем (рівні — ті, що є на poe.ninja), Alloy, Starlit Ore, Crest, Soul Core of …, Atziri's і
   Jiquani's Soul Core, ідоли (звірі, Idol of …, Carved). Порядок Origin не з'ясовано — за абеткою. Lineage-камені без груп.
   Sevira's Signet немає в `exchange-ids.json`: їхня ціна завжди з poe.ninja.
+- **22.12.2026, власник:** група Ritual на 26 оменів завелика. Замість неї групи за тим, що омен змінює: 4 Chaotic (+ Chaos Orb), Blessed
+  до Sanctification (Divine Orb), Amelioration/Resurgence/Refreshment, 3 Coronation з Regal Orb (на poe.ninja не в Ritual). Bartering,
+  Gambling, Secret Compartments, Hunt — без групи. Найбільша група оменів тепер Abyss (8).
 - **PoE2: так.**

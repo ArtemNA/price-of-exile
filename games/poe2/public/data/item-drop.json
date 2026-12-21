@@ -468,6 +468,7 @@
   },
   {
     "query": [
+      "ITEM::Omen of the Blessed",
       "ITEM::Omen of Sanctification"
     ],
     "items": [
@@ -510,6 +511,18 @@
       "ITEM::Exalted Orb",
       "ITEM::Greater Exalted Orb",
       "ITEM::Perfect Exalted Orb"
+    ]
+  },
+  {
+    "query": [
+      "ITEM::Omen of Sinistral Coronation",
+      "ITEM::Omen of Dextral Coronation",
+      "ITEM::Omen of Homogenising Coronation"
+    ],
+    "items": [
+      "ITEM::Regal Orb",
+      "ITEM::Greater Regal Orb",
+      "ITEM::Perfect Regal Orb"
     ]
   },
   {
@@ -1233,32 +1246,20 @@
   },
   {
     "query": [
-      "ITEM::Omen of Amelioration",
-      "ITEM::Omen of Bartering",
-      "ITEM::Omen of Catalysing Exaltation",
-      "ITEM::Omen of Chance",
-      "ITEM::Omen of Chaotic Effectiveness",
-      "ITEM::Omen of Chaotic Monsters",
-      "ITEM::Omen of Chaotic Quantity",
       "ITEM::Omen of Chaotic Rarity",
-      "ITEM::Omen of Dextral Annulment",
-      "ITEM::Omen of Dextral Crystallisation",
-      "ITEM::Omen of Dextral Erasure",
-      "ITEM::Omen of Dextral Exaltation",
-      "ITEM::Omen of Gambling",
-      "ITEM::Omen of Greater Exaltation",
-      "ITEM::Omen of Refreshment",
+      "ITEM::Omen of Chaotic Quantity",
+      "ITEM::Omen of Chaotic Monsters",
+      "ITEM::Omen of Chaotic Effectiveness"
+    ],
+    "items": [
+      "ITEM::Chaos Orb"
+    ]
+  },
+  {
+    "query": [
+      "ITEM::Omen of Amelioration",
       "ITEM::Omen of Resurgence",
-      "ITEM::Omen of Sanctification",
-      "ITEM::Omen of Secret Compartments",
-      "ITEM::Omen of Sinistral Annulment",
-      "ITEM::Omen of Sinistral Crystallisation",
-      "ITEM::Omen of Sinistral Erasure",
-      "ITEM::Omen of Sinistral Exaltation",
-      "ITEM::Omen of Whittling",
-      "ITEM::Omen of the Ancients",
-      "ITEM::Omen of the Blessed",
-      "ITEM::Omen of the Hunt"
+      "ITEM::Omen of Refreshment"
     ],
     "items": []
   },
