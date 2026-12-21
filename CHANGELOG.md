@@ -2,7 +2,7 @@
 
 Each release takes its "What's new" from the section of its tag.
 
-## Unreleased
+## v1.1.2
 
 - Path of Exile 2: Forgemark currency is grouped in related items by what it goes on (weapons, armour, jewellery), weakest first, instead of by tier.
 
