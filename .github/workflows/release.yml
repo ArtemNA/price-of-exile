@@ -6,7 +6,8 @@
 # Repository secrets: TAURI_SIGNING_PRIVATE_KEY (contents of the updater key file) and
 # TAURI_SIGNING_PRIVATE_KEY_PASSWORD (empty if the key has none).
 #
-# Mirror: after the release the same files go to SourceForge (tools/publish-mirror.sh). Secrets
+# Mirror: SourceForge's GitHub Releases integration copies the published release's files; then
+# tools/publish-mirror.sh points the mirror's latest.json at it. Secrets
 # SOURCEFORGE_USER (login) and SOURCEFORGE_SSH_KEY (a private key without a password, made for this
 # only); without them the job does nothing. The notes name the mirror once it has the files. When it fails the
 # GitHub release stands: "Re-run failed jobs", or the script by hand.

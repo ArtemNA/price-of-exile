@@ -1,6 +1,8 @@
-# Copies a release that is already on GitHub to the SourceForge mirror (tools/publish-mirror.sh): the same
-# files, nothing is built or signed. release.yml calls it after every release; by hand for one that is
-# out: Actions -> Mirror -> Run workflow -> the tag. Without the secrets (release.yml) it does nothing.
+# Points the SourceForge mirror's latest.json at a release that is already on GitHub (tools/publish-mirror.sh),
+# once the mirror serves its installer: SourceForge's GitHub Releases integration copies the files by itself.
+# release.yml calls it after every release; by hand for one that is out: Actions -> Mirror -> Run workflow ->
+# the tag ("files" also uploads them, for a release the integration missed). Without the secrets
+# (release.yml) it does nothing.
 name: Mirror
 
 on:
@@ -9,11 +11,18 @@ on:
       tag:
         type: string
         required: true
+      files:
+        type: boolean
+        default: false
   workflow_dispatch:
     inputs:
       tag:
         description: Tag of a published release, e.g. v1.0.0
         required: true
+      files:
+        description: Upload the release's files too (the integration missed them)
+        type: boolean
+        default: false
 
 permissions:
   contents: write # the release notes
@@ -21,7 +30,7 @@ permissions:
 jobs:
   mirror:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     env:
       SOURCEFORGE_USER: ${{ secrets.SOURCEFORGE_USER }}
     steps:
@@ -34,6 +43,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           SOURCEFORGE_SSH_KEY: ${{ secrets.SOURCEFORGE_SSH_KEY }}
           TAG: ${{ inputs.tag }}
+          FILES: ${{ inputs.files && '1' || '' }}
         run: |
           install -m 600 /dev/null "$RUNNER_TEMP/mirror.key"
           printf '%s\n' "$SOURCEFORGE_SSH_KEY" | tr -d '\r' > "$RUNNER_TEMP/mirror.key"

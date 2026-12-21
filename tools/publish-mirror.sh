@@ -1,9 +1,14 @@
 #!/usr/bin/env bash
-# Puts a release that is already on GitHub on the SourceForge mirror too: the same files, nothing is
-# built or signed again. The release workflow runs it after every release (mirror.yml); by hand, when
-# that job failed or GitHub's actions are away (Git Bash on Windows; needs gh or a folder of the files):
+# Points the SourceForge mirror's latest.json at a release that is already on GitHub. The release's files
+# reach the mirror by themselves: SourceForge's GitHub Releases integration (a webhook of the repository,
+# set up 21.12.2026) copies every published release into a folder of its tag. Nothing is built or signed
+# again. The release workflow runs it after every release (mirror.yml); by hand, when that job failed or
+# GitHub's actions are away (Git Bash on Windows; needs gh or a folder of the files):
 #
 #   SOURCEFORGE_USER=<login> tools/publish-mirror.sh v1.0.0 [folder with the release's files]
+#
+# FILES=1 uploads the release's files too, for a release the integration missed (made while it was off, or
+# files added after publishing, which GitHub does not report).
 #
 # The SSH key: the one ssh finds by itself, or SOURCEFORGE_KEY_FILE=<private key file>.
 # DRY_RUN=1 prepares and checks the files and stops before the upload.
@@ -20,7 +25,7 @@ HOST=frs.sourceforge.net
 HOST_KEY=SHA256:209BDmH3jsRyO9UeGPPgLWPSegKmYCBIya0nR/AWWCY
 DOWNLOADS="https://downloads.sourceforge.net/project/$PROJECT"
 # A new file takes a while to reach the mirrors.
-TRIES=${TRIES:-40}
+TRIES=${TRIES:-80}
 PAUSE=${PAUSE:-15}
 
 tag=${1:?usage: publish-mirror.sh v<version> [folder]}
@@ -60,14 +65,16 @@ options=(-b - -o BatchMode=yes -o StrictHostKeyChecking=yes -o "UserKnownHostsFi
 upload() { sftp "${options[@]}" "$SOURCEFORGE_USER@$HOST"; }
 
 root="/home/frs/project/$PROJECT"
-{
-  echo "-mkdir $root/$tag" # there already when the upload is repeated
-  for file in "$tag"/*; do echo "put \"$file\" \"$root/$file\""; done
-} | upload
+if [[ -n ${FILES:-} ]]; then
+  {
+    echo "-mkdir $root/$tag" # there already when the upload is repeated
+    for file in "$tag"/*; do echo "put \"$file\" \"$root/$file\""; done
+  } | upload
+fi
 
 for ((try = 1; ; try++)); do
   if curl -fsSL -m 60 -A "$PROJECT-mirror-check" -o check.exe "$DOWNLOADS/$tag/$setup" && echo "$sum  check.exe" | sha256sum -c --status; then break; fi
-  if ((try >= TRIES)); then echo "the mirror does not serve $setup yet; latest.json left as it was, run this again later" >&2; exit 1; fi
+  if ((try >= TRIES)); then echo "the mirror does not serve $setup yet; latest.json left as it was, run this again later (FILES=1 uploads the files too)" >&2; exit 1; fi
   sleep "$PAUSE"
 done
 echo "the mirror serves $setup"
