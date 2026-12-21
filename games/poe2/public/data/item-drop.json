@@ -1200,5 +1200,47 @@
     "items": [
       "ITEM::Aldur's Legacy"
     ]
+  },
+  {
+    "query": [
+      "ITEM::Sovereign Iron",
+      "ITEM::Undying Hide",
+      "ITEM::Eternal Gold"
+    ],
+    "items": []
+  },
+  {
+    "query": [
+      "ITEM::Sanguine Iron",
+      "ITEM::Incurable Hide",
+      "ITEM::Auric Gold"
+    ],
+    "items": []
+  },
+  {
+    "query": [
+      "ITEM::Crimson Iron",
+      "ITEM::Scarlet Hide",
+      "ITEM::Vermilion Gold",
+      "ITEM::Raw Bloodstone"
+    ],
+    "items": []
+  },
+  {
+    "query": [
+      "ITEM::Sanguar Resin",
+      "ITEM::Sanguar Thread",
+      "ITEM::Sanguar Oil"
+    ],
+    "items": []
+  },
+  {
+    "query": [
+      "ITEM::Bloodvial of Komaki",
+      "ITEM::Bloodvial of Eldra",
+      "ITEM::Bloodvial of Rithva",
+      "ITEM::Bloodvial of Sevira"
+    ],
+    "items": []
   }
 ]

@@ -2,6 +2,10 @@
 
 Each release takes its "What's new" from the section of its tag.
 
+## Unreleased
+
+- Path of Exile 2: Forgemark and Bloodmark currency of Conquerors of Wraeclast has prices (poe.ninja and the game's exchange) and related items by what it applies: Perfect, Greater, plain (with Raw Bloodstone) and Upgrading Forgemarks, and the Bloodvials.
+
 ## v1.1.0
 
 - Prices from the game's Currency Exchange in more places, in both games: related items and the value of your stack ("You have" / "Stack"); in Path of Exile 2 also listing prices in other currencies and the bulk offers' market price. What the exchange hardly trades (under 10 a day) keeps poe.ninja's price. The "Price on poe.ninja" block stays poe.ninja's alone, at poe.ninja's rates. Settings → Price check switches all of it back to poe.ninja.

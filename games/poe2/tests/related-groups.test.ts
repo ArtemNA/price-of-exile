@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { ITEM_BY_REF, ITEM_DROP, ITEMS_ITERATOR, type BaseType } from '@/assets/data';
 import { relatedItems } from '../src/app/core/ninja-prices';
@@ -43,6 +44,24 @@ describe('groups of related items (item-drop.json)', () => {
     ];
     expect(kinds.map(([, all]) => all.length)).toEqual([13, 13, 13, 13, 12]);
     for (const [name, all] of kinds) expect(groupOf(`ITEM::${name}`), name).toEqual(all);
+  });
+
+  it('put the reforging currency of Conquerors of Wraeclast together by what it applies', () => {
+    // Weapon or quiver, armour or belt, jewellery (and the jewel's Raw Bloodstone): poe2wiki.net, 2026-12-21.
+    const group = (name: string) => relatedItems(`ITEM::${name}`, new Map())?.related.map((entry) => entry.name);
+    expect(group('Undying Hide')).toEqual(['Sovereign Iron', 'Undying Hide', 'Eternal Gold']); // Perfect Forgemark
+    expect(group('Auric Gold')).toEqual(['Sanguine Iron', 'Incurable Hide', 'Auric Gold']); // Greater Forgemark
+    expect(group('Raw Bloodstone')).toEqual(['Crimson Iron', 'Scarlet Hide', 'Vermilion Gold', 'Raw Bloodstone']); // Forgemark
+    expect(group('Sanguar Thread')).toEqual(['Sanguar Resin', 'Sanguar Thread', 'Sanguar Oil']); // Upgrading Forgemark
+    expect(group('Bloodvial of Sevira')).toEqual(['Bloodvial of Komaki', 'Bloodvial of Eldra', 'Bloodvial of Rithva', 'Bloodvial of Sevira']);
+  });
+
+  it("are priced by the game's exchange too: it knows their ids", () => {
+    // Traded in Conquerors of Wraeclast (the app's own exchange cache, 2026-12-21); poe2wiki.net gives each item's id.
+    const ids = JSON.parse(readFileSync(new URL('../public/data/exchange-ids.json', import.meta.url), 'utf-8')) as Record<string, string>;
+    const names = Object.entries(ids).filter(([id]) => id.startsWith('Currency/ConquerorsReforge')).map(([, name]) => name);
+    expect(names).toHaveLength(17);
+    expect(names.filter((name) => !ITEM_BY_REF('ITEM', name))).toEqual([]);
   });
 
   it('have every Legacy that is traded, with its unique', () => {

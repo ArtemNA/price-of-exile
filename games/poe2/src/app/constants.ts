@@ -352,6 +352,7 @@ export const POE_NINJA_TYPES: Readonly<Record<string, { api: 'exchange' | 'stash
   Delirium: { api: 'exchange', ns: 'ITEM', url: 'liquid-emotions' },
   Breach: { api: 'exchange', ns: 'ITEM', url: 'breach-catalyst' },
   Verisium: { api: 'exchange', ns: 'ITEM', url: 'verisium' },
+  Forgemarks: { api: 'exchange', ns: 'ITEM', url: 'forgemarks-and-bloodmarks' },
   UniqueWeapons: { api: 'stash', ns: 'UNIQUE', url: 'unique-weapons' },
   UniqueArmours: { api: 'stash', ns: 'UNIQUE', url: 'unique-armours' },
   UniqueAccessories: { api: 'stash', ns: 'UNIQUE', url: 'unique-accessories' },
@@ -388,6 +389,8 @@ export const POE_NINJA_ITEM_ROUTES: ReadonlyArray<{ category?: string; name?: Re
   { name: /Verisium|Starlit Ore|Alloy$|Crest of the /, types: ['Verisium', 'Currency'] },
   { name: /\bLiquid\b/, types: ['Delirium'] },
   { name: /(Collarbone|Jawbone|Rib|Cranium|Vertebrae)$/, types: ['Abyss'] },
+  // Conquerors of Wraeclast's reforging currency: poe.ninja's "Forgemarks & Bloodmarks" (2026-12-21).
+  { name: /^(Sanguar (Resin|Thread|Oil)|(Crimson|Sanguine|Sovereign) Iron|(Scarlet|Incurable|Undying) Hide|(Vermilion|Auric|Eternal) Gold|Raw Bloodstone|Bloodvial of \w+)$/, types: ['Forgemarks', 'Currency'] },
   { types: ['Currency'] },
 ];
 /** Lineage support gems: the only gems (namespace GEM) poe.ninja prices; they have a trade tag. */
