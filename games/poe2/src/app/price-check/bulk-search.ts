@@ -86,6 +86,21 @@ export function shownOffers(rows: BulkRow[], hideBait: boolean): BulkRow[] {
   return rows.filter((row) => !(hideBait && row.isBait)).slice(0, BULK_SHOWN);
 }
 
+/** A line of the exchange table: an offer, or the market's price slotted in where it belongs. */
+export type BulkLine = { kind: 'offer'; row: BulkRow } | { kind: 'ratio'; ratio: MarketRatio };
+
+/** The offers to show with the market ratio among them, `BULK_SHOWN` lines in all: the ratio is never the one cut. */
+export function bulkLines(rows: BulkRow[], hideBait: boolean, have: BulkHave, prices: BulkPrices): BulkLine[] {
+  const ratio = marketRatio(have, prices);
+  const lines: BulkLine[] = shownOffers(rows, hideBait).map((row) => ({ kind: 'offer', row }));
+  if (!ratio) return lines;
+  const offers = lines.slice(0, BULK_SHOWN - 1);
+  const perItem = ratio.exchangeAmount / ratio.itemAmount;
+  const at = offers.findIndex((line) => line.kind === 'offer' && line.row.exchangeAmount / line.row.itemAmount >= perItem);
+  offers.splice(at === -1 ? offers.length : at, 0, { kind: 'ratio', ratio });
+  return offers;
+}
+
 /** The cheapest offer that is not bait. */
 export function bestOffer(rows: BulkRow[]): BulkRow | undefined {
   return rows.find((row) => !row.isBait);
@@ -93,7 +108,8 @@ export function bestOffer(rows: BulkRow[]): BulkRow | undefined {
 
 /**
  * Port of APT `useMarketRatioFinder`: a round "pay → get" pair close to the poe.ninja price.
- * Exalted and chaos work as APT's chaos (none for an item worth a divine or more), divine as APT's.
+ * Exalted and chaos work as APT's chaos, divine as APT's; unlike APT, an item worth more than a divine has
+ * one in exalted and chaos too: dear items are traded for chaos on the game's exchange (F-109).
  */
 export function marketRatio(have: BulkHave, prices: BulkPrices): MarketRatio | undefined {
   const rate = divinesPer(have, prices.rates);
@@ -104,7 +120,6 @@ export function marketRatio(have: BulkHave, prices: BulkPrices): MarketRatio | u
     const price = div > 0.2 ? 2 : 1;
     return { exchangeAmount: price, itemAmount: price / div };
   }
-  if (div >= 1.06) return undefined;
   const perItem = div / rate;
   if (perItem > 4) return { exchangeAmount: perItem, itemAmount: 1 };
   const price = perItem > 1 ? 20 : 10;

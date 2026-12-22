@@ -2,6 +2,10 @@
 
 Each release takes its "What's new" from the section of its tag.
 
+## Unreleased
+
+- Path of Exile 2: the "Market ratio" row is back among the exchange listings, for exalted, chaos and divine.
+
 ## v1.1.7
 
 - Path of Exile 2: the price reader (Alt+X) no longer skips rewards with short names (Blazing Flux) when it takes the panel's ornament after the name for letters.

@@ -28,7 +28,7 @@
       }
       @if (showResults()) {
         @if (activeTab() === 'bulk') {
-          <pc-exchange-offers [m]="this"><ng-container wait><ng-container *ngTemplateOutlet="tradeWait" /></ng-container></pc-exchange-offers>
+          <pc-exchange-offers [m]="this" [ratioLabel]="'Market ratio' | tr"><ng-container wait><ng-container *ngTemplateOutlet="tradeWait" /></ng-container></pc-exchange-offers>
         } @else {
           <pc-listings [m]="this" [columns]="listingColumns()" [price]="price" [marks]="marks">
             <ng-container wait><ng-container *ngTemplateOutlet="tradeWait" /></ng-container>

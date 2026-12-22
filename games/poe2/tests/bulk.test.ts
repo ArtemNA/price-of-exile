@@ -8,6 +8,9 @@ import {
   type BulkPrices,
   BulkSearch,
   bulkSiteUrl,
+  type BulkLine,
+  bulkLines,
+  type BulkRow,
   marketRatio,
   pickHave,
   priceOffers,
@@ -145,7 +148,8 @@ describe('marketRatio (APT)', () => {
     expect(marketRatio('chaos', PRICES.rune)).toMatchObject({ exchangeAmount: 10 });
     expect(marketRatio('chaos', PRICES.rune)?.itemAmount).toBeCloseTo(133.3, 1);
     expect(marketRatio('chaos', PRICES.divine)?.exchangeAmount).toBeCloseTo(10.2);
-    expect(marketRatio('exalted', { div: 1.5, rates: RATES })).toBeUndefined();
+    // Dear items too: the owner missed the row in every currency (22.12.2026).
+    expect(marketRatio('chaos', { div: 2, rates: RATES })).toEqual({ exchangeAmount: 20.4, itemAmount: 1 });
   });
 
   it('pays one or two divines for cheap items, the price for dear ones', () => {
@@ -158,6 +162,25 @@ describe('marketRatio (APT)', () => {
   it('needs the poe.ninja price and rates', () => {
     expect(marketRatio('divine', { rates: RATES })).toBeUndefined();
     expect(marketRatio('exalted', { div: 0.01 })).toBeUndefined();
+  });
+});
+
+describe('bulkLines', () => {
+  const offer = (exchangeAmount: number) => ({ exchangeAmount, itemAmount: 1, isBait: false }) as BulkRow;
+  const prices = { div: 3, rates: RATES };
+  const said = (lines: BulkLine[]) => lines.map((line) => (line.kind === 'ratio' ? 'ratio' : line.row.exchangeAmount));
+
+  it('puts the market ratio among the offers by its price, in every currency', () => {
+    expect(said(bulkLines([offer(2), offer(4)], true, 'divine', prices))).toEqual([2, 'ratio', 4]);
+    expect(said(bulkLines([offer(20), offer(40)], true, 'chaos', prices))).toEqual([20, 'ratio', 40]);
+    expect(said(bulkLines([offer(2000), offer(2100)], true, 'exalted', prices))).toEqual([2000, 'ratio', 2100]);
+  });
+
+  it('keeps it when cheaper offers fill the table, or there are none', () => {
+    const cheap = Array.from({ length: 12 }, () => offer(2.5));
+    expect(said(bulkLines(cheap, true, 'divine', prices))).toEqual([2.5, 2.5, 2.5, 2.5, 2.5, 2.5, 2.5, 'ratio']);
+    expect(said(bulkLines([], true, 'divine', prices))).toEqual(['ratio']);
+    expect(said(bulkLines([offer(2)], true, 'divine', {}))).toEqual([2]);
   });
 });
 

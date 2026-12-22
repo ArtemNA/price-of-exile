@@ -348,7 +348,7 @@ export class PriceCheckPanel {
   // Bulk
 
   /** Price of the item being priced (currency, fragment, rune, …) and the rates: the exchange's, else poe.ninja's. */
-  private readonly bulkPrices = computed<BulkPrices>(() => {
+  protected readonly bulkPrices = computed<BulkPrices>(() => {
     const query = this.ninja()?.query;
     return { div: query ? marketDivines(query) : undefined, rates: marketRates() };
   });

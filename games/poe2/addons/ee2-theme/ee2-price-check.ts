@@ -21,7 +21,7 @@ import { t, tr, TranslatePipe, TrPipe } from '../../src/app/core/i18n';
 import { autoCurrency } from '../../src/app/core/ninja-prices';
 import { settings } from '../../src/app/core/settings';
 import { displayRounding, usePoeninja } from '../../src/app/ee2-shims/prices';
-import { type BulkHave, shownOffers } from '../../src/app/price-check/bulk-search';
+import { type BulkHave, bulkLines } from '../../src/app/price-check/bulk-search';
 import { cardLines, type CardLine } from '../../src/app/price-check/card-view';
 import { type CorruptedState, ownLine, type RarityChoice } from '../../src/app/price-check/filter-view';
 import { currentCatalyst } from '../../src/app/price-check/item-editor';
@@ -500,9 +500,9 @@ export class Ee2PriceCheck extends PriceCheckView {
     return BULK_CURRENCIES;
   }
 
-  /** Bait offers are left out silently, as EE2 shows none; no row of poe.ninja's price either. */
+  /** Bait offers are left out silently, as EE2 shows none; the market ratio stands among the rest, as in PoE 1. */
   bulkTable() {
-    return shownOffers(this.bulkPriced(), this.hideBait()).map((row) => ({ kind: 'offer' as const, row }));
+    return bulkLines(this.bulkPriced(), this.hideBait(), this.bulk.selected(), this.bulkPrices());
   }
 
   limiters() {
