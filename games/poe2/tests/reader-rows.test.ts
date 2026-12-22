@@ -55,6 +55,24 @@ describe('price reader rows', () => {
     expect(normalizeName('Ёлка’s  Orb')).toBe('елка s orb');
   });
 
+  // The owner's panel of 2026-12-22: the ornament right of the text came as ".C", and the short name fell out.
+  it('reads a name with the parchment ornament after it taken for letters', () => {
+    const names = ['Blazing Flux', 'Chilling Flux', 'Crackling Flux', 'Rage I', 'Rage', 'Uncut Skill Gem', 'Uncut Skill Gem (Level 19)'];
+    const matcher = new NameMatcher(names.map((name) => ({ ns: 'ITEM', name, refName: name })));
+    const read = ['lx Crackling Flux t', 'lx Blazing Flux .C', 'IX Chilling Flux', "2x BIazing Flux 'f", 'lx Uncut Skill Gem (Level 19) .C'];
+    expect(matchRows(read.map((text) => line(text)), matcher).map((row) => `${row.quantity}x ${row.item.name}`)).toEqual([
+      '1x Crackling Flux',
+      '1x Blazing Flux',
+      '1x Chilling Flux',
+      '2x Blazing Flux',
+      '1x Uncut Skill Gem (Level 19)',
+    ]);
+    expect(matcher.match('Rage I')?.name).toBe('Rage I');
+    // Another tier is another item: no price instead of a wrong one.
+    expect(matcher.match('Rage ll')).toBeNull();
+    expect(parseLine(line('Жгучий расплав (3) .C'))).toMatchObject({ quantity: 3, read: 'Жгучий расплав' });
+  });
+
   it('finds an item the game data does not have yet by poe.ninja\'s name', () => {
     const ninja = new NameMatcher([{ ns: 'ITEM', name: 'Ancient Rune of Blades', refName: 'Ancient Rune of Blades' }]);
     const rows = matchRows([line('1x Ancient Rune of Blades'), line("3x Gemcutter's Prism"), line('Runeshape Combinations')], new NameMatcher(NAMES), ninja);

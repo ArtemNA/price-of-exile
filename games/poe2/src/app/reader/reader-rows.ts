@@ -35,8 +35,8 @@ const ONE_LOOKALIKES = /[Il|!i]/g;
 
 /** "3x Name", "IX Name" (1x), "13x Name" (a stray mark read as 1: "13x" stays 13, it is rare). */
 const EN_ROW = /^\s*([0-9Il|!i]{1,3})\s*[xXхХ×]\s+(.+?)\s*$/;
-/** ru: "Name (1)", scraps after it allowed ("(1) , )", "(1) |": the picture's edge read as marks). */
-const RU_ROW = /^\s*(.+?)\s*\((\d{1,3})\)[\s,.;:|)\]]*$/;
+/** ru: "Name (1)", scraps after it allowed ("(1) , )", "(1) .C": the picture's edge read as marks). */
+const RU_ROW = /^\s*(.+?)\s*\((\d{1,3})\)(?:[\s,.;:|)\]]+\p{L}{0,2})?[\s,.;:|)\]]*$/u;
 
 /** A line as a row: its quantity and name, or null when it holds no letters to match. */
 export function parseLine(line: ReaderLine): ReaderRow | null {
@@ -69,6 +69,14 @@ export function normalizeName(name: string): string {
     .replace(/ё/g, 'е')
     .replace(/[^\p{L}\p{N}]+/gu, ' ')
     .trim();
+}
+
+/**
+ * A normalized name without the letters the parchment's ornament after it was read as ("blazing flux c"
+ * from "Blazing Flux .C"). Never numbers: a gem's level or tier ("level 19", "rage ii", II read as "ll").
+ */
+function withoutScraps(key: string): string {
+  return key.replace(/(?: (?![ivxl]+$)\p{L}{1,2})$/u, '');
 }
 
 function levenshtein(a: string, b: string, limit: number): number {
@@ -107,8 +115,11 @@ export class NameMatcher {
   match(read: string): NameEntry | null {
     const key = normalizeName(read);
     if (!key) return null;
-    const exact = this.exact.get(key);
-    if (exact) return exact;
+    const bare = withoutScraps(key);
+    return this.exact.get(key) ?? this.exact.get(bare) ?? this.closest(key) ?? (bare === key ? null : this.closest(bare));
+  }
+
+  private closest(key: string): NameEntry | null {
     const limit = Math.max(1, Math.floor(key.length / 8));
     let best: NameEntry | null = null;
     let bestDistance = limit + 1;
