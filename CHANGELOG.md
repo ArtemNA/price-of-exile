@@ -2,7 +2,7 @@
 
 Each release takes its "What's new" from the section of its tag.
 
-## Unreleased
+## v1.1.7
 
 - Path of Exile 2: the price reader (Alt+X) no longer skips rewards with short names (Blazing Flux) when it takes the panel's ornament after the name for letters.
 
