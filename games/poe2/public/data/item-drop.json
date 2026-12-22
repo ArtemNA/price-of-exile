@@ -1623,7 +1623,12 @@
       "ITEM::Sevira's Second Signet",
       "ITEM::Sevira's Third Signet"
     ],
-    "items": []
+    "items": [
+      "UNIQUE::Belmund's Bane // Winged Dagger",
+      "UNIQUE::Pale Sovereign's Demand // Diamond",
+      "UNIQUE::Reins of the Lord // Scarlet Pendant",
+      "UNIQUE::Sable Edge // Covetous Blade"
+    ]
   },
   {
     "query": [
@@ -1849,5 +1854,112 @@
       "ITEM::Carved Tenacity"
     ],
     "items": []
+  },
+  {
+    "query": [
+      "ITEM::Legacy of Eyes of the Runefather",
+      "UNIQUE::Eyes of the Runefather // Venerable Defender"
+    ],
+    "items": [
+      "ITEM::Aldur's Legacy"
+    ]
+  },
+  {
+    "query": [
+      "ITEM::Legacy of Horns of Brynden",
+      "UNIQUE::Horns of Brynden // Rusted Greathelm"
+    ],
+    "items": [
+      "ITEM::Aldur's Legacy"
+    ]
+  },
+  {
+    "query": [
+      "ITEM::Legacy of Ervig's Cane",
+      "UNIQUE::Ervig's Cane // Druidic Staff"
+    ],
+    "items": [
+      "ITEM::Aldur's Legacy"
+    ]
+  },
+  {
+    "query": [
+      "ITEM::Legacy of Seske's Spoon",
+      "UNIQUE::Seske's Spoon // Crone Knife"
+    ],
+    "items": [
+      "ITEM::Aldur's Legacy"
+    ]
+  },
+  {
+    "query": [
+      "ITEM::Legacy of Winter's Bite",
+      "UNIQUE::Winter's Bite // Glass Shank"
+    ],
+    "items": [
+      "ITEM::Aldur's Legacy"
+    ]
+  },
+  {
+    "query": [
+      "ITEM::Legacy of Aegis Aurora",
+      "UNIQUE::Aegis Aurora // Deified Crest Shield"
+    ],
+    "items": [
+      "ITEM::Aldur's Legacy"
+    ]
+  },
+  {
+    "query": [
+      "ITEM::Legacy of Bluetongue",
+      "UNIQUE::Bluetongue // Shortsword"
+    ],
+    "items": [
+      "ITEM::Aldur's Legacy"
+    ]
+  },
+  {
+    "query": [
+      "ITEM::Legacy of Gatecrasher"
+    ],
+    "items": [
+      "ITEM::Aldur's Legacy"
+    ]
+  },
+  {
+    "query": [
+      "ITEM::Legacy of Greentusk",
+      "UNIQUE::Greentusk // Sanctuary Sword"
+    ],
+    "items": [
+      "ITEM::Aldur's Legacy"
+    ]
+  },
+  {
+    "query": [
+      "ITEM::Legacy of Redbeak",
+      "UNIQUE::Redbeak // Shortsword"
+    ],
+    "items": [
+      "ITEM::Aldur's Legacy"
+    ]
+  },
+  {
+    "query": [
+      "ITEM::Legacy of Shiversting",
+      "UNIQUE::Shiversting // Bastard Sword"
+    ],
+    "items": [
+      "ITEM::Aldur's Legacy"
+    ]
+  },
+  {
+    "query": [
+      "ITEM::Legacy of The Fallen Formation",
+      "UNIQUE::The Fallen Formation // Lamellar Mail"
+    ],
+    "items": [
+      "ITEM::Aldur's Legacy"
+    ]
   }
 ]

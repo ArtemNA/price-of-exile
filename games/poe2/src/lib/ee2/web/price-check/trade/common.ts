@@ -46,7 +46,8 @@ export function apiToSatisfySearch(
 }
 
 export function tradeTag(item: ParsedItem): string | undefined {
-  return item.info.tradeTag;
+  // [port] e.g. lineage gems: the exchange dropped them, so they are searched as listings
+  return item.info.notOnExchange ? undefined : item.info.tradeTag;
 }
 
 export const RATE_LIMIT_RULES = {

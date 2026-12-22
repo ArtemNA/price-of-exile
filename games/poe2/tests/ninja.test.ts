@@ -312,7 +312,7 @@ describe('loading poe.ninja', () => {
 
   it('tries the next type that may list an item, one at a time', async () => {
     requests = [];
-    const id = 'ITEM::Legacy of Ashrend'; // a SoulCore-category item: Runes, then SoulCores, then Idols
+    const id = 'ITEM::Lesser Charging Rune'; // a SoulCore-category item: Runes, then SoulCores, then Idols
     for (let i = 0; i < 4; i++) {
       requestNinjaPrices([id]);
       await flush();

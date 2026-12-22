@@ -14,8 +14,6 @@ const groupOf = (id: string) => {
 
 /** The game and the exchange have them, our item data does not (F-102). */
 const NOT_IN_DATA = [
-  "ITEM::Zarokh's Reliquary Key: Sandstorm Visage",
-  "ITEM::Zarokh's Reliquary Key: Sekhema's Resolve",
   "UNIQUE::Sekhema's Resolve // Ring",
 ];
 
@@ -122,22 +120,21 @@ describe('groups of related items (item-drop.json)', () => {
     // Traded in Conquerors of Wraeclast (the app's own exchange cache, 2026-12-21); poe2wiki.net gives each item's id.
     const ids = JSON.parse(readFileSync(new URL('../public/data/exchange-ids.json', import.meta.url), 'utf-8')) as Record<string, string>;
     const names = Object.entries(ids).filter(([id]) => id.startsWith('Currency/ConquerorsReforge')).map(([, name]) => name);
-    expect(names).toHaveLength(17);
+    expect(names).toHaveLength(18);
     expect(names.filter((name) => !ITEM_BY_REF('ITEM', name))).toEqual([]);
   });
 
   it('have every Legacy that is traded, with its unique', () => {
-    const legacies = names(ITEMS_ITERATOR('"refName": "Legacy of ')).filter((name) => name.startsWith('Legacy of '));
-    expect(legacies.length).toBeGreaterThan(60);
+    // Not on the trade site's exchange any more, so without a trade tag.
+    const legacies = [...ITEMS_ITERATOR('"refName": "Legacy of ')].map((item) => item.refName).filter((name) => name.startsWith('Legacy of '));
+    expect(legacies.length).toBeGreaterThan(70);
     const expected = (name: string) => (ITEM_BY_REF('UNIQUE', name.slice('Legacy of '.length)) ? 2 : 1);
     expect(legacies.filter((name) => groupOf(`ITEM::${name}`).length !== expected(name))).toEqual([]);
   });
 
   it('still show when one of their items is unknown', () => {
-    const group = relatedItems('UNIQUE::The Changing Seasons // Seal Relic', new Map())!;
-    expect(group.related.map((entry) => entry.name)).toEqual(['The Changing Seasons']);
-    expect(group.items.map((entry) => entry.name)).toEqual(['Sandstorm Visage']);
-    // Nothing but the item itself is left: no list.
-    expect(relatedItems('UNIQUE::The Burden of Leadership // Tapestry Relic', new Map())).toBeNull();
+    const group = relatedItems('UNIQUE::The Burden of Leadership // Tapestry Relic', new Map())!;
+    expect(group.related.map((entry) => entry.name)).toEqual(['The Burden of Leadership']);
+    expect(group.items.map((entry) => entry.name)).toEqual(["Zarokh's Reliquary Key: Sekhema's Resolve"]);
   });
 });

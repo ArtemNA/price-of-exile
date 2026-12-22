@@ -63,6 +63,8 @@ export interface BaseType {
   w?: number;
   h?: number;
   tradeTag?: string;
+  /** [port] The trade site's exchange refuses `tradeTag` (answers 400); poe.ninja still prices the item. */
+  notOnExchange?: true;
   tradeDisc?: string;
   disc?: {
     propAR?: true;

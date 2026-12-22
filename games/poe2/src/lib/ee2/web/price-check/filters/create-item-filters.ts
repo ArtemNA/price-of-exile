@@ -557,10 +557,13 @@ function createGemFilters(
     };
   }
 
-  filters.gemLevel = {
-    value: item.gemLevel!,
-    disabled: item.gemLevel! < 19,
-  };
+  // [port] support gems have no level
+  if (item.gemLevel) {
+    filters.gemLevel = {
+      value: item.gemLevel,
+      disabled: item.gemLevel < 19,
+    };
+  }
 
   return filters;
 }
