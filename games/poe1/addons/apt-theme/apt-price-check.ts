@@ -7,12 +7,14 @@ import { PcColumn } from '@shared/price-check/column';
 import { ExchangeHead, NinjaPrice, RateLimits, RelatedItems, SearchRow, StackValue } from '@shared/price-check/parts';
 import { PcIcon } from '@shared/price-check/icon';
 import { type CurrencyOption, type ListingColumn, type ListingOption, PriceCheckView, type QuickPrice } from '@shared/price-check/price-check-view';
+import { ListingFilters } from '@shared/price-check/listing-filters';
+import { ExchangeTrades, SiteListings } from '@shared/price-check/market';
 import { ExchangeOffers, Listings } from '@shared/price-check/results';
 import { modTextParts, numberParts, type TextPart } from '@shared/price-check/text-parts';
 import { FilterTag, type FilterGroup, type StatFilter } from '../../src/lib/apt/web/price-check/filters/interfaces';
 import { roundRoll } from '../../src/lib/apt/web/price-check/filters/util';
 import { RATE_LIMIT_RULES, RATE_LIMIT_RULES_REVISION } from '../../src/lib/apt/web/price-check/trade/common';
-import { currencyRates } from '../../src/app/core/currency-rates';
+import { currencyRates, exchangeTrades } from '../../src/app/core/currency-rates';
 import { autoCurrency, displayRounding } from '../../src/app/core/ninja-prices';
 import { t, tr, TranslatePipe, TrErrorPipe, TrPipe } from '../../src/app/core/i18n';
 import { cardLines, type CardLine, tierCode } from '../../src/app/price-check/card-view';
@@ -29,7 +31,7 @@ import { host } from '../../src/app/host';
  */
 @Component({
   selector: 'pc-price-check',
-  imports: [TranslatePipe, TrErrorPipe, TrPipe, PcIcon, PcColumn, SearchCard, ExchangeHead, NinjaPrice, RelatedItems, SearchRow, Listings, ExchangeOffers, StackValue, RateLimits],
+  imports: [TranslatePipe, TrErrorPipe, TrPipe, PcIcon, PcColumn, SearchCard, ExchangeHead, NinjaPrice, RelatedItems, SearchRow, Listings, ExchangeOffers, ExchangeTrades, SiteListings, ListingFilters, StackValue, RateLimits],
   templateUrl: './apt-price-check.html',
   host: {
     class: 'pc-price-check relative flex min-h-0 flex-1 flex-row',
@@ -210,6 +212,11 @@ export class AptPriceCheck extends PriceCheckView {
     return value && this.quick(value.min, value.max, value.currency, this.active()?.filters.stackSize != null);
   });
 
+  readonly ninjaAlso = computed(() => {
+    const chaos = this.ninja()?.price?.chaos;
+    return chaos != null && this.ninjaQuick()?.div ? `${displayRounding(chaos)} chaos` : null;
+  });
+
   /** No poe.ninja line: "?" for items that are not crafting bases (APT `PriceTrend.vue` showFallback). */
   readonly ninjaUnknown = computed(() => {
     const info = this.item().info;
@@ -291,6 +298,10 @@ export class AptPriceCheck extends PriceCheckView {
   });
   readonly currencyTitle = computed(() => (this.currencyChoices().find(({ value }) => value === this.currency()) ?? this.currencyChoices()[0]).text);
   // Results
+
+  protected readonly exchangeTrades = exchangeTrades;
+  /** The exchange (currency, fragments) and what is only traded there (divination cards) need no card. */
+  readonly cardLayout = computed(() => this.activeTab() !== 'bulk' && !this.marketOnly());
 
   /** The listings stay under the card after an edit (Search is lit then); the exchange hides its old offers. */
   readonly showResults = computed(() => !this.stale() || this.isSearching() || (this.activeTab() !== 'bulk' && this.searched()));

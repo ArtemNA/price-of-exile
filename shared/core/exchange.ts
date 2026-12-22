@@ -20,6 +20,12 @@ export interface HostPrices {
   items: Record<string, [price: number, traded: number]>;
 }
 
+/** What an item was swapped for one currency (`exchange::Side`), the newest hour first. */
+export interface ExchangeSide {
+  paid: 'divine' | 'chaos' | 'exalted';
+  hours: Array<[start: number, count: number, paid: number]>;
+}
+
 /**
  * When to ask again: once the hour after `newest` is over and published. Already past: that hour was
  * not there yet, so soon; hours behind (the requests fail, the host has older ones): later.
@@ -59,6 +65,8 @@ export function createExchange<T extends { until: number }>(named: (found: HostP
   const loaded = signal<T | null>(null);
   const state = signal<'none' | 'loading' | 'late' | 'loaded' | 'error'>('none');
   let names: Record<string, string> | undefined;
+  let idsByName: Map<string, string[]> | undefined;
+  const loadNames = async () => (names ??= (await (await fetch(EXCHANGE_IDS_URL)).json()) as Record<string, string>);
   let league: string | undefined;
   let loading = false;
   /** Not asked for again before this time. */
@@ -72,6 +80,17 @@ export function createExchange<T extends { until: number }>(named: (found: HostP
     },
     /** 'late': still loading, but not worth waiting for. */
     state: state.asReadonly(),
+    /** The ids of an item by its English name; none: the exchange does not take it. */
+    idsOf: async (name: string): Promise<string[]> => {
+      if (!idsByName) {
+        const byName = new Map<string, string[]>();
+        for (const [id, own] of Object.entries(await loadNames())) byName.set(own, [...(byName.get(own) ?? []), id]);
+        idsByName = byName;
+      }
+      return idsByName.get(name) ?? [];
+    },
+    /** Its trades over the last day, from the hours the host has. */
+    trades: async (ids: string[]): Promise<ExchangeSide[]> => (league ? invoke<ExchangeSide[]>('exchange_trades', { game: GAME, league, ids }) : []),
   };
 
   /** Makes sure the league's prices are loaded and not old. Cheap to call repeatedly. */
@@ -88,10 +107,10 @@ export function createExchange<T extends { until: number }>(named: (found: HostP
     if (!exchange.prices()) state.set('loading');
     const late = setTimeout(() => leagueId === league && state() === 'loading' && state.set('late'), EXCHANGE_PATIENCE_MS);
     try {
-      names ??= (await (await fetch(EXCHANGE_IDS_URL)).json()) as Record<string, string>;
+      const known = await loadNames();
       const found = await invoke<HostPrices>('exchange_prices', { game: GAME, league: leagueId });
       if (leagueId !== league) return;
-      loaded.set(named(found, names));
+      loaded.set(named(found, known));
       due = nextRequestAt(found.newest, Date.now());
       state.set('loaded');
     } catch (e) {

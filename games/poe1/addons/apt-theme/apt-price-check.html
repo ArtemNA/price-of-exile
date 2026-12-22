@@ -9,20 +9,31 @@
 
   @if (active()) {
     <div class="pc-checks flex min-h-0 grow flex-col">
-      @if (activeTab() === 'bulk') {
-        <pc-exchange-head [m]="this"><pc-ninja-price [m]="this" /></pc-exchange-head>
-        @if (!showResults()) {
-          <pc-search-row [m]="this" />
-        } @else {
-          <pc-exchange-offers [m]="this" [ratioLabel]="'trade_result.market_ratio' | t"><div notes class="pc-legacy-message">{{ 'trade_result.legacy_bulk_xchg_msg' | t }}</div></pc-exchange-offers>
-        }
+      @if (!cardLayout()) {
+        <pc-exchange-head [m]="this"><pc-ninja-price [m]="this" [wide]="!!market()" /></pc-exchange-head>
       } @else {
         <pc-card [m]="this" [tierMark]="mercTier" [tierTip]="mods" [textMark]="gem" [endMark]="badges" />
-        <pc-search-row [m]="this" />
+      }
+      @if (market()) {
+        <pc-exchange-trades [m]="this" />
+      }
+      @if (activeTab() === 'bulk') {
+        @if (showResults()) {
+          <pc-exchange-offers [m]="this" [ratioLabel]="'trade_result.market_ratio' | t"><ng-container notes>@if (!market()) {<div class="pc-legacy-message">{{ 'trade_result.legacy_bulk_xchg_msg' | t }}</div>}</ng-container></pc-exchange-offers>
+        } @else if (!market()) {
+          <pc-search-row [m]="this" />
+        }
+      } @else {
+        @if (showResults() || !marketOnly()) {
+          <pc-search-row [m]="this" />
+        }
         @if (showResults()) {
           <pc-listings [m]="this" [columns]="listingColumns()" [price]="price">
             <ng-container notes>
-              @if (item().info.exchangeable) {
+              @if (!cardLayout()) {
+                <div class="mb-1 flex items-center"><pc-listing-filters [m]="this" /></div>
+              }
+              @if (item().info.exchangeable && !market()) {
                 <div class="pc-legacy-message">{{ 'trade_result.legacy_bulk_xchg_msg' | t }}</div>
               }
               @if (sacrificeCount() != null) {
@@ -35,6 +46,9 @@
       }
 
       <pc-stack-value [m]="this" />
+      @if (marketOnly() && !showResults()) {
+        <pc-site-listings [m]="this" />
+      }
       @if (!stackValue() && item().dustEquivalent; as dust) {
         <!-- Uniques: the disenchanting value -->
         <div class="mt-2 flex-none rounded border border-dashed border-(--pc-600) p-2">
@@ -49,7 +63,7 @@
 </pc-column>
 <!-- Right of it, under the min / max panel of the card: the exchange's related items -->
 <div class="relative min-w-0 flex-1" data-pc-backdrop>
-  @if (activeTab() === 'bulk') {
+  @if (!cardLayout()) {
     <div class="absolute top-6 left-2" [style.transform]="column.transform()"><pc-related-items [m]="this" /></div>
   }
 </div>

@@ -179,13 +179,18 @@ export abstract class PriceCheckPanel {
     const searchesItself = shouldSearchImmediately(item, presets);
     this.searches.start(presets, searchesItself);
     this.stale.set(true);
-    if (searchesItself) this.runSearch();
+    if (searchesItself && !this.holdsSearch()) this.runSearch();
   }
 
   /** The item before and its searches as the user left them: the same item again keeps the currency. */
   private previous(): { item: ParsedItem; presets: Presets } | undefined {
     const presets = this.presets();
     return this.previousItem && presets ? { item: this.previousItem, presets } : undefined;
+  }
+
+  /** The view may put off the search an item starts by itself, and start it later or not at all. */
+  protected holdsSearch(): boolean {
+    return false;
   }
 
   runSearch(): void {

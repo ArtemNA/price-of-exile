@@ -463,7 +463,7 @@ export class PriceCheckPanel {
     this.edited.set(false);
     this.fitListing();
     this.stale.set(true);
-    if (fresh && shouldSearchImmediately(item, presets)) this.runSearch();
+    if (fresh && shouldSearchImmediately(item, presets) && !this.holdsSearch()) this.runSearch();
   }
 
   /**
@@ -484,7 +484,12 @@ export class PriceCheckPanel {
     this.bulk.reset();
     this.revision.update((n) => n + 1);
     this.stale.set(true);
-    if (searched || shouldSearchImmediately(this.checkedItem(), presets)) this.runSearch();
+    if (searched || (shouldSearchImmediately(this.checkedItem(), presets) && !this.holdsSearch())) this.runSearch();
+  }
+
+  /** The view may put off the search an item starts by itself, and start it later or not at all. */
+  protected holdsSearch(): boolean {
+    return false;
   }
 
   runSearch(): void {

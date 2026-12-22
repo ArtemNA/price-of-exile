@@ -108,6 +108,15 @@ pub struct Prices {
     items: HashMap<String, (f64, u64)>,
 }
 
+/// What one item was swapped for one main currency, hour by hour: how the price check shows the market.
+#[derive(Serialize, Debug, PartialEq)]
+pub struct Side {
+    /// The trade site's id of the currency.
+    paid: &'static str,
+    /// The newest first: the hour's start (unix time), how many of the item, for how much of the currency.
+    hours: Vec<(u64, u64, u64)>,
+}
+
 /// What the kept trades are from, for the settings window.
 #[derive(Serialize, Debug, PartialEq)]
 pub struct Synced {
@@ -213,6 +222,57 @@ fn prices(hours: &BTreeMap<u64, Vec<Trade>>, rules: &Rules) -> Option<Prices> {
         items.insert(id.to_string(), (value, u64::from(u32::MAX)));
     }
     Some(Prices { divine, chaos, divine_in_chaos, newest, items })
+}
+
+/// The trades of an item, by its ids; of a main currency also those where it was the payment.
+fn sides(hours: &BTreeMap<u64, Vec<Trade>>, ids: &[String], rules: &Rules) -> Vec<Side> {
+    let ours = |id: &String| ids.contains(id);
+    rules
+        .money
+        .iter()
+        .filter_map(|&money| {
+            let found: Vec<(u64, u64, u64)> = hours
+                .iter()
+                .rev()
+                .filter_map(|(&hour, trades)| {
+                    let (mut count, mut paid) = (0, 0);
+                    for Trade(item, item_count, currency, currency_count) in trades {
+                        if ours(item) && currency == money {
+                            count += item_count;
+                            paid += currency_count;
+                        } else if ours(currency) && item == money {
+                            count += currency_count;
+                            paid += item_count;
+                        }
+                    }
+                    (count > 0).then_some((hour, count, paid))
+                })
+                .collect();
+            let paid = match money {
+                DIVINE => "divine",
+                CHAOS => "chaos",
+                _ => "exalted",
+            };
+            (!found.is_empty()).then_some(Side { paid, hours: found })
+        })
+        .collect()
+}
+
+/// The kept trades of an item over the last day; fetches nothing (`load` does).
+pub fn trades(app: &AppHandle, game: Game, league: &str, ids: &[String]) -> Result<Vec<Side>, String> {
+    let rules = Rules::of(game);
+    if let Some(cache) = CACHE[game.index()].lock().unwrap().as_ref().filter(|cache| cache.league == league) {
+        return Ok(sides(&cache.hours, ids, rules));
+    }
+    let path = app.path().app_local_data_dir().map_err(|e| e.to_string())?.join(rules.cache_file);
+    Ok(sides(&read_cache(&path, league).hours, ids, rules))
+}
+
+/// A test's saved hours (a cache file): the prices and the trades of `ids` made from them.
+pub fn saved(path: &Path, game: Game, ids: &[String]) -> Option<(Prices, Vec<Side>)> {
+    let cache: Cache = serde_json::from_slice(&std::fs::read(path).ok()?).ok()?;
+    let rules = Rules::of(game);
+    Some((prices(&cache.hours, rules)?, sides(&cache.hours, ids, rules)))
 }
 
 /// The last hour that is over and published.
@@ -391,6 +451,22 @@ mod tests {
         let now = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_secs();
         assert_eq!((found.league.as_str(), found.until), ("A", 7 * HOUR));
         assert!(now.abs_diff(found.at) < 60, "{} against {now}", found.at);
+    }
+
+    #[test]
+    fn an_item_s_trades_are_told_apart_by_currency_and_hour() {
+        let hours = BTreeMap::from([
+            (0, hour(vec![trade("Gem", 4, EXALTED, 30), trade("Gem", 2, CHAOS, 3), trade("Other", 9, CHAOS, 9)])),
+            (HOUR, hour(vec![trade("Gem", 1, EXALTED, 9)])),
+        ]);
+        let of = |id: &str| sides(&hours, &[id.to_string()], POE2);
+        assert_eq!(of("Gem"), vec![Side { paid: "chaos", hours: vec![(0, 2, 3)] }, Side { paid: "exalted", hours: vec![(HOUR, 1, 9), (0, 4, 30)] }]);
+        assert_eq!(of("None"), vec![]);
+        // Chaos is an item against exalted and the payment for divines.
+        assert_eq!(of(CHAOS), vec![
+            Side { paid: "divine", hours: vec![(HOUR, 210, 10), (0, 210, 10)] },
+            Side { paid: "exalted", hours: vec![(HOUR, 100, 1000), (0, 100, 1000)] },
+        ]);
     }
 
     #[test]

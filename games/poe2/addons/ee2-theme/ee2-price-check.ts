@@ -9,6 +9,8 @@ import { PcColumn } from '@shared/price-check/column';
 import { PcIcon } from '@shared/price-check/icon';
 import { ExchangeHead, NinjaPrice, RateLimits, RelatedItems, SearchRow, StackValue } from '@shared/price-check/parts';
 import { type CurrencyOption, type ItemLine, type ListingColumn, type ListingOption, PriceCheckView, type QuickPrice } from '@shared/price-check/price-check-view';
+import { ListingFilters } from '@shared/price-check/listing-filters';
+import { ExchangeTrades, SiteListings } from '@shared/price-check/market';
 import { ExchangeOffers, Listings } from '@shared/price-check/results';
 import { modTextParts, type TextPart } from '@shared/price-check/text-parts';
 import { INTERNAL_TRADE_IDS, ItemIsElementalModifier, type FilterNumeric, type ItemFilters, type StatFilter } from '../../src/lib/ee2/web/price-check/filters/interfaces';
@@ -16,7 +18,7 @@ import { scoreBreakdown } from '../../src/lib/ee2/web/price-check/filters/rank-m
 import { RATE_LIMIT_RULES, RATE_LIMIT_RULES_REVISION } from '../../src/lib/ee2/web/price-check/trade/common';
 import { ANY_CURRENCY_EQUIVALENT, MODS_PRESET_ID } from '../../src/app/constants';
 import { currencyRates, ninjaLeague, requestNinjaPrices } from '../../src/app/core/currency-rates';
-import { exchangeChosen, marketDivines, marketRates, requestExchangePrices } from '../../src/app/core/exchange-prices';
+import { exchangeChosen, exchangeTrades, marketDivines, marketRates, requestExchangePrices } from '../../src/app/core/exchange-prices';
 import { t, tr, TranslatePipe, TrPipe } from '../../src/app/core/i18n';
 import { autoCurrency } from '../../src/app/core/ninja-prices';
 import { settings } from '../../src/app/core/settings';
@@ -64,7 +66,7 @@ export function isLikelyPriceFixed(rows: ReadonlyArray<{ priceCurrency: string; 
  */
 @Component({
   selector: 'pc-price-check',
-  imports: [NgTemplateOutlet, TranslatePipe, TrPipe, PcIcon, PcColumn, SearchCard, ExchangeHead, NinjaPrice, RelatedItems, SearchRow, Listings, ExchangeOffers, StackValue, RateLimits, ItemEditorView, ListingCardView],
+  imports: [NgTemplateOutlet, TranslatePipe, TrPipe, PcIcon, PcColumn, SearchCard, ExchangeHead, NinjaPrice, RelatedItems, SearchRow, Listings, ExchangeOffers, ExchangeTrades, SiteListings, ListingFilters, StackValue, RateLimits, ItemEditorView, ListingCardView],
   templateUrl: './ee2-price-check.html',
   host: { class: 'pc-price-check relative flex min-h-0 flex-1 flex-row', '(mousedown)': 'backdropDown($event)', '(document:mousedown)': 'closePopovers($event)' },
 })
@@ -132,7 +134,10 @@ export class Ee2PriceCheck extends PriceCheckView {
    * Every trade check is drawn as the card, only the exchange (currency, runes) keeps its own blocks; with mods
    * to search by it would be the card too.
    */
-  readonly cardLayout = computed(() => this.activeTab() !== 'bulk' || (this.active()?.stats.length ?? 0) > 0);
+  readonly cardLayout = computed(() => !this.marketOnly() && (this.activeTab() !== 'bulk' || (this.active()?.stats.length ?? 0) > 0));
+
+  protected readonly exchangeTrades = exchangeTrades;
+  override readonly offSite = computed(() => !!this.item().info.notOnExchange);
 
   readonly itemLines = computed<ItemLine[]>(() => {
     const filters = this.active()?.filters;
@@ -370,6 +375,15 @@ export class Ee2PriceCheck extends PriceCheckView {
     // poe.ninja's price at poe.ninja's rates: this block is poe.ninja's alone (the rest takes the exchange's).
     const value = autoCurrency(div, rates, undefined, this.item().info.refName === 'Divine Orb');
     return this.quick(value.min, value.max, value.currency, this.active()?.filters.stackSize != null);
+  });
+
+  readonly ninjaAlso = computed(() => {
+    const div = this.ninja()?.price?.primaryValue;
+    const rates = currencyRates.rates();
+    const shown = this.ninjaQuick();
+    if (div == null || !rates || !shown) return null;
+    const other = shown.currency === 'chaos' ? 'exalted' : 'chaos';
+    return this.item().info.refName === (other === 'chaos' ? 'Chaos Orb' : 'Exalted Orb') ? null : `${displayRounding(div * rates[other])} ${other}`;
   });
 
   /** No poe.ninja line: EE2 still shows "?" for items that are not crafting bases. */

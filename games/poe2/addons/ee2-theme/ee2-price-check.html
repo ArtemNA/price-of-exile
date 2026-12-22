@@ -19,10 +19,16 @@
     <div class="pc-checks flex min-h-0 grow flex-col">
       @if (cardLayout()) {
         <pc-card [m]="this" [railSide]="popupSide() === 'right' ? 'left' : 'right'" [headSide]="editorButton" [tierTip]="mod" [below]="elements" [affixRows]="affixes" />
+        @if (market()) {
+          <pc-exchange-trades [m]="this" />
+        }
         <pc-search-row [m]="this" />
       } @else {
-        <pc-exchange-head [m]="this"><pc-ninja-price [m]="this" /></pc-exchange-head>
-        @if (!showResults()) {
+        <pc-exchange-head [m]="this"><pc-ninja-price [m]="this" [wide]="!!market()" /></pc-exchange-head>
+        @if (market()) {
+          <pc-exchange-trades [m]="this" />
+        }
+        @if (market() ? activeTab() !== 'bulk' && showResults() : !showResults()) {
           <pc-search-row [m]="this" />
         }
       }
@@ -31,12 +37,20 @@
           <pc-exchange-offers [m]="this" [ratioLabel]="'Market ratio' | tr"><ng-container wait><ng-container *ngTemplateOutlet="tradeWait" /></ng-container></pc-exchange-offers>
         } @else {
           <pc-listings [m]="this" [columns]="listingColumns()" [price]="price" [marks]="marks">
+            <ng-container notes>
+              @if (!cardLayout()) {
+                <div class="mb-1 flex items-center"><pc-listing-filters [m]="this" /></div>
+              }
+            </ng-container>
             <ng-container wait><ng-container *ngTemplateOutlet="tradeWait" /></ng-container>
             <ng-container *ngTemplateOutlet="underListings" />
           </pc-listings>
         }
       }
       <pc-stack-value [m]="this" />
+      @if (marketOnly() && !showResults()) {
+        <pc-site-listings [m]="this" />
+      }
     </div>
   }
 </pc-column>

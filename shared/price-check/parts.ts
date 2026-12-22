@@ -68,7 +68,7 @@ export class ExchangeHead {
   imports: [Currency, TranslatePipe, TrPipe],
   template: `
     @if (m().ninjaQuick() || m().ninjaUnknown()) {
-      <div class="pc-card-block pc-card-price" data-test="card-price">
+      <div class="pc-card-block pc-card-price" [class.pc-card-price-wide]="wide()" data-test="card-price">
         <div class="pc-card-price-title">{{ 'Price on poe.ninja' | tr }}</div>
         @if (m().ninjaQuick(); as price) {
           <div class="pc-card-price-value">
@@ -77,13 +77,14 @@ export class ExchangeHead {
             @if (price.max) {<span class="pc-card-price-sign">~</span><span [class.pc-golden]="price.div">{{ price.max }}</span>}
             <app-currency [tag]="price.div ? 'divine' : price.currency" [size]="28" />
           </div>
+          @if (wide() && m().ninjaAlso(); as also) {<div class="pc-card-price-also">≈ {{ also }}</div>}
           @if (m().trendView(); as trend) {
             <button type="button" class="pc-card-price-trend" [title]="'Open on poe.ninja' | tr" (click)="m().openNinja()">
               <span [class]="trend.forecast === 'down' ? 'text-[#e53e3e]' : trend.forecast === 'up' ? 'text-[#48bb78]' : ''">{{ trend.forecast === 'down' ? '▼' : trend.forecast === 'up' ? '▲' : '±' }} {{ trend.text }}</span>
               <span>{{ 'trade_result.graph_7d' | t }}</span>
               <svg viewBox="0 0 48 32" class="h-4 w-10 overflow-visible" preserveAspectRatio="none">
                 <path [attr.d]="trend.path.area" style="fill: var(--pc-700)" />
-                <path [attr.d]="trend.path.line" fill="none" style="stroke: var(--pc-500)" stroke-width="1" />
+                <path [attr.d]="trend.path.line" fill="none" style="stroke: var(--pc-500)" stroke-width="1" vector-effect="non-scaling-stroke" />
               </svg>
             </button>
           }
@@ -97,6 +98,8 @@ export class ExchangeHead {
 })
 export class NinjaPrice {
   readonly m = input.required<PriceCheckView>();
+  /** The price on the left, a large chart on the right. */
+  readonly wide = input(false);
 }
 
 /** Related items: the item's own set and what it drops or turns into, a column each; a long list scrolls inside. */

@@ -1,4 +1,4 @@
-import { computed, Directive, effect, type Signal, signal, untracked } from '@angular/core';
+import { computed, DestroyRef, Directive, effect, inject, type Signal, signal, untracked } from '@angular/core';
 import { openUrl } from '@tauri-apps/plugin-opener';
 import { t, tr } from '@game/core/i18n';
 import { type CardLine, cardSections, type StatFilter } from '@game/price-check/card-view';
@@ -6,6 +6,8 @@ import { type CorruptedState, RARITY_CHOICES, type RarityChoice, rarityChoice, s
 import { PriceCheckPanel } from '@game/price-check/price-check-panel';
 import type { BulkHave, MarketRatio } from '@game/price-check/bulk-search';
 import type { GroupedResult } from '@game/price-check/trade-search';
+import type { ExchangeSide } from '../core/exchange';
+import { openingSide } from './market-view';
 import type { TextPart } from './text-parts';
 import { trendView } from './trend';
 
@@ -148,6 +150,8 @@ export abstract class PriceCheckView extends PriceCheckPanel {
   expandGroup(_group: LineGroup): void {}
 
   abstract readonly ninjaQuick: Signal<QuickPrice | null>;
+  /** The same price in another currency, for the wide block: "55 chaos". */
+  abstract readonly ninjaAlso: Signal<string | null>;
   /** poe.ninja has no price for an item that should have one: "?". */
   abstract readonly ninjaUnknown: Signal<boolean>;
   abstract readonly relatedColumns: Signal<RelatedEntry[][]>;
@@ -178,6 +182,61 @@ export abstract class PriceCheckView extends PriceCheckPanel {
   abstract shownHaves(): readonly BulkHave[];
   abstract bulkTable(): BulkTableLine[];
 
+  // The game's own exchange (market.ts): its block stands for whatever item was traded there, of any kind
+
+  protected abstract readonly exchangeTrades: {
+    prices: () => unknown;
+    state: () => 'none' | 'loading' | 'late' | 'loaded' | 'error';
+    idsOf: (name: string) => Promise<string[]>;
+    trades: (ids: string[]) => Promise<ExchangeSide[]>;
+    request: () => Promise<void>;
+  };
+  /** The trade site's own exchange does not know the item, only the game's does. */
+  readonly offSite: Signal<boolean> = signal(false);
+  private readonly marketFound = signal<{ item: unknown; sides: ExchangeSide[] } | null>(null);
+  /** What the item was swapped for over the last day; null: nothing, or not known (yet). */
+  readonly market = computed(() => {
+    const found = this.marketFound();
+    return found?.item === this.item() && found.sides.length ? found.sides : null;
+  });
+  /** The currency the user picked in the block. */
+  readonly marketChoice = signal<ExchangeSide['paid'] | null>(null);
+  readonly marketSide = computed(() => {
+    const price = this.ninjaQuick();
+    return this.marketChoice() ?? openingSide(this.market() ?? [], price?.div ? 'divine' : price?.currency);
+  });
+  /** No lines to search by and real trades to show: the item needs no card. */
+  protected readonly marketOnly = computed(() => !!this.market() && !this.active()?.stats.length);
+
+  /** The item whose own first search waits for the answer below: with real trades to show it is not needed. */
+  private held: unknown = null;
+
+  protected override holdsSearch(): boolean {
+    this.held = this.item();
+    return true;
+  }
+
+  private async followMarket(item: ReturnType<typeof this.item>): Promise<void> {
+    const exchange = this.exchangeTrades;
+    let sides: ExchangeSide[] = [];
+    try {
+      const ids = await exchange.idsOf(item.info.refName);
+      if (item !== this.item()) return;
+      if (ids.length) {
+        void exchange.request();
+        if (exchange.prices()) sides = await exchange.trades(ids);
+        else if (exchange.state() === 'loading') return; // asked again when the state changes
+      }
+    } catch (e) {
+      console.warn(`Currency Exchange trades: ${e instanceof Error ? e.message : String(e)}`);
+    }
+    if (item !== this.item()) return;
+    this.marketFound.set({ item, sides });
+    if (this.held !== item) return;
+    this.held = null;
+    if (!this.marketOnly()) this.runSearch();
+  }
+
   // The rest is the same for both
 
   readonly showRateLimits = signal(false);
@@ -193,11 +252,19 @@ export abstract class PriceCheckView extends PriceCheckPanel {
       this.item();
       untracked(() => this.newItem());
     });
+    effect(() => {
+      const item = this.item();
+      this.exchangeTrades.prices();
+      this.exchangeTrades.state();
+      untracked(() => void this.followMarket(item));
+    });
+    inject(DestroyRef).onDestroy(() => (this.held = null));
   }
 
   /** Another item: nothing stays open from the one before. */
   protected newItem(): void {
     this.showMore.set(false);
+    this.marketChoice.set(null);
     this.onlineOpen.set(false);
     this.currencyOpen.set(false);
   }

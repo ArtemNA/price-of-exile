@@ -90,6 +90,9 @@ struct Inner {
     region: [f64; 4],
     /// The area last read, for the labels.
     area: Option<Rect>,
+    /// Where the panel stood across the region, and the game window it was found in: both ways of reading
+    /// take only these columns from then on (the whole height stays: the rows may grow).
+    columns: Option<(Rect, i32, i32)>,
     /// Where the prices window stands while shown.
     rect: Option<Rect>,
     shown: bool,
@@ -117,6 +120,7 @@ static INNER: Mutex<Inner> = Mutex::new(Inner {
     lang: String::new(),
     region: READER_REGION,
     area: None,
+    columns: None,
     rect: None,
     shown: false,
     active: false,
@@ -190,10 +194,11 @@ fn read(app: &AppHandle) -> Result<(), String> {
         (inner.lang.clone(), inner.region, inner.test_image.clone())
     };
     let started = std::time::Instant::now();
-    let area = region_rect(game, region);
-    if area.width < 16 || area.height < 16 {
+    let whole = region_rect(game, region);
+    if whole.width < 16 || whole.height < 16 {
         return Err("the game window is too small".into());
     }
+    let mut area = whole;
     let lines = match test_image {
         // The picture stands for the client area: read the same share of it, then put the lines
         // where that share is on the game window.
@@ -203,9 +208,37 @@ fn read(app: &AppHandle) -> Result<(), String> {
             lines
         }
         None => {
-            let pixels = platform::capture(area).ok_or("could not take a picture of the screen")?;
+            let capture = |area: Rect| platform::capture(area).ok_or("could not take a picture of the screen");
+            let known = INNER.lock().unwrap().columns.filter(|&(found_in, _, _)| found_in == game);
+            let mut read = None;
+            if let Some((_, x0, x1)) = known {
+                area = Rect { x: whole.x + x0, width: x1 - x0, ..whole };
+                let pixels = capture(area)?;
+                let lines = ocr_pixels(&pixels, area, &lang)?;
+                if lines.len() >= READER_PANEL_MIN_LINES {
+                    read = Some((pixels, lines));
+                }
+            }
+            let (pixels, lines) = match read {
+                Some(read) => read,
+                // Not found yet, or the panel stands elsewhere now: the whole region.
+                None => {
+                    area = whole;
+                    let pixels = capture(whole)?;
+                    let lines = ocr_pixels(&pixels, whole, &lang)?;
+                    match text_columns(panel_columns(&pixels, whole.width), &lines, whole) {
+                        Some((x0, x1)) => {
+                            INNER.lock().unwrap().columns = Some((game, x0, x1));
+                            area = Rect { x: whole.x + x0, width: x1 - x0, ..whole };
+                            log_to_ui(app, format!("Price reader: panel found at columns {x0}..{x1} of {} px, looking there only", whole.width));
+                            (cut_columns(&pixels, whole.width, x0, x1), lines)
+                        }
+                        None => (pixels, lines),
+                    }
+                }
+            };
             INNER.lock().unwrap().baseline = Some(frame_sample(&pixels, area.width));
-            ocr_pixels(&pixels, area, &lang)?
+            lines
         }
     };
     let elapsed_ms = started.elapsed().as_millis();
@@ -699,6 +732,20 @@ pub fn panel_columns(pixels: &[u8], width: i32) -> Option<(i32, i32)> {
     ((b - a + 1) as f64 >= w as f64 * READER_PANEL_MIN_SHARE && inside).then_some((a as i32, b as i32 + 1))
 }
 
+/// The panel's columns with their margin, when they can be trusted: enough lines were read and every one lies
+/// inside. A bright game around the panel makes the run wider (safe), never one that cuts text.
+fn text_columns(found: Option<(i32, i32)>, lines: &[Line], area: Rect) -> Option<(i32, i32)> {
+    let (x0, x1) = found?;
+    let (x0, x1) = (x0 - READER_PANEL_MARGIN, x1 + READER_PANEL_MARGIN);
+    let inside = lines.iter().all(|l| l.x - area.x >= x0 && l.x + l.width - area.x <= x1);
+    (lines.len() >= READER_PANEL_MIN_LINES && inside).then_some((x0.max(0), x1.min(area.width)))
+}
+
+/// The columns `x0..x1` of a picture (BGRA, `width` wide).
+fn cut_columns(pixels: &[u8], width: i32, x0: i32, x1: i32) -> Vec<u8> {
+    pixels.chunks_exact(width as usize * 4).flat_map(|row| &row[x0 as usize * 4..x1 as usize * 4]).copied().collect()
+}
+
 /// What watch mode costs, logged every READER_STATS_PERIOD: looks (screen grabs) and reads (OCR).
 #[derive(Default)]
 struct WatchStats {
@@ -731,9 +778,6 @@ fn watch_loop(app: AppHandle, run: u64) {
     winrt();
     let mut previous: Option<Vec<u8>> = None;
     let mut read: Option<Vec<u8>> = None;
-    // Once the panel was found: its columns in the game window it was found in. Looks and reads
-    // then take only those columns (the whole height stays: the rows may grow).
-    let mut columns: Option<(Rect, i32, i32)> = None;
     let mut empty_reads = 0;
     let mut stats = WatchStats::default();
     let mut stats_since = std::time::Instant::now();
@@ -746,12 +790,12 @@ fn watch_loop(app: AppHandle, run: u64) {
             stats_since = std::time::Instant::now();
         }
         std::thread::sleep(READER_LIVE_PERIOD);
-        let (lang, region, test_image) = {
+        let (lang, region, test_image, mut columns) = {
             let inner = INNER.lock().unwrap();
             if !inner.watching || inner.watch_run != run {
                 return;
             }
-            (inner.lang.clone(), inner.region, inner.test_image.clone())
+            (inner.lang.clone(), inner.region, inner.test_image.clone(), inner.columns)
         };
         let state = app.state::<AppState>();
         let Some(game) = state.hwnd_of(Game::Poe2).and_then(platform::client_rect) else {
@@ -766,6 +810,7 @@ fn watch_loop(app: AppHandle, run: u64) {
         }
         if columns.is_some_and(|(found_in, _, _)| found_in != game) {
             columns = None;
+            INNER.lock().unwrap().columns = None;
             previous = None;
             read = None;
         }
@@ -822,14 +867,8 @@ fn watch_loop(app: AppHandle, run: u64) {
         match lines {
             Ok(lines) => {
                 // Text found where the panel's columns are: from now on only they are looked at.
-                // Only when every line read lies inside those columns: a bright game around the panel
-                // makes the run wider (safe), never one that cuts text.
-                let inside = |(x0, x1): (i32, i32)| {
-                    lines.iter().all(|l| l.x - area.x >= x0 - READER_PANEL_MARGIN && l.x + l.width - area.x <= x1 + READER_PANEL_MARGIN)
-                };
-                if let Some((x0, x1)) = found.filter(|&c| lines.len() >= READER_PANEL_MIN_LINES && inside(c)) {
-                    let (x0, x1) = ((x0 - READER_PANEL_MARGIN).max(0), (x1 + READER_PANEL_MARGIN).min(region_area.width));
-                    columns = Some((game, x0, x1));
+                if let Some((x0, x1)) = text_columns(found, &lines, area) {
+                    INNER.lock().unwrap().columns = Some((game, x0, x1));
                     previous = None;
                     read = None;
                     log_to_ui(&app, format!("Price reader (watching): panel found at columns {x0}..{x1} of {} px, looking there only", region_area.width));
@@ -837,7 +876,7 @@ fn watch_loop(app: AppHandle, run: u64) {
                 // Nothing to read in the narrowed area several times: look at the whole region again.
                 empty_reads = if lines.is_empty() && columns.is_some() { empty_reads + 1 } else { 0 };
                 if empty_reads >= 3 {
-                    columns = None;
+                    INNER.lock().unwrap().columns = None;
                     empty_reads = 0;
                     log_to_ui(&app, "Price reader (watching): no text in the panel's columns, looking at the whole area again".into());
                 }
@@ -1047,6 +1086,20 @@ mod tests {
         assert!(frame_diff(&a, &b) < READER_STILL_DIFF, "{}", frame_diff(&a, &b));
         assert!(frame_diff(&a, &c) >= READER_STILL_DIFF);
         assert_eq!(frame_diff(&a, &a[..10]), 255.0);
+    }
+
+    #[test]
+    fn the_panel_s_columns_need_enough_text_inside_them() {
+        let area = Rect { x: 100, y: 0, width: 600, height: 400 };
+        let line = |x: i32, width: i32| Line { text: "1x Orb".into(), x, y: 0, width, height: 10 };
+        let lines = vec![line(160, 200), line(160, 300), line(160, 250)];
+        assert_eq!(text_columns(Some((40, 560)), &lines, area), Some((28, 572)));
+        assert_eq!(text_columns(Some((5, 595)), &lines, area), Some((0, 600)));
+        assert_eq!(text_columns(Some((40, 560)), &lines[..2], area), None);
+        assert_eq!(text_columns(Some((40, 300)), &lines, area), None, "a line sticks out");
+        assert_eq!(text_columns(None, &lines, area), None);
+        let picture: Vec<u8> = (0..2 * 4u8).flat_map(|i| [i; 4]).collect();
+        assert_eq!(cut_columns(&picture, 4, 1, 3), [1, 2, 5, 6].iter().flat_map(|&i| [i; 4]).collect::<Vec<u8>>());
     }
 
     /// Local only: `READER_SAMPLES=<folder> cargo test reader_narrowing -- --ignored --nocapture`:

@@ -3,7 +3,7 @@
 import { computed } from '@angular/core';
 import { createExchange, HOUR_MS, type HostPrices } from '@shared/core/exchange';
 import { EXCHANGE_MIN_TRADED } from '../constants';
-import { currencyRates } from './currency-rates';
+import { currencyRates, ninjaLeague } from './currency-rates';
 import { lookupPrice, type MainRate, mainRates, type NinjaRates } from './ninja-prices';
 import { settings } from './settings';
 
@@ -39,6 +39,9 @@ export { exchangeSynced, type ExchangeSynced, nextRequestAt, syncedTimes } from 
 export const exchangeChosen = computed(() => settings().priceCheck.readerPrices === 'exchange');
 
 export const { exchange, request: requestExchangePrices } = createExchange(namedPrices);
+
+/** The exchange's trades for the price check's block of them, whatever the prices are taken from. */
+export const exchangeTrades = { ...exchange, request: () => requestExchangePrices(ninjaLeague()) };
 
 /** The exchange's price of an item it traded enough of in a day, in divines (by its English name); else undefined. */
 export function exchangeDivines(prices: ReadonlyMap<string, ExchangePrice> | null | undefined, name: string): number | undefined {

@@ -354,15 +354,30 @@ fn reader_hide(app: AppHandle) {
     reader::hide(&app);
 }
 
+/// In a test's folder: hours of the exchange as `exchange.rs` keeps them.
+const TEST_HOURS: &str = "exchange-hours.json";
+
 /// Item prices from the game's Currency Exchange.
 #[tauri::command]
 async fn exchange_prices(app: AppHandle, game: Game, league: String) -> Result<serde_json::Value, String> {
     // A test with saved answers asks no site (`test_fetch`): its `exchange.json`, else poe.ninja's prices show.
     if let Some(dir) = test_instance::dir() {
+        if let Some((prices, _)) = exchange::saved(&dir.join(TEST_HOURS), game, &[]) {
+            return serde_json::to_value(prices).map_err(|e| e.to_string());
+        }
         let saved = std::fs::read_to_string(dir.join("exchange.json")).map_err(|_| "no saved answer")?;
         return serde_json::from_str(&saved).map_err(|e| e.to_string());
     }
     serde_json::to_value(exchange::load(&app, game, league).await?).map_err(|e| e.to_string())
+}
+
+/// What an item was swapped for there over the last day, by currency and hour.
+#[tauri::command]
+async fn exchange_trades(app: AppHandle, game: Game, league: String, ids: Vec<String>) -> Result<Vec<exchange::Side>, String> {
+    if let Some(dir) = test_instance::dir() {
+        return Ok(exchange::saved(&dir.join(TEST_HOURS), game, &ids).map_or_else(Vec::new, |(_, sides)| sides));
+    }
+    exchange::trades(&app, game, &league, &ids)
 }
 
 /// The newer version on GitHub Releases or its mirror; None: this one is the latest.
@@ -606,6 +621,7 @@ pub fn run() {
             reader_labels,
             reader_hide,
             exchange_prices,
+            exchange_trades,
             exchange_synced,
             update_check,
             update_install,

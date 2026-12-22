@@ -4,7 +4,12 @@ Each release takes its "What's new" from the section of its tag.
 
 ## Unreleased
 
+- Both games: whatever is traded on the game's own Currency Exchange now shows its real trades of the last 24 hours:
+  the price in each currency, how many went for it, and the last hours one by one. That covers currency, fragments,
+  runes, lineage gems and divination cards. The trade site's listings, few and often unreal for such items, open with a click.
 - Path of Exile 2: the "Market ratio" row is back among the exchange listings, for exalted, chaos and divine.
+- Path of Exile 2: the price reader (Alt+X) finds the panel's edges and remembers them, as watch mode did: the prices
+  stand right beside the panel.
 
 ## v1.1.7
 

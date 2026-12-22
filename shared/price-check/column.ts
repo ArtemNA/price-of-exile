@@ -64,7 +64,9 @@ export class PcColumn {
     let need = 0;
     if (list) {
       const least = parseFloat(getComputedStyle(list).minHeight) || 0;
-      const below = this.element.getBoundingClientRect().bottom - list.getBoundingClientRect().bottom;
+      // A list at its least height sticks out of its block, over what stands below: measured from the block then.
+      const end = Math.min(list.getBoundingClientRect().bottom, list.parentElement!.getBoundingClientRect().bottom);
+      const below = this.element.getBoundingClientRect().bottom - end;
       need = Math.ceil(list.getBoundingClientRect().top - top + least + Math.max(0, below));
     } else if (last) {
       need = Math.ceil(last.getBoundingClientRect().bottom - top + BELOW_CARD);

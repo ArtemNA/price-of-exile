@@ -126,6 +126,9 @@ export function trackCurrencyRates(leagueId: string | undefined): void {
   timer = setInterval(() => void load(leagueId), POE_NINJA_REFRESH_MS);
 }
 
+/** The exchange's trades for the price check's block of them, whatever the prices are taken from. */
+export const exchangeTrades = { ...exchange, request: () => request(league) };
+
 /** Asks for the exchange's newest hours when they are out: call on every check, as nobody looks in between. */
 export function refreshExchangeRates(): void {
   if (settings().priceCheck.currencyPrices === 'exchange') void request(league);
