@@ -2,6 +2,10 @@
 
 Each release takes its "What's new" from the section of its tag.
 
+## Unreleased
+
+- Path of Exile 2: pictures for 69 new uniques (the drops of Sevira, Sovereign of Silas among them), 12 Legacy runes and Soul Core of Vizoma.
+
 ## v1.1.6
 
 - Path of Exile 2: the new lineage gems (Solerai's Spite, Silas' Hunger, Sevira's Devotion and ten more) have prices. All lineage gems and Legacy runes are searched as listings, because the trade site's exchange no longer takes them, and support gems have no empty "Level" any more.

@@ -86,6 +86,7 @@ describe('trade site of 2026-12-22 (en)', () => {
     for (const name of ["Sevira's First Signet", "Sevira's Second Signet", "Sevira's Third Signet"]) {
       const group = relatedItems(`ITEM::${name}`, new Map())!;
       expect(group.items.map((entry) => entry.name)).toEqual(["Belmund's Bane", "Pale Sovereign's Demand", 'Reins of the Lord', 'Sable Edge']);
+      expect(group.items.filter((entry) => !entry.icon.startsWith('https://'))).toEqual([]);
     }
   });
 });
@@ -95,6 +96,18 @@ it('names the new gems and signets of the game exchange', () => {
   expect(ids['Gems/SupportGemSoleraisSpite']).toBe("Solerai's Spite");
   expect(ids['Currency/Conquerors/KaruiKey']).toBe("Sevira's Third Signet");
   expect(ids['SoulCores/RuneOfTheAncients16']).toBe('Rune of Liberation');
+});
+
+it('has a picture for every unique, rune and related item: the only records the app draws', () => {
+  const read = (path: string) => readFileSync(new URL(`../public/data/${path}`, import.meta.url), 'utf-8');
+  const related = read('item-drop.json');
+  const missing = read('en/items.ndjson')
+    .split('\n')
+    .filter((line) => line.includes('%NOT_FOUND%'))
+    .map((line) => JSON.parse(line) as { namespace: string; refName: string; craftable?: { category: string } })
+    .filter((item) => item.namespace === 'UNIQUE' || item.craftable?.category === 'SoulCore' || related.includes(`"${item.namespace}::${item.refName}"`))
+    .map((item) => item.refName);
+  expect([...new Set(missing)]).toEqual(["Demigod's Virtue"]); // a race reward no source has a picture of
 });
 
 it('has the same exchange flags in Russian', () => {
