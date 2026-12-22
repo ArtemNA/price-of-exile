@@ -2,7 +2,7 @@
 
 Each release takes its "What's new" from the section of its tag.
 
-## Unreleased
+## v1.2.0
 
 - Both games: whatever is traded on the game's own Currency Exchange now shows its real trades of the last 24 hours:
   the price in each currency, how many went for it, and the last hours one by one. That covers currency, fragments,

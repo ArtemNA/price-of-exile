@@ -24,9 +24,10 @@ A magic weapon with its physical DPS, and a waystone, in the same card.
 
 ![Price check of a magic weapon](docs/readme/price-check-magic.png) ![Price check of a waystone](docs/readme/price-check-waystone.png)
 
-Bulk exchange with the poe.ninja price, its 7 day trend and the stack's value.
+What is traded on the game's own Currency Exchange: its trades of the last 24 hours, the poe.ninja price with its 7 day
+trend, and the stack's value.
 
-![Exalted Orb bulk offers](docs/readme/bulk-currency.png)
+![Sevira's Third Signet: trades in the game and related items](docs/readme/currency-exchange.png)
 
 The Graphite look: a neutral dark gray.
 

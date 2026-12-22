@@ -37,12 +37,13 @@ and the rest of its set with prices.
 
 ![Price check of a unique with related items](docs/readme/price-check-unique.png)
 
-Fragments and currency: offers from the currency exchange with the market ratio from poe.ninja, what your stack is
-worth, and related items.
+Whatever is traded on the game's own Currency Exchange (currency, fragments, divination cards) shows its real trades of
+the last 24 hours: the price in each currency, how many went for it, and the last hours one by one. With them stand the
+poe.ninja price, what your stack is worth and related items; the trade site's listings open with a click.
 
-![Fragment of the Chimera: bulk offers and related items](docs/readme/related-items-bulk.png)
+![Fragment of the Chimera: trades in the game and related items](docs/readme/related-items-bulk.png)
 
-![Divine Orb bulk offers](docs/readme/bulk-currency.png)
+![Divine Orb: trades in the game by the hour](docs/readme/bulk-currency.png)
 
 | A mercenary warrant: skills with their supports | An unidentified unique: which one is it? |
 |---|---|
@@ -70,9 +71,10 @@ A magic weapon with its physical DPS, and a waystone, in the same card.
 
 ![Price check of a magic weapon](games/poe2/docs/readme/price-check-magic.png) ![Price check of a waystone](games/poe2/docs/readme/price-check-waystone.png)
 
-Bulk exchange with the poe.ninja price, its 7 day trend and the stack's value.
+The same view of the game's Currency Exchange: currency, runes, fragments and lineage gems with their trades of the last
+24 hours, the poe.ninja price with its 7 day trend, and the stack's value.
 
-![Exalted Orb bulk offers](games/poe2/docs/readme/bulk-currency.png)
+![Sevira's Third Signet: trades in the game and related items](games/poe2/docs/readme/currency-exchange.png)
 
 The Graphite theme:
 
