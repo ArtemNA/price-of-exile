@@ -321,7 +321,8 @@
 .pc-price-check .pc-market { flex: none; padding: 0.55rem 0.6rem 0.4rem; }
 .pc-price-check .pc-market-head { display: flex; justify-content: space-between; align-items: baseline; color: var(--pc-400); }
 .pc-price-check .pc-market-small { font-family: var(--card-sans, 'Inter', 'Segoe UI', sans-serif); font-size: 0.72rem; color: var(--pc-500); }
-.pc-price-check .pc-market-tabs { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0.3rem; margin: 0.45rem 0; }
+.pc-price-check .pc-market-tabs { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0.3rem; margin: 0.2rem 0 0.45rem; }
+.pc-price-check .pc-market-average { margin-top: 0.3rem; }
 .pc-price-check .pc-market-tab { display: flex; justify-content: center; align-items: center; gap: 0.45rem; padding: 0.3rem 0.4rem; border: 1px solid var(--pc-700); border-radius: 0.2rem; background: var(--pc-stripe); color: var(--pc-200); }
 .pc-price-check .pc-market-tab:hover { border-color: var(--pc-500); }
 .pc-price-check .pc-market-tab-on { background: var(--pc-700); border-color: var(--pc-400); }

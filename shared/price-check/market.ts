@@ -19,10 +19,11 @@ import type { PriceCheckView } from './price-check-view';
         <span>{{ 'Currency Exchange in the game' | tr }}</span>
         <span class="pc-market-small">{{ '{0} in 24 h' | tr: total() }}</span>
       </div>
+      <div class="pc-market-small pc-market-average" data-test="market-average">{{ 'The average over 24 hours' | tr }}</div>
       <div class="pc-market-tabs">
         @for (tab of tabs(); track tab.paid) {
           <button type="button" class="pc-market-tab" [class.pc-market-tab-on]="tab.paid === m().marketSide()" [attr.aria-pressed]="tab.paid === m().marketSide()"
-            [attr.data-test]="'market-' + tab.paid" [title]="'The average over 24 hours' | tr" (click)="m().marketChoice.set(tab.paid)">
+            [attr.data-test]="'market-' + tab.paid" (click)="m().marketChoice.set(tab.paid)">
             <app-currency [tag]="tab.paid" [size]="22" />
             <span><b>{{ tab.average }}</b><small>{{ number(tab.count) }}</small></span>
           </button>

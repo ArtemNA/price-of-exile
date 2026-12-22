@@ -2,6 +2,10 @@
 
 Each release takes its "What's new" from the section of its tag.
 
+## Unreleased
+
+- Both games: the prices on the currency buttons of the Currency Exchange block say that they are the average over 24 hours.
+
 ## v1.2.0
 
 - Both games: whatever is traded on the game's own Currency Exchange now shows its real trades of the last 24 hours:
