@@ -21,7 +21,7 @@ use windows::Storage::{FileAccessMode, StorageFile};
 use windows::core::HSTRING;
 
 use crate::constants::{
-    POPUP_WINDOW, READER_CLOSED_RATIO, READER_LABEL_WIDTH_LOGICAL, READER_LIVE_PERIOD,
+    POPUP_WINDOW, READER_LABEL_WIDTH_LOGICAL, READER_OPEN_SHARE, READER_SAME_LEVEL, READER_LIVE_PERIOD,
     READER_MIN_BRIGHTNESS, READER_PANEL_MARGIN, READER_PANEL_MIN_LINES, READER_PANEL_MIN_SHARE, READER_REGION, READER_SCALE,
     READER_STATS_PERIOD, READER_STATS_PERIOD_TEST, READER_STILL_DIFF, READER_WATCH_PERIOD,
     READER_WINDOW as LABEL,
@@ -90,6 +90,8 @@ struct Inner {
     region: [f64; 4],
     /// The area last read, for the labels.
     area: Option<Rect>,
+    /// Where the prices window stands while shown.
+    rect: Option<Rect>,
     shown: bool,
     /// A read is on screen or coming: the page's labels (sent again as prices load) are shown only
     /// then, never after a hide.
@@ -98,8 +100,10 @@ struct Inner {
     last: Option<serde_json::Value>,
     /// What the log last said of the rows and prices.
     logged: String,
-    /// How bright the panel was when read (0..255): a much darker area means it closed.
-    baseline: Option<f64>,
+    /// The panel's picture when read (`frame_sample`): an area that looks different means it closed.
+    baseline: Option<Vec<u8>>,
+    /// Bumped each time the prices come up: the look-out of an earlier read sees it and stops.
+    shown_run: u64,
     /// Test instance: the picture the next read takes instead of the screen (it stands for the
     /// game window's client area); "none": no panel.
     test_image: Option<PathBuf>,
@@ -113,11 +117,13 @@ static INNER: Mutex<Inner> = Mutex::new(Inner {
     lang: String::new(),
     region: READER_REGION,
     area: None,
+    rect: None,
     shown: false,
     active: false,
     last: None,
     logged: String::new(),
     baseline: None,
+    shown_run: 0,
     test_image: None,
     watching: false,
     watch_run: 0,
@@ -191,10 +197,14 @@ fn read(app: &AppHandle) -> Result<(), String> {
     let lines = match test_image {
         // The picture stands for the client area: read the same share of it, then put the lines
         // where that share is on the game window.
-        Some(path) => ocr_file(&path, &lang, region, area)?,
+        Some(path) => {
+            let lines = ocr_file(&path, &lang, region, area)?;
+            INNER.lock().unwrap().baseline = look(area, Some(path)).map(|frame| frame.sample);
+            lines
+        }
         None => {
             let pixels = platform::capture(area).ok_or("could not take a picture of the screen")?;
-            INNER.lock().unwrap().baseline = Some(brightness(&pixels));
+            INNER.lock().unwrap().baseline = Some(frame_sample(&pixels, area.width));
             ocr_pixels(&pixels, area, &lang)?
         }
     };
@@ -429,8 +439,7 @@ pub fn show_labels(app: &AppHandle, labels: Vec<Label>) -> Result<(), String> {
     if app.state::<AppState>().hwnd_of(Game::Poe2).is_none() {
         return Ok(());
     }
-    let window = window(app)?;
-    let hwnd = window.hwnd().map_err(|e| e.to_string())?.0 as platform::RawHwnd;
+    window(app)?;
     let scale = app
         .state::<AppState>()
         .hwnd_of(Game::Poe2)
@@ -445,32 +454,64 @@ pub fn show_labels(app: &AppHandle, labels: Vec<Label>) -> Result<(), String> {
     // the page shows the watch mode badge.
     let watching = INNER.lock().unwrap().watching;
     let payload = serde_json::json!({ "labels": labels, "top": rect.y, "scale": scale, "watching": watching });
-    // Under the lock, with `hide` taking it too: prices still loading came in right after a hide
-    // and showed the window again, so the hotkey seemed not to close it.
+    // `active` is checked under the lock, with `hide` taking it too: prices still loading came in
+    // right after a hide and showed the window again, so the hotkey seemed not to close it.
     let mut inner = INNER.lock().unwrap();
     if !inner.active {
         return Ok(());
     }
-    inner.last = Some(payload.clone());
+    inner.last = Some(payload);
+    inner.rect = Some(rect);
     let summary = labels_summary(&labels);
-    if summary != inner.logged {
-        log_to_ui(app, format!("Price reader: {} rows: {}", labels.len(), if summary.is_empty() { "none" } else { &summary }));
-        inner.logged = summary;
-    }
-    window
-        .emit_to(LABEL, READER_LABELS_EVENT, payload)
-        .map_err(|e| e.to_string())?;
-    platform::show_no_activate(hwnd, rect);
+    let news = (summary != inner.logged)
+        .then(|| format!("Price reader: {} rows: {}", labels.len(), if summary.is_empty() { "none" } else { &summary }));
+    inner.logged = summary;
     if !inner.shown {
         inner.shown = true;
+        inner.shown_run += 1;
         // Esc closes the game's panel: it hides the prices too (the key still reaches the game).
         platform::set_escape_pass_enabled(true);
         // In watch mode the watch loop tells an open panel from a closed one.
-        if let Some(baseline) = inner.baseline.filter(|_| !inner.watching) {
-            watch_panel(app.clone(), area, baseline);
+        if !inner.watching
+            && let Some(baseline) = inner.baseline.clone()
+        {
+            watch_panel(app.clone(), area, baseline, inner.shown_run);
         }
     }
-    Ok(())
+    drop(inner);
+    if let Some(news) = news {
+        log_to_ui(app, news);
+    }
+    place(app)
+}
+
+/// Brings the window to what the state says now: its labels and place, or hidden. On the main
+/// thread, which owns the window, and never under the lock: showing it from another thread waits
+/// for the main thread, and that one waited for the lock (`last_labels`, asked by the window's page
+/// as it loads), so the whole app froze on the first prices (F-106).
+fn place(app: &AppHandle) -> Result<(), String> {
+    let handle = app.clone();
+    app.run_on_main_thread(move || {
+        let Some(window) = handle.get_webview_window(LABEL) else {
+            return;
+        };
+        let Ok(hwnd) = window.hwnd() else {
+            return;
+        };
+        let hwnd = hwnd.0 as platform::RawHwnd;
+        let (rect, last) = {
+            let inner = INNER.lock().unwrap();
+            (inner.rect.filter(|_| inner.shown), inner.last.clone())
+        };
+        match rect {
+            Some(rect) => {
+                let _ = window.emit_to(LABEL, READER_LABELS_EVENT, last);
+                platform::show_no_activate(hwnd, rect);
+            }
+            None => platform::hide(hwnd),
+        }
+    })
+    .map_err(|e| e.to_string())
 }
 
 /// Mean brightness of a picture (BGRA), from every 7th pixel: enough to tell the light parchment
@@ -484,27 +525,40 @@ pub fn brightness(pixels: &[u8]) -> f64 {
     if count == 0 { 0.0 } else { sum as f64 / count as f64 }
 }
 
-/// Whether the panel looks closed: this much darker than when it was read, twice in a row.
-pub fn panel_closed(baseline: f64, now: f64) -> bool {
-    now < baseline * READER_CLOSED_RATIO
+/// The share of points (0..1) that look the same in two samples; another size: none.
+pub fn same_share(a: &[u8], b: &[u8]) -> f64 {
+    if a.len() != b.len() || a.is_empty() {
+        return 0.0;
+    }
+    a.iter().zip(b).filter(|(x, y)| x.abs_diff(**y) <= READER_SAME_LEVEL).count() as f64 / a.len() as f64
 }
 
 /// While the prices show: a look at the panel's area every READER_WATCH_PERIOD (one BitBlt, no
-/// OCR); once it is much darker twice in a row, the panel closed and the prices hide.
-fn watch_panel(app: AppHandle, area: Rect, baseline: f64) {
+/// OCR); once it no longer looks as when read, twice in a row, the panel closed (or shows other
+/// rows, so the prices stand beside the wrong ones) and the prices hide.
+fn watch_panel(app: AppHandle, area: Rect, baseline: Vec<u8>, run: u64) {
     std::thread::spawn(move || {
-        let mut dark = 0;
+        let mut changed = 0;
+        let mut share = 1.0;
         loop {
             std::thread::sleep(READER_WATCH_PERIOD);
-            if !INNER.lock().unwrap().shown {
-                return;
-            }
-            let Some(pixels) = platform::capture(area) else {
+            let test_image = {
+                let inner = INNER.lock().unwrap();
+                if !inner.shown || inner.watching || inner.shown_run != run {
+                    drop(inner);
+                    // Hidden by hand: how the panel's place looked last tells whether that was missed.
+                    log_to_ui(&app, format!("Price reader: stopped looking, {:.0}% of the panel's picture was the same", share * 100.0));
+                    return;
+                }
+                inner.test_image.clone()
+            };
+            let Some(frame) = look(area, test_image) else {
                 continue;
             };
-            dark = if panel_closed(baseline, brightness(&pixels)) { dark + 1 } else { 0 };
-            if dark >= 2 {
-                log_to_ui(&app, "Price reader: the panel closed, hiding the prices".into());
+            share = same_share(&baseline, &frame.sample);
+            changed = if share < READER_OPEN_SHARE { changed + 1 } else { 0 };
+            if changed >= 2 {
+                log_to_ui(&app, format!("Price reader: the panel closed ({:.0}% of its picture left), hiding the prices", share * 100.0));
                 hide(&app);
                 return;
             }
@@ -801,13 +855,9 @@ pub fn hide(app: &AppHandle) {
         let mut inner = INNER.lock().unwrap();
         inner.active = false;
         platform::set_escape_pass_enabled(false);
-        if let Some(window) = app.get_webview_window(LABEL)
-            && let Ok(hwnd) = window.hwnd()
-        {
-            platform::hide(hwnd.0 as platform::RawHwnd);
-        }
         std::mem::replace(&mut inner.shown, false)
     };
+    let _ = place(app);
     if was {
         log_to_ui(app, "Price reader: hidden".into());
     }
@@ -903,13 +953,82 @@ mod tests {
     }
 
     #[test]
-    fn a_much_darker_area_means_the_panel_closed() {
-        let parchment = [180u8, 190, 205, 255].repeat(100);
-        let game = [40u8, 45, 50, 255].repeat(100);
-        let (open, closed) = (brightness(&parchment), brightness(&game));
-        assert!((open - 194.0).abs() < 2.0, "{open}");
-        assert!(!panel_closed(open, open * 0.9));
-        assert!(panel_closed(open, closed));
+    fn a_panel_is_told_from_a_scene_as_light_as_it() {
+        // 128×128: parchment with rows of text, against snow with rocks of the same mean brightness.
+        let picture = |level: &dyn Fn(usize, usize) -> u8| -> Vec<u8> {
+            (0..128 * 128).flat_map(|i| { let v = level(i % 128, i / 128); [v, v, v, 255] }).collect()
+        };
+        let panel = picture(&|_, y| if y % 16 < 8 { 150 } else { 90 });
+        let snow = picture(&|x, y| if (x / 16 + y / 48) % 2 == 0 { 200 } else { 40 });
+        assert!((brightness(&panel) - brightness(&snow)).abs() < 12.0, "as light as the panel");
+        let sample = |pixels: &[u8]| frame_sample(pixels, 128);
+        assert!(same_share(&sample(&panel), &sample(&snow)) < READER_OPEN_SHARE);
+        // Still open: the same picture, a little lighter (fading in), or a tooltip over a third of it.
+        let lighter = picture(&|_, y| if y % 16 < 8 { 158 } else { 98 });
+        let tooltip = picture(&|_, y| if y < 40 { 10 } else if y % 16 < 8 { 150 } else { 90 });
+        assert_eq!(same_share(&sample(&panel), &sample(&panel)), 1.0);
+        assert_eq!(same_share(&sample(&panel), &sample(&lighter)), 1.0);
+        assert!(same_share(&sample(&panel), &sample(&tooltip)) >= READER_OPEN_SHARE);
+        assert_eq!(same_share(&sample(&panel), &sample(&panel)[..10]), 0.0);
+    }
+
+    /// Local only: `READER_SAMPLES=<folder> cargo test --release reader_closing -- --ignored --nocapture`:
+    /// each picture's panel against the game elsewhere on the same picture, by the old check
+    /// (brightness below 0.6 of the panel's) and by the picture, and what a check costs.
+    #[test]
+    #[ignore]
+    fn reader_closing() {
+        let Ok(dir) = std::env::var("READER_SAMPLES") else {
+            return;
+        };
+        winrt();
+        let (mut looks, mut old_missed, mut missed, mut max) = (0, 0, 0, 0.0f64);
+        let (mut old_time, mut time) = (std::time::Duration::ZERO, std::time::Duration::ZERO);
+        for entry in std::fs::read_dir(dir).unwrap() {
+            let path = entry.unwrap().path();
+            let file = StorageFile::GetFileFromPathAsync(&HSTRING::from(path.as_os_str())).unwrap().join().unwrap();
+            let stream = file.OpenAsync(FileAccessMode::Read).unwrap().join().unwrap();
+            let decoder = BitmapDecoder::CreateAsync(&stream).unwrap().join().unwrap();
+            let (w, h) = (decoder.PixelWidth().unwrap() as i32, decoder.PixelHeight().unwrap() as i32);
+            let all = decoder
+                .GetPixelDataTransformedAsync(
+                    windows::Graphics::Imaging::BitmapPixelFormat::Bgra8,
+                    BitmapAlphaMode::Premultiplied,
+                    &BitmapTransform::new().unwrap(),
+                    ExifOrientationMode::IgnoreExifOrientation,
+                    ColorManagementMode::DoNotColorManage,
+                )
+                .unwrap()
+                .join()
+                .unwrap()
+                .DetachPixelData()
+                .unwrap()
+                .to_vec();
+            let cut = |r: Rect| -> Vec<u8> {
+                (r.y..r.y + r.height).flat_map(|y| all[((y * w + r.x) * 4) as usize..((y * w + r.x + r.width) * 4) as usize].iter().copied()).collect()
+            };
+            let region = region_rect(Rect { x: 0, y: 0, width: w, height: h }, READER_REGION);
+            let panel = cut(region);
+            let (light, sample) = (brightness(&panel), frame_sample(&panel, region.width));
+            for x in (region.x + region.width + h / 20..w - region.width).step_by((h / 20) as usize) {
+                for y in (0..h - region.height).step_by((h / 20) as usize) {
+                    let scene = cut(Rect { x, y, ..region });
+                    let started = std::time::Instant::now();
+                    let old = brightness(&scene) < light * 0.6;
+                    old_time += started.elapsed();
+                    let started = std::time::Instant::now();
+                    let share = same_share(&sample, &frame_sample(&scene, region.width));
+                    time += started.elapsed();
+                    looks += 1;
+                    old_missed += u32::from(!old);
+                    missed += u32::from(share >= READER_OPEN_SHARE);
+                    max = max.max(share);
+                }
+            }
+        }
+        println!("{looks} scenes: brightness missed {old_missed}, picture missed {missed} (most alike {:.0}%)", max * 100.0);
+        println!("per check: brightness {:?}, picture {:?}", old_time / looks, time / looks);
+        assert_eq!(missed, 0);
     }
 
     #[test]

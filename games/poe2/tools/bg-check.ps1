@@ -44,6 +44,7 @@ Add-Type -Name Win -Namespace BgCheck -MemberDefinition @'
 [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
 [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out int pid);
 [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
+[DllImport("user32.dll")] public static extern IntPtr SendMessageTimeout(IntPtr h, uint msg, IntPtr w, IntPtr l, uint flags, uint ms, out IntPtr result);
 [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint msg, IntPtr w, IntPtr l);
 [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindowEx(IntPtr parent, IntPtr after, string cls, string title);
 [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int GetClassName(IntPtr h, System.Text.StringBuilder s, int n);
@@ -110,7 +111,11 @@ function WaitLog([string]$Pattern, [int]$TimeoutMs = 3000, [int]$From = 0) {
 }
 function LogCount { @(NewLog).Count }
 function Send([string[]]$Lines) {
-  while (Test-Path $trigger) { Start-Sleep -Milliseconds 10 }
+  $sw = [Diagnostics.Stopwatch]::StartNew()
+  while (Test-Path $trigger) {
+    if ($sw.ElapsedMilliseconds -gt 15000) { throw 'The app takes no commands: it is stuck' }
+    Start-Sleep -Milliseconds 10
+  }
   [IO.File]::WriteAllLines("$trigger.tmp", $Lines)
   Move-Item -Force "$trigger.tmp" $trigger
 }
@@ -166,6 +171,9 @@ function Shot([IntPtr]$Hwnd, [string]$Name) {
   $r = New-Object BgCheck.Win+RECT; [void][BgCheck.Win]::GetWindowRect($Hwnd, [ref]$r)
   $w = $r.R - $r.L; $h = $r.B - $r.T
   if ($w -le 0 -or $h -le 0) { return }
+  # PrintWindow waits forever for a stuck app: ask it first (WM_NULL).
+  $answer = [IntPtr]::Zero
+  if ([BgCheck.Win]::SendMessageTimeout($Hwnd, 0, [IntPtr]::Zero, [IntPtr]::Zero, 0, 5000, [ref]$answer) -eq [IntPtr]::Zero) { throw 'The window does not answer: the app is stuck' }
   $bmp = New-Object Drawing.Bitmap $w, $h; $g = [Drawing.Graphics]::FromImage($bmp)
   $hdc = $g.GetHdc(); [void][BgCheck.Win]::PrintWindow($Hwnd, $hdc, 2); $g.ReleaseHdc($hdc); $g.Dispose()
   $path = Join-Path $Out "$Name.png"; $bmp.Save($path); $bmp.Dispose(); $path
@@ -1007,6 +1015,15 @@ if ([X.H]::RegisterHotKey([IntPtr]::Zero, 1, $MODS, $F20)) { Start-Sleep -Second
     $hid = WaitLog 'Price reader: hidden' 3000 $n
     Start-Sleep -Milliseconds 400
     Check 'reader: the hotkey again hides the prices' ($null -ne $hid -and -not [BgCheck.Win]::IsWindowVisible($rd.Hwnd))
+    # The panel closes by itself: the prices stay while its picture does, and hide once it is gone.
+    $n = LogCount
+    Send @("hotkey $($keys.reader)"); $again = WaitLog 'Price reader: \d+ lines read' 8000 $n
+    Start-Sleep -Milliseconds 2000
+    Check 'reader: the prices stay while the panel is open' ($null -ne $again -and [BgCheck.Win]::IsWindowVisible($rd.Hwnd))
+    $n = LogCount
+    Send @('reader-image none'); $gone = WaitLog 'Price reader: the panel closed' 3000 $n
+    Start-Sleep -Milliseconds 400
+    Check 'reader: the panel closing hides the prices' ($null -ne $gone -and -not [BgCheck.Win]::IsWindowVisible($rd.Hwnd)) "$($gone.Line)"
   }
 
   # 16. Watch mode: on, the prices window shows its badge with no panel; the panel appearing is read

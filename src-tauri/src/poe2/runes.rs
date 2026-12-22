@@ -241,9 +241,13 @@ pub fn sync(app: &AppHandle) {
             drop(inner);
             platform::show_no_activate(hwnd, rect);
         }
-    } else if inner.shown.take().is_some() || window.is_visible().unwrap_or(false) {
+    } else {
+        let shown = inner.shown.take().is_some();
+        // Not under the lock: is_visible waits for the main thread, which may wait for it (F-106).
         drop(inner);
-        platform::hide(hwnd);
+        if shown || window.is_visible().unwrap_or(false) {
+            platform::hide(hwnd);
+        }
     }
 }
 

@@ -2,6 +2,11 @@
 
 Each release takes its "What's new" from the section of its tag.
 
+## Unreleased
+
+- Path of Exile 2: the price reader hides its prices when the panel closes on light maps too: it now looks for the panel's own picture instead of its brightness.
+- Path of Exile 2: fixed a rare freeze of the whole app when the price reader showed its prices.
+
 ## v1.1.4
 
 - Path of Exile 2: omens are grouped in related items by what they change (Chaotic omens with Chaos Orb, Blessed with Sanctification, Coronation omens with Regal Orbs, Amelioration, Resurgence and Refreshment together) instead of one group of all Ritual omens; league mechanic omens have no group.

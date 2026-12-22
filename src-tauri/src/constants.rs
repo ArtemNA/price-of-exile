@@ -143,10 +143,13 @@ pub const READER_REGION: [f64; 4] = [0.03, 0.09, 0.56, 0.70];
 /// 107–208 ms); its slips ("Cemcutter's", "гуна") are left to the name matcher.
 pub const READER_SCALE: u32 = 2;
 pub const READER_LABEL_WIDTH_LOGICAL: f64 = 190.0;
-/// While prices show, the panel's area is looked at this often; darker than this share of its
-/// brightness when read (the light parchment gone), twice in a row, it closed and the prices hide.
+/// While prices show, the panel's area is looked at this often; once less than READER_OPEN_SHARE of
+/// its points look as when it was read (within READER_SAME_LEVEL, 0..255), twice in a row, it closed
+/// and the prices hide. By picture, not brightness: a light map kept the prices on screen
+/// (2026-12-22, 9 pictures: an open panel 100%, the game elsewhere on the screen at most 33%).
 pub const READER_WATCH_PERIOD: Duration = Duration::from_millis(400);
-pub const READER_CLOSED_RATIO: f64 = 0.6;
+pub const READER_SAME_LEVEL: u8 = 12;
+pub const READER_OPEN_SHARE: f64 = 0.5;
 /// Watch mode: how often the panel's area is looked at (one BitBlt of it: ~6 ms measured on a
 /// 570×660 area); frames whose mean difference is below READER_STILL_DIFF (0..255) count as the
 /// same; an area darker than READER_MIN_BRIGHTNESS holds no panel (the parchment is light).
