@@ -2,7 +2,7 @@
 
 Each release takes its "What's new" from the section of its tag.
 
-## Unreleased
+## v1.1.5
 
 - Path of Exile 2: the price reader hides its prices when the panel closes on light maps too: it now looks for the panel's own picture instead of its brightness.
 - Path of Exile 2: fixed a rare freeze of the whole app when the price reader showed its prices.
