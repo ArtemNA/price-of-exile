@@ -2,7 +2,7 @@
 
 Each release takes its "What's new" from the section of its tag.
 
-## Unreleased
+## v1.2.1
 
 - Both games: the prices on the currency buttons of the Currency Exchange block say that they are the average over 24 hours.
 
