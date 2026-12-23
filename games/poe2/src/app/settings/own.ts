@@ -7,6 +7,7 @@ import { CopyKeySettings } from './copy-key-settings';
 import { ee2MapCheck, ee2StashGroups, parseEe2Config } from './ee2-import';
 import { PriceSettings } from './price-settings';
 import { RuneSettings } from './rune-settings';
+import { TabletSettings } from './tablet-settings';
 
 /** Labels and hints are English texts, translated where they are shown. */
 export const HOTKEY_ROWS: readonly HotkeyRow[] = [
@@ -25,7 +26,7 @@ export const HOTKEY_ROWS: readonly HotkeyRow[] = [
 ];
 
 /** The blocks of its own in the shared settings window, by the section they stand in. */
-export const OWN_SETTINGS: { overlay?: Type<unknown>; hotkeys?: Type<unknown>; prices: Type<unknown> } = { overlay: RuneSettings, hotkeys: CopyKeySettings, prices: PriceSettings };
+export const OWN_SETTINGS: { overlay?: Type<unknown>; hotkeys?: Type<unknown>; tablets?: Type<unknown>; prices: Type<unknown> } = { overlay: RuneSettings, hotkeys: CopyKeySettings, prices: PriceSettings, tablets: TabletSettings };
 
 export const searchExample = () => tr('Search text, e.g. "Waystone Tier"');
 

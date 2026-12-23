@@ -897,6 +897,22 @@
     "Price reader: watch mode": "Цены: режим слежения",
     "Follows the panel all the time (open, scroll, close); a green badge shows it is on": "Постоянно следит за панелью (открытие, прокрутка, закрытие); зелёная плашка показывает, что режим включён",
     "Watching · {0} to stop": "Слежу · {0} — выключить",
-    "Watching · {0}": "Слежу · {0}"
+    "Watching · {0}": "Слежу · {0}",
+    "Tablet mods": "Моды табличек",
+    "Tablet": "Табличка",
+    "Data updated: {0}": "Данные обновлены: {0}",
+    "Auto turns such a mod on.": "«Авто» выбирает такой мод.",
+    "Which mods make a tablet worth more. A rough hint, not a price: each mod is judged alone and at its best roll.": "Какие моды делают табличку дороже. Это грубый ориентир, а не цена: каждый мод рассмотрен отдельно и при лучшем значении.",
+    "Most valuable": "Самые ценные",
+    "Very valuable": "Очень ценные",
+    "Valuable": "Ценные",
+    "Slightly valuable": "Немного ценные",
+    "Hardly any effect": "Почти не влияют",
+    "Little data: the tier is a guess": "Мало данных: тир приблизительный",
+    "The price check turns on S, A and B mods by itself.": "В проверке цены моды S, A и B выбираются сами.",
+    "Little data, the tier is a guess: such a B is not turned on.": "Данных мало, тир приблизительный: такой B сам не выбирается.",
+    "A rough hint, not a price: the mod is judged alone and at its best roll.": "Грубый ориентир, а не цена: мод рассмотрен отдельно и при лучшем значении.",
+    "Two \"weak\" mods together can be worth far more than each alone, e.g. monster Effectiveness with monster Rarity: search them with All mods.": "Два «слабых» мода вместе могут стоить намного дороже, чем каждый по отдельности, например Effectiveness и Rarity монстров: ищи их через «Все моды».",
+    "Together with other mods it can be worth far more: compare with All mods.": "Вместе с другими модами может стоить намного дороже: сравни с «Все моды»."
   }
 }

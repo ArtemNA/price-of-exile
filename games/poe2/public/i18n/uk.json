@@ -897,6 +897,22 @@
     "Price reader: watch mode": "Ціни: режим стеження",
     "Follows the panel all the time (open, scroll, close); a green badge shows it is on": "Постійно стежить за панеллю (відкриття, прокрутка, закриття); зелена плашка показує, що режим увімкнено",
     "Watching · {0} to stop": "Стежу · {0} — вимкнути",
-    "Watching · {0}": "Стежу · {0}"
+    "Watching · {0}": "Стежу · {0}",
+    "Tablet mods": "Моди табличок",
+    "Tablet": "Табличка",
+    "Data updated: {0}": "Дані оновлено: {0}",
+    "Auto turns such a mod on.": "«Авто» обирає такий мод.",
+    "Which mods make a tablet worth more. A rough hint, not a price: each mod is judged alone and at its best roll.": "Які моди роблять табличку дорожчою. Це грубий орієнтир, а не ціна: кожен мод розглянуто окремо й за найкращого значення.",
+    "Most valuable": "Найцінніші",
+    "Very valuable": "Дуже цінні",
+    "Valuable": "Цінні",
+    "Slightly valuable": "Трохи цінні",
+    "Hardly any effect": "Майже не впливають",
+    "Little data: the tier is a guess": "Мало даних: тір приблизний",
+    "The price check turns on S, A and B mods by itself.": "У перевірці ціни моди S, A і B обираються самі.",
+    "Little data, the tier is a guess: such a B is not turned on.": "Даних мало, тір приблизний: такий B сам не обирається.",
+    "A rough hint, not a price: the mod is judged alone and at its best roll.": "Грубий орієнтир, а не ціна: мод розглянуто окремо й за найкращого значення.",
+    "Two \"weak\" mods together can be worth far more than each alone, e.g. monster Effectiveness with monster Rarity: search them with All mods.": "Два «слабкі» моди разом можуть коштувати значно дорожче, ніж кожен окремо, наприклад Effectiveness і Rarity монстрів: шукай їх через «Усі моди».",
+    "Together with other mods it can be worth far more: compare with All mods.": "Разом з іншими модами може коштувати значно дорожче: порівняй з «Усі моди»."
   }
 }

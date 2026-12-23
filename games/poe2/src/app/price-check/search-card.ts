@@ -13,6 +13,7 @@ import type { ParsedStat } from '@/parser/stat-translations';
 import { createFilters } from '../../lib/ee2/web/price-check/filters/create-item-filters';
 import { initUiModFilters } from '../../lib/ee2/web/price-check/filters/create-stat-filters';
 import { PRESET_UNIQUES } from '../../lib/ee2/web/price-check/filters/create-unique-filters';
+import { isValuedTablet, picksTabletMod, tabletModOf } from '../tablets/tablet-mods';
 import { pickRankedFilters, ranksMods } from '../../lib/ee2/web/price-check/filters/rank-mods';
 import { FilterTag, type FilterPreset, type ItemFilters, type StatFilter } from '../../lib/ee2/web/price-check/filters/interfaces';
 
@@ -48,8 +49,9 @@ const CARD_CATEGORIES = new Set<ItemCategory>([
 
 const CARD_RARITIES = new Set<ItemRarity | undefined>([ItemRarity.Normal, ItemRarity.Magic, ItemRarity.Rare, ItemRarity.Unique]);
 
-/** Equipment gets the card; maps, currency, gems, unidentified and veiled items keep EE2's presets. */
+/** Equipment and tablets with priced mods get the card; maps, currency, gems, unidentified and veiled items keep EE2's presets. */
 export function usesSearchCard(item: ParsedItem): boolean {
+  if (isValuedTablet(item)) return true;
   return (
     item.category != null &&
     CARD_CATEGORIES.has(item.category) &&
@@ -111,12 +113,13 @@ export function createCardPresets(item: ParsedItem, opts: CardOptions): CardPres
   // Which search an item opens on, after PoE Overlay II's routing (ideas, not its code): a base that can
   // still be crafted on and is worth it as a base (a normal item, a fractured one, quality over 20, more
   // rune sockets than its base has) opens as a crafting base; a corrupted one, which cannot change any
-  // more, with every mod; a unique with every mod; the rest with the card's pick.
+  // more, with every mod; a unique with every mod; the rest with the card's pick. A tablet too, corrupted or not:
+  // its price hangs on a mod or two.
   const sockets = item.augmentSockets;
   const craftingBase =
     !item.isCorrupted &&
     (item.rarity === ItemRarity.Normal || item.isFractured || (item.quality ?? 0) > 20 || (sockets != null && sockets.current > sockets.normal));
-  const active = unique || item.isCorrupted ? 'exact' : craftingBase ? 'base' : 'quick';
+  const active = isValuedTablet(item) ? 'quick' : unique || item.isCorrupted ? 'exact' : craftingBase ? 'base' : 'quick';
   return { active: CARD_PRESET_IDS[active], presets };
 }
 
@@ -132,7 +135,10 @@ function cardPreset(item: ParsedItem, profile: CardProfile, opts: CardOptions): 
   if (item.isCorrupted && filters.corrupted) filters.corrupted.exact = true;
   // A flask is priced against its own base, as EE2's exact preset did (a life flask is no mana flask).
   if (item.category === ItemCategory.Flask && filters.searchRelaxed) filters.searchRelaxed.disabled = true;
+  // A Ritual Tablet is no Abyss Tablet; its item level does not matter.
+  if (isValuedTablet(item) && filters.searchRelaxed) filters.searchRelaxed.disabled = true;
   applyProfile(item, profile, filters, stats);
+  if (isValuedTablet(item)) usesOfTablet(filters, stats);
   return { id: CARD_PRESET_IDS[profile], filters, stats };
 }
 
@@ -195,12 +201,30 @@ function applyProfile(item: ParsedItem, profile: CardProfile, filters: ItemFilte
  */
 function quick(item: ParsedItem, stats: StatFilter[]): void {
   if (ranksMods(item)) return pickRankedFilters(item, stats);
+  if (isValuedTablet(item)) {
+    for (const filter of stats) {
+      const mod = tabletModOf(item, filter);
+      filter.disabled = !(mod && picksTabletMod(mod));
+    }
+    return;
+  }
   const unique = item.rarity === ItemRarity.Unique;
   for (const filter of stats) {
     // A unique's base implicit and runes hardly move its price: only its own mods.
     const on = unique ? isModRow(filter) && filter.tag !== FilterTag.Augment && filter.tag !== FilterTag.Implicit : QUICK_FALLBACK_TAGS.has(filter.tag);
     filter.disabled = !(on && variable(filter));
   }
+}
+
+/** A tablet is worth less with fewer uses left: every search asks for at least as many. */
+function usesOfTablet(filters: ItemFilters, stats: StatFilter[]): void {
+  if (filters.itemLevel) filters.itemLevel.disabled = true;
+  const uses = stats.find((filter) => filter.statRef === '# uses remaining');
+  if (!uses?.roll) return;
+  uses.hidden = undefined;
+  uses.disabled = false;
+  uses.roll.min = uses.roll.value;
+  uses.roll.max = undefined;
 }
 
 /**
@@ -210,8 +234,12 @@ function quick(item: ParsedItem, stats: StatFilter[]): void {
 function exact(item: ParsedItem, stats: StatFilter[]): void {
   // A unique's base implicit hardly moves its price, as in Quick.
   const unique = item.rarity === ItemRarity.Unique;
+  const tablet = isValuedTablet(item);
   for (const filter of stats) {
-    const on = isModRow(filter) && filter.tag !== FilterTag.Augment && !(unique && filter.tag === FilterTag.Implicit) && variable(filter);
+    // A tablet's mods without a range ("1 additional random Modifier") are the dear ones, and its implicit is its base.
+    const on = tablet
+      ? isModRow(filter) && filter.tag !== FilterTag.Implicit && !filter.hidden
+      : isModRow(filter) && filter.tag !== FilterTag.Augment && !(unique && filter.tag === FilterTag.Implicit) && variable(filter);
     filter.disabled = !on;
     if (on && filter.roll && !filter.roll.tradeInvert && !filter.roll.isNegated) {
       filter.roll.min = filter.roll.value;

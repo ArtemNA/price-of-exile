@@ -18,7 +18,7 @@
   @if (active()) {
     <div class="pc-checks flex min-h-0 grow flex-col">
       @if (cardLayout()) {
-        <pc-card [m]="this" [railSide]="popupSide() === 'right' ? 'left' : 'right'" [headSide]="editorButton" [tierTip]="mod" [below]="elements" [affixRows]="affixes" />
+        <pc-card [m]="this" [railSide]="popupSide() === 'right' ? 'left' : 'right'" [headSide]="editorButton" [tierTip]="mod" [endMark]="worth" [below]="elements" [affixRows]="affixes" />
         @if (market()) {
           <pc-exchange-trades [m]="this" />
         }
@@ -124,6 +124,23 @@
     @if (s.bonus) {<span class="pc-card-tip-row"><span>+ {{ 'Bonus' | tr }}</span><span>{{ s.bonus }}</span></span>}
     <span class="pc-card-tip-row pc-card-tip-total"><span>{{ 'Total' | tr }}</span><span>{{ s.total }}</span></span>
     <span class="pc-card-tip-sub">{{ 'From the tier, the tags that matter for this kind of item, the roll and bonuses; Auto turns on the best.' | tr }}</span>
+  }
+</ng-template>
+
+<!-- At the end of a tablet's mod: how much it adds to the tablet's value, as a tier -->
+<ng-template #worth let-stat>
+  @if (tabletTier(stat); as w) {
+    <span class="pc-card-worth" data-test="tablet-tier">
+      @if (w.unsure) {<span class="tablet-unsure" data-test="tablet-unsure">?</span>}
+      <span class="tablet-tier" [attr.data-tier]="w.tier">{{ w.tier }}</span>
+      <span class="pc-card-tip" data-test="tablet-tip">
+        <span class="pc-card-tip-head">{{ w.tier }} · {{ w.label | tr }}</span>
+        @if (w.unsure) {<span class="pc-card-tip-range">{{ 'Little data: the tier is a guess' | tr }}</span>}
+        @if (w.picked) {<span class="pc-card-tip-range">{{ 'Auto turns such a mod on.' | tr }}</span>}
+        @if (!w.picked) {<span class="pc-card-tip-range" data-test="tablet-together">{{ 'Together with other mods it can be worth far more: compare with All mods.' | tr }}</span>}
+        <span class="pc-card-tip-sub">{{ 'A rough hint, not a price: the mod is judged alone and at its best roll.' | tr }}</span>
+      </span>
+    </span>
   }
 </ng-template>
 

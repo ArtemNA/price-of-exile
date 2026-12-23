@@ -362,6 +362,10 @@
           </div>
         }
 
+        @case ('tablets') {
+          <ng-container *ngComponentOutlet="own.tablets ?? null" />
+        }
+
         @case ('map-check') {
           <div class="mb-3">
             <div class="flex flex-wrap items-center gap-2">

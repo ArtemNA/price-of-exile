@@ -117,3 +117,11 @@ html.popup,
 html.popup body {
   background: transparent;
 }
+
+/* The tiers of tablet mods, in the price check and in the settings. */
+.tablet-tier { display: inline-block; flex: none; width: 1.5rem; border-radius: 3px; font: 700 0.8rem/1.25rem 'Inter', 'Segoe UI', sans-serif; text-align: center; background: #26221c; color: #a39b8e; }
+.tablet-tier[data-tier='S'] { background: #c9a15a; color: #15100a; }
+.tablet-tier[data-tier='A'] { background: #6b4f8f; color: #fff; }
+.tablet-tier[data-tier='B'] { background: #2f5f8f; color: #fff; }
+.tablet-tier[data-tier='C'] { background: #3a3f38; color: #dfe5da; }
+.tablet-unsure { display: inline-block; flex: none; width: 1rem; height: 1rem; box-sizing: border-box; border: 1px dashed #d9a441; border-radius: 50%; font: 600 0.7rem/0.85rem 'Inter', 'Segoe UI', sans-serif; text-align: center; color: #d9a441; }

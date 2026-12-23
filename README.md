@@ -71,6 +71,12 @@ A magic weapon with its physical DPS, and a waystone, in the same card.
 
 ![Price check of a magic weapon](games/poe2/docs/readme/price-check-magic.png) ![Price check of a waystone](games/poe2/docs/readme/price-check-waystone.png)
 
+Tablets show how much each mod adds to their value, in tiers from S to D; the price check picks the dear ones by itself.
+The whole list, tablet by tablet, is in Settings → Tablet mods. It is a rough hint: each mod is judged alone, and two weak
+ones together can be worth far more.
+
+![Price check of a tablet with the tiers of its mods](games/poe2/docs/readme/price-check-tablet.png) ![Tiers of the tablet mods in the settings](games/poe2/docs/readme/tablet-mods.png)
+
 The same view of the game's Currency Exchange: currency, runes, fragments and lineage gems with their trades of the last
 24 hours, the poe.ninja price with its 7 day trend, and the stack's value.
 

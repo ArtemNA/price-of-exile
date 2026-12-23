@@ -14,6 +14,7 @@ import { ExchangeTrades, SiteListings } from '@shared/price-check/market';
 import { ExchangeOffers, Listings } from '@shared/price-check/results';
 import { modTextParts, type TextPart } from '@shared/price-check/text-parts';
 import { INTERNAL_TRADE_IDS, ItemIsElementalModifier, type FilterNumeric, type ItemFilters, type StatFilter } from '../../src/lib/ee2/web/price-check/filters/interfaces';
+import { picksTabletMod, tabletModOf, TIERS } from '../../src/app/tablets/tablet-mods';
 import { scoreBreakdown } from '../../src/lib/ee2/web/price-check/filters/rank-mods';
 import { RATE_LIMIT_RULES, RATE_LIMIT_RULES_REVISION } from '../../src/lib/ee2/web/price-check/trade/common';
 import { ANY_CURRENCY_EQUIVALENT, MODS_PRESET_ID } from '../../src/app/constants';
@@ -281,6 +282,12 @@ export class Ee2PriceCheck extends PriceCheckView {
       },
     };
   }
+  /** The tier of a tablet's mod (tablet-mods.ts); null for any other line. */
+  tabletTier(filter: StatFilter) {
+    const mod = tabletModOf(this.checkedItem(), filter);
+    return mod ? { tier: mod.tier, unsure: mod.unsure, label: TIERS.find(({ tier }) => tier === mod.tier)!.label, picked: picksTabletMod(mod) } : null;
+  }
+
   /** "Q 20%" next to the defences and DPS of an item that can still take quality. */
   q20(filter: StatFilter): { text: string; title: string } | null {
     const ids = ['item.armour', 'item.evasion_rating', 'item.energy_shield', 'item.total_dps', 'item.physical_dps'];

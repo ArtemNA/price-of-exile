@@ -425,6 +425,11 @@
 .pc-price-check .pc-card-tier[data-kind='rune'],
 .pc-price-check .pc-card-tier[data-kind='sum'] { color: var(--pc-600); font-weight: 400; }
 .pc-price-check .pc-card-held { display: flex; justify-content: flex-end; align-items: center; gap: 0.25rem; font-size: 0.68rem; color: var(--pc-600); padding-right: 0.4rem; white-space: nowrap; }
+/* PoE 2 tablets: the tier of a mod, at the end of its line. */
+.pc-price-check .pc-card-stats:has(.pc-card-worth) .pc-card-line { grid-template-columns: 2.25rem minmax(0, 1fr) 3.4rem; }
+.pc-price-check .pc-card-worth { position: relative; display: flex; align-items: center; gap: 0.3rem; }
+.pc-price-check .pc-card-worth .pc-card-tip { left: auto; right: 0; text-align: left; white-space: normal; font-size: 0.75rem; font-weight: 400; }
+.pc-price-check .pc-card-worth:hover .pc-card-tip { display: flex; }
 /* The rail is one grid for every row: min | max. Selects, choices, oils, notes, the editor and the count take both
    (.pc-card-wide), so every row's controls line up. The F switch and Q20 sit in the line itself, beside its note. */
 .pc-price-check .pc-card-rail {

@@ -19,7 +19,7 @@ export const HOTKEY_ROWS: readonly HotkeyRow[] = [
 ];
 
 /** The blocks of its own in the shared settings window, by the section they stand in. */
-export const OWN_SETTINGS: { overlay?: Type<unknown>; hotkeys?: Type<unknown>; prices: Type<unknown> } = { prices: PriceSettings };
+export const OWN_SETTINGS: { overlay?: Type<unknown>; hotkeys?: Type<unknown>; tablets?: Type<unknown>; prices: Type<unknown> } = { prices: PriceSettings };
 
 export const searchExample = () => tr('Search text, e.g. "Map Tier"');
 

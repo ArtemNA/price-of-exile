@@ -2,6 +2,14 @@
 
 Each release takes its "What's new" from the section of its tag.
 
+## v1.3.0
+
+- Path of Exile 2: tablets show how much each mod adds to their value, as a tier from S (most valuable) to D (hardly any
+  effect); a "?" marks a tier that is a guess for want of data. The price check picks the valuable mods by itself and
+  searches the tablet's own base with at least as many uses left. It searched every mod at once before, and often found nothing.
+- Path of Exile 2: Settings → Tablet mods lists the mods of all eight tablets by tier. The tiers are a rough hint, not a
+  price: each mod is judged alone, and two weak ones together can be worth far more. "All mods" searches them together.
+
 ## v1.2.1
 
 - Both games: the prices on the currency buttons of the Currency Exchange block say that they are the average over 24 hours.

@@ -43,20 +43,23 @@ interface LogLine {
 
 const MAX_LOG_LINES = 200;
 
-type Section = 'general' | 'overlay' | 'hotkeys' | 'chat' | 'stash-search' | 'price-check' | 'map-check' | 'log' | 'about';
+type Section = 'general' | 'overlay' | 'hotkeys' | 'chat' | 'stash-search' | 'price-check' | 'tablets' | 'map-check' | 'log' | 'about';
 
 // Labels and hints are English texts: the template translates them with `tr`.
-const SECTIONS: Array<{ id: Section; label: string }> = [
+const ALL_SECTIONS: Array<{ id: Section; label: string }> = [
   { id: 'general', label: 'General' },
   { id: 'overlay', label: 'Overlay' },
   { id: 'hotkeys', label: 'Hotkeys' },
   { id: 'chat', label: 'Chat' },
   { id: 'stash-search', label: 'Stash search' },
   { id: 'price-check', label: 'Price check' },
+  { id: 'tablets', label: 'Tablet mods' },
   { id: 'map-check', label: 'Map check' },
   { id: 'log', label: 'Log' },
   { id: 'about', label: 'About' },
 ];
+/** A section that only one game has is left out of the other's window. */
+const SECTIONS = ALL_SECTIONS.filter(({ id }) => id !== 'tablets' || OWN_SETTINGS.tablets);
 
 /**
  * The main window: the settings of one game (APT `SettingsWindow.vue`) and the host log; what only that game has
