@@ -52,10 +52,10 @@ describe('build 27464856 of 2026-12-17 (en)', () => {
   });
 
   it.each([
-    ['Sanguar Resin', 'crimson-copper'],
-    ['Sanguar Thread', 'crimson-leather'],
-    ['Sanguar Oil', 'crimson-silver'],
-  ])('knows %s and prices it in bulk by the old trade tag %s', (name, tag) => {
+    ['Sanguar Resin', 'sanguar-resin'],
+    ['Sanguar Thread', 'sanguar-thread'],
+    ['Sanguar Oil', 'sanguar-oil'],
+  ])('knows %s and prices it in bulk by the trade tag %s', (name, tag) => {
     const item = parse(currency(name));
     expect(item.info.refName).toBe(name);
     expect(createBulkRequest(presetOf(item).filters, item, ['divine']).query.want).toEqual([tag]);
@@ -113,11 +113,11 @@ describe('build 27464856 of 2026-12-17 (ru)', () => {
     await loadGameDataInLanguage('ru');
   });
 
-  it('takes the Russian names, unchanged, as the renamed currencies', () => {
+  it('takes the Russian names (changed on 2026-12-23) as the renamed currencies', () => {
     for (const [name, ref] of [
-      ['Алая медь', 'Sanguar Resin'],
-      ['Алая кожа', 'Sanguar Thread'],
-      ['Алое серебро', 'Sanguar Oil'],
+      ['Сангуарская смола', 'Sanguar Resin'],
+      ['Сангуарская нить', 'Sanguar Thread'],
+      ['Сангуарское масло', 'Sanguar Oil'],
     ]) {
       const item = parse(`Класс предмета: Валюта\nРедкость: Валюта\n${name}\n--------\nРазмер стопки: 3/20`);
       expect(item.info.refName, name).toBe(ref);

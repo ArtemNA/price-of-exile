@@ -1441,7 +1441,9 @@
       "ITEM::Essence of Hysteria",
       "ITEM::Essence of Insanity",
       "ITEM::Essence of the Abyss",
-      "ITEM::Essence of the Breach"
+      "ITEM::Essence of the Breach",
+      "ITEM::Essence of the Sanguar",
+      "ITEM::Bloodbound Essence"
     ],
     "items": []
   },
@@ -1809,6 +1811,7 @@
   },
   {
     "query": [
+      "ITEM::Bat Idol",
       "ITEM::Bear Idol",
       "ITEM::Boar Idol",
       "ITEM::Cat Idol",
@@ -1920,7 +1923,8 @@
   },
   {
     "query": [
-      "ITEM::Legacy of Gatecrasher"
+      "ITEM::Legacy of Gatecrasher",
+      "UNIQUE::Gatecrasher // Sturdy Crossbow"
     ],
     "items": [
       "ITEM::Aldur's Legacy"

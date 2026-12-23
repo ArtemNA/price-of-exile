@@ -14,7 +14,6 @@ import * as fs from 'node:fs';
 // Our game folder is games/poe2; the generator sits beside the repository (GENERATOR overrides it).
 const VENDOR = `${process.env.GENERATOR ?? '../../../poe-data-generator/poe2'}/dataParser/data/vendor`;
 const LANGS = { en: 'English', ru: 'Russian' };
-const TABLET_DOMAIN = 34;
 const TABLET_CLASS = 'TowerAugmentation';
 const [PREFIX, SUFFIX] = [1, 2];
 // Shorter pieces are unique today but the first to clash after a patch.
@@ -105,7 +104,10 @@ function linesOf(mod, lang) {
   return out.filter((line) => line.text);
 }
 
-const tablets = mods.filter((m) => m.Domain === TABLET_DOMAIN);
+// The number of the tablets' mod domain moves with the game's versions (34 in November 2026, 36 in December).
+const domains = unique(mods.filter((m) => m.Id.startsWith('Tower')).map((m) => m.Domain));
+if (domains.length !== 1) throw new Error(`tablet mods in ${domains.length} domains: ${domains}`);
+const tablets = mods.filter((m) => m.Domain === domains[0]);
 const isAffix = (m) => m.GenerationType === PREFIX || m.GenerationType === SUFFIX;
 const affixes = tablets.filter(isAffix);
 const numberless = (text) => text.replace(/[-+]?\d+(\.\d+)?(\([-\d.]+\))?/g, '#').toLowerCase();
@@ -120,7 +122,8 @@ const rows = new Map([...source.matchAll(/^ {4}(\[.*\]),?$/gm)].map((m) => JSON.
  */
 function modsOf({ affix, text }) {
   const kind = affixes.filter((m) => m.GenerationType === (affix === 'P' ? PREFIX : SUFFIX));
-  const one = (t) => t.replace(/\ban additional\b/, '1 additional');
+  // The trade site's "1 Additional Bosses" is "1 Additional Boss" in the game, "an additional" is one.
+  const one = (t) => t.replace(/\ban additional\b/, '1 additional').replace(/\bBosses encased\b/, 'Boss encased');
   const pick = (test) => kind.map((mod) => ({ mod, rolls: new Set(linesOf(mod, 'English').filter((l) => test(l.text)).map((l) => l.roll)) })).filter((m) => m.rolls.size);
   const same = (convert) => pick((line) => convert(line) === convert(text));
   const exact = same(numberless);

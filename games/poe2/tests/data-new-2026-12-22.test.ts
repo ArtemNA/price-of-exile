@@ -118,5 +118,5 @@ it('has the same exchange flags in Russian', () => {
       .map((line) => (JSON.parse(line) as { refName: string }).refName)
       .sort();
   expect(flagged('ru')).toEqual(flagged('en'));
-  expect(flagged('en').length).toBeGreaterThan(90);
+  expect(flagged('en')).toHaveLength(88); // 97 until the exchange took back 9 records on 2026-12-23
 });

@@ -55,15 +55,15 @@ describe('groups of related items (item-drop.json)', () => {
   });
 
   it('put each essence with its own tiers, weakest first, and the corrupted ones together', () => {
-    // Owner, 2026-12-22: "essence of the Body, all 4 tiers", the six without tiers in one group.
+    // Owner, 2026-12-22: "essence of the Body, all 4 tiers", those without tiers in one group.
     const group = (name: string) => relatedItems(`ITEM::${name}`, new Map())?.related.map((entry) => entry.name);
     const essences = names(ITEMS_ITERATOR('Essence of ')).filter((name) => /^(Lesser |Greater |Perfect )?Essence of /.test(name));
     const kinds = essences.filter((name) => name.startsWith('Perfect ')).map((name) => name.slice('Perfect '.length));
     expect(kinds).toHaveLength(19);
     for (const kind of kinds) expect(group(kind), kind).toEqual([`Lesser ${kind}`, kind, `Greater ${kind}`, `Perfect ${kind}`]);
-    const corrupted = ['Essence of Delirium', 'Essence of Horror', 'Essence of Hysteria', 'Essence of Insanity', 'Essence of the Abyss', 'Essence of the Breach'];
+    const corrupted = ['Essence of Delirium', 'Essence of Horror', 'Essence of Hysteria', 'Essence of Insanity', 'Essence of the Abyss', 'Essence of the Breach', 'Essence of the Sanguar'];
     expect(essences.filter((name) => !kinds.some((kind) => name.endsWith(kind)))).toEqual([...corrupted].sort());
-    for (const name of corrupted) expect(group(name), name).toEqual(corrupted);
+    for (const name of corrupted) expect(group(name), name).toEqual([...corrupted, 'Bloodbound Essence']);
   });
 
   it('put omens with what they change, the Abyss ones apart, a few per group', () => {
@@ -111,7 +111,7 @@ describe('groups of related items (item-drop.json)', () => {
     expect(group('Soul Core of Xopec')).toEqual(all(/^Soul Core of /));
     expect(group("Atziri's Soul Core of Vitality")).toHaveLength(4);
     expect(group("Jiquani's Soul Core of Snares")).toHaveLength(13);
-    expect(group('Wolf Idol')).toHaveLength(13);
+    expect(group('Wolf Idol')).toHaveLength(14);
     expect(group('Idol of Silk')).toHaveLength(16);
     expect(group('Carved Majesty')).toHaveLength(4);
   });

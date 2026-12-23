@@ -92,7 +92,7 @@ Stack Size: 3/20`);
     expect(item.info.refName).toBe('Sanguar Resin');
     const { preset } = search(item);
     expect(apiToSatisfySearch(item, preset.stats, preset.filters)).toBe('bulk');
-    expect(createBulkRequest(preset.filters, item, ['divine']).query.want).toEqual(['crimson-copper']);
+    expect(createBulkRequest(preset.filters, item, ['divine']).query.want).toEqual(['sanguar-resin']);
   });
 
   it.each([
@@ -140,10 +140,10 @@ ${mod}`;
     expect(parse(ruSword('Готический меч', '{ Суффикс "огня" (Уровень: 1) }\nУдары этим оружием пробивают 15% сопротивления огню')).info.refName).toBe('Gothic Sword');
     const copper = parse(`Класс предмета: Валюта
 Редкость: Валюта
-Алая медь
+Сангуарская смола
 --------
 Размер стопки: 3/20`);
-    expect(copper.info.refName).toBe('Sanguar Resin'); // Crimson Copper before 2026-12-17
+    expect(copper.info.refName).toBe('Sanguar Resin'); // Crimson Copper before 2026-12-17, its Russian name changed on 2026-12-23
   });
 
   it('reads a wording the live trade site confirmed: Necrotic poison', () => {
