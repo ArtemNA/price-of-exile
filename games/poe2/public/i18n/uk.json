@@ -921,6 +921,9 @@
     "Saved in Stash search": "Збережено в пошуку",
     "Save to Stash search": "Зберегти в пошук у сховищі",
     "Mark mods or a whole tier: a stash search finds the tablets with at least one of them.": "Познач моди або цілий тір: пошук у сховищі знайде таблички, де є хоча б один із них.",
-    "Clear": "Очистити"
+    "Clear": "Очистити",
+    "Copy": "Копіювати",
+    "Copied": "Скопійовано",
+    "Not copied": "Не скопійовано"
   }
 }

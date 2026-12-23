@@ -633,6 +633,8 @@ export const MAP_ROLLING_ENTRY_NAMES: Record<UiLang, { deadly: string; warnDeadl
 };
 /** The game's stash search takes at most this many characters (APT marks longer texts red). */
 export const STASH_SEARCH_MAX_LENGTH = 250;
+/** How long a copy button says that the text is copied. */
+export const COPIED_SHOWN_MS = 2000;
 
 /** Popup widths the item check asks for (logical pixels); the height follows the content. */
 export const ITEM_CHECK_WIDTH = 380;

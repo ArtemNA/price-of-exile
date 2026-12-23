@@ -921,6 +921,9 @@
     "Saved in Stash search": "Сохранено в поиске",
     "Save to Stash search": "Сохранить в поиск в тайнике",
     "Mark mods or a whole tier: a stash search finds the tablets with at least one of them.": "Отметь моды или целый тир: поиск в тайнике найдёт плитки, где есть хотя бы один из них.",
-    "Clear": "Очистить"
+    "Clear": "Очистить",
+    "Copy": "Копировать",
+    "Copied": "Скопировано",
+    "Not copied": "Не скопировано"
   }
 }

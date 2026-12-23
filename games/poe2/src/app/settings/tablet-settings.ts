@@ -1,5 +1,5 @@
 import { Component, computed, signal } from '@angular/core';
-import { STASH_SEARCH_MAX_LENGTH } from '../constants';
+import { COPIED_SHOWN_MS, STASH_SEARCH_MAX_LENGTH } from '../constants';
 import { interfaceLanguage, TrPipe } from '../core/i18n';
 import { settings, updateSettings } from '../core/settings';
 import { withMapRollingEntry } from '../map-check/map-rolling-entry';
@@ -57,6 +57,8 @@ import { modsOfRegex, savedTabletRegex, tabletRegex, TABLETS_GROUP } from '../ta
         <code class="min-w-0 flex-1 truncate border border-line bg-well px-2 py-1 text-[12px] text-bright" [title]="text" data-test="tablet-regex-text">{{ text }}</code>
         <span class="text-[12px] tabular-nums" [class]="regex().tooLong ? 'text-warn' : 'text-muted'" [title]="regex().tooLong ? ('Longer than the game takes: mark fewer mods.' | tr) : ''">{{ text.length }}/{{ maxLength }}</span>
         <button class="h-8 px-1.5 text-[12px] text-muted hover:text-bright" data-test="tablet-regex-clear" (click)="mark(tablet().mods, false)">{{ 'Clear' | tr }}</button>
+        <button class="h-8 border border-line-strong bg-raised px-3 hover:border-gold disabled:opacity-50" data-test="tablet-regex-copy" aria-live="polite" [disabled]="regex().tooLong" (click)="copy(text)"
+          [class.text-good]="copied() === 'yes'" [class.text-bad]="copied() === 'failed'">{{ (copied() === 'yes' ? 'Copied' : copied() === 'failed' ? 'Not copied' : 'Copy') | tr }}</button>
         <button class="h-8 border px-3" data-test="tablet-regex-save" [disabled]="regex().tooLong || saved()" (click)="save()" [title]="'In the group {0} of Stash search; in the game the stash search presets hotkey shows it' | tr: group"
           [class]="saved() ? 'border-line text-good' : regex().tooLong ? 'border-line text-warn' : 'border-gold bg-selected text-gold-soft'">{{ (regex().tooLong ? 'Too long: mark fewer mods' : saved() ? 'Saved in Stash search' : 'Save to Stash search') | tr }}</button>
       } @else {
@@ -94,6 +96,17 @@ export class TabletSettings {
     const marked = new Set(this.marked());
     for (const { statId } of mods) if (on) marked.add(statId); else marked.delete(statId);
     this.marks.update((marks) => ({ ...marks, [this.tablet().base]: marked }));
+  }
+
+  /** What the copy button says for a moment after a click. */
+  protected readonly copied = signal<'' | 'yes' | 'failed'>('');
+  private copiedTimer?: ReturnType<typeof setTimeout>;
+
+  protected async copy(text: string): Promise<void> {
+    const done = await navigator.clipboard.writeText(text).then(() => 'yes' as const, () => 'failed' as const);
+    clearTimeout(this.copiedTimer);
+    this.copied.set(done);
+    this.copiedTimer = setTimeout(() => this.copied.set(''), COPIED_SHOWN_MS);
   }
 
   protected save(): void {

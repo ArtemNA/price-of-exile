@@ -2,6 +2,10 @@
 
 Each release takes its "What's new" from the section of its tag.
 
+## v1.3.1
+
+- Path of Exile 2: Settings → Tablet mods: a Copy button puts the regex of the marked mods on the clipboard.
+
 ## v1.3.0
 
 - Path of Exile 2: tablets show how much each mod adds to their value, as a tier from S (most valuable) to D (hardly any
