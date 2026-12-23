@@ -19,8 +19,8 @@ const TABLET_OLD_BASE = 'Delirium Precursor Tablet';
 describe('PoE2 item fixtures', () => {
   const files = readdirSync(FIXTURES).filter((file) => file.endsWith('.txt'));
 
-  it('has all 32 item texts', () => {
-    expect(files).toHaveLength(32);
+  it('has all 34 item texts', () => {
+    expect(files).toHaveLength(34);
   });
 
   it.each(files.filter((file) => file !== 'tablet.txt'))('parses %s', (file) => {
@@ -33,7 +33,7 @@ describe('PoE2 item fixtures', () => {
     const item = parseClipboard(text('tablet.txt').replace(TABLET_OLD_BASE, 'Delirium Tablet'))._unsafeUnwrap();
     expect(item.category).toBe(ItemCategory.Tablet);
     expect(item.rarity).toBe(ItemRarity.Rare);
-    expect(item.isCorrupted).toBe(true);
+    expect(item.isCorrupted).toEqual({});
     expect(item.note).toBe('~b/o 1 exalted');
     expect(item.unknownModifiers).toEqual([]);
   });
@@ -79,7 +79,7 @@ describe('PoE2 item fixtures', () => {
     expect([waystone.mapPackSize, waystone.mapRevives, waystone.mapDropChance]).toEqual([34, 2, 75]);
     const corrupted = parse('waystone-corrupted.txt');
     expect(corrupted.mapTier).toBe(16);
-    expect(corrupted.isCorrupted).toBe(true);
+    expect(corrupted.isCorrupted).toEqual({});
     // Since the 2026-12 update the properties start with the monster level (the owner's waystone).
     const leveled = parse('waystone-monster-level.txt');
     expect(leveled.mapTier).toBe(14);
@@ -112,7 +112,7 @@ describe('PoE2 item fixtures', () => {
     expect(crossbow.category).toBe(ItemCategory.Crossbow);
     expect(crossbow.augmentSockets).toMatchObject({ current: 2, normal: 2 });
     expect(crossbow.isFractured).toBe(true);
-    expect(crossbow.isCorrupted).toBe(true);
+    expect(crossbow.isCorrupted).toEqual({});
     const types = new Set(crossbow.newMods.map((mod) => mod.info.type));
     for (const type of [ModifierType.Enchant, ModifierType.Augment, ModifierType.Implicit, ModifierType.Skill, ModifierType.Fractured, ModifierType.Desecrated]) {
       expect(types).toContain(type);

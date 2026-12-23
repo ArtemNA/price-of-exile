@@ -31,6 +31,7 @@ import {
   THEME_RESET_VERSION,
   RUNES_OPACITY_DEFAULT,
   RUNES_OPACITY_MIN,
+  type SavedRunes,
 } from '../constants';
 
 /** The Expedition rune overlay: where the user dragged it and how opaque its background is. */
@@ -58,6 +59,8 @@ export interface PriceCheckSettings {
   listingCard: ListingCardMode;
   /** Where the Expedition price reader takes its prices. */
   readerPrices: ReaderPriceSource;
+  /** Runes a price check puts into empty sockets, by kind of item (item-editor.ts `savedEdits`). */
+  savedRunes: SavedRunes;
 }
 
 /** A chat command (APT `Config.commands`): `text` is typed into the chat, `send` presses Enter. */
@@ -127,6 +130,7 @@ export function defaultSettings(): Settings {
     builtinBrowser,
     listingCard,
     readerPrices,
+    savedRunes,
   } = PRICE_CHECK_DEFAULTS;
   return {
     configVersion: SETTINGS_VERSION,
@@ -153,12 +157,21 @@ export function defaultSettings(): Settings {
       builtinBrowser,
       listingCard,
       readerPrices,
+      savedRunes,
     },
     mapCheck: DEFAULT_MAP_CHECK,
     runes: { position: null, opacity: RUNES_OPACITY_DEFAULT },
     columnOffsets: {},
     stashOffset: { x: 0, y: 0 },
   };
+}
+
+/** Only lists of names, as the editor saves them. */
+function readSavedRunes(stored: unknown): SavedRunes {
+  if (typeof stored !== 'object' || stored == null) return {};
+  return Object.fromEntries(
+    Object.entries(stored).filter(([, names]) => Array.isArray(names) && names.length > 0 && names.every((name) => name === null || typeof name === 'string')),
+  );
 }
 
 /**
@@ -183,6 +196,7 @@ export function upgradeSettings(raw: unknown): Settings {
   if (!LISTING_TYPES.some((type) => type.value === priceCheck.listingType)) delete priceCheck.listingType;
   if (!LISTING_CARD_MODES.includes(priceCheck.listingCard as ListingCardMode)) delete priceCheck.listingCard;
   if (!READER_PRICE_SOURCES.includes(priceCheck.readerPrices as ReaderPriceSource)) delete priceCheck.readerPrices;
+  priceCheck.savedRunes = readSavedRunes(priceCheck.savedRunes);
   if (priceCheck.listingType == null && typeof merchantOnly === 'boolean') {
     priceCheck.listingType = merchantOnly ? 'securable' : 'online';
   }

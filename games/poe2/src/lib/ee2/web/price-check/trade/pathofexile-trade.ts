@@ -17,8 +17,9 @@ import {
   adjustRateLimits,
   RATE_LIMIT_RULES,
   preventQueueCreation,
+  CONVERT_CURRENCY,
 } from "./common";
-import { STAT_BY_REF, CLIENT_STRINGS as _$ } from "@/assets/data";
+import { stat, STAT_BY_REF, CLIENT_STRINGS as _$ } from "@/assets/data";
 import { ModifierType } from "@/parser/modifiers";
 import { Cache } from "./Cache";
 import { parseAffixStrings } from "@/parser/Parser";
@@ -104,18 +105,7 @@ const TOTAL_MODS_TEXT = {
 //   [ItemInfluence.Warlord]: 'Has Warlord Influence'
 // }
 
-const CONVERT_CURRENCY: Record<string, string> = {
-  "greater-orb-of-transmutation": "G. transmute",
-  "perfect-orb-of-transmutation": "P. transmute",
-  "greater-orb-of-augmentation": "G. aug",
-  "perfect-orb-of-augmentation": "P. aug",
-  "greater-chaos-orb": "G. chaos",
-  "perfect-chaos-orb": "P. chaos",
-  "greater-regal-orb": "G. regal",
-  "perfect-regal-orb": "P. regal",
-  "greater-exalted-orb": "G. exalted",
-  "perfect-exalted-orb": "P. exalted",
-};
+const CANNON_STAT = stat("Cannot load or fire Ammunition");
 
 enum TradePropType {
   Unused,
@@ -356,6 +346,7 @@ interface TradeRequest {
           mirrored?: FilterBoolean;
           sanctified?: FilterBoolean;
           sanctum_gold?: FilterRange;
+          twice_corrupted?: FilterBoolean;
           unidentified_tier?: FilterRange;
           veiled?: FilterBoolean;
           fractured_item?: FilterBoolean;
@@ -805,6 +796,20 @@ export function createTradeRequest(
     );
   }
 
+  // [port] not for "corrupted or not", which asks for neither
+  if (
+    filters.corrupted?.value === true &&
+    filters.corrupted.exact &&
+    filters.corrupted.twice === false &&
+    (!filters.sanctified || filters.sanctified.disabled)
+  ) {
+    propSet(
+      query.filters,
+      "misc_filters.filters.twice_corrupted.option",
+      String(filters.corrupted.twice),
+    );
+  }
+
   if (filters.fractured?.value === false) {
     propSet(
       query.filters,
@@ -1224,29 +1229,41 @@ export function createTradeRequest(
     }
   }
 
+  // [port] A cannon counts as a crossbow on the trade site but fires no ammunition. EE2 adds a hidden
+  // stat filter; here it hangs on the search itself, whatever the card's profiles turn off.
+  if (activeSearch.category === ItemCategory.Crossbow) {
+    query.stats.push({
+      type: "not",
+      disabled: false,
+      filters: STAT_BY_REF(CANNON_STAT)!.trade.ids[ModifierType.Implicit].map(
+        (id) => ({ id }),
+      ),
+    });
+  }
+
   if (filters.veiled && !filters.veiled.disabled) {
     propSet(query.filters, "misc_filters.filters.veiled.option", String(true));
-    const veiledCount = filters.veiled.veiledCount;
-
-    // HACK: add pseudo stat for veiled count(dont want on my ui though)
-    qAnd.filters.push(
-      tradeIdToQuery("pseudo.pseudo_number_of_unrevealed_mods", {
-        tradeId: ["pseudo.pseudo_number_of_unrevealed_mods"],
-        statRef: "# Unrevealed Modifiers",
-        text: "Unrevealed Modifiers",
-        tag: FilterTag.Pseudo,
-        sources: [],
-        roll: {
-          value: veiledCount,
-          min: veiledCount,
-          max: undefined,
-          default: { min: veiledCount, max: veiledCount },
-          dp: false,
-          isNegated: false,
-        },
-        disabled: false,
-      }),
-    );
+    const veiledCount = filters.veiled.value;
+    if (veiledCount > 0) {
+      qAnd.filters.push(
+        tradeIdToQuery("pseudo.pseudo_number_of_unrevealed_mods", {
+          tradeId: ["pseudo.pseudo_number_of_unrevealed_mods"],
+          statRef: "# Unrevealed Modifiers",
+          text: "Unrevealed Modifiers",
+          tag: FilterTag.Pseudo,
+          sources: [],
+          roll: {
+            value: veiledCount,
+            min: veiledCount,
+            max: undefined,
+            default: { min: veiledCount, max: veiledCount },
+            dp: false,
+            isNegated: false,
+          },
+          disabled: false,
+        }),
+      );
+    }
   }
 
   return body;
@@ -1984,6 +2001,9 @@ function buildMageBloodNotFilter(
   //   })),
   // );
 
+  // [port] copied without mod details: no legacy to count duplicates of
+  if (!legacyOfStats.length) return;
+
   const knownCount = legacyOfStats.filter((s) => !s.disabled).length;
   const dupCount =
     (duplicateStat.roll!.min as number) ?? duplicateStat.roll!.value;
@@ -2059,8 +2079,15 @@ function buildMageBloodNotFilter(
       return countFilter;
     }
   }
+
   // yuk, "hard cases", will be on edge of complexity possibly
   // KNOWN 1 DUP 1, KNOWN 2 DUP 1, KNOWN 1 DUP 2
+
+  if (dupCount !== 1 && dupCount !== 2) {
+    throw new Error(
+      `Unsupported dupCount: ${dupCount}, this should be unreachable`,
+    );
+  }
 
   // add existing
   qAnd.filters.push(
@@ -2074,10 +2101,10 @@ function buildMageBloodNotFilter(
     (m) => `${tradeId}|${m.value}`,
   );
 
-  countFilter.value = {
-    min: 1,
-  };
   if (dupCount === 1) {
+    countFilter.value = {
+      min: 1,
+    };
     countFilter.filters.push(
       ...legacyTradeIds.map((id) => ({
         id,
@@ -2086,14 +2113,18 @@ function buildMageBloodNotFilter(
     );
     return countFilter;
   }
-  if (dupCount === 2) {
-    countFilter.filters.push(
-      ...legacyTradeIds.map((id) => ({
-        id,
-        value: { min: 1 },
-      })),
-    );
-  }
+
+  // if (dupCount === 2)
+  countFilter.value = {
+    min: 2,
+    max: 2,
+  };
+  countFilter.filters.push(
+    ...legacyTradeIds.map((id) => ({
+      id,
+      value: { min: 1, max: 3 },
+    })),
+  );
 
   return countFilter;
 }

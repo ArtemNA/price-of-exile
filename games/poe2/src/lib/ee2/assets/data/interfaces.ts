@@ -109,6 +109,7 @@ export interface AugmentLineData {
   string: string;
   values: number[];
   tradeId?: string[];
+  socketBound?: boolean;
 }
 
 export interface TranslationDict {

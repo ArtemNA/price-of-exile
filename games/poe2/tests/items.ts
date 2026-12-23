@@ -64,3 +64,7 @@ export const MAGIC_GREATMACE = fixture('magic-greatmace-steady');
 export const MAGIC_GREATMACE_LOCAL = fixture('magic-greatmace-honed');
 /** Hrimnor's Hymn: unique two-hand mace, 20 % quality, a rune (owner's item, 2026-12-17). */
 export const UNIQUE_MACE = fixture('unique-hrimnor-rune');
+/** Rare Waystone (Tier 15) with 8 mods (EE2 specs). */
+export const WAYSTONE_8_MODS = fixture('waystone-8-mods');
+/** Mageblood with four different legacies (EE2 specs). */
+export const UNIQUE_MAGEBLOOD = fixture('unique-mageblood');

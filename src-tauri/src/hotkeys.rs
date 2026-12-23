@@ -27,11 +27,12 @@ use crate::{browser, clipboard, log_to_ui, popup, stash, tray};
 pub enum HotkeyAction {
     PriceCheck,
     ItemCheck,
-    /// Open the item on the game wiki, PoEDB or Craft of Exile, or type it into the stash
+    /// Open the item on the game wiki, PoEDB, Craft of Exile or FilterBlade, or type it into the stash
     /// search, without showing the popup (APT `wikiKey` and the like).
     Wiki,
     Poedb,
     CraftOfExile,
+    Filterblade,
     StashSearch,
     /// The stash search panel with the presets; copies nothing.
     StashPanel,
@@ -619,6 +620,15 @@ mod tests {
         );
         assert!(matches!(&list[2],
             (s, Binding::Chat(c)) if *s == Shortcut::new(None, Code::F5) && c.text == "/hideout"));
+    }
+
+    #[test]
+    fn knows_the_item_actions_by_the_settings_names_in_both_games() {
+        for name in ["wiki", "poedb", "craft-of-exile", "filterblade", "stash-search"] {
+            let action: HotkeyAction = serde_json::from_value(name.into()).unwrap();
+            assert!(action.is_in(Game::Poe1) && action.is_in(Game::Poe2));
+            assert!(action.target().is_none(), "{name} opens no popup");
+        }
     }
 
     #[test]

@@ -28,7 +28,7 @@ function widget(type: string): object | undefined {
       ...PRICE_CHECK_DEFAULTS,
       ...settings().priceCheck,
       apiLatencySeconds: API_LATENCY_SECONDS,
-      // Runes the item editor puts into empty sockets; the editor comes later (PLAN §1.2).
+      // Ours are edits of the price check (item-editor.ts `savedEdits`): the parser leaves the item as copied.
       savedAugments: {},
     } satisfies Partial<PriceCheckWidget>;
   }

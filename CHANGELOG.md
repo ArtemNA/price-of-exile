@@ -2,6 +2,21 @@
 
 Each release takes its "What's new" from the section of its tag.
 
+## Unreleased
+
+- Both games: Wiki, PoEDB, Craft of Exile and FilterBlade open right from the price check, by the buttons beside the item's name.
+- Both games: FilterBlade shows how your loot filter there treats an item: a button in the item check and a hotkey of its own
+  (Settings → Hotkeys, none by default).
+- Path of Exile 2: runes you always use can be saved for a kind of item (the sockets beside its name → "Always use for"). A price
+  check of such an item with empty sockets then counts them right away; the button is framed in gold, and Reset takes them out.
+- Path of Exile 2: a waystone with 8 modifiers searches for ones with as many.
+- Path of Exile 2: the number of unrevealed modifiers can be changed before the search; 0 searches for any number.
+- Path of Exile 2: twice corrupted items are told from corrupted ones, and a search for a corrupted item leaves them out.
+- Path of Exile 2: a search for any crossbow leaves the Trarthan Cannons out, and a cannon is searched by its own base.
+- Path of Exile 2: listings priced in greater and perfect orbs show what that is in exalted or divine orbs.
+- Path of Exile 2: Mageblood with one known legacy and two duplicates searches for the duplicates too.
+- Path of Exile 2: sockets taken by runes that cannot be replaced do not count as available.
+
 ## v1.3.1
 
 - Path of Exile 2: Settings → Tablet mods: a Copy button puts the regex of the marked mods on the clipboard.

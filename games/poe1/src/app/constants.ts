@@ -235,6 +235,7 @@ export const POEDB_SITE = 'https://poedb.tw';
 /** PoEDB language segment per game language. */
 export const POEDB_LANGS: Record<Lang, string> = { en: 'us', ru: 'ru' };
 export const CRAFT_OF_EXILE_SITE = 'https://craftofexile.com';
+export const FILTERBLADE_SITE = 'https://filterblade.xyz';
 
 /** APT shows chaos prices from this share of the divine rate up as divines (≈ 1 div in ±6 %). */
 export const NINJA_DIVINE_ROUNDING = 0.06;
@@ -301,7 +302,7 @@ export const DEV_IDENTIFIER_SUFFIX = '.dev';
 export const DEFAULT_GAME_TITLE = 'Path of Exile';
 
 /** What a hotkey does: open a check of the hovered item, or act on it without the popup. */
-export const HOTKEY_ACTIONS = ['price-check', 'item-check', 'wiki', 'poedb', 'craft-of-exile', 'stash-search', 'stash-panel', 'browser', 'settings'] as const;
+export const HOTKEY_ACTIONS = ['price-check', 'item-check', 'wiki', 'poedb', 'craft-of-exile', 'filterblade', 'stash-search', 'stash-panel', 'browser', 'settings'] as const;
 export type HotkeyAction = (typeof HOTKEY_ACTIONS)[number];
 
 /** Hotkeys in `tauri-plugin-global-shortcut` format (modifiers + `KeyboardEvent.code`); null = none. */
@@ -314,6 +315,8 @@ export const DEFAULT_HOTKEYS: Record<HotkeyAction, string | null> = {
   wiki: null,
   poedb: null,
   'craft-of-exile': null,
+  /** EE2 `filterBladeKey`: none by default. */
+  filterblade: null,
   'stash-search': null,
   /** The stash search presets; APT shows them in its overlay mode (Shift+Space) instead. */
   'stash-panel': 'Alt+KeyF',

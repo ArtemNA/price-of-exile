@@ -29,7 +29,7 @@ export interface StatGroup {
 
 /**
  * Unrevealed desecrated mods (EE2 `veiled`): the parser knows only that they are there. EE2 searches
- * them as one item filter: "veiled" plus the number of unrevealed mods (`createTradeRequest`).
+ * them as one item filter: "veiled" plus the number of unrevealed mods, which can be changed (`createTradeRequest`).
  */
 export interface UnrevealedRow {
   filter: NonNullable<ItemFilters['veiled']>;
@@ -79,7 +79,7 @@ export function unrevealedRow(item: ParsedItem, filters: ItemFilters): Unreveale
   const filter = filters.veiled;
   if (!filter) return null;
   const mods = item.newMods.filter((mod) => mod.info.type === ModifierType.Veiled);
-  const count = filter.veiledCount || mods.length;
+  const count = mods.length;
   const generation = mods.length === 1 ? mods[0].info.generation : undefined;
   const text =
     count > 1

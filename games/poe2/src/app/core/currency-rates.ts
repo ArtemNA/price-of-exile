@@ -7,6 +7,7 @@
 
 import { signal } from '@angular/core';
 import { ITEMS_ITERATOR } from '@/assets/data';
+import { CONVERT_CURRENCY_REV } from '@/web/price-check/trade/common';
 import {
   POE_NINJA_API,
   POE_NINJA_RATES_TYPE,
@@ -34,7 +35,9 @@ import {
 /** Per game language: the names differ, the English `refName` (poe.ninja's) does not. */
 const byTradeTag = new Map<string, { name: string; refName: string; icon: string } | null>();
 
-function currencyItem(tradeTag: string): { name: string; refName: string; icon: string } | null {
+/** Also by EE2's short names of the greater and perfect orbs in listings ("G. exalted"). */
+function currencyItem(id: string): { name: string; refName: string; icon: string } | null {
+  const tradeTag = CONVERT_CURRENCY_REV[id] ?? id;
   const key = `${settings().language}:${tradeTag}`;
   if (!byTradeTag.has(key)) {
     // EE2 data is written with a space after the colon.

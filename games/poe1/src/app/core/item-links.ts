@@ -3,7 +3,7 @@
 
 import type { ParsedItem } from '@/parser';
 import { getPropQuality, propAt20Quality, QUALITY_STATS } from '@/parser/calc-q20';
-import { CRAFT_OF_EXILE_SITE, DEFAULT_LANG, Lang, POE_WIKI_SITE, POEDB_LANGS, POEDB_SITE } from '../constants';
+import { CRAFT_OF_EXILE_SITE, DEFAULT_LANG, FILTERBLADE_SITE, Lang, POE_WIKI_SITE, POEDB_LANGS, POEDB_SITE } from '../constants';
 import { poedbPath } from './poedb-pages';
 
 export function wikiUrl(item: ParsedItem): string {
@@ -22,6 +22,29 @@ export function craftOfExileUrl(item: ParsedItem): string {
 /** Craft of Exile only makes sense for bases that can still be crafted on. */
 export function canCraftOfExile(item: ParsedItem): boolean {
   return Boolean(item.info.craftable) && !item.isCorrupted && !item.isMirrored;
+}
+
+/** FilterBlade shows the item as the user's own loot filter there does (EE2 `openFilterBlade`). */
+export function filterBladeUrl(item: ParsedItem): string {
+  return `${FILTERBLADE_SITE}/?game=Poe1&importItem=${encodeURIComponent(item.rawText)}`;
+}
+
+/** A site that knows the item: `short` for a narrow button, `title` an English text for `tr`. */
+export interface ItemLink {
+  id: 'wiki' | 'poedb' | 'craft-of-exile' | 'filterblade';
+  short: string;
+  title: string;
+  url: string;
+}
+
+/** The item's links in the price check; Craft of Exile only for what can be crafted on. */
+export function itemLinks(item: ParsedItem, lang: Lang = DEFAULT_LANG): ItemLink[] {
+  return [
+    { id: 'wiki', short: 'Wiki', title: 'Open on poewiki.net', url: wikiUrl(item) },
+    { id: 'poedb', short: 'PoEDB', title: 'Open on poedb.tw', url: poedbUrl(item, lang) },
+    ...(canCraftOfExile(item) ? [{ id: 'craft-of-exile', short: 'Craft', title: 'Open in Craft of Exile', url: craftOfExileUrl(item) } as const] : []),
+    { id: 'filterblade', short: 'Filter', title: 'Open in FilterBlade', url: filterBladeUrl(item) },
+  ];
 }
 
 /** Stash search text: the item name in quotes, matched as a phrase by the game. */

@@ -41,6 +41,7 @@ export interface ItemFilters {
   itemEditorSelection?: { disabled: boolean; editing: boolean; value: string };
   corrupted?: {
     value: boolean;
+    twice: boolean;
     exact?: boolean;
   };
   fractured?: {
@@ -77,7 +78,7 @@ export interface ItemFilters {
   };
   veiled?: {
     statRefs: string[];
-    veiledCount: number;
+    value: number;
     disabled: boolean;
   };
   awardedAscendancyPoints?: FilterNumeric;

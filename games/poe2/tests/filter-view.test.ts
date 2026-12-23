@@ -97,7 +97,7 @@ describe('PoE2 stat groups', () => {
     const item = parse(text);
     const { filters, stats } = preset(text);
     const row = unrevealedRow(item, filters)!;
-    expect(row).toMatchObject({ text: 'Unrevealed suffix', filter: { veiledCount: 1, disabled: true } });
+    expect(row).toMatchObject({ text: 'Unrevealed suffix', filter: { value: 1, disabled: true } });
     const { groups } = groupStats(stats, row);
     expect(groups.map((g) => g.name)).toEqual(['Totals', 'Explicit', 'Desecrated']);
     expect(groups[2]).toMatchObject({ entries: [], unrevealed: row });

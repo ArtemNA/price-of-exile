@@ -202,7 +202,12 @@ export function createFilters(
       baseType: item.info.name,
       baseTypeTrade: t(opts, item.info),
     };
-    if (item.category && CATEGORY_TO_TRADE_ID.has(item.category)) {
+    if (
+      item.category &&
+      CATEGORY_TO_TRADE_ID.has(item.category) &&
+      // [port] EE2 repeats the base in `searchRelaxed`; without one there is only the base to search
+      item.info.refName !== "Trarthan Cannon"
+    ) {
       let disabled = opts.exact;
       if (item.category === ItemCategory.ClusterJewel) {
         disabled = true;
@@ -267,9 +272,9 @@ export function createFilters(
   }
 
   if (item.augmentSockets) {
-    if (item.augmentSockets.current) {
+    if (item.augmentSockets.available) {
       filters.augmentSockets = {
-        value: item.augmentSockets.current,
+        value: item.augmentSockets.available,
         disabled:
           item.augmentSockets.current <= item.augmentSockets.normal &&
           !item.isCorrupted,
@@ -316,7 +321,8 @@ export function createFilters(
       item.rarity === ItemRarity.Unique)
   ) {
     filters.corrupted = {
-      value: item.isCorrupted,
+      value: Boolean(item.isCorrupted),
+      twice: Boolean(item.isCorrupted?.twice),
       exact: forAdornedJewel,
     };
   }
@@ -459,9 +465,8 @@ export function createFilters(
       statRefs: item.statsByType
         .filter((calc) => calc.type === ModifierType.Veiled)
         .map((calc) => calc.stat.ref),
-      veiledCount: item.newMods.filter(
-        (m) => m.info.type === ModifierType.Veiled,
-      ).length,
+      value: item.newMods.filter((m) => m.info.type === ModifierType.Veiled)
+        .length,
       disabled: item.rarity !== ItemRarity.Unique,
     };
 
@@ -508,7 +513,8 @@ function createGemFilters(
   }
 
   filters.corrupted = {
-    value: item.isCorrupted,
+    value: Boolean(item.isCorrupted),
+    twice: Boolean(item.isCorrupted?.twice),
   };
 
   if (item.info.gem!.awakened) {

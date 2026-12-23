@@ -17,7 +17,7 @@ import {
 } from '../constants';
 import { currencyName, currencyRates, requestNinjaPrices, toDivine } from '../core/currency-rates';
 import { marketDivines, marketRates, ownDivines } from '../core/exchange-prices';
-import { applyEdits, editorKind, editorPriceIds, extractionValue, type ItemEdits, NO_EDITS } from './item-editor';
+import { applyEdits, editorKind, editorPriceIds, extractionValue, type ItemEdits, NO_EDITS, savedEdits } from './item-editor';
 import { cardPlace, cardShown, type CardPlace } from './listing-card';
 import {
   idsToPrice,
@@ -378,8 +378,8 @@ export class PriceCheckPanel {
     effect(() => {
       const item = this.item();
       untracked(() => {
-        this.edits.set(NO_EDITS);
-        this.start(item);
+        this.edits.set(savedEdits(item, settings().priceCheck.savedRunes));
+        this.start(this.checkedItem());
       });
     });
     effect(() => {

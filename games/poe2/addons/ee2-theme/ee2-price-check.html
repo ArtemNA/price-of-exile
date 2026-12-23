@@ -93,8 +93,8 @@
 <ng-template #editorButton>
   @if (editorKind(); as kind) {
     <span class="pc-editor pc-card-wide">
-      <button class="flex size-7 shrink-0 items-center justify-center overflow-hidden rounded border border-(--pc-600) bg-(--pc-900)"
-        [title]="(kind === 'augment' ? 'Sockets' : 'Quality') | tr" data-test="editor-button" (click)="toggleEditor($event)">
+      <button class="flex size-7 shrink-0 items-center justify-center overflow-hidden rounded border bg-(--pc-900)" [class]="edits().saved ? 'pc-editor-saved' : 'border-(--pc-600)'"
+        [title]="editorTitle()" data-test="editor-button" (click)="toggleEditor($event)">
         @if (editorButtonIcon(); as icon) {
           <img [src]="icon" alt="" class="max-h-full max-w-full" />
         } @else if (kind === 'catalyst') {
@@ -151,7 +151,9 @@
       <button type="button" class="pc-card-line" [class.pc-card-on]="!row.filter.disabled" [attr.aria-pressed]="!row.filter.disabled" data-test="card-unrevealed" (click)="toggleUnrevealed(row)">
         <span class="pc-card-tier" data-kind="none"></span><span><span class="pc-card-text" data-tag="desecrated">{{ row.text }}</span></span><span></span>
       </button>
-      <div class="pc-card-rail"></div>
+      <div class="pc-card-rail pc-roll-inputs" [class.pc-card-rail-off]="row.filter.disabled">
+        <app-num-input data-test="unrevealed-count" [value]="row.filter.value" [label]="row.text" (valueChange)="setNumeric(row.filter, 'value', $event)" (submit)="runSearch()" />
+      </div>
     </div>
   }
   @if (missingFractured()) {

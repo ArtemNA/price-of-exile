@@ -1,12 +1,8 @@
 <div class="pc-card-block pc-card-block-head">
-  @if (headSide(); as side) {
-    <div class="pc-card-row">
-      <ng-container *ngTemplateOutlet="plate" />
-      <div class="pc-card-rail pc-card-rail-head"><ng-container *ngTemplateOutlet="side" /></div>
-    </div>
-  } @else {
+  <div class="pc-card-row">
     <ng-container *ngTemplateOutlet="plate" />
-  }
+    <div class="pc-card-rail pc-card-rail-head"><ng-container *ngTemplateOutlet="headSide() ?? null" /><pc-item-links [m]="m()" /></div>
+  </div>
 </div>
 
 <ng-template #plate>

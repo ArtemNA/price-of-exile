@@ -88,6 +88,9 @@ export const PERMANENT_HC_LEAGUES = ['Hardcore', '專家模式'];
 /** The Hardcore twin of a PoE2 challenge league is "HC <name>" ("HC Forbidden Rites"). */
 export const HC_LEAGUE_PREFIX = 'HC ';
 
+/** Runes by what they are saved for: an item category ("Bow") or a group (item-editor.ts); null leaves the socket empty. */
+export type SavedRunes = Readonly<Record<string, ReadonlyArray<string | null>>>;
+
 /** Price check defaults (APT price-check widget `initInstance`). */
 export const PRICE_CHECK_DEFAULTS = {
   /** ±% around each roll used for min/max of stat filters. */
@@ -107,6 +110,8 @@ export const PRICE_CHECK_DEFAULTS = {
   listingCard: 'eye' as ListingCardMode,
   /** Where the Expedition price reader takes its prices. */
   readerPrices: 'exchange' as ReaderPriceSource,
+  /** Runes put into empty sockets on their own, by kind of item (EE2 `savedAugments`): none until saved. */
+  savedRunes: {} as SavedRunes,
 };
 
 /**
@@ -434,6 +439,7 @@ export const POEDB_SITE = 'https://poe2db.tw';
 /** PoEDB language segment per game language. */
 export const POEDB_LANGS: Record<Lang, string> = { en: 'us', ru: 'ru' };
 export const CRAFT_OF_EXILE_SITE = 'https://craftofexile.com';
+export const FILTERBLADE_SITE = 'https://filterblade.xyz';
 /** PoE2DB page of waystone modifiers; EE2 links a missing page per tier ("Waystone_(Tier_14)", 404). */
 export const POEDB_WAYSTONES_PAGE = 'Waystones';
 /** Uncut gems have a base per level ("Uncut Skill Gem (Level 19)"), the wiki and PoE2DB one page for all. */
@@ -538,7 +544,7 @@ export const DEV_IDENTIFIER_SUFFIX = '.dev';
 export const DEFAULT_GAME_TITLE = 'Path of Exile 2';
 
 /** What a hotkey does: open a check of the hovered item, or act on it without the popup. */
-export const HOTKEY_ACTIONS = ['price-check', 'item-check', 'wiki', 'poedb', 'craft-of-exile', 'stash-search', 'stash-panel', 'browser', 'settings', 'runes', 'price-reader', 'price-reader-watch'] as const;
+export const HOTKEY_ACTIONS = ['price-check', 'item-check', 'wiki', 'poedb', 'craft-of-exile', 'filterblade', 'stash-search', 'stash-panel', 'browser', 'settings', 'runes', 'price-reader', 'price-reader-watch'] as const;
 export type HotkeyAction = (typeof HOTKEY_ACTIONS)[number];
 
 /** Hotkeys in `tauri-plugin-global-shortcut` format (modifiers + `KeyboardEvent.code`); null = none. */
@@ -551,6 +557,8 @@ export const DEFAULT_HOTKEYS: Record<HotkeyAction, string | null> = {
   wiki: null,
   poedb: null,
   'craft-of-exile': null,
+  /** EE2 `filterBladeKey`: none by default. */
+  filterblade: null,
   'stash-search': null,
   /** The stash search presets; APT shows them in its overlay mode (Shift+Space) instead. */
   'stash-panel': 'Alt+KeyF',

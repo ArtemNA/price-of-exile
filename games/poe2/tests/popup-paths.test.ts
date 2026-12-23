@@ -83,7 +83,7 @@ function check(text: string): string {
 
   weaponDps(item);
   if (canCraftOfExile(item)) craftOfExileUrl(item);
-  for (const action of ['wiki', 'poedb', 'craft-of-exile', 'stash-search'] as const) itemAction(action, item, 'en');
+  for (const action of ['wiki', 'poedb', 'craft-of-exile', 'filterblade', 'stash-search'] as const) itemAction(action, item, 'en');
   if (isMapLike(item)) mapCheckView(item, settings().mapCheck);
   return 'item';
 }

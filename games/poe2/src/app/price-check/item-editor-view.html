@@ -12,7 +12,7 @@
     }
   </button>
   @if (edited()) {
-    <span class="normal-case tracking-normal text-gold-soft">{{ 'Edited' | tr }}</span>
+    <span class="normal-case tracking-normal text-gold-soft" data-test="editor-state">{{ (edits().saved ? 'Saved runes' : 'Edited') | tr }}</span>
     <button class="normal-case tracking-normal hover:text-text" [title]="'Back to the item as copied' | tr" data-test="editor-reset" (click)="reset()">{{ 'Reset' | tr }}</button>
   }
   <span class="flex-1"></span>
@@ -49,6 +49,17 @@
     }
   </div>
 
+  @if (open() && canSave()) {
+    <!-- Always these runes for this kind of item: lit when they are the saved ones -->
+    <div class="mb-1.5 flex flex-wrap items-center gap-1 px-1 text-[11px]" data-test="save-runes">
+      <span class="text-muted">{{ 'Always use for' | tr }}</span>
+      @for (scope of scopes(); track scope.id) {
+        <button class="h-5 border px-1.5" [class]="scope.on ? 'border-gold bg-toggle-on text-gold-soft' : 'border-line-strong text-text hover:border-gold'" [attr.aria-pressed]="scope.on"
+          [title]="(scope.on ? 'Saved: click to forget' : 'A price check puts these runes into empty sockets on its own') | tr"
+          [attr.data-test]="'save-' + scope.id" (click)="toggleSaved(scope)">{{ scope.on ? '★' : '☆' }} {{ scope.label | tr }}</button>
+      }
+    </div>
+  }
   @if (open()) {
     <div class="flex flex-wrap gap-0.5 px-1">
       @for (tab of tabs(); track tab.id) {

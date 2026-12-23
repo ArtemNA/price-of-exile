@@ -162,7 +162,7 @@ export function mapCheckView(item: ParsedItem, config: MapCheckConfig): MapCheck
   return {
     name: item.info.name,
     tier: item.mapTier,
-    corrupted: item.isCorrupted,
+    corrupted: Boolean(item.isCorrupted),
     unidentified: item.isUnidentified,
     numbers,
     stats: prepareMapStats(item).map(({ matcher, roll, type }) => ({ matcher, roll, type, decision: classDecision(config, matcher) })),

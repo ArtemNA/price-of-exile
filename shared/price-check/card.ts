@@ -3,6 +3,7 @@ import { Component, input, type TemplateRef } from '@angular/core';
 import { TrPipe } from '@game/core/i18n';
 import { NumInput } from '../ui/num-input';
 import { PcIcon } from './icon';
+import { ItemLinks } from './item-links';
 import { ListingFilters } from './listing-filters';
 import { NinjaPrice, RelatedItems } from './parts';
 import type { PriceCheckView } from './price-check-view';
@@ -14,7 +15,7 @@ import type { PriceCheckView } from './price-check-view';
  */
 @Component({
   selector: 'pc-card',
-  imports: [NgTemplateOutlet, TrPipe, NumInput, PcIcon, ListingFilters, NinjaPrice, RelatedItems],
+  imports: [NgTemplateOutlet, TrPipe, NumInput, PcIcon, ItemLinks, ListingFilters, NinjaPrice, RelatedItems],
   templateUrl: './card.html',
   host: { class: 'pc-card block', 'data-test': 'card', '[attr.data-rarity]': 'm().rarityKey()', '[attr.data-rail]': 'railSide()' },
 })

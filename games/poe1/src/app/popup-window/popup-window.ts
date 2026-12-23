@@ -8,7 +8,7 @@ import { settings, updateSettings } from '../core/settings';
 import { loadGameData } from '../game-data';
 import { openUrl } from '@tauri-apps/plugin-opener';
 import { CheckTarget, host, ItemActionEvent, ItemTextEvent } from '../host';
-import { craftOfExileUrl, poedbUrl, stashSearchText, wikiUrl } from '../core/item-links';
+import { craftOfExileUrl, filterBladeUrl, poedbUrl, stashSearchText, wikiUrl } from '../core/item-links';
 import { GAME_LANGS, ITEM_CHECK_WIDTH, type Lang, MAP_CHECK_WIDTH, STASH_PANEL_WIDTH } from '../constants';
 import { ItemCheckPanel } from '../item-check/item-check-panel';
 import { isMapLike } from '../map-check/map-check';
@@ -163,6 +163,8 @@ export class PopupWindow {
           return openUrl(poedbUrl(item, settings().language));
         case 'craft-of-exile':
           return openUrl(craftOfExileUrl(item));
+        case 'filterblade':
+          return openUrl(filterBladeUrl(item));
         case 'stash-search':
           return host.stashSearch(stashSearchText(item)).catch(() => undefined);
       }

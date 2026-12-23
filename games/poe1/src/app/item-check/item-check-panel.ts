@@ -4,7 +4,7 @@ import type { ParsedItem } from '@/parser';
 import { RARITY_COLORS } from '../constants';
 import { currencyRates } from '../core/currency-rates';
 import { tr, TranslatePipe, TrPipe } from '../core/i18n';
-import { canCraftOfExile, craftOfExileUrl, poedbUrl, stashSearchText, weaponDps, wikiUrl } from '../core/item-links';
+import { canCraftOfExile, craftOfExileUrl, filterBladeUrl, poedbUrl, stashSearchText, weaponDps, wikiUrl } from '../core/item-links';
 import { formatPercent, formatValue, itemQuote } from '../core/ninja-prices';
 import { settings } from '../core/settings';
 import { host } from '../host';
@@ -46,6 +46,10 @@ export class ItemCheckPanel {
 
   protected openCoE(): void {
     void openUrl(craftOfExileUrl(this.item()));
+  }
+
+  protected openFilterBlade(): void {
+    void openUrl(filterBladeUrl(this.item()));
   }
 
   protected openNinja(): void {

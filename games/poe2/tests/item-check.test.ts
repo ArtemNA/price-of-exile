@@ -5,6 +5,7 @@ import {
   canCraftOfExile,
   craftOfExileUrl,
   itemAction,
+  itemLinks,
   poedbUrl,
   stashSearchText,
   weaponDps,
@@ -109,6 +110,7 @@ describe('link and stash search hotkeys', () => {
     expect(itemAction('wiki', ring)).toEqual({ open: `${WIKI}/Prismatic_Ring` });
     expect(itemAction('poedb', ring, 'ru')).toEqual({ open: 'https://poe2db.tw/ru/Rings#ModifiersCalc' });
     expect(itemAction('craft-of-exile', ring)).toEqual({ open: craftOfExileUrl(ring) });
+    expect(itemAction('filterblade', ring)).toEqual({ open: `https://filterblade.xyz/?game=Poe2&importItem=${encodeURIComponent(items.RARE_RING)}` });
     expect(itemAction('stash-search', ring)).toEqual({ stashSearch: '"Prismatic Ring"' });
   });
 
@@ -123,6 +125,15 @@ describe('link and stash search hotkeys', () => {
     expect(itemAction('craft-of-exile', parse(items.CURRENCY_EXALTED))).toBeNull();
     expect(itemAction('craft-of-exile', parse(items.RARE_CROSSBOW))).toBeNull();
     expect(itemAction('craft-of-exile', parse(items.UNIQUE_FOCUS))).toBeNull();
+  });
+});
+
+describe('links in the price check', () => {
+  const ids = (text: string) => itemLinks(parse(text)).map((link) => link.id);
+
+  it('has Craft of Exile only for what can be crafted on', () => {
+    expect(ids(items.RARE_RING)).toEqual(['wiki', 'poedb', 'craft-of-exile', 'filterblade']);
+    expect(ids(items.CURRENCY_EXALTED)).toEqual(['wiki', 'poedb', 'filterblade']);
   });
 });
 

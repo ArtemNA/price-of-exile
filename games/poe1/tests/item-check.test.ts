@@ -3,6 +3,8 @@ import { parseClipboard, type ParsedItem } from '@/parser';
 import {
   canCraftOfExile,
   craftOfExileUrl,
+  filterBladeUrl,
+  itemLinks,
   poedbUrl,
   stashSearchText,
   weaponDps,
@@ -96,6 +98,13 @@ describe('item check', () => {
     );
     expect(canCraftOfExile(parse(items.UNIDENTIFIED_CORRUPTED))).toBe(false);
     expect(canCraftOfExile(parse(items.CURRENCY_CHAOS))).toBe(false);
+  });
+
+  it('links to the same sites as Path of Exile 2, FilterBlade with its PoE 1 filters', () => {
+    const ids = (text: string) => itemLinks(parse(text)).map((link) => link.id);
+    expect(ids(items.RARE_RING)).toEqual(['wiki', 'poedb', 'craft-of-exile', 'filterblade']);
+    expect(ids(items.CURRENCY_CHAOS)).toEqual(['wiki', 'poedb', 'filterblade']);
+    expect(filterBladeUrl(parse(items.RARE_RING))).toBe(`https://filterblade.xyz/?game=Poe1&importItem=${encodeURIComponent(items.RARE_RING)}`);
   });
 
   it('searches the stash for the item name as a phrase', () => {

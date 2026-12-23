@@ -13,6 +13,7 @@ import { ListingFilters } from '@shared/price-check/listing-filters';
 import { ExchangeTrades, SiteListings } from '@shared/price-check/market';
 import { ExchangeOffers, Listings } from '@shared/price-check/results';
 import { modTextParts, type TextPart } from '@shared/price-check/text-parts';
+import { NumInput } from '@shared/ui/num-input';
 import { INTERNAL_TRADE_IDS, ItemIsElementalModifier, type FilterNumeric, type ItemFilters, type StatFilter } from '../../src/lib/ee2/web/price-check/filters/interfaces';
 import { picksTabletMod, tabletModOf, TIERS } from '../../src/app/tablets/tablet-mods';
 import { scoreBreakdown } from '../../src/lib/ee2/web/price-check/filters/rank-mods';
@@ -67,7 +68,7 @@ export function isLikelyPriceFixed(rows: ReadonlyArray<{ priceCurrency: string; 
  */
 @Component({
   selector: 'pc-price-check',
-  imports: [NgTemplateOutlet, TranslatePipe, TrPipe, PcIcon, PcColumn, SearchCard, ExchangeHead, NinjaPrice, RelatedItems, SearchRow, Listings, ExchangeOffers, ExchangeTrades, SiteListings, ListingFilters, StackValue, RateLimits, ItemEditorView, ListingCardView],
+  imports: [NgTemplateOutlet, TranslatePipe, TrPipe, NumInput, PcIcon, PcColumn, SearchCard, ExchangeHead, NinjaPrice, RelatedItems, SearchRow, Listings, ExchangeOffers, ExchangeTrades, SiteListings, ListingFilters, StackValue, RateLimits, ItemEditorView, ListingCardView],
   templateUrl: './ee2-price-check.html',
   host: { class: 'pc-price-check relative flex min-h-0 flex-1 flex-row', '(mousedown)': 'backdropDown($event)', '(document:mousedown)': 'closePopovers($event)' },
 })
@@ -126,6 +127,13 @@ export class Ee2PriceCheck extends PriceCheckView {
   );
   readonly hasSocketed = computed(() => this.checkedItem().augmentSockets?.augments.some((augment) => augment) ?? false);
 
+  /** What the button says: the sockets, or which saved runes the price already counts. */
+  readonly editorTitle = computed(() => {
+    if (this.editorKind() === 'catalyst') return tr('Quality');
+    if (!this.edits().saved) return tr('Sockets');
+    return tr('Priced with your saved runes: {0}', Object.values(this.edits().augments).map((augment) => augment.name).join(', '));
+  });
+
   /** What stands beside the column keeps clear of the card's side panel: its width, the gap and a little air. */
   readonly sideOffset = 'calc(var(--card-side, 8rem) + 0.5rem)';
 
@@ -171,7 +179,7 @@ export class Ee2PriceCheck extends PriceCheckView {
     } else {
       logical('unidentified', filters.unidentified, t('item.unidentified'));
     }
-    logical('veiled', filters.veiled, t('item.veiled'));
+    // The unrevealed mods (`veiled`) stand among the affixes, with their number.
     logical('foil', filters.foil, t('item.foil_unique'));
     if (filters.mirrored) logical('mirrored', filters.mirrored, t(filters.mirrored.disabled ? 'item.not_mirrored' : 'item.mirrored'), true);
     if (filters.sanctified) {
@@ -231,7 +239,8 @@ export class Ee2PriceCheck extends PriceCheckView {
   }
 
   corruptedLabel(state: CorruptedState): string {
-    return tr(state === 'only' ? 'Corrupted' : state === 'not' ? 'Not corrupted' : 'Corrupted or not');
+    const twice = this.active()?.filters.corrupted?.twice;
+    return tr(state === 'only' ? (twice ? 'Twice corrupted' : 'Corrupted') : state === 'not' ? 'Not corrupted' : 'Corrupted or not');
   }
 
   filterText(filter: StatFilter): string {

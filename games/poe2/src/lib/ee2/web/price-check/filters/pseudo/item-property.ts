@@ -8,9 +8,9 @@ import {
   propAt20Quality,
   QUALITY_STATS,
 } from "@/parser/calc-q20";
-import { stat, StatBetter } from "@/assets/data";
+import { stat, STAT_BY_REF, StatBetter, type Stat } from "@/assets/data";
 import { ARMOUR, WEAPON, ItemCategory } from "@/parser/meta";
-import { ParsedItem } from "@/parser";
+import { ItemRarity, ParsedItem } from "@/parser";
 import { ModifierType, StatRoll, StatSource } from "@/parser/modifiers";
 import {
   FilterTag,
@@ -20,6 +20,10 @@ import {
   StatFilter,
   StatFilterRoll,
 } from "../interfaces";
+
+const PSEUDO = {
+  EXPLICIT_MODIFIERS: stat("# Modifiers"),
+};
 
 export function filterItemProp(ctx: FiltersCreationContext) {
   if (ARMOUR.has(ctx.item.category!)) {
@@ -630,6 +634,26 @@ function mapProps(ctx: FiltersCreationContext) {
       ),
     );
   }
+
+  // for 8 mod maps
+  if (item.rarity === ItemRarity.Unique) return;
+  const explicitMods = item.newMods.filter(
+    (mod) =>
+      mod.info.type === ModifierType.Explicit ||
+      mod.info.type === ModifierType.Fractured,
+  );
+  if (explicitMods.length >= 8) {
+    ctx.filters.push(
+      noSourcePseudoToFilter(
+        {
+          pseudo: STAT_BY_REF(PSEUDO.EXPLICIT_MODIFIERS)!,
+          roll: { min: 0, max: 9, value: explicitMods.length },
+          disabled: false,
+        },
+        { ...ctx, searchInRange: 0 },
+      ),
+    );
+  }
 }
 
 function removeUsedStats(ctx: FiltersCreationContext, stats: Set<string>) {
@@ -688,9 +712,39 @@ export function propToFilter(
     trade: { ids: { pseudo: [opts.tradeId] } },
     better: StatBetter.PositiveRoll,
   };
+  const filter = noSourcePseudoToFilter(
+    {
+      pseudo: stat,
+      roll: opts.roll,
+      dp: opts.dp,
+      disabled: opts.disabled,
+      hidden: opts.hidden,
+    },
+    ctx,
+  );
+
+  filter.tag = FilterTag.Property;
+  filter.sources = opts.sources;
+  if (opts.disabled != null) filter.disabled = opts.disabled;
+  if (opts.hidden != null) filter.hidden = opts.hidden;
+  if (opts.option != null) filter.option = opts.option;
+
+  return filter;
+}
+
+export function noSourcePseudoToFilter(
+  opts: {
+    pseudo: Stat;
+    roll: StatRoll | undefined;
+    dp?: boolean;
+    disabled?: StatFilter["disabled"];
+    hidden?: StatFilter["hidden"];
+  },
+  ctx: FiltersCreationContext,
+): StatFilter {
   const filter = calculatedStatToFilter(
     {
-      stat,
+      stat: opts.pseudo,
       type: ModifierType.Pseudo,
       sources: [
         {
@@ -699,13 +753,15 @@ export function propToFilter(
             stats: [],
           },
           stat: {
-            stat,
-            translation: stat.matchers[0],
-            roll: {
-              dp: opts.dp ?? false,
-              unscalable: false,
-              ...opts.roll,
-            },
+            stat: opts.pseudo,
+            translation: opts.pseudo.matchers[0],
+            roll: opts.roll
+              ? {
+                  dp: opts.dp ?? false,
+                  unscalable: false,
+                  ...opts.roll,
+                }
+              : undefined,
           },
           contributes: opts.roll,
         },
@@ -715,11 +771,9 @@ export function propToFilter(
     ctx.item,
   );
 
-  filter.tag = FilterTag.Property;
-  filter.sources = opts.sources;
+  filter.sources = [];
   if (opts.disabled != null) filter.disabled = opts.disabled;
   if (opts.hidden != null) filter.hidden = opts.hidden;
-  if (opts.option != null) filter.option = opts.option;
 
   return filter;
 }

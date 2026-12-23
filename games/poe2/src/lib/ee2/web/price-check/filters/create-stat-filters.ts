@@ -726,7 +726,8 @@ export function finalFilterTweaks(ctx: FiltersCreationContext) {
     if (ctx.item.category === ItemCategory.Map) {
       if (
         filter.tag !== FilterTag.Property &&
-        filter.tag !== FilterTag.Desecrated
+        filter.tag !== FilterTag.Desecrated &&
+        filter.statRef !== "# Modifiers" // [port] the count of a waystone with 8 mods
       ) {
         filter.disabled = true;
         filter.hidden = "filters.hide_for_map";

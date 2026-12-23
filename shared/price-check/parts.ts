@@ -4,6 +4,7 @@ import { TranslatePipe, TrErrorPipe, TrPipe } from '@game/core/i18n';
 import { Currency } from '../ui/currency';
 import { NumInput } from '../ui/num-input';
 import { PcIcon } from './icon';
+import { ItemLinks } from './item-links';
 import type { PriceCheckView } from './price-check-view';
 
 // The smaller parts of a price check.
@@ -36,9 +37,10 @@ export class RateLimits {
 /** The exchange's checks: the name and the stock stand in the card's blocks; the content goes between them. */
 @Component({
   selector: 'pc-exchange-head',
-  imports: [NumInput],
+  imports: [NumInput, ItemLinks],
   template: `
     <div class="pc-filter-name pc-card-block pc-plain-block" [attr.data-rarity]="m().rarityKey()">{{ m().view().name }}</div>
+    <pc-item-links class="pc-item-links-row" [m]="m()" />
     <ng-content />
     @if (m().itemLines().length) {
       <div class="pc-card-block pc-plain-block flex flex-wrap justify-center gap-2">

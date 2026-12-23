@@ -1,9 +1,10 @@
 import { CATALYST_TO_TAG, CATALYST_TYPES, GROUPED_AUGMENTS, type BaseType } from '@/assets/data';
 import { ItemCategory, itemIsModifiable, type ParsedItem } from '@/parser';
-import { ItemEditorType } from '@/parser/meta';
+import { ARMOUR, ItemEditorType, MARTIAL_WEAPON } from '@/parser/meta';
 import type { EditorItem } from '@/parser/ParsedItem';
 import { getCategoryGroups, useAugment } from '@/web/price-check/item-editor/augment';
 import { applyCatalyst, getItemEditorType } from '@/web/price-check/item-editor/item-editor';
+import type { SavedRunes } from '../constants';
 import { lookupPrice, type PriceDb } from '../core/ninja-prices';
 
 // The item editor (EE2 `item-editor/*`): what the item would be worth with other runes, soul cores
@@ -15,6 +16,8 @@ import { lookupPrice, type PriceDb } from '../core/ninja-prices';
 export interface ItemEdits {
   augments: Readonly<Record<number, EditorItem>>;
   catalyst: { refName: string; quality: number } | null;
+  /** The runes came from the saved ones, not from the user's own pick for this item. */
+  saved?: true;
 }
 
 export const NO_EDITS: ItemEdits = { augments: {}, catalyst: null };
@@ -181,4 +184,49 @@ export function editorItemByName(category: ItemCategory, refName: string): Edito
     }
   }
   return undefined;
+}
+
+// Saved runes (EE2 `savedAugments`): what the user always puts into a kind of item, so that a price
+// check of one with empty sockets counts them right away. EE2 writes them into the parsed item; here
+// they are the editor's edits, so the item check stays as copied and Reset takes them out.
+
+const SAVE_GROUPS: ReadonlyArray<{ id: string; label: string; has: (category: ItemCategory) => boolean }> = [
+  { id: 'martialWeapon', label: 'Martial weapons', has: (category) => MARTIAL_WEAPON.has(category) },
+  { id: 'casterWeapon', label: 'Caster weapons', has: (category) => category === ItemCategory.Wand || category === ItemCategory.Staff },
+  { id: 'armour', label: 'All armour', has: (category) => ARMOUR.has(category) },
+];
+
+/** What runes on this kind of item can be saved for, the narrowest first: it wins when both are saved. */
+export function saveScopes(category: ItemCategory): Array<{ id: string; label: string }> {
+  return [{ id: category, label: category }, ...SAVE_GROUPS.filter((group) => group.has(category)).map(({ id, label }) => ({ id, label }))];
+}
+
+/** The name of a scope (English, for `tr`; a category stays as the trade site names it). */
+export function scopeLabel(id: string): string {
+  return SAVE_GROUPS.find((group) => group.id === id)?.label ?? id;
+}
+
+export function sameRunes(a: ReadonlyArray<string | null> | undefined, b: ReadonlyArray<string | null>): boolean {
+  return a != null && a.length === b.length && a.every((name, index) => name === b[index]);
+}
+
+/**
+ * The edits a price check starts with: the saved runes, when the item takes any and every socket is
+ * empty. One rune saved alone or several alike fill all the sockets, different ones go in order.
+ */
+export function savedEdits(item: ParsedItem, saved: SavedRunes): ItemEdits {
+  const sockets = item.augmentSockets?.augments;
+  if (!item.category || item.isUnidentified || editorKind(item) !== 'augment' || !sockets?.length || sockets.some((augment) => augment)) return NO_EDITS;
+  const names = saveScopes(item.category)
+    .map(({ id }) => saved[id])
+    .find((list) => list?.some((name) => name));
+  if (!names) return NO_EDITS;
+  const alike = new Set(names).size === 1;
+  const augments: Record<number, EditorItem> = {};
+  sockets.forEach((_, index) => {
+    const name = alike ? names[0] : names[index];
+    const augment = name ? editorItemByName(item.category!, name) : undefined;
+    if (augment) augments[index] = augment;
+  });
+  return Object.keys(augments).length ? { augments, catalyst: null, saved: true } : NO_EDITS;
 }

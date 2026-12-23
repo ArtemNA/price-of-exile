@@ -12,6 +12,7 @@ export const HOTKEY_ROWS: readonly HotkeyRow[] = [
   { action: 'wiki', label: 'Open on wiki', hint: 'poewiki.net page of the item, without the popup' },
   { action: 'poedb', label: 'Open on PoEDB', hint: 'poedb.tw page of the item, without the popup' },
   { action: 'craft-of-exile', label: 'Open in Craft of Exile', hint: 'The item in the crafting simulator' },
+  { action: 'filterblade', label: 'Open in FilterBlade', hint: 'How your loot filter shows the item' },
   { action: 'stash-search', label: 'Find in stash', hint: 'Types the item name into the stash search' },
   { action: 'stash-panel', label: 'Stash search presets', hint: 'Buttons with your stash searches, between the stash and the inventory' },
   { action: 'browser', label: 'Built-in browser', hint: 'Shows pathofexile.com; pressed again in the browser, back to the game' },

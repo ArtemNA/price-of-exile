@@ -4,6 +4,7 @@ import type { ParsedItem } from '@/parser';
 import type { EditorItem } from '@/parser/ParsedItem';
 import { currencyRates } from '../core/currency-rates';
 import { TrPipe } from '../core/i18n';
+import { settings, updateSettings } from '../core/settings';
 import { autoCurrency, currencyTag, formatAmount } from '../core/ninja-prices';
 import { Currency } from '../shared/currency';
 import {
@@ -17,6 +18,8 @@ import {
   NO_EDITS,
   ninjaDivines,
   qualitySteps,
+  sameRunes,
+  saveScopes,
 } from './item-editor';
 
 /**
@@ -143,7 +146,24 @@ export class ItemEditorView {
     const original = this.item().augmentSockets?.augments[index];
     if (original?.refName === augment.refName) delete augments[index];
     else augments[index] = augment;
-    this.change.emit({ ...this.edits(), augments });
+    this.change.emit({ augments, catalyst: this.edits().catalyst });
+  }
+
+  // Saved runes
+
+  protected readonly names = computed(() => this.sockets().map((augment) => augment?.refName ?? null));
+  /** What these runes can be saved for, and whether they are already. */
+  protected readonly scopes = computed(() => {
+    const saved = settings().priceCheck.savedRunes;
+    return saveScopes(this.item().category!).map((scope) => ({ ...scope, on: sameRunes(saved[scope.id], this.names()) }));
+  });
+  protected readonly canSave = computed(() => this.names().some((name) => name));
+
+  /** Saves the runes for a kind of item; again forgets them. */
+  protected toggleSaved(scope: { id: string; on: boolean }): void {
+    const { [scope.id]: _, ...rest } = settings().priceCheck.savedRunes;
+    const savedRunes = scope.on ? rest : { ...rest, [scope.id]: this.names() };
+    updateSettings({ priceCheck: { ...settings().priceCheck, savedRunes } });
   }
 
   // Quality

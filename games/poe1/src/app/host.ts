@@ -40,7 +40,7 @@ export interface ItemTextEvent {
 
 /** Payload of the `item-action` event: a link or stash search hotkey, handled without showing the popup. */
 export interface ItemActionEvent {
-  action: 'wiki' | 'poedb' | 'craft-of-exile' | 'stash-search';
+  action: 'wiki' | 'poedb' | 'craft-of-exile' | 'filterblade' | 'stash-search';
   text: string;
 }
 

@@ -460,6 +460,37 @@
   background: var(--card-panel, var(--pc-900));
   box-shadow: inset 1px 0 0 var(--card-panel-line, var(--pc-700)), inset -1px 0 0 var(--card-panel-line, var(--pc-700));
 }
+/* The editor's button while saved runes are in the sockets: the price counts something the item has not. */
+.pc-price-check .pc-editor-saved { border-color: var(--card-accent, #e2c48d); box-shadow: 0 0 0 1px var(--card-accent, #e2c48d); }
+/* Beside the name plate, a panel as the rail under it: PoE 2's editor button, then the links, two by two. */
+.pc-price-check .pc-card-rail-head {
+  display: flex;
+  gap: 0.3rem;
+  align-self: stretch;
+  align-items: center;
+  padding: 0.15rem 0.3rem;
+  border-radius: 0.25rem;
+  background: var(--card-panel, var(--pc-900));
+  box-shadow: inset 0 0 0 1px var(--card-panel-line, var(--pc-700));
+}
+.pc-price-check .pc-item-links { display: grid; flex: 1; min-width: 0; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 0.2rem; }
+.pc-price-check .pc-item-link {
+  height: 1.4rem;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--card-panel-line, var(--pc-700));
+  border-radius: 0.2rem;
+  background: var(--card-panel, var(--pc-900));
+  color: var(--pc-400);
+  font-family: var(--card-sans);
+  font-size: 0.66rem;
+  font-variant: normal;
+  line-height: 1;
+  white-space: nowrap;
+}
+.pc-price-check .pc-item-link:hover { border-color: var(--pc-400); color: var(--pc-200); }
+/* On the exchange's checks, which have no panel beside them: one row under the name. */
+.pc-price-check .pc-item-links-row { flex: none; grid-template-columns: repeat(4, 3.6rem); justify-content: center; margin-bottom: 0.4rem; }
 .pc-price-check .pc-card-options { display: flex; gap: 0.25rem; justify-content: center; padding-bottom: 0.2rem; }
 /* Related items in two columns, as EE2 has them: the item's own versions, and the items around it. */
 .pc-price-check .pc-card-related:has(.pc-card-related-two) { width: 30rem; }

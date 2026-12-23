@@ -4,7 +4,7 @@ import type { ParsedItem } from '@/parser';
 import { RARITY_COLORS } from '../constants';
 import { currencyRates, requestNinjaPrices } from '../core/currency-rates';
 import { tr, TranslatePipe, TrPipe } from '../core/i18n';
-import { canCraftOfExile, craftOfExileUrl, poedbUrl, stashSearchText, weaponDps, wikiUrl } from '../core/item-links';
+import { canCraftOfExile, craftOfExileUrl, filterBladeUrl, poedbUrl, stashSearchText, weaponDps, wikiUrl } from '../core/item-links';
 import { formatPercent, formatValue, itemQuote, queryId } from '../core/ninja-prices';
 import { settings } from '../core/settings';
 import { host } from '../host';
@@ -25,7 +25,7 @@ export class ItemCheckPanel {
 
   protected readonly plate = computed(() => RARITY_COLORS[this.view().rarity] ?? RARITY_COLORS['Normal']);
   protected readonly flags = computed(() =>
-    [this.item().isCorrupted && 'Corrupted', this.item().isMirrored && 'Mirrored', this.item().isUnidentified && 'Unidentified']
+    [this.item().isCorrupted && (this.item().isCorrupted?.twice ? 'Twice corrupted' : 'Corrupted'), this.item().isMirrored && 'Mirrored', this.item().isUnidentified && 'Unidentified']
       .filter((flag): flag is string => Boolean(flag))
       .map((flag) => tr(flag)),
   );
@@ -54,6 +54,10 @@ export class ItemCheckPanel {
 
   protected openCoE(): void {
     void openUrl(craftOfExileUrl(this.item()));
+  }
+
+  protected openFilterBlade(): void {
+    void openUrl(filterBladeUrl(this.item()));
   }
 
   protected openNinja(): void {

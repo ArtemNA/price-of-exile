@@ -591,7 +591,6 @@ function parseNamePlate(section: string[]) {
     name,
     baseType,
     isUnidentified: false,
-    isCorrupted: false,
     newMods: [],
     statsByType: [],
     unknownModifiers: [],
@@ -671,14 +670,14 @@ function parseInfluence(section: string[], item: ParsedItem) {
 // #region Small Sections
 function parseCorrupted(section: string[], item: ParsedItem) {
   performance.mark("parseCorrupted");
-  if (
-    section[0].trim() === _$.CORRUPTED ||
-    section[0].trim() === _$.DOUBLE_CORRUPTED
-  ) {
-    item.isCorrupted = true;
+  if (section[0].trim() === _$.CORRUPTED) {
+    item.isCorrupted = {};
+    return "SECTION_PARSED";
+  } else if (section[0].trim() === _$.DOUBLE_CORRUPTED) {
+    item.isCorrupted = { twice: true };
     return "SECTION_PARSED";
   } else if (section[0] === _$.UNMODIFIABLE) {
-    item.isCorrupted = true;
+    item.isCorrupted = {};
     item.isUnmodifiable = true;
     return "SECTION_PARSED";
   }
@@ -861,6 +860,7 @@ function parseAugmentSockets(section: string[], item: ParsedItem) {
       item.augmentSockets = {
         empty: 0,
         current,
+        available: current,
         normal: categoryMax,
         augments: Array(current).fill(null),
       };
@@ -868,6 +868,7 @@ function parseAugmentSockets(section: string[], item: ParsedItem) {
       item.augmentSockets = {
         empty: 0,
         current,
+        available: current,
         normal: categoryMax,
         augments: Array(categoryMax > current ? categoryMax : current).fill(
           null,
@@ -882,6 +883,7 @@ function parseAugmentSockets(section: string[], item: ParsedItem) {
     item.augmentSockets = {
       empty: categoryMax,
       current: 0,
+      available: 0,
       normal: categoryMax,
       augments: Array(categoryMax).fill(null),
     };
@@ -1368,6 +1370,11 @@ function applyAugmentSockets(item: ParsedItem) {
       (augment) => augment === null,
     ).length;
     item.augmentSockets.augments = augments;
+    // [port] not over `current`: `augments` also counts sockets the item could still get
+    item.augmentSockets.available = Math.min(
+      item.augmentSockets.current,
+      augments.filter((aug) => aug == null || !aug.socketBound).length,
+    );
   }
 
   if (
