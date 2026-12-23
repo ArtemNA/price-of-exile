@@ -23,7 +23,8 @@ the property a mod is part of on the right, its min / max in the panel beside th
 listed item, shown while the pointer is on the eye next to its price.
 
 The price check opens on its own choice of lines (**Auto**); **All mods** searches every mod at the item's own value,
-**No mods** just the base and its item level. Drag it by its title bar and it opens there again; the strip under it sets
+**No mods** just the base and its item level. The buttons beside the name open the item on the wiki, PoEDB, Craft of
+Exile and FilterBlade, which shows how your loot filter there treats it (in both games). Drag it by its title bar and it opens there again; the strip under it sets
 its bottom edge.
 
 ![Price check of a rare body armour with the card of a listing](docs/readme/price-check-rare.png)
@@ -87,11 +88,12 @@ The Graphite theme:
 
 ![Price check in the Graphite look](games/poe2/docs/readme/graphite-rare.png) ![A unique in the Graphite look](games/poe2/docs/readme/graphite-unique.png)
 
-Item check (DPS, wiki, PoE2DB, Find in Stash) and waystone check with marked mods.
+Item check (DPS, wiki, PoE2DB, FilterBlade, Find in Stash) and waystone check with marked mods.
 
 ![Item check of a crossbow](games/poe2/docs/readme/item-check.png) ![Waystone check](games/poe2/docs/readme/map-check.png)
 
-Only in Path of Exile 2: an item editor in the price check (runes, catalysts), the Expedition rune overlay (Alt + R) and
+Only in Path of Exile 2: an item editor in the price check (runes, catalysts; runes you always use can be saved for a kind
+of item, and its empty sockets then count them right away), the Expedition rune overlay (Alt + R) and
 the price reader for the Runeshape Combinations panel (Alt + X).
 
 ## Settings for two games

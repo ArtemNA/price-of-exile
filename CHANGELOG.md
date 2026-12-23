@@ -2,11 +2,18 @@
 
 Each release takes its "What's new" from the section of its tag.
 
-## Unreleased
+## v1.4.0
 
 - Both games: Wiki, PoEDB, Craft of Exile and FilterBlade open right from the price check, by the buttons beside the item's name.
 - Both games: FilterBlade shows how your loot filter there treats an item: a button in the item check and a hotkey of its own
   (Settings → Hotkeys, none by default).
+- Path of Exile 2: data of the 23 December patch: the uniques Gatecrasher, Goldshaper and Zalatl's Ire, runeforged versions of
+  14 more uniques, 13 bases, two support gems, Essence of the Sanguar, Bloodbound Essence, Bat Idol, Mark of Silas, new mods,
+  the new "Allocates" passives and the changed Russian names.
+- Path of Exile 2: Sanguar Oil, Resin and Thread are found on the trade site's exchange again (their tags there changed), and
+  so are Hawk, Panther and Stoat Idol, Raven's Reflection, Shattered Triskelion and The Triskelion Reforged.
+- Path of Exile 2: the regexes of the tablet mods follow the present texts of the game: "1 Additional Boss encased in ice",
+  for one, was not found by the old one.
 - Path of Exile 2: runes you always use can be saved for a kind of item (the sockets beside its name → "Always use for"). A price
   check of such an item with empty sockets then counts them right away; the button is framed in gold, and Reset takes them out.
 - Path of Exile 2: a waystone with 8 modifiers searches for ones with as many.
