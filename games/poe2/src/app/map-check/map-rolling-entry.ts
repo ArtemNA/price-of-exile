@@ -19,14 +19,14 @@ export function mapRollingEntryName(withWarnings: boolean, profile: number, lang
 }
 
 /**
- * Puts `text` into the "Map rolling" group: updates the text of the entry named any of `known`
+ * Puts `text` into the group `title` ("Map rolling"): updates the text of the entry named any of `known`
  * (keeping its name), else adds one named `name`; makes the group when there is none.
  */
-export function withMapRollingEntry(groups: StashSearchGroup[], name: string, text: string, known: string[] = [name]): StashSearchGroup[] {
-  const group = groups.find((g) => g.title === MAP_ROLLING_GROUP);
+export function withMapRollingEntry(groups: StashSearchGroup[], name: string, text: string, known: string[] = [name], title = MAP_ROLLING_GROUP): StashSearchGroup[] {
+  const group = groups.find((g) => g.title === title);
   if (!group) {
     const id = Math.max(0, ...groups.map((g) => g.id)) + 1;
-    return [...groups, { id, title: MAP_ROLLING_GROUP, enableHotkeys: true, entries: [{ id: 1, name, text, hotkey: null }] }];
+    return [...groups, { id, title, enableHotkeys: true, entries: [{ id: 1, name, text, hotkey: null }] }];
   }
   const existing = group.entries.find((entry) => known.includes(entry.name));
   const entries = existing

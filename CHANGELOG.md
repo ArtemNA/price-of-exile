@@ -9,6 +9,8 @@ Each release takes its "What's new" from the section of its tag.
   searches the tablet's own base with at least as many uses left. It searched every mod at once before, and often found nothing.
 - Path of Exile 2: Settings → Tablet mods lists the mods of all eight tablets by tier. The tiers are a rough hint, not a
   price: each mod is judged alone, and two weak ones together can be worth far more. "All mods" searches them together.
+- Path of Exile 2: mark mods or a whole tier in Settings → Tablet mods and save them to Stash search: the regex finds the
+  tablets of that kind with at least one of the marked mods. English and Russian game client.
 
 ## v1.2.1
 

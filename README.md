@@ -73,7 +73,8 @@ A magic weapon with its physical DPS, and a waystone, in the same card.
 
 Tablets show how much each mod adds to their value, in tiers from S to D; the price check picks the dear ones by itself.
 The whole list, tablet by tablet, is in Settings → Tablet mods. It is a rough hint: each mod is judged alone, and two weak
-ones together can be worth far more.
+ones together can be worth far more. Mark mods or a whole tier there and save them as a stash search: it finds the
+tablets with at least one of them.
 
 ![Price check of a tablet with the tiers of its mods](games/poe2/docs/readme/price-check-tablet.png) ![Tiers of the tablet mods in the settings](games/poe2/docs/readme/tablet-mods.png)
 

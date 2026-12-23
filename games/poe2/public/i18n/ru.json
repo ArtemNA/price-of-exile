@@ -913,6 +913,14 @@
     "Little data, the tier is a guess: such a B is not turned on.": "Данных мало, тир приблизительный: такой B сам не выбирается.",
     "A rough hint, not a price: the mod is judged alone and at its best roll.": "Грубый ориентир, а не цена: мод рассмотрен отдельно и при лучшем значении.",
     "Two \"weak\" mods together can be worth far more than each alone, e.g. monster Effectiveness with monster Rarity: search them with All mods.": "Два «слабых» мода вместе могут стоить намного дороже, чем каждый по отдельности, например Effectiveness и Rarity монстров: ищи их через «Все моды».",
-    "Together with other mods it can be worth far more: compare with All mods.": "Вместе с другими модами может стоить намного дороже: сравни с «Все моды»."
+    "Together with other mods it can be worth far more: compare with All mods.": "Вместе с другими модами может стоить намного дороже: сравни с «Все моды».",
+    "Mark the whole tier {0}": "Отметить весь тир {0}",
+    "Longer than the game takes: mark fewer mods.": "Длиннее, чем принимает игра: отметь меньше модов.",
+    "Too long: mark fewer mods": "Слишком длинный: отметь меньше модов",
+    "In the group {0} of Stash search; in the game the stash search presets hotkey shows it": "В группе «{0}» поиска в тайнике; в игре его показывает хоткей шаблонов поиска",
+    "Saved in Stash search": "Сохранено в поиске",
+    "Save to Stash search": "Сохранить в поиск в тайнике",
+    "Mark mods or a whole tier: a stash search finds the tablets with at least one of them.": "Отметь моды или целый тир: поиск в тайнике найдёт плитки, где есть хотя бы один из них.",
+    "Clear": "Очистить"
   }
 }
