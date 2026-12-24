@@ -1,6 +1,6 @@
 // Which stat filters a price check turns on by itself for magic and rare items (mod ranking,
 // src/lib/ee2/web/price-check/filters/rank-mods.ts). The expected picks for the Montante, the
-// Two-Point Quiver and the Giant Maul are the ones the owner showed as right (2026-12-16); the item
+// Two-Point Quiver and the Giant Maul were confirmed by hand (2026-12-16); the item
 // texts are rebuilt from their screenshots, so tiers and ranges are approximate.
 import { parseClipboard } from "@/parser";
 import { init } from "@/assets/data";

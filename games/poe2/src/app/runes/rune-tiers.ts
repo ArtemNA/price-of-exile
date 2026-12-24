@@ -1,7 +1,7 @@
 import type { Lang } from '../constants';
 
 /**
- * The Expedition remnant runes the overlay ranks, in the order to take them (the owner's list,
+ * The Expedition remnant runes the overlay ranks, in the order to take them (list of
  * 2026-12-11): Opulent first when it carries over to the next remnants, else last; Power first when
  * there is no Opulent at the start; then Death, Bond, Rebirth; Time at the very end. Oath is not
  * taken (`RUNE_SKIP`). Repeats do not stack. Names are the game's own (poe2db.tw page titles, without the word "Rune").
@@ -36,8 +36,8 @@ export const RUNE_TIERS: readonly RuneTier[] = [
 ];
 
 /**
- * Runes not to take: Oath (it can brick the run) and every other remnant rune, low-value fillers
- * (the owner's choice, 2026-12-11). `label` is for `tr`, `{0}` = Oath in the game language.
+ * Runes not to take: Oath (it can brick the run) and every other remnant rune, low-value fillers.
+ * `label` is for `tr`, `{0}` = Oath in the game language.
  */
 export const RUNE_SKIP = {
   name: { en: 'Oath', ru: 'Клятвы' } as Record<Lang, string>,

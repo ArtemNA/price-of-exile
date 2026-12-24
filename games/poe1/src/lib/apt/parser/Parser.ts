@@ -569,7 +569,7 @@ function parseStackSize (section: string[], item: ParsedItem) {
   return 'SECTION_SKIPPED'
 }
 
-// Price of Exile: Facetor's Lens "Stored Experience: 500 000 000" (owner, 21.11.2026); the
+// Price of Exile: Facetor's Lens "Stored Experience: 500 000 000"; the
 // separator is localized, so only the digits count.
 function parseStoredExperience (section: string[], item: ParsedItem) {
   if (item.category !== ItemCategory.Currency) return 'PARSER_SKIPPED'
@@ -580,7 +580,7 @@ function parseStoredExperience (section: string[], item: ParsedItem) {
   return 'SECTION_SKIPPED'
 }
 
-// Price of Exile: Inscribed Ultimatum (owner, 25.11.2026). Line formats from the game's
+// Price of Exile: Inscribed Ultimatum. Line formats from the game's
 // ClientStrings ("Requires Sacrifice: {0} {1}", "Reward: {0}", count "x{0}") and reward texts from
 // UltimatumItemisedRewards; the mods do not matter for the price.
 function parseUltimatum (section: string[], item: ParsedItem) {
@@ -1041,8 +1041,8 @@ function parseFoulborn (item: ParserState) {
 }
 
 function parseVestigial (item: ParserState) {
-  // Price of Exile: rare and normal items have Vestigial bases too ("Vestigial Golden Mask",
-  // owner's helmet 21.11.2026); APT strips the prefix only from uniques, so those were unknown.
+  // Price of Exile: rare and normal items have Vestigial bases too ("Vestigial Golden Mask");
+  // APT strips the prefix only from uniques, so those were unknown.
   if (!item.baseType) {
     if (item.rarity === ItemRarity.Normal && _$.VESTIGIAL_NAME.test(item.name)) {
       item.name = _$.VESTIGIAL_NAME.exec(item.name)![1]

@@ -32,7 +32,7 @@ const BOOTS: TagWeights = {
   Speed: 3, Life: 3, Resistance: 3, Defences: 2, Attribute: 1, Mana: 0, Damage: -1,
 };
 const JEWELLERY: TagWeights = {
-  // Critical 3: crit chance is a sought amulet mod (the owner's Lapis Amulet, PoE Overlay II picks it too).
+  // Critical 3: crit chance is a sought amulet mod (PoE Overlay II picks it too).
   Life: 3, Resistance: 3, Gem: 3, Critical: 3, Attribute: 2, Damage: 2, Speed: 1, Defences: 1, Mana: 0, Minion: -1,
 };
 const QUIVER: TagWeights = {
@@ -59,7 +59,7 @@ const WEIGHTS: Partial<Record<ItemCategory, TagWeights>> = {
 
 /**
  * Affixes that get a score; implicits, runes, enchants and the like are not ranked. A crafted mod is: it is on
- * the item the buyer gets (the owner's Rune Suit: its only resistance was crafted, so its resistance total
+ * the item the buyer gets (a Rune Suit whose only resistance was crafted, so its resistance total
  * had no score and was never picked).
  */
 const RANKED_TYPES = new Set<ModifierType>([ModifierType.Explicit, ModifierType.Fractured, ModifierType.Desecrated, ModifierType.Crafted]);

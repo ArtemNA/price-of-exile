@@ -233,7 +233,7 @@ function ninjaChaos(item: BaseType, db: PriceDb, rates?: ReadonlyMap<string, num
 }
 
 /**
- * Price of Exile: an Inscribed Ultimatum shown like related items (owner, 25.11.2026): the
+ * Price of Exile: an Inscribed Ultimatum shown like related items: the
  * sacrifice on the left, the reward on the right (twice the sacrifice, or the unique), each
  * priced for its count. Null when the sacrifice is not a known item (a mirrorable rare).
  */

@@ -10,7 +10,7 @@ function key(code: string, mods: { ctrl?: boolean; alt?: boolean; shift?: boolea
 }
 
 describe('settings', () => {
-  it('upgrades the localStorage format of stages 2–10', () => {
+  it('upgrades the localStorage format of the first versions', () => {
     const marks = { ...DEFAULT_MAP_CHECK, profile: 2 };
     const settings = upgradeSettings({ language: 'en', useIntlSite: true, accountName: 'me', leagueId: 'Keepers', mapCheck: marks });
     expect(settings).toEqual({

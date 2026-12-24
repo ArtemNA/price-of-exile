@@ -3,7 +3,7 @@ import { PcIcon } from '@shared/price-check/icon';
 import { currencyRates } from '../core/currency-rates';
 import { Currency } from '../shared/currency';
 
-/** The divine in chaos and the mirror in divines (owner, 30.11.2026, in place of APT's "⇄ 359"); a click lists more. */
+/** The divine in chaos and the mirror in divines (in place of APT's "⇄ 359"); a click lists more. */
 @Component({
   selector: 'pc-bar-rates',
   imports: [PcIcon, Currency],

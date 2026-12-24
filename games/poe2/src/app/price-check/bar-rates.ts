@@ -6,7 +6,7 @@ import { formatPercent, formatRate, sparkline } from '../core/ninja-prices';
 import { Currency } from '../shared/currency';
 
 /**
- * The rates in the title bar, ours (the owner, 2026-12-18) in place of EE2's "⇄ 573": the divine in exalted and
+ * The rates in the title bar, ours in place of EE2's "⇄ 573": the divine in exalted and
  * in chaos, without an icon of its own (it read as one with the exalted's), and a click lists all the main rates
  * with their week. They come from the game's Currency Exchange or poe.ninja (settings), the week always from
  * poe.ninja.

@@ -1,4 +1,4 @@
-// How the price check shows EE2's filter objects (design A+B): stat filters
+// How the price check shows EE2's filter objects: stat filters
 // in groups by kind with tiers, the mods behind pseudo totals, hidden filters apart, and the item
 // header's base / corrupted switches. The filter objects stay EE2's; only the view is ours.
 // EE2 has no OR groups of filters (APT `FilterOrGroup`): the groups here are our own headings.

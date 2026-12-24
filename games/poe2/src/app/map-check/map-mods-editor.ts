@@ -36,7 +36,7 @@ export class MapModsEditor {
   private readonly dataLanguage = signal<string | null>(null);
   /** The regex generator, its own chunk (see map-rolling-entry.ts): only the buttons wait for it, not the list. */
   private readonly generator = signal<typeof import('./map-regex') | null>(null);
-  /** A failed load of the generator: apart from `error`, which a language change clears (review round 2). */
+  /** A failed load of the generator: apart from `error`, which a language change clears. */
   protected readonly generatorError = signal<string | null>(null);
   protected readonly ready = computed(() => this.dataLanguage() !== null && this.all().length > 0 && this.generator() !== null);
   protected readonly error = signal<string | null>(null);
@@ -48,7 +48,7 @@ export class MapModsEditor {
       (e) => this.generatorError.set(String(e)),
     );
     // The result under the buttons stops matching the marks once they change, here or in the map
-    // check popup (review round 6).
+    // check popup.
     // By content: a settings broadcast from the popup brings a new object with the same marks.
     const marks = computed(() => JSON.stringify([this.config().profile, this.config().selectedStats]));
     effect(() => {
@@ -104,7 +104,7 @@ export class MapModsEditor {
 
   /**
    * Stash search regex skipping waystones with the current profile's deadly (and warning) mods, put
-   * into the "Map rolling" group (owner, 27.11.2026): added the first time, its text updated after
+   * into the "Map rolling" group: added the first time, its text updated after
    * that. The entry's name carries the profile, so each profile keeps its own pair.
    */
   protected generateRegex(withWarnings: boolean): void {

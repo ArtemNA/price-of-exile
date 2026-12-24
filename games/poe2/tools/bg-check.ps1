@@ -16,7 +16,7 @@
 param(
   [string]$Out = (Join-Path $env:TEMP 'poe2-bg-check'),
   # The theme to check: '' = the build's default (the game look, id 'price-of-exile-2') or 'graphite'.
-  # All three share one layout (stage 21): the search card, the item editor in its popover.
+  # All three share one layout: the search card, the item editor in its popover.
   [string]$Theme = '',
   # A picture for the fake game instead of its text (README screenshots): the card's screenshot is
   # then also taken over it, as the overlay stands over the game ("<name>-scene.png").
@@ -33,7 +33,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 # The EE2 layout (Graphite, EE2) or ours; screenshots are named after the theme.
-# Every theme lays the price check out as one column since stage 21 (the two-column look is gone).
+# Every theme lays the price check out as one column (the two-column look is gone).
 $ee2Layout = $true
 $shotPrefix = if ($Theme) { $Theme } else { 'game' }
 $root = Split-Path $PSScriptRoot -Parent
@@ -454,7 +454,7 @@ if ([X.H]::RegisterHotKey([IntPtr]::Zero, 1, $MODS, $F20)) { Start-Sleep -Second
     $rows = PopupText '[data-test=rates-row]'
     Check 'rates: a click lists all four with their week' ($rows -and @($rows -split ' \| ').Count -eq 4 -and @($rows -split ' \| ' | Where-Object { $_ -match '%' }).Count -eq 4) "$rows"
     PopupShot "$shotPrefix-rates-open"
-    # The popup closed with the list open: the next check opened with it still there (owner, 2026-12-18).
+    # The popup closed with the list open: the next check opened with it still there.
     Send @('popup-hide'); Start-Sleep -Milliseconds 600
     Popup $itemFile
     $bar = PopupText '[data-test=rates-button]'; $left = PopupText '[data-test=rates-popover]'
@@ -484,7 +484,7 @@ if ([X.H]::RegisterHotKey([IntPtr]::Zero, 1, $MODS, $F20)) { Start-Sleep -Second
     PopupShot "$shotPrefix-currency-foreign-listing"
   }
 
-  # 6c. Bulk exchange of an Expedition Logbook (owner, 0.1.1: picking another currency showed no
+  # 6c. Bulk exchange of an Expedition Logbook (in 0.1.1 picking another currency showed no
   # offers). Saved exchange answers (tests/fixtures/bg-check/exchange-logbook.json, no request to the
   # site): every exalted listing has two offers (logbooks priced apart), which EE2 dropped, and chaos
   # is short in an incomplete combined answer, so picking it must load it on its own; divine, already
@@ -752,7 +752,7 @@ if ([X.H]::RegisterHotKey([IntPtr]::Zero, 1, $MODS, $F20)) { Start-Sleep -Second
     Check "layout ($uiName): the map check's mark columns hold their names" ($columns -like 'ok 3') "$columns"
     $profiles = Fits '[data-test^=map-profile-]'
     Check "layout ($uiName): the map check's profile buttons I-III are all in view" ($profiles -like 'ok 3') "$profiles"
-    # The map rolling regex buttons (stage 18): with the default marks of the game language (en: one
+    # The map rolling regex buttons: with the default marks of the game language (en: one
     # deadly, five warning), the first click adds the profile's entry to "Map rolling", named in the
     # interface language; the next click only updates its text. The settings file shows what was written.
     $regexButtons = Fits '[data-test^=regex-no-]'
@@ -806,8 +806,8 @@ if ([X.H]::RegisterHotKey([IntPtr]::Zero, 1, $MODS, $F20)) { Start-Sleep -Second
     $p = Shot $main.Hwnd "$shotPrefix-ui-$uiName-banner"; Write-Host "  $p"
   }
 
-  # 13. Opening the sockets editor goes straight to its final picture (owner, 0.0.4: "the whole app
-  # flashes, it changes size and position in a few milliseconds"). The page records every frame it
+  # 13. Opening the sockets editor goes straight to its final picture (in 0.0.4 the whole app
+  # flashed: it changed size and position in a few milliseconds). The page records every frame it
   # draws (`track`), the host every move of the popup (`[test] place`); lined up by time, what the
   # user sees at each moment is the page's last frame at the window's current place, clipped to the
   # window (a frame laid out for the old size stands at the new place until the page draws again).
@@ -852,7 +852,7 @@ if ([X.H]::RegisterHotKey([IntPtr]::Zero, 1, $MODS, $F20)) { Start-Sleep -Second
     $moves = @($events | Where-Object { $_.Win }).Count
     $first = ($states[0].Key -split ' ')[0]; $last = ($states[-1].Key -split ' ')[0]
     $ok = $states.Count -eq 2 -and ($states[0].Key -split ' ')[1] -eq '-' -and $first -eq $last
-    # Ours opens its list inline and the window grows to it downwards only (owner, 2026-11-29: keep
+    # Ours opens its list inline and the window grows to it downwards only (keep
     # the top, stop at the game's bottom): the window's corner and the panel's top left never move,
     # and the list's scrollbar never shows only to go away again.
     if (-not $ee2Layout) {
@@ -871,8 +871,8 @@ if ([X.H]::RegisterHotKey([IntPtr]::Zero, 1, $MODS, $F20)) { Start-Sleep -Second
   $editorButton = if ($ee2Layout) { '[data-test=editor-button]' } else { '[data-test=editor-toggle]' }
   Flash 'sockets editor, centred' $bow $editorButton
 
-  # 13b. Pointing at a listing's eye goes straight to the card, the column where it was (owner,
-  # 0.1.0: "the preview jumps right and left as the pointer moves along the row by the eye"). The
+  # 13b. Pointing at a listing's eye goes straight to the card, the column where it was (in
+  # 0.1.0 it jumped right and left as the pointer moved along the row by the eye). The
   # window grew for the card as it showed (844 -> 1500 px centred) and the host moved it before the
   # page drew the new width: the column stood 328 px aside for a few frames, and a still pointer
   # was off the eye there, so the card went, the window shrank, the eye came back, and so on.
@@ -1064,8 +1064,8 @@ if ([X.H]::RegisterHotKey([IntPtr]::Zero, 1, $MODS, $F20)) { Start-Sleep -Second
   Check 'watch: off hides the window' ($null -ne $off -and -not [BgCheck.Win]::IsWindowVisible($rd.Hwnd))
 
   # A price check opens at the size it last fitted itself to (host `fitted_size`), not at the default
-  # 960 x 590 and then the full height: the column used to jump sideways on every open (owner,
-  # 2026-12-17: "the window jumps right away on every open"). The page's frames (`track`) and the
+  # 960 x 590 and then the full height: the column used to jump sideways on every open.
+  # The page's frames (`track`) and the
   # window's moves (`place`) from before the hotkey, after a first open that sets the size.
   if ($ee2Layout) {
     function OpenStates([string]$Item) {
@@ -1091,7 +1091,7 @@ if ([X.H]::RegisterHotKey([IntPtr]::Zero, 1, $MODS, $F20)) { Start-Sleep -Second
       Check "open #${k}: the column stays where it opens (no jump)" ($xs.Count -eq 1) "column x on screen: $($xs -join ' -> ')"
     }
   }
-  # The search card (stage 20): a new unique searches Exact by itself; when the trade site has no
+  # The search card: a new unique searches Exact by itself; when the trade site has no
   # listing at all it searches Quick instead, once, and says so. The trade answers are saved ones
   # with no listing (no request to the site); the pause lets the trade limit from above clear.
   function CardPageText([string]$Selector) {
@@ -1100,7 +1100,7 @@ if ([X.H]::RegisterHotKey([IntPtr]::Zero, 1, $MODS, $F20)) { Start-Sleep -Second
     $line = (WaitLog ('\[test\] text ' + [regex]::Escape($Selector) + ': ') 3000 $n).Line
     if ($line) { $line -replace '^.*?\]: ', '' }
   }
-  # The card's own controls (stage 21): a profile radio switches the tab, "Show N more" unfolds the
+  # The card's own controls: a profile radio switches the tab, "Show N more" unfolds the
   # sums and hidden lines, a click on a line puts its filter into the request. Saved answers only.
   $n = LogCount
   Send @("trade $(Join-Path $root 'tests\fixtures\trade2-search-empty.json') $(Join-Path $root 'tests\fixtures\trade2-fetch-empty.json')"); [void](WaitLog 'trade answers from files' 3000 $n)

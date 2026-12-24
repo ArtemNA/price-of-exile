@@ -33,7 +33,7 @@ function widget(type: string): object | undefined {
     } satisfies Partial<PriceCheckWidget>;
   }
   if (type === 'item-check') {
-    // stage 6: item check settings; "both" = stash search by the price note and the name (EE2 default).
+    // Item check settings; "both" = stash search by the price note and the name (EE2 default).
     return { maps: settings().mapCheck, samePricedType: 'both' } satisfies Partial<ItemCheckWidget>;
   }
   return undefined;

@@ -127,8 +127,8 @@ export function defaultSettings(): Settings {
 
 /**
  * Brings stored settings of any older version up to `SETTINGS_VERSION` (APT `upgradeConfig`).
- * Version 0 is the localStorage format of stages 2–10: flat, no version, no hotkeys or price check.
- * Before version 3 the theme resets to the default once: the Game look, whatever was picked (owner, 18.12.2026);
+ * Version 0 is the localStorage format of the first versions: flat, no version, no hotkeys or price check.
+ * Before version 3 the theme resets to the default once: the Game look, whatever was picked;
  * everything else carries over.
  * Unknown or missing fields fall back to the defaults, so a damaged file still loads.
  */
@@ -165,7 +165,7 @@ function withValidListingCard(priceCheck: PriceCheckSettings, fallback: PriceChe
 
 export const { settings, updateSettings, otherGame, editBothGames, initSettings, isFirstStart } = createSettingsStore<Settings>(defaultSettings(), upgradeSettings, readLegacy);
 
-/** The settings of stages 2–10, from before the settings file. */
+/** The settings of the first versions, from before the settings file. */
 function readLegacy(): unknown {
   try {
     const raw = globalThis.localStorage?.getItem(LEGACY_SETTINGS_STORAGE_KEY);

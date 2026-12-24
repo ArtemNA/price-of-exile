@@ -3,7 +3,7 @@
 // is made of these. Writes src/app/tablets/tablet-tokens.data.ts and the texts they were checked
 // against (tests/fixtures/tablet-lines.json, for the test).
 //
-// What the game's search reads is the owner's probe of 29.11.2026: the advanced text
+// What the game's search reads is known from an in-game probe of 29.11.2026: the advanced text
 // (affix headers with names and tiers, roll ranges, " — Unscalable Value"), not the description.
 //
 // Reads, read-only, what our data generator exported from the installed game:

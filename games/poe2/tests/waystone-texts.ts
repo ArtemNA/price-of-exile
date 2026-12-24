@@ -1,4 +1,4 @@
-// Waystone texts for the header tests: the owner's waystones with other headers or an instilled
+// Waystone texts for the header tests: real waystones with other headers or an instilled
 // Delirium section (tests/waystone-headers.test.ts, tests/map-regex.test.ts).
 import * as fs from 'node:fs';
 import { MAP_SEARCH_LINES } from '../src/app/map-check/map-search-lines';
@@ -9,7 +9,7 @@ const ITEM_LEVEL: Record<string, string> = { en: 'Item Level: ', ru: 'Урове
 
 export const fixtureText = (lang: string) => fs.readFileSync(`tests/fixtures/waystones/${FIXTURE[lang]}.txt`, 'utf8');
 
-/** The owner's waystone with its first mod header replaced. */
+/** A real waystone with its first mod header replaced. */
 export function withFirstHeader(lang: string, header: string): string {
   const lines = fixtureText(lang).split(/\r?\n/);
   const at = lines.findIndex((line) => line.startsWith('{ '));

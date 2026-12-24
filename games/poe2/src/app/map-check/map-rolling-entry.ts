@@ -1,4 +1,4 @@
-// The stash search entries the map rolling regex goes to (owner, 27.11.2026). Apart from the
+// The stash search entries the map rolling regex goes to. Apart from the
 // generator (map-regex.ts), which the settings window loads only when the buttons are used: its
 // game text (map-search-lines.ts) would not fit the window's initial bundle.
 
@@ -9,8 +9,8 @@ import type { StashSearchGroup } from '../core/settings';
 export const MAP_ROLLING_GROUP = 'Map rolling';
 
 /**
- * Entry of a profile and kind: three pairs, "Non-deadly 1" / "Non warn-deadly 1" … (owner,
- * 27.11.2026). `name` is in the interface language, used only when the entry is made; `known` is
+ * Entry of a profile and kind: three pairs, "Non-deadly 1" / "Non warn-deadly 1" ….
+ * `name` is in the interface language, used only when the entry is made; `known` is
  * the name in every interface language, so a later click updates that entry instead of adding one.
  */
 export function mapRollingEntryName(withWarnings: boolean, profile: number, language: UiLang): { name: string; known: string[] } {

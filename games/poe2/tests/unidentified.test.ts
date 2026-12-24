@@ -1,4 +1,4 @@
-// Stage 11: the "Which one?" picker for an unidentified unique and the search after picking.
+// The "Which one?" picker for an unidentified unique and the search after picking.
 // PoE2 copies such an item with its base only ("Rarity: Unique", "Felt Cap", "Unidentified").
 
 import { beforeAll, describe, expect, it } from 'vitest';

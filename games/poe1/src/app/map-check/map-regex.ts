@@ -1,6 +1,6 @@
-// Stash search regex that skips maps with marked mods (owner, 27.11.2026): "!tok1|tok2|…", where
+// Stash search regex that skips maps with marked mods: "!tok1|tok2|…", where
 // each token is the shortest piece of a mod's text found in no other line a map can show. The
-// stash search reads a map's advanced text (owner's probe in the game, 27.11.2026: affix names,
+// stash search reads a map's advanced text (an in-game probe, 27.11.2026: affix names,
 // reminder texts, roll ranges "35(35-45)%" and " — Unscalable Value" all match), so the corpus has
 // those too, besides other map mods and implicits, properties, base and area names. Our own
 // generator over our game data; the idea is the one poe.re uses, none of its (AGPL) code or data.
@@ -23,8 +23,8 @@ const normalise = (text: string) => text.toLowerCase().replace(/\d+(?:\.\d+)?/g,
 
 /**
  * A number in a token. The game may show a sign the data's wording leaves out: "Monsters have #%
- * Chance to Block" is "+50%" on the map, so a plain `\d+` after the space never matched (owner's
- * stash, 27.11.2026). The advanced text the stash search reads also has the roll's range,
+ * Chance to Block" is "+50%" on the map, so a plain `\d+` after the space never matched (seen in
+ * a stash, 27.11.2026). The advanced text the stash search reads also has the roll's range,
  * "35(35-45)%", and fractions ("0.5"): a run of signs, digits, dots and brackets takes them all.
  */
 const NUMBER = '[-+\\d.()]+';
@@ -220,8 +220,8 @@ export function mapLines(language: string): MapLines {
 
 /**
  * Words that stand side by side in a map's name: a rare name is two words ("Nebulous Grind"), a magic
- * map's name is an affix name, the base and another affix name ("Hexproof Mesa Map of Antagonism",
- * review round 4). Each word alone is a corpus line; this covers a piece that starts in the first
+ * map's name is an affix name, the base and another affix name ("Hexproof Mesa Map of Antagonism").
+ * Each word alone is a corpus line; this covers a piece that starts in the first
  * word and ends in the second, for every pair, without listing the pairs.
  */
 interface WordGap {
@@ -355,7 +355,7 @@ function tokenWithin(corpus: Corpus, ownLines: string[], mine: Set<string>, with
         const numberLast = /[#+-]$/.test(piece);
         const token = toToken(piece);
         const options: Array<[string, Where]> = [];
-        // Not a bare `$`: the game may add " — Unscalable Value" after a mod (owner, 27.11.2026).
+        // Not a bare `$`: the game may add " — Unscalable Value" after a mod.
         if (!numberFirst && !numberLast) options.push([token, 'inside']);
         if (at === 0 && !numberLast) options.push([`^${token}`, 'start']);
         if (withEnd && at + length === line.length && !numberFirst) options.push([`${token}${LINE_END}`, 'end']);
@@ -411,8 +411,8 @@ export function mapRollingRegex(config: MapCheckConfig, decisions: Decision[], l
 export const MAP_ROLLING_GROUP = 'Map rolling';
 
 /**
- * Entry of a profile and kind: three pairs, "Non-deadly 1" / "Non warn-deadly 1" … (owner,
- * 27.11.2026). `name` is in the interface language, used only when the entry is made; `known` is
+ * Entry of a profile and kind: three pairs, "Non-deadly 1" / "Non warn-deadly 1" ….
+ * `name` is in the interface language, used only when the entry is made; `known` is
  * the name in every interface language, so a later click updates that entry instead of adding one.
  */
 export function mapRollingEntryName(withWarnings: boolean, profile: number, language: UiLang): { name: string; known: string[] } {

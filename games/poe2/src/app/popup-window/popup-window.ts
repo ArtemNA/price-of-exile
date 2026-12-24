@@ -228,7 +228,7 @@ export class PopupWindow {
   }
 
   /**
-   * The stash search panel moves by its title bar (the owner, 2026-12-17): each step of the drag moves
+   * The stash search panel moves by its title bar: each step of the drag moves
    * the window (host `move_popup`, kept inside the game); the place is saved from the game's centre.
    * The other checks keep their own: the price check's column drags inside its window (column-drag.ts).
    */

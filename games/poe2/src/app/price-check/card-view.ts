@@ -1,4 +1,4 @@
-// The search card drawn as the game's tooltip (stage 21, the owner's "variant 1"): one line per
+// The search card drawn as the game's tooltip: one line per
 // filter, the line itself the switch, a short tier code on the left, the property it is part of on
 // the right, its min / max in a rail beside the card. Pseudo totals and hidden filters fold into one
 // "Show N more" line. This file only decides what each line shows and where it goes; the theme draws it.
@@ -68,7 +68,7 @@ function folded(filter: StatFilter): boolean {
     // Only sums fold: every mod of the item stays a line, as in the game's tooltip, even one EE2 hides
     // (a unique's fixed roll, a crafted mod): a card of a unique was left with a line or two.
     // EE2's copies of fractured, desecrated and crafted mods for a crafting base search fold too: off,
-    // they only repeat the mod's own line (the owner saw every fractured mod twice).
+    // they only repeat the mod's own line (every fractured mod showed twice).
     fold = filter.disabled && (filter.tag === FilterTag.Pseudo || filter.hidden === CRAFTING_COPY);
     foldedOnce.set(filter, fold);
   }
@@ -83,7 +83,7 @@ export function cardLines(stats: readonly StatFilter[], _item?: ParsedItem): { s
     return { filter, section: sectionOf(filter), tier, tierKind: kind, note: holder ? (HOLDER_SHORT[holder.tradeId[0]] ?? null) : null };
   };
   // A crafting copy shown as a line (it was on when the card was drawn: the crafting base search) stands for
-  // its mod from then on, turned off or not: the mod's own line, off, is left out (the owner saw it come back).
+  // its mod from then on, turned off or not: the mod's own line, off, is left out (it came back otherwise).
   const searchedCopies = new Set(stats.filter((s) => s.hidden === CRAFTING_COPY && !folded(s)).map((s) => s.statRef));
   const twin = (filter: StatFilter) => filter.disabled && filter.hidden !== CRAFTING_COPY && filter.tag !== FilterTag.Pseudo && searchedCopies.has(filter.statRef);
   const shown: CardLine[] = [];

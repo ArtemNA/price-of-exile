@@ -80,7 +80,7 @@ describe('PoE2 item fixtures', () => {
     const corrupted = parse('waystone-corrupted.txt');
     expect(corrupted.mapTier).toBe(16);
     expect(corrupted.isCorrupted).toEqual({});
-    // Since the 2026-12 update the properties start with the monster level (the owner's waystone).
+    // Since the 2026-12 update the properties start with the monster level.
     const leveled = parse('waystone-monster-level.txt');
     expect(leveled.mapTier).toBe(14);
     expect([leveled.mapRevives, leveled.mapDropChance, leveled.mapItemRarity]).toEqual([2, 50, 10]);

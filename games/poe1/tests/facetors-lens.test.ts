@@ -1,4 +1,4 @@
-// Facetor's Lens (owner, 21.11.2026): known item, "Stored Experience" parsed and searched with
+// Facetor's Lens: known item, "Stored Experience" parsed and searched with
 // min and max as on the item (trade site: Miscellaneous → Stored Experience).
 import { beforeAll, describe, expect, it } from 'vitest';
 import { parseClipboard, type ParsedItem } from '@/parser';

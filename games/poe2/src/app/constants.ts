@@ -427,7 +427,7 @@ export const POE_NINJA_SITE = 'https://poe.ninja/poe2/economy';
 
 /**
  * The two small trade currencies of PoE2, priced against divines (poe.ninja `core.rates`): prices
- * are shown in the first, the second goes next to it. Owner's decision: both everywhere.
+ * are shown in the first, the second goes next to it. Both are shown everywhere.
  */
 export const SMALL_CURRENCIES = ['exalted', 'chaos'] as const;
 /** Short names after amounts: "12 ex", "0.2 c", "1.5 div". */
@@ -494,7 +494,7 @@ export const LAST_GAME_STORE_KEY = 'lastGame';
 export const SETTINGS_VERSION = 6;
 /**
  * Settings older than this get the build's default theme once (version 5: the Graphite look became the default;
- * version 6: the game look, stage 21, the owner's call 2026-12-17); a theme chosen afterwards stays.
+ * version 6: the game look, 2026-12-17); a theme chosen afterwards stays.
  */
 export const THEME_RESET_VERSION = 6;
 /** Event the window that changed the settings sends to the other windows. */
@@ -551,7 +551,7 @@ export type HotkeyAction = (typeof HOTKEY_ACTIONS)[number];
 export const DEFAULT_HOTKEYS: Record<HotkeyAction, string | null> = {
   /** APT default. */
   'price-check': 'Ctrl+KeyD',
-  /** APT has none by default; Alt+D since stage 9. */
+  /** APT has none by default, Alt+D here. */
   'item-check': 'Alt+KeyD',
   /** APT `wikiKey`, `poedbKey`, `craftOfExileKey`, `stashSearchKey`: none by default. */
   wiki: null,
@@ -631,7 +631,7 @@ export const POE1_STASH_SEARCH_TEXTS: Record<string, string> = {
   'Tane Laboratory': 'Trials:',
 };
 /**
- * Names of the map rolling entries (owner, 27.11.2026), each followed by the profile number: the
+ * Names of the map rolling entries, each followed by the profile number: the
  * interface language names an entry once, when it is made.
  */
 export const MAP_ROLLING_ENTRY_NAMES: Record<UiLang, { deadly: string; warnDeadly: string }> = {

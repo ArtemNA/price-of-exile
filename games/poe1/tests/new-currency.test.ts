@@ -10,7 +10,7 @@ beforeAll(loadGameDataFromDisk);
 
 const parse = (text: string): ParsedItem => parseClipboard(text)._unsafeUnwrap();
 
-/** Copied in game by the owner (20.11.2026). */
+/** Copied in the game (20.11.2026). */
 const ORIGINATORS = `Item Class: Stackable Currency
 Rarity: Currency
 Originator's Exalted Orb

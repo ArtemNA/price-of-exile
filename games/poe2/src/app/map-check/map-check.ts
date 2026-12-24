@@ -107,7 +107,7 @@ export function wordingClass(matcher: string): string[] {
 }
 
 /**
- * The mark the map check and the stash regex give a mod (review round 4, 30.11.2026: one rule for
+ * The mark the map check and the stash regex give a mod (one rule for
  * both): its own mark, or when it has none (`-`), the first mark on another wording of its class.
  * The editor lists every wording, the map check shows one per class.
  */
@@ -124,7 +124,7 @@ export function classDecision(config: MapCheckConfig, matcher: string, profile =
 /**
  * Marks `matcher` in the current profile. A mark covers its class (classDecision), so the other
  * wordings of the class lose theirs in this profile: the editor, the map check and the regex then
- * show one mark per class, and the map check can clear it (review round 5).
+ * show one mark per class, and the map check can clear it.
  */
 export function withDecision(config: MapCheckConfig, matcher: string, value: string): MapCheckConfig {
   const set = (stats: MapCheckStat[], wording: string, mark: string): MapCheckStat[] => {

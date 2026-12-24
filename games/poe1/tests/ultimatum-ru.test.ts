@@ -1,5 +1,5 @@
 // Inscribed Ultimatum from the Russian client: line texts from the game's ClientStrings and
-// UltimatumItemisedRewards (Russian), item class from ItemClasses (owner, 25.11.2026).
+// UltimatumItemisedRewards (Russian), item class from ItemClasses.
 import { beforeAll, describe, expect, it } from 'vitest';
 import { parseClipboard } from '@/parser';
 import { createTradeRequest } from '../src/lib/apt/web/price-check/trade/pathofexile-trade';

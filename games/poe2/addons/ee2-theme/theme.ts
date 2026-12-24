@@ -3,10 +3,10 @@ import type { Theme } from '../../src/app/themes';
 import { Ee2PriceCheck } from './ee2-price-check';
 
 /**
- * The price check every theme shares since stage 21: the search card in a column (its layout grew out
+ * The price check every theme shares: the search card in a column (its layout grew out
  * of Exiled Exchange 2's, hence the folder's name), as tall as the game, next to its inventory or stash
  * panel; the min / max panel stands outside the column. The Exiled Exchange 2 look itself was dropped
- * on 2026-12-17 (the owner: it had left its first idea behind): its saved choice shows the default.
+ * on 2026-12-17 (it had left its first idea behind): its saved choice shows the default.
  */
 const LAYOUT: Omit<Theme, 'id' | 'label'> = {
   priceCheck: Ee2PriceCheck,
@@ -16,7 +16,7 @@ const LAYOUT: Omit<Theme, 'id' | 'label'> = {
 };
 
 /**
- * The game's look (stage 21, the owner's pick: the look of the poe2-companion card): the game's tooltip
+ * The game's look (the look of the poe2-companion card): the game's tooltip
  * colours, its header art and Fontin; the default theme. It took over the id of our old two-column
  * theme, so a saved choice of that one lands here.
  */

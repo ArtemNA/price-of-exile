@@ -87,7 +87,7 @@ export class MapModsEditor {
 
   /**
    * Stash search regex skipping maps with the current profile's deadly (and warning) mods, put into
-   * the "Map rolling" group (owner, 27.11.2026): added the first time, its text updated after that.
+   * the "Map rolling" group: added the first time, its text updated after that.
    * The entry's name carries the profile, so each profile keeps its own pair.
    */
   protected generateRegex(withWarnings: boolean): void {

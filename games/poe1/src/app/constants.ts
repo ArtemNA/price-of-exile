@@ -255,8 +255,8 @@ export const RARITY_COLORS: Record<string, { text: string; plate: string; rule: 
   'Divination Card': { text: '#0ebaff', plate: 'linear-gradient(#0f2a36, #08161d)', rule: '#2a5a70' },
 };
 
-/** localStorage key of the settings before stage 13; read once to move them into the store. */
-// The old name stays: it is where stages 2–10 kept the settings.
+/** localStorage key of the settings from before the settings file; read once to move them into the store. */
+// The old name stays: it is where the first versions kept the settings.
 export const LEGACY_SETTINGS_STORAGE_KEY = 'poe-trade-overlay.settings';
 /** Settings file of `tauri-plugin-store`, in the app config folder. */
 export const SETTINGS_FILE = 'settings.json';
@@ -309,7 +309,7 @@ export type HotkeyAction = (typeof HOTKEY_ACTIONS)[number];
 export const DEFAULT_HOTKEYS: Record<HotkeyAction, string | null> = {
   /** APT default. */
   'price-check': 'Ctrl+KeyD',
-  /** APT has none by default; Alt+D since stage 9. */
+  /** APT has none by default, Alt+D here. */
   'item-check': 'Alt+KeyD',
   /** APT `wikiKey`, `poedbKey`, `craftOfExileKey`, `stashSearchKey`: none by default. */
   wiki: null,
@@ -369,14 +369,14 @@ export const MEMORY_MAPS = ['Courtyard of Wasting', 'Chambers of Impurity', 'The
 /** Map check profiles, shown as roman numerals; decisions are stored one character per profile. */
 export const MAP_CHECK_PROFILES = ['I', 'II', 'III'];
 /**
- * Map lines the stash search reads that no client string holds (the owner's map text, 27.11.2026).
+ * Map lines the stash search reads that no client string holds (from a real map's text, 27.11.2026).
  * English only (the rest comes per language from the game files); extra lines only make tokens stricter.
  */
 export const MAP_SEARCH_EXTRA_LINES = ['Modifiable with Limited Currency', 'Note: ~price # chaos', 'Note: ~b/o # divine', '+#% (augmented)'];
 /** Ranks of the Eldritch implicit headers ("Searing Exarch Implicit Modifier (Perfect)"). */
 export const ELDRITCH_IMPLICIT_RANKS = ['Lesser', 'Greater', 'Grand', 'Exceptional', 'Exquisite', 'Perfect'];
 /**
- * Names of the map rolling regex entries, "<name> <profile>" (owner, 27.11.2026). The interface
+ * Names of the map rolling regex entries, "<name> <profile>". The interface
  * language picks the name once, when the entry is made; later clicks find it by any of these and
  * update its text only.
  */

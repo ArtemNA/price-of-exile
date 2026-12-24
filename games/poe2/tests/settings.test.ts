@@ -148,7 +148,7 @@ describe('settings', () => {
 
   it('keeps the theme id from version 6 on and falls back to the build default when unusable', () => {
     expect(defaultSettings().theme).toBe('');
-    // Version 6 (stage 21) moves everyone once to the build's default, the game look: Graphite users too.
+    // Version 6 moves everyone once to the build's default, the game look: Graphite users too.
     expect(upgradeSettings({ configVersion: 5, theme: 'graphite' }).theme).toBe('');
     expect(upgradeSettings({ configVersion: 5, theme: 'ee2' }).theme).toBe('');
     expect(upgradeSettings({ configVersion: 6, theme: 'graphite' }).theme).toBe('graphite');
@@ -158,7 +158,7 @@ describe('settings', () => {
     for (const theme of [null, 7, true, {}, ['ee2']]) expect(upgradeSettings({ configVersion: 6, theme }).theme).toBe('');
     // An id this build does not have stays stored (another build may have it) and shows the default.
     expect(upgradeSettings({ configVersion: 6, theme: 'no-such-theme' }).theme).toBe('no-such-theme');
-    // The default is the game's look (stage 21), under the id of the old two-column theme, so a saved
+    // The default is the game's look, under the id of the old two-column theme, so a saved
     // choice of that one lands on it; Graphite stays to pick. An unknown id (the dropped development
     // theme `vaal`, and `ee2`, dropped on 2026-12-17) shows the default.
     expect(DEFAULT_THEME).toBe('price-of-exile-2');

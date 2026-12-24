@@ -45,7 +45,7 @@ describe('groups of related items (item-drop.json)', () => {
   });
 
   it('put the reforging currency of Conquerors of Wraeclast together by what it goes on, weakest first', () => {
-    // Upgrading, plain, Greater and Perfect Forgemark (poe2wiki.net, 2026-12-21; owner, 2026-12-21).
+    // Upgrading, plain, Greater and Perfect Forgemark (poe2wiki.net, 2026-12-21).
     const group = (name: string) => relatedItems(`ITEM::${name}`, new Map())?.related.map((entry) => entry.name);
     expect(group('Sanguine Iron')).toEqual(['Sanguar Resin', 'Crimson Iron', 'Sanguine Iron', 'Sovereign Iron']); // weapon or quiver
     expect(group('Undying Hide')).toEqual(['Sanguar Thread', 'Scarlet Hide', 'Incurable Hide', 'Undying Hide']); // armour or belt
@@ -55,7 +55,7 @@ describe('groups of related items (item-drop.json)', () => {
   });
 
   it('put each essence with its own tiers, weakest first, and the corrupted ones together', () => {
-    // Owner, 2026-12-22: "essence of the Body, all 4 tiers", those without tiers in one group.
+    // An essence with all its tiers (Essence of the Body has 4), those without tiers in one group.
     const group = (name: string) => relatedItems(`ITEM::${name}`, new Map())?.related.map((entry) => entry.name);
     const essences = names(ITEMS_ITERATOR('Essence of ')).filter((name) => /^(Lesser |Greater |Perfect )?Essence of /.test(name));
     const kinds = essences.filter((name) => name.startsWith('Perfect ')).map((name) => name.slice('Perfect '.length));
@@ -67,7 +67,7 @@ describe('groups of related items (item-drop.json)', () => {
   });
 
   it('put omens with what they change, the Abyss ones apart, a few per group', () => {
-    // Owner, 2026-12-22: one group of 26 Ritual omens was too many; by what they change, league mechanics without a group.
+    // One group of 26 Ritual omens was too many: by what they change, league mechanics without a group.
     const group = (name: string) => relatedItems(`ITEM::${name}`, new Map())?.related.map((entry) => entry.name) ?? [];
     const items = (name: string) => relatedItems(`ITEM::${name}`, new Map())?.items.map((entry) => entry.name) ?? [];
     expect(group('Omen of Chaotic Rarity')).toEqual(['Omen of Chaotic Rarity', 'Omen of Chaotic Quantity', 'Omen of Chaotic Monsters', 'Omen of Chaotic Effectiveness']);
@@ -86,7 +86,7 @@ describe('groups of related items (item-drop.json)', () => {
   });
 
   it('put the kinds of poe.ninja exchange items together, tiers and levels weakest first', () => {
-    // Owner, 2026-12-22: "do them all" (runes, currency, fragments, expedition, uncut gems, verisium, soul cores, idols).
+    // Runes, currency, fragments, expedition, uncut gems, verisium, soul cores, idols.
     const group = (name: string) => relatedItems(`ITEM::${name}`, new Map())?.related.map((entry) => entry.name) ?? [];
     const all = (re: RegExp) => names(ITEMS_ITERATOR('"tradeTag":')).filter((name) => re.test(name));
     expect(group('Greater Iron Rune')).toEqual(['Lesser Iron Rune', 'Iron Rune', 'Greater Iron Rune', 'Perfect Iron Rune']);

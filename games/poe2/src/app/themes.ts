@@ -29,7 +29,7 @@ export interface Theme {
   priceCheckMessage?: Type<unknown>;
 }
 
-/** In Settings → Overlay → Theme, in this order. All lay the price check out the same way (stage 21). */
+/** In Settings → Overlay → Theme, in this order. All lay the price check out the same way. */
 export const THEMES: readonly Theme[] = ADDON_THEMES;
 
 /** The theme a fresh install starts with. */

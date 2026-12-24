@@ -1,4 +1,4 @@
-// The search card (stage 20): one set of filters, the same for every piece of equipment, instead
+// The search card: one set of filters, the same for every piece of equipment, instead
 // of EE2's presets that change with the item level, the quality or the number of mods. EE2's
 // filters stay the engine of the request; this file decides which of them a profile turns on.
 //

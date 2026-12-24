@@ -137,7 +137,7 @@ describe('map check', () => {
     expect(decisionOf(config, MAX_RES, 1)).toBe('w');
   });
 
-  it('shows and cycles the mark of a class: a mark on a wording the map check never shows counts (round 4)', () => {
+  it('shows and cycles the mark of a class: a mark on a wording the map check never shows counts', () => {
     const shown = 'Map contains an additional Strongbox';
     const hidden = 'Area contains an additional Strongbox';
     let config = withDecision(DEFAULT_MAP_CHECK, hidden, 'd');
@@ -149,7 +149,7 @@ describe('map check', () => {
     expect(classDecision(withDecision(withDecision(DEFAULT_MAP_CHECK, hidden, 'd'), shown, 'g'), shown)).toBe('g');
   });
 
-  it('a mark covers its class: setting one wording clears the others in the profile, so the map check can clear it (round 5)', () => {
+  it('a mark covers its class: setting one wording clears the others in the profile, so the map check can clear it', () => {
     const shown = 'Map contains an additional Strongbox';
     const hidden = 'Area contains an additional Strongbox';
     const seenOn = { ...DEFAULT_MAP_CHECK, showNewStats: true };
@@ -171,7 +171,7 @@ describe('map check', () => {
     expect(decisionOf(withDecision({ ...profile2, profile: 1 }, shown, 'd'), hidden, 2)).toBe('w');
   });
 
-  it('every wording belongs to one stat only, so the map check and the regex find the same class (round 6)', () => {
+  it('every wording belongs to one stat only, so the map check and the regex find the same class', () => {
     const seen = new Map<string, string>();
     const twice: string[] = [];
     for (const stat of STATS_ITERATOR('AreaMods')) {
@@ -184,7 +184,7 @@ describe('map check', () => {
     expect(twice).toEqual([]);
   });
 
-  it('clears every entry of a matcher listed twice (round 5)', () => {
+  it('clears every entry of a matcher listed twice', () => {
     const twice = { ...DEFAULT_MAP_CHECK, selectedStats: [{ matcher: MONSTER_DAMAGE, decision: 'd--' }, { matcher: MONSTER_DAMAGE, decision: 'w--' }] };
     expect(decisionOf(withDecision(twice, MONSTER_DAMAGE, '-'), MONSTER_DAMAGE)).toBe('-');
   });

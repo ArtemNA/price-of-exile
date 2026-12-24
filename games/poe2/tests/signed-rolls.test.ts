@@ -1,5 +1,5 @@
 // Mods whose stat text has the sign outside the number ("Expeditions have +#% Surpassing chance…"):
-// the parser took "+36" whole, looked for "have #%…" and called the mod "not recognized" (owner's
+// the parser took "+36" whole, looked for "have #%…" and called the mod "not recognized" (a
 // tablet, 2026-12-18). Every test but the last fails before the fix.
 import { beforeAll, describe, expect, it } from 'vitest';
 import { STATS_ITERATOR } from '@/assets/data';
@@ -29,7 +29,7 @@ function tradeFilters(item: ParsedItem) {
   return query.stats.flatMap((group) => group.filters);
 }
 
-// The game's copy, as the owner sent it.
+// The game's own copy.
 const tablet = `Item Class: Tablet
 Rarity: Magic
 Collector's Expedition Tablet of Remnants

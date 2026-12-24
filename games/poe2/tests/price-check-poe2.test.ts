@@ -1,4 +1,4 @@
-// Stage 3: the PoE2 parts of the price check: header chips, the rarity switch, listing types and
+// The PoE2 parts of the price check: header chips, the rarity switch, listing types and
 // buyout currency as they reach the trade2 request. No live requests: the trade API answers with
 // the responses saved from it (tests/fixtures/trade2-*.json).
 

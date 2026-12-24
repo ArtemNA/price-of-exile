@@ -1,6 +1,6 @@
-// Stash search regex that skips waystones with marked mods (owner, 27.11.2026): "!tok1|tok2|…", where
+// Stash search regex that skips waystones with marked mods: "!tok1|tok2|…", where
 // each token is the shortest piece of a mod's line found in no other line a waystone can show. The
-// method is our PoE1 generator's; the facts are PoE2's, from the owner's probe of 29.11.2026:
+// method is our PoE1 generator's; the facts are PoE2's, from an in-game probe of 29.11.2026:
 // the search reads the advanced text (affix headers with names and tiers, roll
 // ranges, " — Unscalable Value") without "(augmented)" and without the description; `^` and `$` are
 // line bounds; `!a|b` means neither a nor b. The corpus is every waystone domain mod's stat lines,
@@ -198,7 +198,7 @@ function crossesNameGap(gaps: WordGap[], piece: string, where: Where): boolean {
 
 /**
  * Three or more words of a name: the end of one word, whole words, the start of another. The token
- * "ны бездны п" read «Бездны Бездны Путевой камень» (round 1 of the review, 30.11.2026). Any
+ * "ны бездны п" read «Бездны Бездны Путевой камень». Any
  * name word may stand at any place here: stricter than the two-word gaps, which keep their order.
  */
 function crossesNameChain(gaps: WordGap[], piece: string, where: Where): boolean {
@@ -257,7 +257,7 @@ function shortestToken(corpus: Corpus, matcher: string): string | null {
   const ownLines = corpus.own.get(matcher);
   if (!ownLines) return null;
   // The token is written in the case of the game's line («ы Бездны п»), so it matches whether or not
-  // the search folds case; the ru client's folding of Cyrillic is not verified (review round 2: 28 ru
+  // the search folds case; the ru client's folding of Cyrillic is not verified (28 ru
   // tokens would miss otherwise). Uniqueness is checked without case, as before.
   const casedLines = matcher.split('\n').map(withNumbers);
   const stat = corpus.statOf.get(matcher);
@@ -301,7 +301,7 @@ function tokenWithin(
   // The index compares text; a number's pattern also takes signs and brackets, so such a token is
   // run as the game runs it over every other line too.
   // Every wording in `covers` holds the token, in the case the game shows it: text compared as
-  // text, a number's pattern run as the game runs it (review round 3: a RegExp per line made 181 ru
+  // text, a number's pattern run as the game runs it (a RegExp per line made 181 ru
   // marks take 13 s).
   const coverShown = covers.map((lines) => lines.flatMap(shownLines));
   const holds = (line: string, cased: string, where: Where) =>
@@ -372,7 +372,7 @@ export interface MarkTokens {
 /**
  * Tokens that dim every waystone the map check shows with this mark: one piece every wording holds
  * where there is one ("Area / Map contains an additional Strongbox"), else each wording's own token
- * (review round 2, 30.11.2026: a mark set in the map check on "Map contains…" left a waystone with
+ * (a mark set in the map check on "Map contains…" left a waystone with
  * "Area contains…" lit). One result per class, whichever wording is marked.
  */
 export function mapMarkTokens(matcher: string, language: string): MarkTokens {
@@ -444,7 +444,7 @@ export function mapRollingRegex(config: MapCheckConfig, decisions: Decision[], l
     seen.add(entry.matcher);
     if (markLanguage(entry.matcher) !== language) continue;
     // One mark per class, the one the map check shows (classDecision): its shown wording's own mark,
-    // or else the first mark on another wording of the class (review rounds 2-4).
+    // or else the first mark on another wording of the class.
     const shown = wordingClass(entry.matcher)[0] ?? entry.matcher;
     if (classes.has(shown)) continue;
     classes.add(shown);

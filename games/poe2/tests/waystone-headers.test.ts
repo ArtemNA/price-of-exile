@@ -1,4 +1,4 @@
-// Advanced-text headers on waystones (stage 18.5 follow-up). Which headers the game can write on a
+// Advanced-text headers on waystones. Which headers the game can write on a
 // waystone, from the game files (`..\poe-data-generator\poe2`, tables Mods / ClientStrings, read
 // 01.12.2026): prefixes and suffixes of the waystone domains (6, 28, 35), Fractured and Desecrated
 // (the trade site has fractured / desecrated ids for waystone stats), and "Enhancement" for the

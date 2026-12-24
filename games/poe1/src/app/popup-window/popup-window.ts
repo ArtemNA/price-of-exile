@@ -37,7 +37,7 @@ export class PopupWindow {
   /**
    * A new item, map check or stash panel until the window has its height: no scrollbar meanwhile.
    * The host shows the window at a default size first, so the content overflowed it for a frame
-   * or two and a scrollbar flashed (owner, 21.11.2026).
+   * or two and a scrollbar flashed.
    */
   protected readonly fitting = signal(false);
   protected readonly parsed = signal<ParsedItem | null>(null);

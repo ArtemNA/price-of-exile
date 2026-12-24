@@ -115,7 +115,7 @@ export abstract class PriceCheckPanel {
   readonly ninjaValue = computed(() => this.ninja()?.value ?? null);
 
   readonly related = computed(() => {
-    // Inscribed Ultimatum: what it takes and what it gives, at poe.ninja prices (owner, 25.11.2026).
+    // Inscribed Ultimatum: what it takes and what it gives, at poe.ninja prices.
     const trial = this.item().ultimatum;
     if (trial) return ultimatumItems(trial, currencyRates.prices(), currencyRates.rates());
     const query = this.ninja()?.query;

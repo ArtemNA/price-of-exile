@@ -4,7 +4,7 @@
 //!
 //! The window is shown (empty) as soon as a card is asked for and stays shown while the popup is:
 //! a hidden WebView2 window throttles its timers and rendering, which made the first version, that
-//! drew the card hidden and showed the window afterwards, slow to react (owner, 21.11.2026).
+//! drew the card hidden and showed the window afterwards, slow to react.
 //! Hiding a card only clears the page; the window goes with the popup (`hide_window`).
 
 use std::sync::Mutex;
@@ -35,7 +35,7 @@ pub fn init(app: &AppHandle) -> tauri::Result<()> {
 /// with more room. Measured from the column, not from the popup window, which has transparent room around it
 /// and may reach the game's edges: so the card follows a column the user dragged. The position: right against
 /// the column; the card covers the min / max panel and related items while it shows rather than stand
-/// beyond them, away from its row (owner, 21.11.2026). Kept inside the game, as tall as the game; with too
+/// beyond them, away from its row. Kept inside the game, as tall as the game; with too
 /// little room it overlaps the column rather than leave the game.
 pub fn placement(game: Rect, column: Rect, width: i32) -> (Rect, &'static str) {
     let room_left = column.x - game.x;
@@ -62,7 +62,7 @@ fn card_hwnd(app: &AppHandle) -> Option<platform::RawHwnd> {
 
 /// The listing column's rect on screen: the popup's rows span `row_left`..`row_right` (logical px of
 /// the page). The card goes beside the column, not beside the window: the APT layout's window also
-/// has room beside the column (owner's bug report 21.11.2026: the card landed beyond the related items,
+/// has room beside the column (the card once landed beyond the related items,
 /// away from its row).
 pub fn column_rect(popup: Rect, row_left: f64, row_right: f64, scale: f64) -> Rect {
     let left = (row_left * scale).round() as i32;

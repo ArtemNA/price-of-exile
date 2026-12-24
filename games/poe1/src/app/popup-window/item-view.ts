@@ -1,6 +1,6 @@
 import { ItemRarity, type ParsedItem } from '@/parser';
 
-/** Display-ready view of a parsed item. Stage 1 debug UI; the real design comes later. */
+/** Display-ready view of a parsed item. */
 export interface ItemView {
   name: string;
   baseType?: string;

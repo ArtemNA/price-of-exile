@@ -72,7 +72,7 @@ function modifiersPage(item: ParsedItem): string | null {
   return defences ? page + defences : null;
 }
 
-/** PoEDB path of the item: the modifiers its kind can have, as in PoE 2 (owner, 18.12.2026), else its own page. */
+/** PoEDB path of the item: the modifiers its kind can have, as in PoE 2, else its own page. */
 export function poedbPath(item: ParsedItem): string {
   const page = modifiersPage(item);
   return page ? `${encodeURIComponent(page)}#ModifiersCalc` : encodeURIComponent(pageName(item.info.refName));

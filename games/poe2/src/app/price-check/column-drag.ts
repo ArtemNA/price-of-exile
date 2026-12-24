@@ -1,5 +1,5 @@
-// Where the price check's column was left is kept per side of the game the popup opens on (the owner,
-// 2026-12-17: "drag by title, remember").
+// Where the price check's column was left is kept per side of the game the popup opens on:
+// it is dragged by its title bar and stays there.
 
 import { type ColumnOffset, validOffset } from '@shared/price-check/column-drag';
 import type { PopupSide } from '../host';

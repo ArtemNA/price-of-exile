@@ -5,7 +5,7 @@ import { DATA_PATH, NO_TIER_CATEGORIES } from '../constants';
 import { tr } from '../core/i18n';
 
 /**
- * Mod tiers from the game files (public/data/mod-tiers.json, built by the owner's poe2-companion
+ * Mod tiers from the game files (public/data/mod-tiers.json, built by the poe2-companion project's
  * `scripts/make-mod-tiers.mjs`; this lookup is ported from its `src/app/card/mod-tiers.ts`). For a
  * mod the item text names ("Crackling", Tier 7) on a given base: how many tiers its family has on
  * that kind of item, the best tier the item's level allows, and the tier above.

@@ -201,7 +201,7 @@ export class PriceCheckPanel {
     { equal: () => false },
   );
 
-  // Header (design A+B): the item, its base and status switches, the poe.ninja answer.
+  // Header: the item, its base and status switches, the poe.ninja answer.
 
   readonly base = computed(() => {
     const active = this.active();
@@ -266,7 +266,7 @@ export class PriceCheckPanel {
     this.markChanged();
   }
 
-  // Stat filters (design A+B): groups, tiers, hidden ones, the mods behind totals.
+  // Stat filters: groups, tiers, hidden ones, the mods behind totals.
 
   readonly statView = computed(() => {
     const active = this.active();
@@ -422,7 +422,7 @@ export class PriceCheckPanel {
 
   /**
    * The window is as tall as the game, the theme's column wide plus what the theme stands beside it
-   * (every theme lays the price check out as one column since stage 21; the two-column look with a
+   * (every theme lays the price check out as one column; the two-column look with a
    * window fitted to the filters is gone).
    */
   private fitHeightToFilters(): void {

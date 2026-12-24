@@ -1,5 +1,5 @@
 // The column of a check without listings (the "Which one?" picker, a message) was cut when the user had dragged
-// it aside: its window was the column alone (the owner, 2026-12-19, unidentified Moulded Mitts).
+// it aside: its window was the column alone (seen on unidentified Moulded Mitts).
 
 import { afterEach, describe, expect, it } from 'vitest';
 import { updateSettings } from '../src/app/core/settings';

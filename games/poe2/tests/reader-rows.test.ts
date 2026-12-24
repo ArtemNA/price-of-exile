@@ -55,7 +55,7 @@ describe('price reader rows', () => {
     expect(normalizeName('Ёлка’s  Orb')).toBe('елка s orb');
   });
 
-  // The owner's panel of 2026-12-22: the ornament right of the text came as ".C", and the short name fell out.
+  // A panel of 2026-12-22: the ornament right of the text came as ".C", and the short name fell out.
   it('reads a name with the parchment ornament after it taken for letters', () => {
     const names = ['Blazing Flux', 'Chilling Flux', 'Crackling Flux', 'Rage I', 'Rage', 'Uncut Skill Gem', 'Uncut Skill Gem (Level 19)'];
     const matcher = new NameMatcher(names.map((name) => ({ ns: 'ITEM', name, refName: name })));

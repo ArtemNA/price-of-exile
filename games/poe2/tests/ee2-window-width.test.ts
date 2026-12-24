@@ -6,7 +6,7 @@ const COLUMN = 460;
 const SIDES = ['center', 'left', 'right'] as const;
 
 describe('EE2-layout window width', () => {
-  // The owner, 0.1.0: the listed item's card jumped right and left as the pointer moved along the row
+  // In 0.1.0 the listed item's card jumped right and left as the pointer moved along the row
   // by the eye. The window grew for the card only once it showed (844 -> 1500 px centred); the host
   // moved it before the page drew the new width, the column stood aside for a few frames, the eye
   // left the pointer, the card went, the window shrank... The card's room is there before any hover.

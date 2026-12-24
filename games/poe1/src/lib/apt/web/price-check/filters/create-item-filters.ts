@@ -113,7 +113,7 @@ export function createFilters (
       baseTypeTrade: t(opts, item.info)
     }
     if (item.storedExperience !== undefined) {
-      // Price of Exile: Facetor's Lens, min and max as on the item (owner, 21.11.2026)
+      // Price of Exile: Facetor's Lens, min and max as on the item
       filters.storedExperience = {
         value: item.storedExperience,
         max: item.storedExperience,
@@ -121,7 +121,7 @@ export function createFilters (
       }
     }
     if (item.ultimatum) {
-      // Price of Exile: Inscribed Ultimatum by reward and sacrifice, both on (owner, 25.11.2026)
+      // Price of Exile: Inscribed Ultimatum by reward and sacrifice, both on
       const { rewardType, rewardText, rewardUnique, sacrifice, sacrificeText, sacrificeCount } = item.ultimatum
       filters.ultimatumReward = {
         type: rewardType,

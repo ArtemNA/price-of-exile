@@ -7,7 +7,7 @@ import { gameLabel, OTHER_GAME, SAME_SETTINGS, type SameSettingId, settingPath, 
 
 /**
  * A quiet line under a setting both games have, only while they differ: what the other game has, and one click to
- * make it the same there (owner's choice of three designs, 18.12.2026). Nothing for someone who plays one game.
+ * make it the same there. Nothing for someone who plays one game.
  */
 @Component({
   selector: 'app-other-game',

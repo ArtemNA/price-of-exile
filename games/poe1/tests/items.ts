@@ -94,7 +94,7 @@ Unidentified
 Corrupted
 `;
 
-/** Text copied before 3.29 (no mod descriptions), as in the stage 0 Notepad sample. */
+/** Text copied before 3.29 (no mod descriptions). */
 export const LEGACY_RARE_RING = `Item Class: Rings
 Rarity: Rare
 Storm Loop

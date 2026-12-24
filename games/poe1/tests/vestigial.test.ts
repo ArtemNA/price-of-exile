@@ -1,4 +1,4 @@
-// Vestigial bases on non-unique items (owner's helmet, 21.11.2026): APT strips "Vestigial " only
+// Vestigial bases on non-unique items: APT strips "Vestigial " only
 // from unique bases, so a rare "Vestigial Golden Mask" was an unknown item.
 import { beforeAll, describe, expect, it } from 'vitest';
 import { parseClipboard, type ParsedItem } from '@/parser';

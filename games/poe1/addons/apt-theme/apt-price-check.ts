@@ -286,7 +286,7 @@ export class AptPriceCheck extends PriceCheckView {
     { value: 'divine', key: 'online_filter.currency_only_div' },
     { value: 'chaos_divine', key: 'online_filter.currency_chaos_div' },
     // Price of Exile: the trade site sorts mixed currencies by its own rates, which can put mirror
-    // listings before cheaper divine ones (owner, 30.11.2026); this keeps only mirror prices.
+    // listings before cheaper divine ones; this keeps only mirror prices.
     { value: 'mirror', key: 'online_filter.currency_only_mirror' },
   ];
   readonly currencyChoices = computed<CurrencyOption[]>(() => this.currencyKeys.map(({ value, key }) => ({ value, text: t(key) })));

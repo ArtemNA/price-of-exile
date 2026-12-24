@@ -148,7 +148,7 @@ describe('marketRatio (APT)', () => {
     expect(marketRatio('chaos', PRICES.rune)).toMatchObject({ exchangeAmount: 10 });
     expect(marketRatio('chaos', PRICES.rune)?.itemAmount).toBeCloseTo(133.3, 1);
     expect(marketRatio('chaos', PRICES.divine)?.exchangeAmount).toBeCloseTo(10.2);
-    // Dear items too: the owner missed the row in every currency (22.12.2026).
+    // Dear items too have the row in every currency.
     expect(marketRatio('chaos', { div: 2, rates: RATES })).toEqual({ exchangeAmount: 20.4, itemAmount: 1 });
   });
 
@@ -274,7 +274,7 @@ describe('pickHave', () => {
   });
 });
 
-describe('bulk search of an Expedition Logbook (owner report 15.12.2026: switching currency showed no offers)', () => {
+describe('bulk search of an Expedition Logbook (switching currency showed no offers)', () => {
   const LOGBOOK = `Item Class: Expedition Logbook
 Rarity: Currency
 Expedition Logbook
@@ -285,7 +285,7 @@ Reveals an Ocean Biome on the Atlas
 --------
 Consumed via the Atlas at a Logbook Expedition node.
 `;
-  /** poe.ninja: 39 ex a logbook, as on the owner's screenshot. */
+  /** poe.ninja: 39 ex a logbook. */
   const LOGBOOK_PRICES: BulkPrices = { div: 39 / RATES.exalted, rates: RATES };
 
   type Offer = [currency: string, amount: number, items: number];

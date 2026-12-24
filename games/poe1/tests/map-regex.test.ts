@@ -1,4 +1,4 @@
-// Map rolling regex (owner, 27.11.2026): our own generator of short unique tokens per map mod.
+// Map rolling regex: our own generator of short unique tokens per map mod.
 // Every token is compiled as the game would use it and run over every line a map can show, with
 // numbers filled in: it must match its own mod and nothing else.
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -90,7 +90,7 @@ describe('map rolling regex, English', () => {
     expect(map.filter((line) => !line.includes('Recovery')).some((line) => alternatives.test(line))).toBe(false);
   });
 
-  it("the owner's stash: a deadly mod the game shows signed is excluded (27.11.2026)", () => {
+  it("a deadly mod the game shows signed is excluded", () => {
     const regex = mapRollingRegex(config([['Monsters have #% Chance to Block Attack Damage', 'd--']]), ['d', 'w'], 'en');
     const alternatives = new RegExp(regex.text.slice(2, -1), 'i');
     expect(alternatives.test('Monsters have +50% Chance to Block Attack Damage')).toBe(true);
@@ -99,7 +99,7 @@ describe('map rolling regex, English', () => {
     expect(clean.filter((line) => alternatives.test(line))).toEqual([]);
   });
 
-  it("the owner's stash: a clean map stays lit although the game adds \"— Unscalable Value\" (27.11.2026)", () => {
+  it("a clean map stays lit although the game adds \"— Unscalable Value\"", () => {
     const marks = config([
       ['Area contains Unstable Tentacle Fiends', 'd--'],
       ['Area contains Runes of the Searing Exarch', 'd--'],
@@ -160,7 +160,7 @@ describe('map rolling regex, English', () => {
     expect(hits).toEqual([]);
   }, 60_000);
 
-  it('no token matches stats a map may carry that are no map mods (review round 3)', () => {
+  it('no token matches stats a map may carry that are no map mods', () => {
     const lines = ['Area contains an additional unstable Breach', 'Area contains additional waves of Raging Spirits', 'Area contains additional waves of Ravager Maws'];
     const hits = allAreaMods().flatMap((mod) => {
       const regex = new RegExp(mapModToken(mod.matchStr, 'en')!, 'i');
@@ -169,7 +169,7 @@ describe('map rolling regex, English', () => {
     expect(hits).toEqual([]);
   });
 
-  it('no token matches a magic map name: affix name, base, affix name (review round 4)', () => {
+  it('no token matches a magic map name: affix name, base, affix name', () => {
     const { names } = MAP_SEARCH_LINES.en;
     const { mapNames } = mapLines('en');
     let seed = 86;
@@ -199,7 +199,7 @@ describe('map rolling regex, English', () => {
     expect(hits).toEqual([]);
   }, 60_000);
 
-  it("the owner's map: its whole advanced text stays lit with the owner's marks (27.11.2026)", () => {
+  it("a real map: its whole advanced text stays lit when none of its mods is marked", () => {
     const marks = config([
       ['Players have #% to all maximum Resistances', 'w--'],
       ['Players have #% less Recovery Rate of Life and Energy Shield', 'd--'],
@@ -215,7 +215,7 @@ describe('map rolling regex, English', () => {
       ['Rare monsters in area are Shaper-Touched', 'w--'],
     ]);
     const alternatives = new RegExp(mapRollingRegex(marks, ['d', 'w'], 'en').text.slice(2, -1), 'i');
-    // Ctrl+Alt+C of the owner's "Nebulous Grind": the text the stash search reads.
+    // Ctrl+Alt+C of a map, "Nebulous Grind": the text the stash search reads.
     const text = `Item Class: Maps
 Rarity: Rare
 Nebulous Grind

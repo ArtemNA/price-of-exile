@@ -60,8 +60,8 @@
   transform: translateY(-1px);
 }
 /* The currency button sits in a row of Fontin text, whose capitals ride low in their line: measured on
-   the owner's screenshot (30.11.2026) the icon was 3 px and the chevron 1 px above the capitals' middle. */
-/* Price of Exile: the filter popovers are dark to the edge; tippy's white showed at the rounded corners (owner, 30.11.2026). */
+   a screenshot (30.11.2026) the icon was 3 px and the chevron 1 px above the capitals' middle. */
+/* Price of Exile: the filter popovers are dark to the edge; tippy's white showed at the rounded corners. */
 .pc-tippy.pc-tippy-dark {
   background: var(--pc-800);
 }
@@ -199,7 +199,7 @@
 }
 
 /* Price of Exile: a label's box is trimmed to its capitals, so flex centring puts them in the middle of the
-   radio or toggle beside it; Fontin SmallCaps sat ~2 px above it (owner's screenshot, 30.11.2026). */
+   radio or toggle beside it; Fontin SmallCaps sat ~2 px above it. */
 .pc-price-check .pc-cap-centre {
   text-box: trim-both cap alphabetic;
 }
@@ -259,19 +259,19 @@
   font-weight: 700;
 }
 
-/* ---- The search card (stage 21, "variant 1"): the item as the game's tooltip in a box of its own, a rail of
+/* ---- The search card: the item as the game's tooltip in a box of its own, a rail of
    min / max beside it (outside the box). Colours from --apt-* and a few --card-* a theme may set. ---- */
 .pc-price-check .pc-card {
   --card-rail: 7.25rem;
   --card-gap: 0.75rem;
   --card-sans: 'Inter', 'Segoe UI', system-ui, sans-serif;
   color: var(--pc-200);
-  /* A little smaller than APT's text (the owner: the window should be smaller by default). */
+  /* A little smaller than APT's text (the window is smaller by default). */
   font-size: 0.94rem;
 }
 /* The column holds the card's blocks (name, lines, Search), all one width on the window's ground; the rail of
    min / max stands outside the column, beside the lines, as the listing preview does (it does not widen the column). */
-/* The checks' column: less ground around the blocks than APT's 1rem (the owner, 2026-12-17). */
+/* The checks' column: less ground around the blocks than APT's 1rem. */
 .pc-price-check .pc-checks { padding: 0.4rem 0.5rem; }
 .pc-price-check .pc-card-block {
   margin-bottom: 0.3rem;
@@ -625,11 +625,11 @@
 
 .pc-price-check .pc-card-question { margin: 0; padding: 0.5rem 0.75rem; text-align: center; color: var(--pc-200); }
 
-/* The rail's min / max fields: a border and placeholder that still read over a bright scene (owner, 2026-12-17). */
+/* The rail's min / max fields: a border and placeholder that still read over a bright scene. */
 .pc-price-check .pc-card-rail.pc-roll-inputs app-num-input input { border-color: var(--card-input-line, var(--pc-600)); }
 .pc-price-check .pc-card-rail.pc-roll-inputs app-num-input input::placeholder { color: var(--card-placeholder, var(--pc-600)); }
 
-/* Item properties as the game's tooltip writes them: the name grey, the value white (owner, 2026-12-17: both in
+/* Item properties as the game's tooltip writes them: the name grey, the value white (both in
    one light colour ran together). Mods keep one colour. */
 .pc-price-check .pc-card-text[data-tag='property'] span,
 .pc-price-check .pc-card-meta-text:has(.pc-card-value, .pc-card-rarity),

@@ -1,4 +1,4 @@
-// Inscribed Ultimatum (owner, 25.11.2026): priced by reward and sacrifice (trade site "Ultimatum
+// Inscribed Ultimatum: priced by reward and sacrifice (trade site "Ultimatum
 // Filters"), the mods do not matter; sacrifice and reward shown like related items with poe.ninja
 // prices. Line formats from the game's ClientStrings and UltimatumItemisedRewards.
 import { beforeAll, describe, expect, it } from 'vitest';

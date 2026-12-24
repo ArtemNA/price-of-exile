@@ -81,7 +81,7 @@ html.popup body {
 
 /*
  * Scrollbars in every window (settings, map check, stash panel, …): thin, in the theme's colours,
- * instead of WebView2's wide light grey ones (owner, 21.11.2026). The APT price check list keeps its
+ * instead of WebView2's wide light grey ones. The APT price check list keeps its
  * own (`.pc-scroll`, apt-price-check.css).
  */
 * {

@@ -1,6 +1,6 @@
-// Stage 20.1: the search card. Every piece of equipment gets the same tabs (Quick, Exact, Base),
+// The search card. Every piece of equipment gets the same tabs (Quick, Exact, Base),
 // every mod is a row with a filter of its own, a unique keeps its DPS and defences, and the
-// rarity is the item's own. The owner's three items of 2026-12-17 are the cases that failed.
+// rarity is the item's own. The three items of 2026-12-17 are the cases that failed.
 import { beforeAll, describe, expect, it } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 import { parseClipboard, type ParsedItem } from '@/parser';
@@ -36,7 +36,7 @@ const rarityQuery = (text: string, id: string) => {
   return (createTradeRequest(preset.filters, preset.stats, item).query as any).filters?.type_filters?.filters?.rarity;
 };
 
-describe('search card: the owner\'s items', () => {
+describe('search card: items that failed before', () => {
   it('a magic Greatmace searches magic items only, and can search any rarity but unique', () => {
     expect(rarityQuery(items.MAGIC_GREATMACE, 'card.quick')).toEqual({ option: 'magic' });
     expect(rarityQuery(items.MAGIC_GREATMACE, 'card.exact')).toEqual({ option: 'magic' });
@@ -199,7 +199,7 @@ describe('search card: rarity choice', () => {
   });
 });
 
-describe('search card: review round 1', () => {
+describe('search card: rows and tabs of other items', () => {
   const FLASK = 'Item Class: Life Flasks\nRarity: Magic\nConcentrated Ultimate Life Flask\n--------\nRecovers 1600 Life over 3 Seconds\nConsumes 10 of 75 Charges on use\nCurrently has 75 Charges\n--------\nRequires: Level 60\n--------\nItem Level: 82\n--------\n{ Prefix Modifier "Concentrated" (Tier: 1) — Life }\n40(35-40)% increased Amount Recovered\n';
 
   it('prices a flask against its own base, without item level in Base', () => {
@@ -276,7 +276,7 @@ describe('search card: review round 1', () => {
     expect(ownLine({ ...adds, tag: 'added-rune' as typeof adds.tag }, raw.replace('Adds 15(10-16) to 19(18-28) Physical Damage', 'Adds 15 to 19 Physical Damage (added rune)'))).toBe('Adds 15 to 19 Physical Damage');
   });
 });
-describe('search card: lines of the card (stage 21)', () => {
+describe('search card: lines of the card', () => {
   it('codes each line by where its mod sits: P / S with the tier, I, R, Σ, nothing for a property', () => {
     const exact = tab(items.RARE_BOW, 'card.exact');
     const code = (pred: (s: StatFilter) => boolean) => tierCode(exact.stats.find(pred)!).tier;
@@ -320,7 +320,7 @@ describe('search card: lines of the card (stage 21)', () => {
     expect(fixed.length).toBeGreaterThan(0);
   });
 
-  it('prices a fractured item as a crafting base and never shows a mod twice (the owner\'s Morbid Grinder)', () => {
+  it('prices a fractured item as a crafting base and never shows a mod twice (Morbid Grinder)', () => {
     const text = readFileSync('tests/fixtures/items/rare-greathammer-fractured.txt', 'utf8');
     const presets = card(text);
     expect(presets.active).toBe('card.base');
@@ -330,7 +330,7 @@ describe('search card: lines of the card (stage 21)', () => {
       'fractured Gain # Mana per enemy killed',
       'fractured Warcries Empower an additional Attack',
     ]);
-    // Turning the crafting base's fractured mods off does not bring their own lines back (the owner's screenshot).
+    // Turning the crafting base's fractured mods off does not bring their own lines back.
     const copies = base.stats.filter((s) => s.hidden === 'filters.hide_for_crafting' && !s.disabled);
     cardLines(base.stats);
     for (const copy of copies) copy.disabled = true;
@@ -344,7 +344,7 @@ describe('search card: lines of the card (stage 21)', () => {
     }
   });
 
-  it('picks a skill level and crit chance on an amulet (the owner\'s Lapis Amulet, as PoE Overlay II does)', () => {
+  it('picks a skill level and crit chance on an amulet (Lapis Amulet, as PoE Overlay II does)', () => {
     const quick = tab(readFileSync('tests/fixtures/items/rare-amulet-melee.txt', 'utf8'), 'card.quick');
     const picked = on(quick);
     expect(picked).toContain('# to Level of all Melee Skills');
@@ -355,7 +355,7 @@ describe('search card: lines of the card (stage 21)', () => {
   });
 
   it('opens a base worth crafting on (quality over 20, an extra rune socket) as a crafting base, as PoE Overlay II routes it', () => {
-    // The owner's bow without its corruption and its third (extra) rune socket.
+    // The rare bow without its corruption and its third (extra) rune socket.
     const socketed = items.RARE_BOW.replace(/\r?\n--------\r?\nCorrupted\s*$/, '');
     expect(card(socketed).active).toBe('card.base'); // more rune sockets than the base has
     const clean = socketed.replace(/Sockets: S S S/, 'Sockets: S S');
@@ -366,7 +366,7 @@ describe('search card: lines of the card (stage 21)', () => {
     expect(card(over).active).toBe('card.base');
   });
 
-  it('ranks a crafted mod: a resistance total made of one picks (the owner\'s Rune Suit, as PoE Overlay II does)', () => {
+  it('ranks a crafted mod: a resistance total made of one picks (Rune Suit, as PoE Overlay II does)', () => {
     const picked = on(tab(readFileSync('tests/fixtures/items/rare-body-crafted-res.txt', 'utf8'), 'card.quick'));
     expect(picked.some((text) => /total Elemental Resistance/.test(text)), picked.join(' / ')).toBe(true);
     expect(picked.some((text) => /total maximum Life/.test(text)), picked.join(' / ')).toBe(true);

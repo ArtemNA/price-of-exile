@@ -91,7 +91,7 @@ export interface ParsedItem {
   stackSize?: { value: number, max: number }
   /** Price of Exile: Facetor's Lens "Stored Experience: 500 000 000". */
   storedExperience?: number
-  /** Price of Exile: Inscribed Ultimatum "Requires Sacrifice: …" and "Reward: …" (owner, 25.11.2026). */
+  /** Price of Exile: Inscribed Ultimatum "Requires Sacrifice: …" and "Reward: …". */
   ultimatum?: UltimatumTrial
   isUnidentified: boolean
   isCorrupted?: { twice?: boolean }

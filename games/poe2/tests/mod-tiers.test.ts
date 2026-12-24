@@ -6,7 +6,7 @@ import { createCardPresets } from '../src/app/price-check/search-card';
 import { dataTier, lookupTier, textAffixes, tierTip, type ModTierData } from '../src/app/price-check/mod-tiers';
 import { loadGameDataFromDisk } from './game-data';
 
-// Mod tiers from the game files (public/data/mod-tiers.json, ported from the owner's poe2-companion):
+// Mod tiers from the game files (public/data/mod-tiers.json, ported from the poe2-companion project):
 // the tier badge's tooltip names the tier above and the item level it needs.
 
 beforeAll(loadGameDataFromDisk);
