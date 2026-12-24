@@ -1,4 +1,4 @@
-// poe.ninja PoE2 prices: the official API's overviews (docs/analysis/poe2-services.md §3) in one
+// poe.ninja PoE2 prices: the official API's overviews in one
 // index, and how EE2 `background/Prices.ts`, `trends/PriceTrend.vue`, `related-items/RelatedItems.vue`
 // and `stack-value/StackValue.vue` read it. EE2 takes one blob from its author's proxy and searches
 // the raw text; here each overview is parsed and indexed by `ns::name // variant`, the id format of

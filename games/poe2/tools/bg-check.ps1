@@ -5,7 +5,7 @@
 # by every desktop of the session). The window "in front" and the hotkey presses come from a command
 # file (src-tauri/src/test_trigger.rs), since on a hidden desktop GetForegroundWindow is always 0.
 # What only a real press and the user's desktop can show (RegisterHotKey delivering a key, the copy
-# keys reaching the game) is a separate check with the user's permission (CLAUDE.md).
+# keys reaching the game) is a separate check made by hand.
 #
 #   npx tauri build --debug --no-bundle --config src-tauri/tauri.test.conf.json   (in the root of the joint app)
 #   powershell -NoProfile -ExecutionPolicy Bypass -File tools/bg-check.ps1 [-Out <folder for screenshots>] [-Theme graphite|ee2|price-of-exile-2]

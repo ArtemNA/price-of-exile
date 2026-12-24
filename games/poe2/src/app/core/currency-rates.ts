@@ -1,4 +1,4 @@
-// poe.ninja prices for the selected league, loaded as they are needed (owner's decision, ANALYSIS §7):
+// poe.ninja prices for the selected league, loaded as they are needed:
 // the currency overview with the divine → exalted / chaos rates at once and every
 // POE_NINJA_REFRESH_MS; every other overview type the first time an item of it is checked, again
 // when it is checked after the same time. One league at a time, one request per type, If-None-Match.

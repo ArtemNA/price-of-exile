@@ -48,3 +48,16 @@ Thumbs.db
 
 # Scratch output of checks (games/poe1/tools/popup-shots.ps1)
 .scratch/
+
+# Local only: working rules, plans and notes
+/CLAUDE.md
+/CLAUDE.local.md
+/AGENTS.md
+/GEMINI.md
+/PLAN.md
+/*PROMPT.md
+/KNOWLEDGE/
+/.claude/
+/docs/FINDINGS.md
+/docs/*PLAN.md
+/docs/design/

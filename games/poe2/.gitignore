@@ -50,7 +50,7 @@ Thumbs.db
 /_upstream/
 /CLAUDE.md
 
-# Local only: agent prompts, plans, notes, analysis and screenshot evidence
+# Local only: plans, notes, analysis and screenshot evidence
 /*_PROMPT.md
 /PLAN.md
 /docs/FINDINGS.md

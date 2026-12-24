@@ -2,7 +2,7 @@
  * The price check of both games: the card, its min / max panel, the listings, the title bar (the templates of this
  * folder). Colours come from the --pc-* and --card-* variables each look sets (theme.css). Global: the rules reach
  * into app-num-input, so each is scoped to a class of the price check. Grown out of the styles of Awakened PoE
- * Trade's Vue components (Tailwind v1 palette, docs/screenshots/apt/STYLE_NOTES.md).
+ * Trade's Vue components (Tailwind v1 palette).
  */
 
 .pc-price-check {

@@ -5,7 +5,7 @@ import { ModifierType } from '@/parser/modifiers';
 import { lacksModDetails } from '../src/app/popup-window/item-view';
 import { loadGameDataFromDisk } from './game-data';
 
-// PoE2 item texts copied with Ctrl+Alt+C (tests/fixtures/items, docs/analysis/poe2-items-features.md §6).
+// PoE2 item texts copied with Ctrl+Alt+C (tests/fixtures/items).
 
 beforeAll(loadGameDataFromDisk);
 

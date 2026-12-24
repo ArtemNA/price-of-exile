@@ -288,7 +288,7 @@ export const TRADE_WAIT = {
 };
 
 /**
- * poe.ninja's official PoE2 economy API (docs/analysis/poe2-services.md §3): host + path without
+ * poe.ninja's official PoE2 economy API: host + path without
  * scheme, `?league=<id>&type=<type>` follows. League ids are the trade site's ("Forbidden Rites").
  */
 export const POE_NINJA_API = {

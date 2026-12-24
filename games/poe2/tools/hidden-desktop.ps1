@@ -7,7 +7,7 @@
 # Input only by PostMessage/SendMessage to $h; screenshots by PrintWindow. Never SendInput / SetForegroundWindow: they act on the
 # user's desktop. Env TEST_VISIBLE=1 starts the app the usual visible way. Env TEST_DESKTOP_NAME changes the desktop's name.
 # Origin: pob-rust tools/sg-oracle/hidden-desktop.ps1 (2026-11).
-$script:BgDesktopName = if ($env:TEST_DESKTOP_NAME) { $env:TEST_DESKTOP_NAME } else { 'claude-tests' }
+$script:BgDesktopName = if ($env:TEST_DESKTOP_NAME) { $env:TEST_DESKTOP_NAME } else { 'overlay-tests' }
 if (-not ('BgHiddenDesktop' -as [type])) {
     Add-Type -TypeDefinition @'
 using System;
