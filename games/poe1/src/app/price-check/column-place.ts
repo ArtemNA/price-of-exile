@@ -12,7 +12,7 @@ export const BESIDE_WIDTH = 520;
 
 /**
  * The window of the price check, always the same: a window that changed with the item or with the pointer
- * moved the column for a few frames (FINDINGS F-88).
+ * moved the column for a few frames.
  */
 export const WINDOW_WIDTH = COLUMN_WIDTH + 2 * BESIDE_WIDTH;
 

@@ -1,4 +1,4 @@
-// How the price check shows EE2's filter objects (design A+B, reference FINDINGS F-54): stat filters
+// How the price check shows EE2's filter objects (design A+B): stat filters
 // in groups by kind with tiers, the mods behind pseudo totals, hidden filters apart, and the item
 // header's base / corrupted switches. The filter objects stay EE2's; only the view is ours.
 // EE2 has no OR groups of filters (APT `FilterOrGroup`): the groups here are our own headings.
@@ -108,8 +108,8 @@ const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&
 
 /**
  * The stat template with the signs the game prints. EE2 matches "+68 to maximum Life" as
- * "# to maximum Life" with 68 and keeps the "+" nowhere: not in the matcher, not in the stat ref
- * (FINDINGS F-08). The copied item text still has it, so the template's line is looked up there.
+ * "# to maximum Life" with 68 and keeps the "+" nowhere: not in the matcher, not in the stat ref.
+ * The copied item text still has it, so the template's line is looked up there.
  * Templates the text does not have (pseudo totals, item properties) stay as they are.
  */
 export function signedTemplate(template: string, rawText: string | undefined): string {
@@ -235,7 +235,7 @@ export function tradeOptionsSummary(trade: TradeOptions, api: TradeApi, currency
 
 /**
  * EE2's rarity filter ("nonunique", "magic", "normal") has no off state: `createTradeRequest` sends
- * whatever is there, and EE2's own UI only shows it (FINDINGS F-10). The "Not unique" switch keeps
+ * whatever is there, and EE2's own UI only shows it. The "Not unique" switch keeps
  * its own flag on the filter object (APT's shape, so it survives the copy into the Mods preset),
  * and the search leaves the rarity out while the switch is off.
  */

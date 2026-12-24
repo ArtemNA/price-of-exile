@@ -193,7 +193,7 @@ mod tests {
         assert_eq!((at.x, at.width), (1050, 300));
     }
 
-    /// Price of Exile 2 F-58: there the popup window grew for the card while it showed, so a still pointer
+    /// In the separate PoE 2 app the popup window grew for the card while it showed, so a still pointer
     /// fell off the eye and the card went and came back in a loop. Here the card has its own window and the
     /// popup's width depends on its side only (addons/apt-theme/window-width.ts); this pins the other half:
     /// in every popup position the card stands beside the column, never over it (over the eye), and on the

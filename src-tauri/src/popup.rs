@@ -110,7 +110,7 @@ pub fn geometry(
         target == CheckTarget::PriceCheck && logical_height >= PRICE_CHECK_FULL_HEIGHT_LOGICAL;
     // Any other price check keeps its top and grows downwards only, down to the game's bottom
     // margin: moving the top up as it grew showed the page's old frame at the new place for a few
-    // frames (FINDINGS F-49).
+    // frames.
     let price_top = ((game.height as f64 * POPUP_TOP_RATIO).round() as i32).max(margin);
     let height = if full_height {
         game.height
@@ -295,7 +295,7 @@ mod tests {
     #[test]
     fn only_the_full_height_ask_takes_the_whole_game() {
         // Our own price check asking the game's height or more keeps its top and stops at the
-        // bottom margin (FINDINGS F-49): it grows downwards, never up.
+        // bottom margin: it grows downwards, never up.
         for asked in [1079.0, 1080.0, 5000.0] {
             let ours = geometry(
                 GAME,
@@ -469,7 +469,7 @@ mod tests {
     }
 }
 
-/// Scale of the game's monitor (the popup may still be on another one), FINDINGS F-51.
+/// Scale of the game's monitor (the popup may still be on another one).
 fn game_scale(state: &AppState) -> f64 {
     state.game_hwnd().map_or(1.0, platform::monitor_scale)
 }
@@ -539,7 +539,7 @@ fn show(app: &AppHandle, game: Rect, cursor: Point, target: CheckTarget) {
 }
 
 /// Shows the popup for a check and then tells its page (`item-text`). In this order: the page asks for its
-/// size at once, and a size asked before the popup shows would be lost (FINDINGS F-82). On the main thread, so
+/// size at once, and a size asked before the popup shows would be lost. On the main thread, so
 /// a delayed hide cannot fall between the two.
 pub fn show_check(
     app: &AppHandle,

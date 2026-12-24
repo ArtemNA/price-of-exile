@@ -1,4 +1,4 @@
-// The listed item's card while the pointer moves along a row by the eye (Price of Exile 2 F-58:
+// The listed item's card while the pointer moves along a row by the eye (seen in the PoE 2 app:
 // there the card jumped right and left because the popup window grew for it). Here the card has its
 // own window: the popup page asks the host for one card per eye entered, always with the same row
 // rect, clears it once per eye left, and never asks the popup window for another size.

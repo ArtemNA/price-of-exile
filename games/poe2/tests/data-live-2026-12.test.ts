@@ -1,7 +1,7 @@
 // Records copied on 2026-12-12 from the PoE2 data generator run on the 2026-12-11 game (hotfix build)
 // and the live trade2 data endpoints of 2026-12-12: new items and stats the trade site knows, new trade
 // ids of known stats, stats the game moved to a new id, wordings the trade site confirmed. Every test
-// fails on the data before the copy. See docs/FINDINGS.md (F-55).
+// fails on the data before the copy.
 import { beforeAll, describe, expect, it } from 'vitest';
 import { parseClipboard, type ParsedItem } from '@/parser';
 import { ItemCategory } from '@/parser/meta';

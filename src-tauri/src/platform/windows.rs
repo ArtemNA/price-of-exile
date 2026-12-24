@@ -97,7 +97,7 @@ pub fn current_foreground() -> ForegroundInfo {
 /// A test instance (`ENV_TEST_INSTANCE`) runs on a hidden desktop next to a user who may be
 /// playing: it sends no input, takes no focus and installs no keyboard or mouse hooks, and the
 /// window "in front" is whatever the test says (`set_test_foreground`), since on a hidden
-/// desktop GetForegroundWindow is always 0 (FINDINGS F-37).
+/// desktop GetForegroundWindow is always 0.
 static TEST_INSTANCE: AtomicBool = AtomicBool::new(false);
 static TEST_FOREGROUND: Mutex<RawHwnd> = Mutex::new(0);
 

@@ -15,7 +15,7 @@ export const popupSide = signal<PopupSide>('center');
 
 /**
  * A check without listings (a question, a message): the window is as tall as the game and has the price check's
- * room beside the column. A window of the column alone cut a column the user had dragged aside (FINDINGS F-101).
+ * room beside the column. A window of the column alone cut a column the user had dragged aside.
  */
 export function fitColumn(): void {
   effect(() => {

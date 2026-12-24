@@ -88,7 +88,7 @@ describe('Craft of Exile', () => {
     // Uniques, unidentified or not.
     ['unique', false],
     ['unique-unid', false],
-    // Marked craftable in EE2 data, but nothing to craft on (FINDINGS F-09).
+    // Marked craftable in EE2 data, but nothing to craft on.
     ['currency', false],
     ['rune', false],
     ['uncut-gem', false],

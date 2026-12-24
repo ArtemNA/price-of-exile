@@ -265,7 +265,7 @@ pub fn on_hotkey(app: &AppHandle, shortcut: &Shortcut) {
 }
 
 /// A test instance registers only F13–F24 (with any modifiers): RegisterHotKey is shared by
-/// every desktop of the session, so its Ctrl+D would take the key from the user's game (F-37).
+/// every desktop of the session, so its Ctrl+D would take the key from the user's game.
 pub fn is_test_safe(shortcut: &Shortcut) -> bool {
     matches!(
         shortcut.key,

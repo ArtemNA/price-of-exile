@@ -44,7 +44,7 @@ export const UI_LANGS: ReadonlyArray<{ id: UiLang; label: string }> = [
   { id: 'ru', label: 'Русский' },
 ];
 /**
- * EE2 keys whose English text is wrong (FINDINGS F-23): the game's own words (client_strings.js
+ * EE2 keys whose English text is wrong: the game's own words (client_strings.js
  * `WAYSTONE_MAGIC_MONSTERS`, `WAYSTONE_RARE_MONSTERS`). The other languages have theirs in public/i18n.
  */
 export const APP_I18N_FIXES: Record<string, string> = {
@@ -124,7 +124,7 @@ export const READER_PRICE_SOURCES: readonly ReaderPriceSource[] = ['exchange', '
 export type ListingCardMode = 'off' | 'eye' | 'keybind' | 'always';
 export const LISTING_CARD_MODES: readonly ListingCardMode[] = ['off', 'eye', 'keybind', 'always'];
 
-/** pathofexile.com hosts: rate limits, Cloudflare checks and the built-in browser apply to them (F-45, F-60). */
+/** pathofexile.com hosts: rate limits, Cloudflare checks and the built-in browser apply to them. */
 export const POE_OFFICIAL_HOSTS: readonly string[] = ['www.pathofexile.com', 'ru.pathofexile.com'];
 /** Error text when pathofexile.com answers with a Cloudflare check instead of data; the UI offers the browser. */
 export const CLOUDFLARE_CHECK_ERROR = 'pathofexile.com asks to confirm you are human (Cloudflare)';
@@ -166,7 +166,7 @@ export const PRICE_CHECK_FULL_HEIGHT = 100_000;
 export const FIT_RESIZE_WAIT_MS = 150;
 
 /**
- * Price check stat filter headings in display order, and which EE2 filter tags go under each (F-54).
+ * Price check stat filter headings in display order, and which EE2 filter tags go under each.
  * PoE2 has no Eldritch implicits; runes, granted skills, desecrated and mutated (Vaal unique) mods
  * are their own groups. Fractured mods stay with the explicit ones (the row has a Fractured switch).
  * Tags as `FilterTag` and, where EE2 passes the mod type through, `ModifierType` (`necropolis`, …).
@@ -204,7 +204,7 @@ export const ITEM_CHIPS_EXACT: readonly string[] = ['mapTier'];
 
 /**
  * Items without tier badges on their mods, as in EE2 `FilterModifierTiers.vue`: waystones (EE2 parses
- * them as maps, FINDINGS F-09) and tablets have no tiers worth comparing, and jewel tiers do not
+ * them as maps) and tablets have no tiers worth comparing, and jewel tiers do not
  * rank the rolls the way gear tiers do.
  */
 export const NO_TIER_CATEGORIES: readonly string[] = ['Map', 'TowerAugment', 'Jewel', 'Cluster Jewel', 'Abyss Jewel'];
@@ -453,7 +453,7 @@ export const CHAOS_DAMAGE_PROPERTY: Record<Lang, string> = { en: 'Chaos Damage: 
 /** Prices from this share of a divine up are shown as divines (≈ 1 div in ±6 %; APT, EE2 `autoCurrency`). */
 export const NINJA_DIVINE_ROUNDING = 0.06;
 
-/** Bulk offers below this share of the poe.ninja price are treated as bait (FINDINGS F-26). */
+/** Bulk offers below this share of the poe.ninja price are treated as bait. */
 export const BULK_BAIT_RATIO = 0.5;
 
 /** Rows of the divine → exalted · chaos tooltip in the window title bar. */

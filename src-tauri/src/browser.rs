@@ -2,7 +2,7 @@
 //! Cloudflare check. APT sends its trade requests through Electron's network stack with the
 //! browser's session cookies (`proxy.ts`, `useSessionCookies`). Here the HTTP client (reqwest)
 //! has its own cookies and a different TLS fingerprint, which Cloudflare's clearance cookie is
-//! tied to, so copying cookies is not enough (FINDINGS F-45). Instead trade requests run as
+//! tied to, so copying cookies is not enough. Instead trade requests run as
 //! `fetch` inside this page itself: same origin, the browser's cookies, User-Agent and TLS.
 //! The page keeps the result in a global; we collect it with `eval_with_callback`, which needs
 //! no Tauri IPC permission for the remote site.

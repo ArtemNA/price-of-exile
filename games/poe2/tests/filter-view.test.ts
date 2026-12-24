@@ -133,7 +133,7 @@ describe('statLine and sourceLines', () => {
     expect(statLine('Adds # to # Fire Damage', 3)).toBe('Adds # to # Fire Damage');
   });
 
-  it('brings the "+" back from the item text (FINDINGS F-08)', () => {
+  it('brings the "+" back from the item text', () => {
     const raw = items.AMULET_FRACTURED;
     expect(statLine('# to Spirit', 30, raw)).toBe('+30 to Spirit');
     expect(statLine('# to Level of all Spell Skills', 3, raw)).toBe('+3 to Level of all Spell Skills');

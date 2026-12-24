@@ -1,6 +1,6 @@
 // Bulk exchange search. Port of EE2 `bulk-api.ts` / TradeBulk.vue and APT `useMarketRatioFinder`
-// (MIT © 2020 Alexander Drozdov and EE2 contributors) on Angular signals, plus bait detection
-// (reference FINDINGS F-26, F-30). An offer is "pay `exchangeAmount` of the currency → get
+// (MIT © 2020 Alexander Drozdov and EE2 contributors) on Angular signals, plus bait detection.
+// An offer is "pay `exchangeAmount` of the currency → get
 // `itemAmount` items" (the offer's trade2 `exchange` and `item`); prices are compared in divines
 // at the poe.ninja rates.
 
@@ -109,7 +109,7 @@ export function bestOffer(rows: BulkRow[]): BulkRow | undefined {
 /**
  * Port of APT `useMarketRatioFinder`: a round "pay → get" pair close to the poe.ninja price.
  * Exalted and chaos work as APT's chaos, divine as APT's; unlike APT, an item worth more than a divine has
- * one in exalted and chaos too: dear items are traded for chaos on the game's exchange (F-109).
+ * one in exalted and chaos too: dear items are traded for chaos on the game's exchange.
  */
 export function marketRatio(have: BulkHave, prices: BulkPrices): MarketRatio | undefined {
   const rate = divinesPer(have, prices.rates);

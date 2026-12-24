@@ -50,7 +50,7 @@ export interface MapCheckView {
   stats: MapStat[];
   /**
    * Mod lines the stat data does not know (EE2 shows them all), roll ranges removed. Such a line can
-   * be the second line of a hybrid mod whose first line is known (FINDINGS F-09).
+   * be the second line of a hybrid mod whose first line is known.
    */
   unknown: string[];
   /** Marked mods whose wording the stat data no longer has. */

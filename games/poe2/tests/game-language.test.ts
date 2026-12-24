@@ -17,7 +17,7 @@ import { type ApiLeague, leaguesUrl, pickLeague, toTradeLeagues } from '../src/a
 import { loadGameDataInLanguage } from './game-data';
 
 // The Russian game: its data (public/data/ru) and its trade site, ru.pathofexile.com.
-// The Russian site must never be used for a game in English (FINDINGS F-60).
+// The Russian site must never be used for a game in English.
 
 beforeAll(() => loadGameDataInLanguage('ru'));
 afterEach(() => updateSettings({ language: 'en', useIntlSite: false }));

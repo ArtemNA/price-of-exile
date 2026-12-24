@@ -37,9 +37,9 @@ pub const LAST_GAME_KEY: &str = "lastGame";
 pub const PAGE_READY_WAIT: Duration = Duration::from_secs(8);
 pub const PAGE_READY_STEP: Duration = Duration::from_millis(20);
 
-/// Built-in browser (FINDINGS F-45): created on first use; trade requests run inside its page.
+/// Built-in browser: created on first use; trade requests run inside its page.
 pub const BROWSER_WINDOW: &str = "browser";
-/// The trade sites the browser may be on and make requests for (FINDINGS F-60): the page has to be
+/// The trade sites the browser may be on and make requests for: the page has to be
 /// on the request's host to send it with its cookies. The game language picks one (ru for Russian).
 pub const BROWSER_HOSTS: [&str; 2] = ["www.pathofexile.com", "ru.pathofexile.com"];
 /// Until the settings tell the game language's site (`set_trade_host`).
@@ -84,7 +84,7 @@ pub const TRAY_ID: &str = "main";
 /// The NSIS installer puts this next to the exe; without it the exe is the portable build.
 pub const INSTALLER_UNINSTALLER: &str = "uninstall.exe";
 /// Before 0.1.2 the app was "PoE Trade Overlay" and installed into its own folder, so an update
-/// to Price of Exile left the Start menu and desktop shortcuts on the old exe (FINDINGS F-56).
+/// to Price of Exile left the Start menu and desktop shortcuts on the old exe.
 /// Shortcuts with these names that start these exes are moved to the current one.
 pub const OLD_SHORTCUTS: [(&str, &str); 2] = [("PoE Trade Overlay.lnk", "poe-trade-overlay.exe"), (OLD_GAME2_SHORTCUT, OLD_GAME2_EXE)];
 pub const SHORTCUT_FILE: &str = if TAKEOVER_TEST { "ZZ Trial One.lnk" } else { "Price of Exile.lnk" };
@@ -167,7 +167,7 @@ pub const READER_STATS_PERIOD: Duration = Duration::from_secs(60);
 pub const READER_STATS_PERIOD_TEST: Duration = Duration::from_secs(5);
 
 /// Width of the game's side panels (stash, inventory) as a share of the game height, for
-/// "opposite the cursor": as in Path of Exile until measured in PoE2 (F-58 of Price of Exile).
+/// "opposite the cursor": as in Path of Exile until measured in PoE2.
 pub const POE_PANEL_WIDTH_RATIO: f64 = 986.0 / 1600.0;
 
 /// Price check window size in logical pixels (shrinks to fit a smaller game window).

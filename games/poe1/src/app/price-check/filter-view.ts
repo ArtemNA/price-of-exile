@@ -1,4 +1,4 @@
-// What the price check shows and switches on APT's filter objects (FINDINGS F-54): the base, corrupted and
+// What the price check shows and switches on APT's filter objects: the base, corrupted and
 // rarity choices, the groups of a mercenary warrant, mod texts. The filter objects stay APT's; only the view
 // is ours.
 

@@ -1,5 +1,5 @@
 // Records added to public/data by hand from the PoE2 data generator (poe-data-generator/poe2,
-// tools/apply_to_app.py) on 2026-11-20, on top of EE2's data (cca3066). See docs/FINDINGS.md.
+// tools/apply_to_app.py) on 2026-11-20, on top of EE2's data (cca3066).
 import { describe, expect, it } from 'vitest';
 import { ITEM_BY_REF, STAT_BY_MATCH_STR } from '@/assets/data';
 import { loadGameDataInLanguage } from './game-data';

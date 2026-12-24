@@ -1,6 +1,6 @@
 //! Test instance only (`ENV_TEST_INSTANCE`): a test on a hidden desktop drives the app through a
 //! command file (`ENV_TEST_TRIGGER`), because real keys and a real foreground window exist only on
-//! the user's desktop (FINDINGS F-37). A crutch for tests, never used by a release. One command per line:
+//! the user's desktop. A crutch for tests, never used by a release. One command per line:
 //!   front <window title>        that window is now in front, and the app hears of it
 //!   front-missed <window title> the same, but the foreground event is lost (the watchdog must notice)
 //!   front none | front-missed none

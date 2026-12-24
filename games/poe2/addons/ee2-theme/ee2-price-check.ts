@@ -102,7 +102,7 @@ export class Ee2PriceCheck extends PriceCheckView {
   override themeWindowWidth(width: number): number {
     // The rate limiting panel, once opened, needs about as much room as the related items. The
     // editor's and the card's room is there from the start, never only while they show
-    // (`ee2WindowWidth`, FINDINGS F-49, F-58).
+    // (`ee2WindowWidth`).
     return ee2WindowWidth(width, this.popupSide(), {
       wide: this.relatedColumns().length > 0 || this.showRateLimits(),
       editor: !!this.editorKind(),

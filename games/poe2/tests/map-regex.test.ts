@@ -1,7 +1,7 @@
 // Map rolling regex (owner, 27.11.2026): our own generator of short unique tokens per waystone mod.
 // Every token is compiled as the game would use it and run over every line a waystone can show, with
 // numbers filled in: it must match its own mod and nothing else. What the stash search reads is the
-// owner's probe (FINDINGS F-47); the extracted text is checked in map-search-lines.test.ts.
+// owner's probe; the extracted text is checked in map-search-lines.test.ts.
 import * as fs from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { STATS_ITERATOR } from '@/assets/data';
@@ -125,7 +125,7 @@ function tokenHits(lang: string, texts: string[]): string[] {
   });
 }
 
-/** The lines of a copied waystone the stash search reads: no "(augmented)", no description (F-47). */
+/** The lines of a copied waystone the stash search reads: no "(augmented)", no description. */
 function searchedLines(lang: string, text: string): string[] {
   return text
     .split(/\r?\n/)

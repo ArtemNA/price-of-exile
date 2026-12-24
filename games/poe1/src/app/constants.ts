@@ -85,7 +85,7 @@ export const PRICE_CHECK_DEFAULTS = {
   listingCard: 'eye' as 'eye' | 'keybind' | 'always' | 'off',
 };
 
-/** pathofexile.com hosts: rate limits, Cloudflare checks and the built-in browser apply to them (F-45, F-60). */
+/** pathofexile.com hosts: rate limits, Cloudflare checks and the built-in browser apply to them. */
 export const POE_OFFICIAL_HOSTS: readonly string[] = ['www.pathofexile.com', 'ru.pathofexile.com'];
 /** Error text when pathofexile.com answers with a Cloudflare check instead of data; the UI offers the browser. */
 export const CLOUDFLARE_CHECK_ERROR = 'pathofexile.com asks to confirm you are human (Cloudflare)';
@@ -116,7 +116,7 @@ export const PRICE_CHECK_FULL_HEIGHT = 100_000;
 /** The leagues list is loaded again on a check when it is older than this (ms). */
 export const LEAGUES_REFRESH_AFTER = 3 * 60 * 60 * 1000;
 
-/** While the overlay runs, look for a new version this often (found then: only a message, F-62). */
+/** While the overlay runs, look for a new version this often (found then: only a message). */
 export const UPDATE_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;
 /** Event from the host to the corner message page (src-tauri/src/constants.rs). */
 export const TOAST_MESSAGE_EVENT = 'toast-message';
@@ -240,7 +240,7 @@ export const FILTERBLADE_SITE = 'https://filterblade.xyz';
 /** APT shows chaos prices from this share of the divine rate up as divines (≈ 1 div in ±6 %). */
 export const NINJA_DIVINE_ROUNDING = 0.06;
 
-/** Bulk offers below this share of the poe.ninja price are treated as bait (FINDINGS F-26). */
+/** Bulk offers below this share of the poe.ninja price are treated as bait. */
 export const BULK_BAIT_RATIO = 0.5;
 
 
@@ -328,7 +328,7 @@ export const DEFAULT_HOTKEYS: Record<HotkeyAction, string | null> = {
 
 /**
  * Stash search presets (APT `WidgetStashSearch.vue defaultInstances`). APT's "Reflect" preset
- * looked for map reflect mods, which left the game (FINDINGS F-39): "less Recovery" takes its place.
+ * looked for map reflect mods, which left the game: "less Recovery" takes its place.
  */
 export const DEFAULT_STASH_SEARCH = [
   {
@@ -387,7 +387,7 @@ export const MAP_ROLLING_ENTRY_NAMES: Record<UiLang, { deadly: string; warnDeadl
 };
 /**
  * Default map check marks (APT `WidgetItemCheck.vue initInstance`). APT also marks physical and
- * elemental reflect, which left the game and would show the "outdated wording" banner (FINDINGS F-39):
+ * elemental reflect, which left the game and would show the "outdated wording" banner:
  * here the less recovery mod takes their place.
  */
 export const DEFAULT_MAP_CHECK = {

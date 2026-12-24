@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-// The updater's decisions (F-62): install at start when allowed, otherwise only a message in the
+// The updater's decisions: install at start when allowed, otherwise only a message in the
 // corner, once per version; the periodic check never installs.
 
 const toasts: unknown[] = [];

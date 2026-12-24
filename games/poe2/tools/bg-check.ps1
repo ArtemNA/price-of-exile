@@ -904,7 +904,7 @@ if ([X.H]::RegisterHotKey([IntPtr]::Zero, 1, $MODS, $F20)) { Start-Sleep -Second
   function WinRect([IntPtr]$H) { $r = New-Object BgCheck.Win+RECT; [void][BgCheck.Win]::GetWindowRect($H, [ref]$r); $r }
   function ClickThrough([IntPtr]$H) { ([BgCheck.Win]::GetWindowLong($H, -20) -band 0x20) -ne 0 } # GWL_EXSTYLE, WS_EX_TRANSPARENT
   # tao rewrites the extended style on set_ignore_cursor_events and keeps WS_EX_NOACTIVATE only for a
-  # window built with focusable(false) (F-60): without it a click on the overlay takes the game's focus.
+  # window built with focusable(false): without it a click on the overlay takes the game's focus.
   function NoActivate([IntPtr]$H) { ([BgCheck.Win]::GetWindowLong($H, -20) -band 0x08000000) -ne 0 } # WS_EX_NOACTIVATE
   function ExStyle([IntPtr]$H) { '0x{0:X8}' -f [BgCheck.Win]::GetWindowLong($H, -20) }
   Send @("front $game", 'popup-hide', 'runes-place none'); Start-Sleep -Milliseconds 500

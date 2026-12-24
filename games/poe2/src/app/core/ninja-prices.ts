@@ -2,7 +2,7 @@
 // index, and how EE2 `background/Prices.ts`, `trends/PriceTrend.vue`, `related-items/RelatedItems.vue`
 // and `stack-value/StackValue.vue` read it. EE2 takes one blob from its author's proxy and searches
 // the raw text; here each overview is parsed and indexed by `ns::name // variant`, the id format of
-// `item-drop.json`, so related items take their prices from the same index (as the PoE1 app, F-33).
+// `item-drop.json`, so related items take their prices from the same index (as the PoE1 app).
 
 import { BaseType, ITEM_BY_REF, ITEM_DROP } from '@/assets/data';
 import type { ParsedItem } from '@/parser';
@@ -318,8 +318,8 @@ export interface PriceTrend {
 
 /**
  * The week's change from poe.ninja's graph. EE2 (`deltaFromGraph`) reads the points as daily
- * changes, but they are cumulative against 7 days ago and the last one is `totalChange` (F-34 of
- * the PoE1 app, the same in PoE2), so the last known point is the change.
+ * changes, but they are cumulative against 7 days ago and the last one is `totalChange` (as in
+ * the PoE1 app), so the last known point is the change.
  */
 export function priceTrend(graph: Array<number | null>): PriceTrend | null {
   const points = graph.filter((p): p is number => p != null);
@@ -499,7 +499,7 @@ export function parseQueryId(id: string): DetailsQuery {
 
 /** The `item-drop.json` group of an item id, if any. */
 function dropEntry(id: string) {
-  // EE2 ids name uniques by base; match by name too, like the PoE1 app (F-54 there).
+  // EE2 ids name uniques by base; match by name too, like the PoE1 app.
   const name = `${id.split(' // ')[0]} // `;
   const same = (itemId: string) => itemId === id || itemId.startsWith(name);
   const drop = ITEM_DROP.find((entry) => entry.query.includes(id)) ?? ITEM_DROP.find((entry) => entry.query.some(same));

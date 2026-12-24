@@ -1,5 +1,5 @@
 // Bulk exchange search. Port of `useBulkApi` and `useMarketRatioFinder` from APT TradeBulk.vue
-// (MIT © 2020 Alexander Drozdov) on Angular signals, plus bait detection (FINDINGS F-26).
+// (MIT © 2020 Alexander Drozdov) on Angular signals, plus bait detection.
 
 import { computed, signal } from '@angular/core';
 import type { ParsedItem } from '@/parser';

@@ -1,5 +1,5 @@
 // Currency added to the game in 3.30 after APT's data (2498730): Originator's and Primordial
-// Exalted Orb. Records added by hand from the PoE1 data generator; see docs/FINDINGS.md (F-71).
+// Exalted Orb. Records added by hand from the PoE1 data generator.
 import { beforeAll, describe, expect, it } from 'vitest';
 import { parseClipboard, type ParsedItem } from '@/parser';
 import { bulkSiteUrl } from '../src/app/price-check/bulk-search';

@@ -6,7 +6,7 @@ import { setTestLog, setTestTrade } from './test-fixtures';
 import { installTestPage } from '@shared/core/test-page';
 
 /**
- * Test instance only (debug builds, POE_TEST_INSTANCE=1, FINDINGS F-37): a test on a hidden desktop
+ * Test instance only (debug builds, POE_TEST_INSTANCE=1): a test on a hidden desktop
  * cannot click into the page, so the host's command file (`src-tauri/src/test_trigger.rs`) asks the
  * page itself to click an element or to write an element's text into the log. A crutch for tests;
  * a release never listens.

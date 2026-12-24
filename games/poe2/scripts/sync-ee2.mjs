@@ -7,7 +7,7 @@
 //   node scripts/sync-ee2.mjs [--from <ee2 clone>]          copy data, write UPSTREAM_COMMIT
 //   node scripts/sync-ee2.mjs [--from <ee2 clone>] --diff   only print the diff of src/lib/ee2
 //
-// Clone EE2 with `git clone -c core.autocrlf=false`: the data must keep LF (reference F-07).
+// Clone EE2 with `git clone -c core.autocrlf=false`: the data must keep LF.
 
 import { execFileSync, spawnSync } from 'node:child_process'
 import fs from 'node:fs'

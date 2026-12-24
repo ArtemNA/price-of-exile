@@ -1,4 +1,4 @@
-// What the 2026-12-11 PoE2 update needed beyond copying records (FINDINGS F-56): traps (a new item class
+// What the 2026-12-11 PoE2 update needed beyond copying records: traps (a new item class
 // and trade category), targes and crest shields under the trade site's Shield category, the coin, Russian
 // names shared by a renamed record and its successor, ids regrouped as the live trade site lists them,
 // option lists (anointments, skill levels, radius keystones) as the trade site has them now. Every test

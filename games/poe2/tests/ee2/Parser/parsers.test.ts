@@ -166,7 +166,7 @@ describe("parseRequirements", () => {
     },
   );
 
-  // [port] Only languages with game data here (en, ru; PLAN §4); EE2 also checks cmn-Hant, ja, ko.
+  // [port] Only languages with game data here (en, ru); EE2 also checks cmn-Hant, ja, ko.
   it.each(
     [
     [

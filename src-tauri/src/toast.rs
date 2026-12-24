@@ -25,8 +25,8 @@ pub fn init(app: &AppHandle) -> tauri::Result<()> {
 }
 
 /// What the toast shows: `{ "kind": "start" }` or `{ "kind": "update", "version", "installing" }`.
-/// Kept here, so the page can take it even if it loads after the request (the start message's
-/// race, Price of Exile FINDINGS F-57 and F-62).
+/// Kept here, so the page can take it even if it loads after the request (the start message can be asked for
+/// before the page listens).
 static MESSAGE: Mutex<Option<serde_json::Value>> = Mutex::new(None);
 
 /// The message the toast shows unless asked for another one.
@@ -52,7 +52,7 @@ fn duration(message: &serde_json::Value) -> Duration {
     }
 }
 
-/// Shows `message` once the toast window exists (Price of Exile F-57), off the caller's thread.
+/// Shows `message` once the toast window exists, off the caller's thread.
 pub fn show_when_ready(app: &AppHandle, message: serde_json::Value) {
     let duration = duration(&message);
     *MESSAGE.lock().unwrap_or_else(|e| e.into_inner()) = Some(message.clone());

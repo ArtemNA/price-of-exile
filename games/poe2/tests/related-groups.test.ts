@@ -12,7 +12,7 @@ const groupOf = (id: string) => {
   return (group?.related ?? []).map((entry) => entry.name).sort();
 };
 
-/** The game and the exchange have them, our item data does not (F-102). */
+/** The game and the exchange have them, our item data does not. */
 const NOT_IN_DATA = [
   "UNIQUE::Sekhema's Resolve // Ring",
 ];

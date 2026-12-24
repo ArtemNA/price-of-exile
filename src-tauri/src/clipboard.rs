@@ -41,7 +41,7 @@ pub fn read_item_text(first_lines: &[&str], copy: impl FnOnce()) -> Result<Strin
 
 /// Puts `text` on the clipboard for `paste` (keys that make the game paste it), then puts the
 /// previous text back. APT `HostClipboard.restoreShortly`, which restores only when the user
-/// turned "restore clipboard" on; here the user's clipboard is always given back (F-37).
+/// turned "restore clipboard" on; here the user's clipboard is always given back.
 pub fn paste_text(text: &str, paste: impl FnOnce()) -> Result<(), String> {
     let mut clipboard = Clipboard::new().map_err(|e| e.to_string())?;
     let saved = clipboard.get_text().ok();

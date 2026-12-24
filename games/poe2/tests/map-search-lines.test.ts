@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { MAP_SEARCH_LINES } from '../src/app/map-check/map-search-lines';
 
 // The text scripts/map-search-lines.mjs extracts from the game: everything the stash search reads on
-// a waystone (FINDINGS F-47). Checked against real waystones copied in the game (Ctrl+Alt+C).
+// a waystone. Checked against real waystones copied in the game (Ctrl+Alt+C).
 const FIXTURES = 'tests/fixtures/waystones';
 const lines = (lang: string) =>
   fs.readFileSync(`public/data/${lang}/stats.ndjson`, 'utf8').split('\n').filter(Boolean).map((line) => JSON.parse(line));

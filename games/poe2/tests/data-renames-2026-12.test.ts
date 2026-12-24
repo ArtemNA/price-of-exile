@@ -1,7 +1,7 @@
 // Stat wordings the game changed on 2026-12-11 for the same stat id (so the same trade id), copied
 // from the PoE2 data generator (poe-data-generator/poe2, tools/apply_to_app.py --refresh-text) on top
 // of EE2's data. Each test fails on the data before the copy: the line is unknown or, for the bleeding
-// pair, matched to the other stat. See docs/FINDINGS.md (F-54).
+// pair, matched to the other stat.
 import { beforeAll, describe, expect, it } from 'vitest';
 import { parseClipboard, type ParsedItem } from '@/parser';
 import { ItemCategory } from '@/parser/meta';

@@ -1,7 +1,7 @@
 // Item check: links to item databases, stash search text and weapon DPS.
 // Links: EE2 `item-check/hotkeyable-actions.ts` (its PoE2DB paths as they are, plus the pages it
 // gets wrong, checked live: waystones and uncut gems). DPS: EE2 `ItemInfo.vue`, with chaos damage,
-// reload time and the value at 20 % quality (reference FINDINGS F-38).
+// reload time and the value at 20 % quality.
 
 import { ItemCategory, itemIsModifiable, ItemRarity, type ParsedItem } from '@/parser';
 import { propAt20Quality, QUALITY_STATS } from '@/parser/calc-q20';
@@ -32,7 +32,7 @@ export function wikiUrl(item: ParsedItem): string {
 
 /** PoE2DB: EE2's path (the modifiers page of the base kind, or the item's own page), in the game language. */
 export function poedbUrl(item: ParsedItem, lang: Lang = DEFAULT_LANG): string {
-  // Waystones are `Map` items (FINDINGS F-09), which EE2 sends to a missing page per tier.
+  // Waystones are `Map` items, which EE2 sends to a missing page per tier.
   const path =
     item.category === ItemCategory.Map
       ? POEDB_WAYSTONES_PAGE
@@ -48,7 +48,7 @@ export function craftOfExileUrl(item: ParsedItem): string {
 
 /**
  * Craft of Exile only makes sense for bases that can still be crafted on (EE2 `ItemInfo.vue`
- * `showCoE`). EE2 data marks currency, runes and gems craftable too (FINDINGS F-09), and uniques
+ * `showCoE`). EE2 data marks currency, runes and gems craftable too, and uniques
  * cannot be crafted on: only normal, magic and rare items count.
  */
 export function canCraftOfExile(item: ParsedItem): boolean {

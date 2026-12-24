@@ -26,7 +26,7 @@ describe("Check Magic Name (en)", () => {
   });
 });
 
-// [port] Skipped: no cmn-Hant game data here (game languages en, ru; PLAN §4).
+// [port] Skipped: no cmn-Hant game data here (game languages en, ru).
 describe.skip("Check Magic Name (cmn-Hant)", () => {
   beforeEach(async () => {
     setupTests({ language: "cmn-Hant" });

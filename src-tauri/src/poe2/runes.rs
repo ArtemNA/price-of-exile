@@ -243,7 +243,7 @@ pub fn sync(app: &AppHandle) {
         }
     } else {
         let shown = inner.shown.take().is_some();
-        // Not under the lock: is_visible waits for the main thread, which may wait for it (F-106).
+        // Not under the lock: is_visible waits for the main thread, which may wait for it.
         drop(inner);
         if shown || window.is_visible().unwrap_or(false) {
             platform::hide(hwnd);
@@ -263,7 +263,7 @@ fn window(app: &AppHandle) -> Result<WebviewWindow, String> {
         .visible(false)
         .focused(false)
         // tao rewrites the extended style on every set_ignore_cursor_events and keeps
-        // WS_EX_NOACTIVATE only for a window built non-focusable (F-60): without this the bit
+        // WS_EX_NOACTIVATE only for a window built non-focusable: without this the bit
         // make_no_activate sets is gone, and a click on the overlay takes the game's focus.
         .focusable(false)
         .decorations(false)

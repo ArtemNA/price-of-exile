@@ -1,11 +1,11 @@
 // Stash search regex that skips waystones with marked mods (owner, 27.11.2026): "!tok1|tok2|…", where
 // each token is the shortest piece of a mod's line found in no other line a waystone can show. The
-// method is our PoE1 generator's; the facts are PoE2's, from the owner's probe of 29.11.2026
-// (FINDINGS F-47): the search reads the advanced text (affix headers with names and tiers, roll
+// method is our PoE1 generator's; the facts are PoE2's, from the owner's probe of 29.11.2026:
+// the search reads the advanced text (affix headers with names and tiers, roll
 // ranges, " — Unscalable Value") without "(augmented)" and without the description; `^` and `$` are
 // line bounds; `!a|b` means neither a nor b. The corpus is every waystone domain mod's stat lines,
-// affix names and headers, base names, property lines and rare-name words (map-search-lines.ts,
-// FINDINGS F-48). Our own generator over our game data; the idea is the one poe.re uses, none of
+// affix names and headers, base names, property lines and rare-name words (map-search-lines.ts).
+// Our own generator over our game data; the idea is the one poe.re uses, none of
 // its (AGPL) code or data.
 
 import { STATS_ITERATOR } from '@/assets/data';
@@ -48,7 +48,7 @@ type Where = 'start' | 'end' | 'exact' | 'inside';
 
 /**
  * A line's end in a token, used only when a mod has no other token: the end of the line, or the
- * " — Unscalable Value" the game may add after it (F-47: `$` is the mod line's end, the dash is in
+ * " — Unscalable Value" the game may add after it (`$` is the mod line's end, the dash is in
  * the searched text).
  */
 const LINE_END = '( —|$)';
@@ -167,7 +167,7 @@ function wordGap(first: string[], second: string[]): WordGap {
 
 /**
  * The gaps in waystone names: rare names, and affix names next to the base on either side or next
- * to each other (the magic name's order is not known for Russian, F-48: "Base Prefix Suffix" puts
+ * to each other (the magic name's order is not known for Russian: "Base Prefix Suffix" puts
  * two affix names side by side).
  */
 function nameGaps(language: string, baseNames: string[]): WordGap[] {

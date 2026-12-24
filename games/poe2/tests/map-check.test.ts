@@ -57,7 +57,7 @@ describe('map check', () => {
       { matcher: 'Monsters fire # additional Projectiles', roll: 2, type: 'explicit', decision: '-' },
       { matcher: 'Monsters have #% increased Critical Hit Chance', roll: 293, type: 'explicit', decision: '-' },
     ]);
-    // The second line of the hybrid "of Destruction" mod is unknown to the stat data (FINDINGS F-09).
+    // The second line of the hybrid "of Destruction" mod is unknown to the stat data.
     expect(view.unknown).toEqual(['+26% to Monster Critical Damage Bonus']);
     // The PoE2 default marks all exist in the stat data.
     expect(view.hasOutdated).toBe(false);

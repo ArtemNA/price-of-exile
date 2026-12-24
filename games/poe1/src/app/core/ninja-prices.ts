@@ -146,7 +146,7 @@ export interface PriceTrend {
 /**
  * The week's change from poe.ninja's graph. APT (`deltaFromGraph`) reads the points as daily
  * changes and shows their spread with an up/down forecast, but they are cumulative against
- * 7 days ago (the first point is always near 0), so the last point is the change (F-34).
+ * 7 days ago (the first point is always near 0), so the last point is the change.
  */
 export function priceTrend(graph: Array<number | null>): PriceTrend | null {
   const points = graph.filter((p): p is number => p != null);

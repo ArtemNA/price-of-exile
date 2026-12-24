@@ -64,7 +64,7 @@ export interface Settings {
   gameTitle: string;
   /** A short message in the corner when the overlay starts (APT `showAttachNotification`). */
   startMessage: boolean;
-  /** Install a new version when the overlay starts (never in the middle of a session, F-62). */
+  /** Install a new version when the overlay starts (never in the middle of a session). */
   autoUpdate: boolean;
   /** The app's look (src/app/themes.ts); '' = the default. */
   theme: string;

@@ -3,7 +3,7 @@
 // is made of these. Writes src/app/tablets/tablet-tokens.data.ts and the texts they were checked
 // against (tests/fixtures/tablet-lines.json, for the test).
 //
-// What the game's search reads is the owner's probe of 29.11.2026 (FINDINGS F-47): the advanced text
+// What the game's search reads is the owner's probe of 29.11.2026: the advanced text
 // (affix headers with names and tiers, roll ranges, " — Unscalable Value"), not the description.
 //
 // Reads, read-only, what our data generator exported from the installed game:
@@ -136,7 +136,7 @@ function modsOf({ affix, text }) {
   }));
 }
 
-/** A number as the game may show it, and the end of a mod's line (F-47: " — Unscalable Value" may follow). */
+/** A number as the game may show it, and the end of a mod's line (" — Unscalable Value" may follow). */
 const NUMBER = '[-+\\d.()]+';
 const LINE_END = '( —|$)';
 
@@ -205,7 +205,7 @@ for (const [id, lang] of Object.entries(LANGS)) {
           const low = piece.toLowerCase();
           if (inRareName(low)) continue;
           if ([...ownTexts].every((t) => t.includes(piece)) && !blob.includes(low)) return piece;
-          // At the start of the line: `^` is a line's start to the search (F-47).
+          // At the start of the line: `^` is a line's start to the search.
           if (at === 0 && [...ownTexts].every((t) => t.startsWith(piece)) && !blob.includes(`\n${low}`)) return `^${piece}`;
         }
       return null;

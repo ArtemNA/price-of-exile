@@ -1,4 +1,4 @@
-// The app windows cancel the WebView2 right-click menu and browser keys (FINDINGS F-90).
+// The app windows cancel the WebView2 right-click menu and browser keys.
 import { describe, expect, it } from 'vitest';
 import { installNoBrowserUi, keyCombo } from '../src/app/core/no-browser-ui';
 

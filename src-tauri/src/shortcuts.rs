@@ -1,5 +1,5 @@
 //! Moves the Start menu and desktop shortcuts of the old installs to this exe: "PoE Trade Overlay"
-//! (FINDINGS F-56) and the separate "Price of Exile 2" app (`takeover.rs`; an update creates no shortcuts). The rename to Price of Exile made the installer use a new folder, so the
+//! and the separate "Price of Exile 2" app (`takeover.rs`; an update creates no shortcuts). The rename to Price of Exile made the installer use a new folder, so the
 //! updater started the new app but the shortcuts kept starting the old one.
 
 use std::path::{Path, PathBuf};

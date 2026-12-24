@@ -1,6 +1,6 @@
 # Measures how fast a price check popup appears: presses the hotkey in the game and watches a
 # screen region until it shows the popup's background with text on it. Same method for any app,
-# so ours and Awakened PoE Trade can be compared (FINDINGS F-53).
+# so ours and Awakened PoE Trade can be compared.
 #
 #   ours: -Region <inside the stat filters> -Bg "#151311"
 #   APT:  -Region <inside its window> -Bg "#2d3748" -HoldCtrl -CloseByMouse

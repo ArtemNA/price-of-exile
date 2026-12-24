@@ -1,5 +1,5 @@
 // Game patch of 2026-12-17 and the trade site data of that day: records copied from our
-// generator (poe-data-generator/poe1) into public/data, see docs/FINDINGS.md F-89.
+// generator (poe-data-generator/poe1) into public/data.
 import { beforeAll, describe, expect, it } from 'vitest';
 import { parseClipboard, type ParsedItem } from '@/parser';
 import { ITEM_BY_REF, STAT_BY_REF_V2, type Stat } from '../src/lib/apt/data';

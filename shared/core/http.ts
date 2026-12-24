@@ -35,7 +35,7 @@ interface BrowserResponse {
 }
 
 /**
- * The request made by the built-in browser's page (FINDINGS F-45): its cookies (login,
+ * The request made by the built-in browser's page: its cookies (login,
  * Cloudflare clearance) and its User-Agent, which the clearance is tied to.
  */
 async function browserFetch(url: string, init: RequestInit): Promise<Response> {
@@ -55,7 +55,7 @@ export function isCloudflareCheck(response: Response): boolean {
 /**
  * How long pathofexile.com restricts us, in seconds: `Retry-After`, or the third number of an
  * `X-Rate-Limit-<rule>-State` entry ("hits:period:restricted"). APT ignores it; requests sent
- * while restricted make GGG extend the restriction (FINDINGS F-51).
+ * while restricted make GGG extend the restriction.
  */
 export function restrictedSeconds(headers: Headers): number {
   let seconds = Number(headers.get('retry-after')) || 0;
@@ -67,7 +67,7 @@ export function restrictedSeconds(headers: Headers): number {
   return seconds;
 }
 
-/** "retry in 45 s", or in minutes for the long restrictions (the 6 hour window blocks for an hour, F-12). */
+/** "retry in 45 s", or in minutes for the long restrictions (the 6 hour window blocks for an hour). */
 function rateLimitError(seconds: number): Error {
   return seconds < RATE_LIMIT_MINUTES_FROM
     ? new Error(formatText(RATE_LIMIT_ERROR, seconds))

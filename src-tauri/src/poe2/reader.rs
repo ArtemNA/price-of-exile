@@ -521,7 +521,7 @@ pub fn show_labels(app: &AppHandle, labels: Vec<Label>) -> Result<(), String> {
 /// Brings the window to what the state says now: its labels and place, or hidden. On the main
 /// thread, which owns the window, and never under the lock: showing it from another thread waits
 /// for the main thread, and that one waited for the lock (`last_labels`, asked by the window's page
-/// as it loads), so the whole app froze on the first prices (F-106).
+/// as it loads), so the whole app froze on the first prices.
 fn place(app: &AppHandle) -> Result<(), String> {
     let handle = app.clone();
     app.run_on_main_thread(move || {

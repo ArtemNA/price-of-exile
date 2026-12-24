@@ -50,7 +50,7 @@ struct Rules {
 
 const WHOLE_DAY: u64 = u64::MAX;
 
-/// Measured on each game's own data (FINDINGS F-96): in PoE 1 the last hour is more often noise than a new
+/// Measured on each game's own data: in PoE 1 the last hour is more often noise than a new
 /// price, so the whole day counts; in PoE 2, in a young league, prices jump and the newest hours are right.
 const RULES: [Rules; 2] = [
     Rules { realm: "", cache_file: "exchange-prices-poe1.json", money: &[DIVINE, CHAOS], enough_traded: WHOLE_DAY, half_life_hours: 2.0 },

@@ -1,6 +1,6 @@
 //! The joint app takes over from the separate "Price of Exile 2" app: an update of that app installs this one
 //! beside it. On the first start here the old app is closed, its settings become PoE 2's here, its shortcuts
-//! start this exe, and it is uninstalled. Tried on throwaway apps first (FINDINGS F-95).
+//! start this exe, and it is uninstalled. Tried on throwaway apps first.
 //! Its settings file is only read and stays where it is, as a backup.
 
 use std::path::{Path, PathBuf};

@@ -55,8 +55,8 @@ pub(crate) fn on_foreground(app: &AppHandle, info: ForegroundInfo) {
     let state = app.state::<AppState>();
     if info.is_own_process && info.hwnd == state.popup_hwnd() {
         // Expected only while the user types into the popup; otherwise it is WS_EX_NOACTIVATE.
-        // Windows still lets a click activate it right after our own main window was in front
-        // (FINDINGS F-44): give the keyboard straight back to the game.
+        // Windows still lets a click activate it right after our own main window was in front:
+        // give the keyboard straight back to the game.
         if !state.popup_focused() {
             log_to_ui(
                 app,
