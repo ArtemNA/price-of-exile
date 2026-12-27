@@ -107,6 +107,8 @@ export interface ReaderLabel {
   parts?: ReaderPricePart[];
   /** The row as matched ("3x Gemcutter's Prism"), for the host's log. */
   row?: string;
+  /** The most valuable of the rows on screen (or within a few percent of it). */
+  top?: boolean;
 }
 
 /** An amount of a currency, shown with the game's icon of it (its trade id when there is none). */

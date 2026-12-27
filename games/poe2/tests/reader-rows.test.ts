@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { matchRows, NameMatcher, normalizeName, parseLine, type ReaderLine } from '../src/app/reader/reader-rows';
+import { matchRows, missedRows, NameMatcher, normalizeName, parseLine, type ReaderLine } from '../src/app/reader/reader-rows';
 
 const line = (text: string, y = 0): ReaderLine => ({ text, x: 300, y, width: 200, height: 18 });
 
@@ -71,6 +71,27 @@ describe('price reader rows', () => {
     // Another tier is another item: no price instead of a wrong one.
     expect(matcher.match('Rage ll')).toBeNull();
     expect(parseLine(line('Жгучий расплав (3) .C'))).toMatchObject({ quantity: 3, read: 'Жгучий расплав' });
+  });
+
+  // A short name allows one slip: a misread count taken for a part of it made the whole row fall out.
+  it('reads a short name whose count was misread', () => {
+    const matcher = new NameMatcher(['Chaos Orb', 'Vaal Orb', 'Rage', 'Rage I', 'Сфера хаоса'].map((name) => ({ ns: 'ITEM', name, refName: name })));
+    const read = (text: string) => matchRows([line(text)], matcher).map((row) => `${row.quantity}${row.countUnsure ? '?' : ''}x ${row.item.name}`)[0];
+    for (const text of ['1x Chaos Orb', 'tx Chaos Orb', '.lx Chaos Orb', '1x. Chaos Orb', '1K Chaos Orb', 'l Chaos Orb', '1XChaos Orb', 'IxChaos Orb']) {
+      expect(read(text), text).toBe('1x Chaos Orb');
+    }
+    for (const text of ['Сфера хаоса (1)', 'Сфера хаоса (l)', 'Сфера хаоса (1', 'Сфера хаоса 1)', 'Сфера хаоса ( 1 )']) {
+      expect(read(text), text).toBe('1x Сфера хаоса');
+    }
+    expect(read('2K Vaal Orb')).toBe('2x Vaal Orb');
+    // The count cannot be told: one's price, not a guess at the stack's.
+    expect(read('Zx Chaos Orb')).toBe('1?x Chaos Orb');
+    expect(read('lx Rage ll')).toBeUndefined();
+  });
+
+  it('keeps a row whose item is not known, not other text of the panel', () => {
+    const lines = ['1x Some New Rune', "3x Gemcutter's Prism", 'Runeshape Combinations', 'CowbimtlDYß', 'Новая руна (2)'].map((text) => line(text));
+    expect(missedRows(lines, matchRows(lines, new NameMatcher(NAMES))).map((row) => row.read)).toEqual(['Some New Rune', 'Новая руна']);
   });
 
   it('finds an item the game data does not have yet by poe.ninja\'s name', () => {
