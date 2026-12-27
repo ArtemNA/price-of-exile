@@ -8,7 +8,8 @@ import { exchange, exchangeChosen, requestExchangePrices } from '../core/exchang
 import { gameDataLanguage } from '../game-data';
 import { host, type ReaderLabel, type ReaderPricePart } from '../host';
 import { testReport } from '../test-fixtures';
-import { matchRows, NameMatcher, type NameEntry, type PricedRow, type ReaderLine } from './reader-rows';
+import { matchRows, missedRows, NameMatcher, type NameEntry, type PricedRow, type ReaderLine, type ReaderRow } from './reader-rows';
+import { markTop, type ValuedLabel } from './top-price';
 
 interface LinesEvent {
   lines: ReaderLine[];
@@ -60,18 +61,18 @@ function part(value: CurrencyValue): ReaderPricePart {
 }
 
 /** For the log. `ninjaOnly`: the game data does not know the item, a price source does. */
-const rowName = (row: PricedRow) => `${row.quantity}x ${row.item.name}${row.ninjaOnly ? ' (not in the game data)' : ''}`;
+const rowName = (row: PricedRow) => `${row.quantity}${row.countUnsure ? '?' : ''}x ${row.item.name}${row.ninjaOnly ? ' (not in the game data)' : ''}`;
 
-function priceLabel(row: PricedRow, divines: number, rates: NinjaRates): ReaderLabel {
+function priceLabel(row: PricedRow, divines: number, rates: NinjaRates): ValuedLabel {
   const { y, height } = row.line;
   const total = priceOf(divines * row.quantity, rates, row.item.refName).value;
   const one = priceOf(divines, rates, row.item.refName).value;
   const each = row.quantity > 1 ? ` (${formatValue(one)})` : '';
   const parts = [part(total), ...(row.quantity > 1 ? [{ ...part(one), each: true }] : [])];
-  return { y, height, text: formatValue(total) + each, kind: 'price', parts, row: rowName(row) };
+  return { y, height, text: formatValue(total) + each, kind: 'price', parts, row: rowName(row), divines: divines * row.quantity };
 }
 
-function ninjaLabel(row: PricedRow): ReaderLabel {
+function ninjaLabel(row: PricedRow): ValuedLabel {
   const { y, height } = row.line;
   const query = { ns: row.item.ns, name: row.item.refName };
   const price = lookupPrice(currencyRates.prices(), query);
@@ -88,8 +89,15 @@ function ninjaLabel(row: PricedRow): ReaderLabel {
   return priceLabel(row, price.primaryValue, rates);
 }
 
+/** A row whose item was not recognized: "?", or "…" while a price source that may name it still loads. */
+function missedLabel(row: ReaderRow): ReaderLabel {
+  const { y, height } = row.line;
+  const loading = (exchangeChosen() && exchange.state() === 'loading') || READER_NINJA_TYPES.some((type) => currencyRates.states().get(type) === 'loading');
+  return { y, height, text: loading ? '…' : '?', kind: loading ? 'pending' : 'unknown', row: `not recognized: "${row.line.text}"` };
+}
+
 /** A row's price label: the stack's price, and each one's when there are several. */
-export function rowLabel(row: PricedRow): ReaderLabel {
+export function rowLabel(row: PricedRow): ValuedLabel {
   if (!exchangeChosen()) return ninjaLabel(row);
   const { y, height } = row.line;
   // Not poe.ninja's price for a moment and then another one.
@@ -136,7 +144,7 @@ export function installPriceReader(injector: Injector, dataReady: () => Promise<
         if (text !== reported) testReport(`[test] reader rows (${Math.round(performance.now() - started)} ms): ${(reported = text)}`);
         return found;
       });
-      const labels = untracked(() => shown.map(rowLabel));
+      const labels = untracked(() => markTop([...shown.map(rowLabel), ...missedRows(read, shown).map(missedLabel)]));
       testReport(
         `[test] reader prices from ${exchangeChosen() ? `the exchange (${exchange.state()})` : 'poe.ninja'}: league ${ninjaLeague() ?? 'none'}, rates ${currencyRates.rates() ? 'yes' : 'no'}${currencyRates.error() ? ` (${currencyRates.error()})` : ''}, ` +
           `types ${[...currencyRates.states()].map(([type, state]) => `${type}=${state}`).join(' ') || 'none'}: ${labels.map((label) => label.text).join(' | ')}`,

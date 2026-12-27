@@ -2,6 +2,13 @@
 
 Each release takes its "What's new" from the section of its tag.
 
+## v1.4.2
+
+- Path of Exile 2: the price reader (Alt+X) makes the most valuable row on screen stand out: its price is larger, dark on gold,
+  with an arrow to the row. Rows worth nearly the same (within 5%) stand out together.
+- Path of Exile 2: the price reader no longer leaves out rows with short names, such as a single Chaos Orb, when the count before
+  the name is misread. A row whose item it does not know shows "?" instead of nothing.
+
 ## v1.4.1
 
 - Path of Exile 2: what the trade site has added since the 23 December patch: the unique tablet Anoint in Blood, runemastered

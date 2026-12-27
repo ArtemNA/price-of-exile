@@ -70,6 +70,9 @@ pub struct Label {
     /// The row as matched ("3x Gemcutter's Prism"), for the log.
     #[serde(default)]
     pub row: String,
+    /// The most valuable of the rows, for the page to make it stand out.
+    #[serde(default)]
+    pub top: bool,
 }
 
 /// The rows and prices as the log tells them, once per change: "1x Mind Rune = 3 ex | 2x … = ?".

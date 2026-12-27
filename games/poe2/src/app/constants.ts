@@ -576,6 +576,8 @@ export const DEFAULT_HOTKEYS: Record<HotkeyAction, string | null> = {
 
 /** Host event to the popup page: the price reader's lines (`reader.rs`). */
 export const READER_LINES_EVENT = 'reader-lines';
+/** The price reader stands out the most valuable row, and those whose price is within this share of it. */
+export const READER_TOP_TOLERANCE = 0.05;
 /** Host event to the reader window: the price labels. */
 export const READER_LABELS_EVENT = 'reader-labels';
 

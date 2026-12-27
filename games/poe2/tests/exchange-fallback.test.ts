@@ -60,6 +60,13 @@ it('takes the exchange price', async () => {
   expect(label()).toBe('70 ex');
 });
 
+it('prices the main currencies themselves', async () => {
+  host.answer = async () => ({ divine: 200, chaos: 10, divineInChaos: 20, newest, items: { 'Currency/CurrencyRerollRare': [10, 9999], 'Currency/CurrencyAddModToRare': [1, 9999], 'Currency/CurrencyModValues': [200, 9999] } });
+  void start();
+  await vi.advanceTimersByTimeAsync(20);
+  expect(['Chaos Orb', 'Exalted Orb', 'Divine Orb'].map(label)).toEqual(['10 ex', '0.1 c', '200 ex']);
+});
+
 it('takes poe.ninja alone when that is the setting', async () => {
   host.answer = answer(70, 5000);
   void start();

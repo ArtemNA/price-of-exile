@@ -19,6 +19,10 @@ export interface ReaderRow {
   quantity: number;
   /** The name as read (cleaned). */
   read: string;
+  /** The line has a count ("3x …", "… (1)"): a row of the panel for certain, not some other text. */
+  counted?: boolean;
+  /** The count could not be read: `quantity` is 1, there may be more. */
+  countUnsure?: boolean;
 }
 
 /** An item the game has, as the matcher knows it. */
@@ -59,7 +63,39 @@ export function parseLine(line: ReaderLine): ReaderRow | null {
   }
   read = read.trim();
   if (!/\p{L}{3}/u.test(read) || quantity < 1) return null;
-  return { line, quantity, read };
+  return { line, quantity, read, counted: !!(ru || en) };
+}
+
+/** A count OCR misread before the name: "tx Name", ".lx Name", "1K Name", "l Name", "IxName". */
+const EN_LOOSE = [/^[^\p{L}\p{N}|!]*(\S{1,3})\s+(\p{L}.*)$/u, /^[^\p{L}\p{N}|!]*([0-9Il|!i]{1,2}[xXхХ×])[.,:;]*(\p{L}.*)$/u];
+/** ru: a count after the name with a bracket lost or its digit misread: "Name (l)", "Name 1)", "Name (1", "Name ( 1 )". */
+const RU_LOOSE = [/^(.+?)\s*[([]\s*(\S{1,2}?)\s*[)\]]?$/u, /^(.+?)\s+(\S{1,2})[)\]]$/u];
+
+/** A misread count: its digits, with the letters OCR takes for a 1; null when it cannot be told. */
+function looseCount(text: string): number | null {
+  const digits = text.replace(/[xXхХ×kK.,:;]+$/, '').replace(/[Il|!it]/g, '1');
+  return /^\d+$/.test(digits) && Number(digits) > 0 ? Number(digits) : null;
+}
+
+/**
+ * Other readings of a line whose name was not found: its count may be misread and so taken for a part of
+ * the name. A long name still matches with it, a short one ("tx Chaos Orb") does not.
+ */
+function looseRows(line: ReaderLine): ReaderRow[] {
+  const text = line.text.replace(/[’`´]/g, "'").trim();
+  const found: Array<[count: string, read: string]> = [];
+  for (const pattern of EN_LOOSE) {
+    const match = pattern.exec(text);
+    if (match) found.push([match[1], match[2]]);
+  }
+  for (const pattern of RU_LOOSE) {
+    const match = pattern.exec(text);
+    if (match) found.push([match[2], match[1]]);
+  }
+  return found.map(([count, read]) => {
+    const quantity = looseCount(count);
+    return { line, quantity: quantity ?? 1, read, counted: true, ...(quantity === null && { countUnsure: true }) };
+  });
 }
 
 /** Lower case, letters and digits only, one space between words: what OCR keeps reliably. */
@@ -150,9 +186,21 @@ export function matchRows(lines: ReaderLine[], matcher: NameMatcher, fallback?: 
   return lines.flatMap((line) => {
     const row = parseLine(line);
     if (!row) return [];
-    const item = matcher.match(row.read);
-    if (item) return [{ ...row, item }];
-    const ninja = fallback?.match(row.read);
-    return ninja ? [{ ...row, item: ninja, ninjaOnly: true }] : [];
+    for (const reading of [row, ...looseRows(line)]) {
+      const item = matcher.match(reading.read);
+      if (item) return [{ ...reading, item }];
+      const ninja = fallback?.match(reading.read);
+      if (ninja) return [{ ...reading, item: ninja, ninjaOnly: true }];
+    }
+    return [];
+  });
+}
+
+/** Rows of the panel (they have a count) whose item was not recognized: shown without a price, not left out. */
+export function missedRows(lines: ReaderLine[], matched: PricedRow[]): ReaderRow[] {
+  const found = new Set(matched.map((row) => row.line));
+  return lines.flatMap((line) => {
+    const row = found.has(line) ? null : parseLine(line);
+    return row?.counted ? [row] : [];
   });
 }
