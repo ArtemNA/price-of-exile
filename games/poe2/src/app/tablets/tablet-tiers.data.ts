@@ -1,9 +1,12 @@
 export type Tier = 'S' | 'A' | 'B' | 'C' | 'D';
 export type TierRow = readonly [statId: string, affix: 'P' | 'S', text: string, tier: Tier, unsure?: '?'];
 
+/** The day the prices behind the S and A tiers were collected. */
+export const TABLET_TIERS_DATE = '2026-12-24';
+
 /**
  * How much a mod adds to the value of its tablet, in tiers; "?" where little is known.
- * Corrections go to tablet-tiers.own.ts.
+ * Which mods are S or A follows the listings of StashSage: scripts/tablet-tiers.mjs. Corrections go to tablet-tiers.own.ts.
  */
 export const TABLET_TIERS: Readonly<Record<string, readonly TierRow[]>> = {
   'Abyss Tablet': [
@@ -42,10 +45,10 @@ export const TABLET_TIERS: Readonly<Record<string, readonly TierRow[]>> = {
     ["stat_3371085671","S","Unique Monsters have 1 additional Rare Modifier","D"],
   ],
   'Breach Tablet': [
-    ["stat_2778285247","S","60% increased Quantity of Hiveblood found in Map","S"],
     ["stat_472809816","S","60% increased Quantity of Wombgifts found in Map","S"],
+    ["stat_588512487","S","Map has 1 additional random Modifier","S"],
     ["stat_3762913035","S","Unstable Breaches in Map spawn 2 additional Rare Monsters when Stabilised","S"],
-    ["stat_588512487","S","Map has 1 additional random Modifier","A"],
+    ["stat_2778285247","S","60% increased Quantity of Hiveblood found in Map","A"],
     ["stat_57434274","P","18% increased Experience gain in Map","C"],
     ["stat_1276056105","P","35% increased Gold found in Map","C"],
     ["stat_3550168289","P","Map is inhabited by 1 additional Rogue Exile","C"],
@@ -75,8 +78,8 @@ export const TABLET_TIERS: Readonly<Record<string, readonly TierRow[]>> = {
     ["stat_2889272422","S","Wombgifts have 30% chance to drop one Level higher in Map","D"],
   ],
   'Delirium Tablet': [
+    ["stat_900933517","S","Delirium Fog in Map spawns 26% increased Mirror Shards","A"],
     ["stat_3962960008","S","Delirium Encounters in Map are 30% more likely to spawn Unique Bosses","B"],
-    ["stat_900933517","S","Delirium Fog in Map spawns 26% increased Mirror Shards","B"],
     ["stat_588512487","S","Map has 1 additional random Modifier","B"],
     ["stat_3836551197","S","30% increased Stack size of Simulacrum Splinters found in Map","C"],
     ["stat_1769611692","S","Delirium Fog in Map applies 30% increased Deliriousness to Players","C"],
@@ -112,13 +115,13 @@ export const TABLET_TIERS: Readonly<Record<string, readonly TierRow[]>> = {
   'Expedition Tablet': [
     ["stat_3653794255","S","Expeditions have +40% Surpassing chance to contain an additional Verisium Remnant","S"],
     ["stat_588512487","S","Map has 1 additional random Modifier","S"],
-    ["stat_3371085671","S","Unique Monsters have 1 additional Rare Modifier","S"],
-    ["stat_3871299443","S","Verisium Remnants have +35% chance to add an additional Runic Modifier in Map","A","?"],
+    ["stat_3793155082","P","Map has 35% increased number of Rare Monsters","A"],
+    ["stat_3871299443","S","Verisium Remnants have +35% chance to add an additional Runic Modifier in Map","A"],
     ["stat_57434274","P","18% increased Experience gain in Map","B","?"],
     ["stat_2777224821","S","40% increased Quantity of Waystones found in Map","B","?"],
-    ["stat_3793155082","P","Map has 35% increased number of Rare Monsters","B","?"],
     ["stat_3550168289","P","Map is inhabited by 1 additional Rogue Exile","B","?"],
     ["stat_2065500219","P","Monsters have 15% increased Effectiveness","B","?"],
+    ["stat_3371085671","S","Unique Monsters have 1 additional Rare Modifier","B"],
     ["stat_2306002879","P","12% increased Rarity of Items found in Map","C","?"],
     ["stat_2905096233","S","25% increased Expedition Monster Rarity in Map","C","?"],
     ["stat_1083387327","S","25% increased Quantity of Expedition Logbooks dropped by Runic Monsters in Map","C","?"],
@@ -150,8 +153,8 @@ export const TABLET_TIERS: Readonly<Record<string, readonly TierRow[]>> = {
   ],
   'Irradiated Tablet': [
     ["stat_588512487","S","Map has 1 additional random Modifier","S"],
+    ["stat_2065500219","P","Monsters have 15% increased Effectiveness","A"],
     ["stat_3550168289","P","Map is inhabited by 1 additional Rogue Exile","B"],
-    ["stat_2065500219","P","Monsters have 15% increased Effectiveness","B"],
     ["stat_2306002879","P","12% increased Rarity of Items found in Map","C"],
     ["stat_3793155082","P","Map has 35% increased number of Rare Monsters","C"],
     ["stat_3371085671","S","Unique Monsters have 1 additional Rare Modifier","C"],
@@ -175,20 +178,20 @@ export const TABLET_TIERS: Readonly<Record<string, readonly TierRow[]>> = {
     ["stat_3873704640","P","Map has 40% increased Magic Monsters","D"],
   ],
   'Overseer Tablet': [
-    ["stat_775597083","S","Map contains 2 additional Azmeri Spirits","S","?"],
-    ["stat_3040603554","S","Map contains 2 additional Strongboxes","S","?"],
-    ["stat_588512487","S","Map has 1 additional random Modifier","S"],
-    ["stat_3550168289","P","Map is inhabited by 1 additional Rogue Exile","S"],
-    ["stat_1352729973","S","Map has 100% increased chance to contain Rogue Exiles","A","?"],
+    ["stat_775597083","S","Map contains 2 additional Azmeri Spirits","S"],
+    ["stat_3040603554","S","Map contains 2 additional Strongboxes","S"],
+    ["stat_358129101","P","Map contains 1 additional Azmeri Spirit","A"],
+    ["stat_588512487","S","Map has 1 additional random Modifier","A"],
     ["stat_3371085671","S","Unique Monsters have 1 additional Rare Modifier","A"],
     ["stat_1457896329","S","30% increased Quantity of Waystones dropped by Map Bosses","B","?"],
     ["stat_4255069232","S","60% increased Rarity of Items dropped by Map Bosses","B"],
-    ["stat_358129101","P","Map contains 1 additional Azmeri Spirit","B"],
+    ["stat_3550168289","P","Map is inhabited by 1 additional Rogue Exile","B"],
     ["stat_2065500219","P","Monsters have 15% increased Effectiveness","B"],
     ["stat_2306002879","P","12% increased Rarity of Items found in Map","C"],
     ["stat_57434274","P","18% increased Experience gain in Map","C"],
     ["stat_3119172063","S","20% increased Quantity of Items dropped by Map Bosses","C"],
     ["stat_2777224821","S","40% increased Quantity of Waystones found in Map","C"],
+    ["stat_1352729973","S","Map has 100% increased chance to contain Rogue Exiles","C"],
     ["stat_4142653832","P","Map has 20% increased Monster Rarity","C"],
     ["stat_3793155082","P","Map has 35% increased number of Rare Monsters","C"],
     ["stat_1276056105","P","35% increased Gold found in Map","D"],

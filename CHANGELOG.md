@@ -2,12 +2,17 @@
 
 Each release takes its "What's new" from the section of its tag.
 
-## Unreleased
+## v1.4.1
 
 - Path of Exile 2: what the trade site has added since the 23 December patch: the unique tablet Anoint in Blood, runemastered
   versions of 15 more uniques (Abyssus, Kaom's Roots, Seven-League Step and others), 14 bases, among them Enriched Bloodstone
   Amulet, 24 new mods and the effects of the Bat Idol.
-- Path of Exile 2: Settings → Tablet mods no longer shows a date of its data: the tiers are a fixed list, a rough hint.
+- Path of Exile 2: which tablet mods are tier S or A now follows the listings published by StashSage, another free price
+  checker, and is refreshed with them now and then. Ten mods change their tier. Up to A: Mirror Shards on Delirium, Rare
+  Monsters on Expedition, Effectiveness on Irradiated, 1 additional Azmeri Spirit on Overseer; to S: 1 additional random
+  Modifier on Breach. Down: Hiveblood on Breach and the random Modifier on Overseer to A, both Rogue Exile mods on Overseer to
+  B and C, the Rare Modifier of Unique Monsters on Expedition to B. Three more lose their "?".
+- Path of Exile 2: Settings → Tablet mods shows the day the prices behind the tiers were collected.
 
 ## v1.4.0
 

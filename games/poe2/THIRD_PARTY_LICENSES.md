@@ -60,3 +60,37 @@ Used parts (ported to our own code through Price of Exile):
   (requests with the browser's session) and `price-check/trade/TradeLinks.vue`; own implementation.
 - `src/app/price-check/unidentified*.ts`: port of `price-check/unidentified-resolver/UnidentifiedResolver.vue`.
 - `public/images/maven-witness.png`: APT image (from Path of Exile game art, which belongs to Grinding Gear Games).
+
+## StashSage
+
+- Source: https://github.com/rheinze08/StashSage
+- License: MIT, © 2026 Budodude (full text below)
+
+Used parts:
+
+- `src/app/tablets/tablet-tiers.data.ts`: which tablet mods are tier S or A is worked out by `scripts/tablet-tiers.mjs`
+  from the listings in the model files of StashSage's releases. The listings, prices and models themselves are not included.
+
+```
+MIT License
+
+Copyright (c) 2026 Budodude
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
