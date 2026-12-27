@@ -1,10 +1,8 @@
 export type Tier = 'S' | 'A' | 'B' | 'C' | 'D';
 export type TierRow = readonly [statId: string, affix: 'P' | 'S', text: string, tier: Tier, unsure?: '?'];
 
-export const TABLET_TIERS_DATE = '2026-12-23';
-
 /**
- * How much a mod adds to the value of its tablet, in tiers; "?" where little is known. Refreshed now and then.
+ * How much a mod adds to the value of its tablet, in tiers; "?" where little is known.
  * Corrections go to tablet-tiers.own.ts.
  */
 export const TABLET_TIERS: Readonly<Record<string, readonly TierRow[]>> = {

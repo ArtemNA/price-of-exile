@@ -1,9 +1,9 @@
 import { Component, computed, signal } from '@angular/core';
 import { COPIED_SHOWN_MS, STASH_SEARCH_MAX_LENGTH } from '../constants';
-import { interfaceLanguage, TrPipe } from '../core/i18n';
+import { TrPipe } from '../core/i18n';
 import { settings, updateSettings } from '../core/settings';
 import { withMapRollingEntry } from '../map-check/map-rolling-entry';
-import { TABLETS, TABLET_UPDATED, type TabletMod, TIERS } from '../tablets/tablet-mods';
+import { TABLETS, type TabletMod, TIERS } from '../tablets/tablet-mods';
 import { modsOfRegex, savedTabletRegex, tabletRegex, TABLETS_GROUP } from '../tablets/tablet-regex';
 
 /** Settings → Tablet mods: which mods make a tablet worth more, in tiers, and a stash search for the marked ones. */
@@ -11,10 +11,9 @@ import { modsOfRegex, savedTabletRegex, tabletRegex, TABLETS_GROUP } from '../ta
   selector: 'app-tablet-settings',
   imports: [TrPipe],
   template: `
-    <div class="flex items-start justify-between gap-6 text-[12px] text-muted">
-      <span class="flex max-w-lg flex-col gap-1"><span>{{ 'Which mods make a tablet worth more. A rough hint, not a price: each mod is judged alone and at its best roll.' | tr }}</span>
-        <span class="text-text" data-test="tablets-together">{{ 'Two "weak" mods together can be worth far more than each alone, e.g. monster Effectiveness with monster Rarity: search them with All mods.' | tr }}</span></span>
-      <span class="shrink-0" data-test="tablets-updated">{{ 'Data updated: {0}' | tr: updated() }}</span>
+    <div class="flex max-w-lg flex-col gap-1 text-[12px] text-muted">
+      <span>{{ 'Which mods make a tablet worth more. A rough hint, not a price: each mod is judged alone and at its best roll.' | tr }}</span>
+      <span class="text-text" data-test="tablets-together">{{ 'Two "weak" mods together can be worth far more than each alone, e.g. monster Effectiveness with monster Rarity: search them with All mods.' | tr }}</span>
     </div>
     <div class="grid grid-cols-8 gap-1" role="group" [attr.aria-label]="'Tablet' | tr">
       @for (tablet of tablets; track tablet.base; let i = $index) {
@@ -70,7 +69,6 @@ import { modsOfRegex, savedTabletRegex, tabletRegex, TABLETS_GROUP } from '../ta
 })
 export class TabletSettings {
   protected readonly tablets = TABLETS;
-  protected readonly updated = computed(() => TABLET_UPDATED.toLocaleDateString(interfaceLanguage() === 'en' ? 'en-GB' : interfaceLanguage(), { dateStyle: 'long' }));
   protected readonly index = signal(0);
   protected readonly showLowest = signal(false);
   protected readonly tablet = computed(() => TABLETS[this.index()]);
