@@ -2,6 +2,13 @@
 
 Each release takes its "What's new" from the section of its tag.
 
+## Unreleased
+
+- Path of Exile 2: what the trade site has added since the 23 December patch: the unique tablet Anoint in Blood, runemastered
+  versions of 15 more uniques (Abyssus, Kaom's Roots, Seven-League Step and others), 14 bases, among them Enriched Bloodstone
+  Amulet, 24 new mods and the effects of the Bat Idol.
+- Path of Exile 2: Settings → Tablet mods no longer shows a date of its data: the tiers are a fixed list, a rough hint.
+
 ## v1.4.0
 
 - Both games: Wiki, PoEDB, Craft of Exile and FilterBlade open right from the price check, by the buttons beside the item's name.

@@ -1,6 +1,6 @@
 import { ItemCategory, ItemRarity, type ParsedItem } from '@/parser';
 import { FilterTag, type StatFilter } from '../../lib/ee2/web/price-check/filters/interfaces';
-import { TABLET_TIERS, TABLET_TIERS_DATE, type Tier } from './tablet-tiers.data';
+import { TABLET_TIERS, type Tier } from './tablet-tiers.data';
 import { OWN_TIERS } from './tablet-tiers.own';
 
 /** How much one mod alone, at its best roll, adds to the value of a tablet: a rough hint, not a price. */
@@ -21,8 +21,6 @@ export const TIERS: ReadonlyArray<{ tier: Tier; label: string }> = [
   { tier: 'C', label: 'Slightly valuable' },
   { tier: 'D', label: 'Hardly any effect' },
 ];
-
-export const TABLET_UPDATED = new Date(`${TABLET_TIERS_DATE}T12:00:00`);
 
 export const TABLETS: ReadonlyArray<{ base: string; mods: readonly TabletMod[] }> = Object.entries(TABLET_TIERS).map(([base, rows]) => ({
   base,

@@ -6,7 +6,7 @@ import { setHttpFetch } from '../src/app/core/http';
 import { requestFilters } from '../src/app/price-check/filter-view';
 import { activePreset, createItemPresets } from '../src/app/price-check/price-check';
 import { CARD_PRESET_IDS } from '../src/app/price-check/search-card';
-import { isValuedTablet, picksTabletMod, tabletModOf, TABLETS, TABLET_UPDATED } from '../src/app/tablets/tablet-mods';
+import { isValuedTablet, picksTabletMod, tabletModOf, TABLETS } from '../src/app/tablets/tablet-mods';
 import { createTradeRequest } from '../src/lib/ee2/web/price-check/trade/pathofexile-trade';
 import { loadGameDataInLanguage } from './game-data';
 
@@ -64,7 +64,6 @@ describe('tablet mods', () => {
 
   it('has sound data: eight tablets, every stat known to the game data', () => {
     expect(TABLETS.map((t) => t.base.replace(' Tablet', ''))).toEqual(['Abyss', 'Breach', 'Delirium', 'Expedition', 'Irradiated', 'Overseer', 'Ritual', 'Temple']);
-    expect(TABLET_UPDATED.getTime()).toBeGreaterThan(Date.UTC(2026, 11, 1));
     const known = new Set<string>();
     for (const stat of STATS_ITERATOR('')) for (const ids of Object.values(stat.trade?.ids ?? {})) for (const id of ids as string[]) known.add(id.replace(/^\w+\./, ''));
     const mods = TABLETS.flatMap((t) => t.mods);
