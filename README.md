@@ -75,7 +75,8 @@ A magic weapon with its physical DPS, and a waystone, in the same card.
 Tablets show how much each mod adds to their value, in tiers from S to D; the price check picks the dear ones by itself.
 The whole list, tablet by tablet, is in Settings → Tablet mods. It is a rough hint: each mod is judged alone, and two weak
 ones together can be worth far more. Mark mods or a whole tier there and save them as a stash search (or copy it): it finds the
-tablets with at least one of them.
+tablets with at least one of them. Which mods are S or A follows the listings of
+[StashSage](https://github.com/rheinze08/StashSage), as of the date shown there.
 
 ![Price check of a tablet with the tiers of its mods](games/poe2/docs/readme/price-check-tablet.png) ![Tiers of the tablet mods in the settings](games/poe2/docs/readme/tablet-mods.png)
 
@@ -146,5 +147,6 @@ and `package.json` together.
 ## Credits
 
 Item parsers, trade queries and game data come from [Awakened PoE Trade](https://github.com/SnosMe/awakened-poe-trade)
-and [Exiled Exchange 2](https://github.com/Kvan7/Exiled-Exchange-2) (both MIT); see
+and [Exiled Exchange 2](https://github.com/Kvan7/Exiled-Exchange-2), the dearest tablet mods from the listings of
+[StashSage](https://github.com/rheinze08/StashSage) (all MIT); see
 [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md). Not affiliated with Grinding Gear Games.
