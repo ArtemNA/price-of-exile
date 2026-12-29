@@ -247,11 +247,17 @@ static HOTKEY_CB: OnceLock<HotkeyCb> = OnceLock::new();
 /// Modifiers the user's fingers are on, a bit per key of `vk::MODIFIER_SIDES`: from the hook, so what
 /// we press or release ourselves does not count.
 static FINGERS_ON: AtomicU32 = AtomicU32::new(0);
-/// Modifiers released by us for a moment (`with_released`), same bits.
+/// Modifiers released by us for a moment (`Typing`), same bits.
 static LENT: AtomicU32 = AtomicU32::new(0);
+/// Counts the key events the hook has seen, ours too: Windows drops a slow hook without a word.
+static HOOK_SEEN: AtomicU32 = AtomicU32::new(0);
 
 fn side_bit(key: u16) -> u32 {
     vk::MODIFIER_SIDES.iter().position(|side| *side == key).map_or(0, |at| 1 << at)
+}
+
+fn modifier_bits(keys: &[u16]) -> u32 {
+    keys.iter().fold(0, |bits, &key| bits | side_bit(key))
 }
 
 /// Keeps `on` (`FINGERS_ON`) up to date with a key event.
@@ -304,6 +310,7 @@ fn takes_key(held: &AtomicU32, vk: u32, up: bool, injected: bool, is_hotkey: imp
 unsafe extern "system" fn on_keyboard(code: i32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
     if code == HC_ACTION as i32 {
         let kb = unsafe { &*(lparam.0 as *const KBDLLHOOKSTRUCT) };
+        HOOK_SEEN.fetch_add(1, Ordering::SeqCst);
         track_modifier(&FINGERS_ON, kb.vkCode, kb.flags.contains(LLKHF_UP), kb.flags.contains(LLKHF_INJECTED));
     }
     if code == HC_ACTION as i32 && ESCAPE_PASS_ENABLED.load(Ordering::SeqCst) {
@@ -560,7 +567,7 @@ pub fn key_down(vk: u16) -> bool {
     unsafe { GetAsyncKeyState(vk as i32) < 0 }
 }
 
-/// A modifier key the user holds, also while it is released by us for a moment (`with_released`).
+/// A modifier key the user holds, also while it is released by us for a moment (`Typing`).
 pub fn modifier_held(side: u16) -> bool {
     key_down(side) || side_bit(side) & LENT.load(Ordering::SeqCst) & FINGERS_ON.load(Ordering::SeqCst) != 0
 }
@@ -580,32 +587,56 @@ pub fn opens_menu(side: u16) -> bool {
     [vk::LMENU, vk::RMENU, vk::LWIN, vk::RWIN].contains(&side)
 }
 
-/// Runs `send`, which releases `keys` and types something, then presses again those the user has not
-/// let go of meanwhile: a modifier under the finger never stays released by us.
-pub fn with_released<T>(keys: &[u16], send: impl FnOnce() -> T) -> T {
-    let lent: Vec<u16> = keys.iter().copied().filter(|&key| side_bit(key) != 0).collect();
-    if lent.is_empty() {
-        return send();
+/// Typing into the game, one at a time. A modifier under the user's finger never stays released by us:
+/// those lent for it are pressed again at the end, unless the user has let go of them meanwhile.
+pub struct Typing {
+    /// The modifier keys down as it started.
+    pub held: Vec<u16>,
+    lent: Vec<u16>,
+    seen: u32,
+    _one_at_a_time: std::sync::MutexGuard<'static, ()>,
+}
+
+impl Typing {
+    pub fn start() -> Self {
+        static TYPING: Mutex<()> = Mutex::new(());
+        let guard = TYPING.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+        Self {
+            held: vk::MODIFIER_SIDES.into_iter().filter(|&side| key_down(side)).collect(),
+            lent: Vec::new(),
+            seen: 0,
+            _one_at_a_time: guard,
+        }
     }
-    let bits = lent.iter().fold(0, |bits, &key| bits | side_bit(key));
-    LENT.fetch_or(bits, Ordering::SeqCst);
-    let result = send();
-    // The game must be done with what was typed before the modifiers are back.
-    std::thread::sleep(COPY_RELEASE_DELAY);
-    let back = FINGERS_ON.load(Ordering::SeqCst) & bits;
-    let keys = give_back_keys(&lent, back);
-    if !keys.is_empty() {
-        send_keys(&keys);
+
+    /// Call before releasing the modifiers `keys`.
+    pub fn lend(&mut self, keys: &[u16]) {
+        self.lent = keys.to_vec();
+        self.seen = HOOK_SEEN.load(Ordering::SeqCst);
+        LENT.store(modifier_bits(keys), Ordering::SeqCst);
     }
-    LENT.fetch_and(!bits, Ordering::SeqCst);
-    // Let go right while we pressed it: that release came before our press.
-    let gone = back & !FINGERS_ON.load(Ordering::SeqCst);
-    let release: Vec<KeyAction> =
-        lent.iter().filter(|&&key| side_bit(key) & gone != 0).map(|&key| KeyAction::Up(key)).collect();
-    if !release.is_empty() {
+}
+
+impl Drop for Typing {
+    fn drop(&mut self) {
+        if self.lent.is_empty() {
+            return;
+        }
+        // The game must be done with what was typed before the modifiers are back.
+        std::thread::sleep(COPY_RELEASE_DELAY);
+        if HOOK_SEEN.load(Ordering::SeqCst) == self.seen {
+            // The hook saw nothing of what we typed: it is gone, and so is what it knew of the fingers.
+            FINGERS_ON.store(0, Ordering::SeqCst);
+        }
+        let back = FINGERS_ON.load(Ordering::SeqCst) & modifier_bits(&self.lent);
+        send_keys(&give_back_keys(&self.lent, back));
+        LENT.store(0, Ordering::SeqCst);
+        // Let go right while we pressed it: that release came before our press.
+        let gone = back & !FINGERS_ON.load(Ordering::SeqCst);
+        let release: Vec<KeyAction> =
+            self.lent.iter().filter(|&&key| side_bit(key) & gone != 0).map(|&key| KeyAction::Up(key)).collect();
         send_keys(&release);
     }
-    result
 }
 
 /// Page Up/Down, End, Home, the arrows, Insert, Delete, numpad /, the Windows keys, right Ctrl and Alt.
@@ -613,6 +644,9 @@ const EXTENDED_KEYS: [u16; 15] =
     [0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27, 0x28, 0x2D, 0x2E, 0x6F, 0x5B, 0x5C, 0xA3, 0xA5];
 
 pub fn send_keys(actions: &[KeyAction]) {
+    if actions.is_empty() {
+        return;
+    }
     // SendInput types into the user's active window, whatever desktop we are on.
     if is_test_instance() {
         log::info!("[test] {} key events not sent", actions.len());
