@@ -72,9 +72,10 @@ pub fn type_in_chat(game: RawHwnd, command: &ChatCommand, main: Option<u16>) -> 
         return Err("the game is not the foreground window".into());
     }
     let (text, keys) = chat_keys(&command.text, command.send);
-    let released: Vec<u16> = main.into_iter().chain(typing.held.iter().copied()).collect();
     clipboard::paste_text(&text, || {
-        typing.lend(&typing.held.clone());
+        let held = typing.held();
+        typing.lend(&held);
+        let released: Vec<u16> = main.into_iter().chain(held).collect();
         platform::send_keys(&[release_keys(&released), keys].concat());
     })
 }

@@ -164,7 +164,7 @@ const MODIFIERS: [(Modifiers, u16, [u16; 2]); 4] = [
 /// tap (`vk::MASK`).
 pub fn release_keys(keys: &[u16]) -> Vec<KeyAction> {
     let mask = keys.iter().any(|&key| vk::MODIFIER_SIDES.contains(&key));
-    mask.then_some([KeyAction::Down(vk::MASK), KeyAction::Up(vk::MASK)])
+    mask.then_some(platform::MASK_TAP)
         .into_iter()
         .flatten()
         .chain(keys.iter().map(|&key| KeyAction::Up(key)))
@@ -214,12 +214,11 @@ fn copy_sequence(main: Option<u16>, copy_keys: &[u16], held: &[u16]) -> CopySequ
 
 /// Presses the copy keys, releasing them after `COPY_RELEASE_DELAY` (EE2: "Game was dropping the
 /// release inputs").
-fn press_copy_keys(app: &AppHandle, shortcut: &Shortcut) {
+fn press_copy_keys(app: &AppHandle, shortcut: &Shortcut, mut typing: platform::Typing) {
     let state = app.state::<AppState>();
     let game = state.game();
-    let mut typing = platform::Typing::start();
     let CopySequence { mut press, release, lent } =
-        copy_sequence(code_vk(shortcut.key), &state.copy_keys(game), &typing.held);
+        copy_sequence(code_vk(shortcut.key), &state.copy_keys(game), &typing.held());
     typing.lend(&lent);
     if game == Game::Poe1 {
         press.extend(release);
@@ -366,12 +365,19 @@ pub fn watch_keys(app: &AppHandle) {
         if platform::current_foreground().hwnd != game {
             return Press::Ignore;
         }
-        if opens_a_window(binding) {
+        // With a modifier lent for typing (`platform::Typing`) Windows would not see the hotkey.
+        if opens_a_window(binding) && held_modifiers(platform::key_down) == shortcut.mods {
             return Press::TakeRepeats;
         }
         // Inside the keyboard hook: hand the work over and return.
         let (app, shortcut) = (app.clone(), *shortcut);
-        std::thread::spawn(move || on_hotkey(&app, &shortcut));
+        std::thread::spawn(move || {
+            // The game is not to see the modifiers go down and up alone.
+            if !shortcut.mods.is_empty() {
+                platform::send_keys(&platform::MASK_TAP);
+            }
+            on_hotkey(&app, &shortcut);
+        });
         Press::Take
     });
 }
@@ -622,7 +628,14 @@ fn check_item(app: &AppHandle, shortcut: &Shortcut, action: HotkeyAction) {
             .take_test_item_text()
             .ok_or_else(|| "[test] no item text given".to_string())
     } else {
-        clipboard::read_item_text(state.game().item_first_lines(), || press_copy_keys(app, shortcut))
+        // First: it may wait for another hotkey's typing, which puts the clipboard back at its end, and
+        // the user may leave the game meanwhile.
+        let typing = platform::Typing::start();
+        if platform::current_foreground().hwnd == game {
+            clipboard::read_item_text(state.game().item_first_lines(), || press_copy_keys(app, shortcut, typing))
+        } else {
+            Err("The game is no longer in front".into())
+        }
     };
     let elapsed_ms = started.elapsed().as_millis();
     state.end_check();

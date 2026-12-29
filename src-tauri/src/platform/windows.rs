@@ -583,12 +583,15 @@ pub fn modifier_held(side: u16) -> bool {
     key_down(side) || side_bit(side) & LENT.load(Ordering::SeqCst) & FINGERS_ON.load(Ordering::SeqCst) != 0
 }
 
+/// See `vk::MASK`.
+pub const MASK_TAP: [KeyAction; 2] = [KeyAction::Down(vk::MASK), KeyAction::Up(vk::MASK)];
+
 /// Presses that give back the modifiers of `lent` the user still holds.
 fn give_back_keys(lent: &[u16], fingers_on: u32) -> Vec<KeyAction> {
     let mut keys: Vec<KeyAction> =
         lent.iter().filter(|&&key| side_bit(key) & fingers_on != 0).map(|&key| KeyAction::Down(key)).collect();
     if !keys.is_empty() {
-        keys.extend([KeyAction::Down(vk::MASK), KeyAction::Up(vk::MASK)]);
+        keys.extend(MASK_TAP);
     }
     keys
 }
@@ -596,8 +599,6 @@ fn give_back_keys(lent: &[u16], fingers_on: u32) -> Vec<KeyAction> {
 /// Typing into the game, one at a time. A modifier under the user's finger never stays released by us:
 /// those lent for it are pressed again at the end, unless the user has let go of them meanwhile.
 pub struct Typing {
-    /// The modifier keys down as it started.
-    pub held: Vec<u16>,
     lent: Vec<u16>,
     seen: u32,
     _one_at_a_time: std::sync::MutexGuard<'static, ()>,
@@ -608,11 +609,15 @@ impl Typing {
         static TYPING: Mutex<()> = Mutex::new(());
         let guard = TYPING.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
         Self {
-            held: vk::MODIFIER_SIDES.into_iter().filter(|&side| key_down(side)).collect(),
             lent: Vec::new(),
             seen: 0,
             _one_at_a_time: guard,
         }
+    }
+
+    /// The modifier keys down now.
+    pub fn held(&self) -> Vec<u16> {
+        vk::MODIFIER_SIDES.into_iter().filter(|&side| key_down(side)).collect()
     }
 
     /// Call right before sending the release of the modifiers `keys`: the end expects the hook to see it.

@@ -25,10 +25,10 @@ pub fn search(game: RawHwnd, text: &str, main: Option<u16>) -> Result<(), String
     if platform::current_foreground().hwnd != game {
         return Err("the game is not the foreground window".into());
     }
-    let released: Vec<u16> = main.into_iter().chain(typing.held.iter().copied()).collect();
     clipboard::paste_text(text, || {
-        typing.lend(&typing.held.clone());
-        let released = release_keys(&released);
+        let held = typing.held();
+        typing.lend(&held);
+        let released = release_keys(&main.into_iter().chain(held).collect::<Vec<_>>());
         let keys = [
             released,
             tap(vk::F, true),
