@@ -20,13 +20,14 @@ fn tap(key: u16, ctrl: bool) -> Vec<KeyAction> {
 pub fn search(game: RawHwnd, text: &str, main: Option<u16>) -> Result<(), String> {
     // The popup may just have handed the keyboard back: let the game take it first.
     std::thread::sleep(STASH_SEARCH_FOCUS_DELAY);
+    // It may wait for another hotkey's typing, and the user may leave the game meanwhile.
+    let mut typing = platform::Typing::start();
     if platform::current_foreground().hwnd != game {
         return Err("the game is not the foreground window".into());
     }
-    let mut typing = platform::Typing::start();
     let released: Vec<u16> = main.into_iter().chain(typing.held.iter().copied()).collect();
-    typing.lend(&typing.held.clone());
     clipboard::paste_text(text, || {
+        typing.lend(&typing.held.clone());
         let released = release_keys(&released);
         let keys = [
             released,

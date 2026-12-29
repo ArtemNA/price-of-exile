@@ -14,7 +14,7 @@ use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut,
 use crate::chat::{self, ChatCommand};
 use crate::constants::{COPY_RELEASE_DELAY, MAIN_WINDOW, POPUP_WINDOW};
 use crate::game::Game;
-use crate::platform::{self, KeyAction, Point, Rect, vk};
+use crate::platform::{self, KeyAction, Point, Press, Rect, vk};
 use crate::state::AppState;
 use crate::poe2::{reader, runes};
 use crate::{browser, clipboard, log_to_ui, popup, stash, tray};
@@ -160,9 +160,10 @@ const MODIFIERS: [(Modifiers, u16, [u16; 2]); 4] = [
 ];
 
 /// Releases `keys` before we press our own, otherwise the game sees e.g. Ctrl+D+C (APT
-/// `Shortcuts.register`); lend the modifiers among them (`platform::Typing`). Alt and Win not as a lone tap, which would open a menu.
+/// `Shortcuts.register`); lend the modifiers among them (`platform::Typing`). Those are never a lone
+/// tap (`vk::MASK`).
 pub fn release_keys(keys: &[u16]) -> Vec<KeyAction> {
-    let mask = keys.iter().any(|&key| platform::opens_menu(key));
+    let mask = keys.iter().any(|&key| vk::MODIFIER_SIDES.contains(&key));
     mask.then_some([KeyAction::Down(vk::MASK), KeyAction::Up(vk::MASK)])
         .into_iter()
         .flatten()
@@ -329,8 +330,8 @@ fn held_modifiers(down: impl Fn(u16) -> bool) -> Modifiers {
 }
 
 /// The hotkey among `hotkeys` that pressing `key` with `mods` held is: exactly these, as for RegisterHotKey.
-fn pressed_hotkey(hotkeys: &[Shortcut], key: u16, mods: Modifiers) -> Option<Shortcut> {
-    hotkeys.iter().find(|s| code_vk(s.key) == Some(key) && s.mods == mods).copied()
+fn pressed_hotkey(hotkeys: &[(Shortcut, Binding)], key: u16, mods: Modifiers) -> Option<&(Shortcut, Binding)> {
+    hotkeys.iter().find(|(s, _)| code_vk(s.key) == Some(key) && s.mods == mods)
 }
 
 /// Actions that bring a window to the front, ours or the user's browser. Windows allows that for a
@@ -348,29 +349,30 @@ pub fn watch_keys(app: &AppHandle) {
     platform::watch_hotkeys(move |key| {
         let state = app.state::<AppState>();
         let Some(game) = state.game_hwnd() else {
-            return false;
+            return Press::Ignore;
         };
         // One another app holds stays that app's.
-        let hotkeys: Vec<Shortcut> = state
+        let hotkeys: Vec<(Shortcut, Binding)> = state
             .hotkeys()
             .into_iter()
-            .filter(|(_, binding)| !opens_a_window(binding))
-            .map(|(s, _)| s)
-            .filter(|s| code_vk(s.key) == Some(key) && !state.hotkey_failed(s))
+            .filter(|(s, _)| code_vk(s.key) == Some(key) && !state.hotkey_failed(s))
             .collect();
         if hotkeys.is_empty() {
-            return false;
+            return Press::Ignore;
         }
-        let Some(shortcut) = pressed_hotkey(&hotkeys, key, held_modifiers(platform::modifier_held)) else {
-            return false;
+        let Some((shortcut, binding)) = pressed_hotkey(&hotkeys, key, held_modifiers(platform::modifier_held)) else {
+            return Press::Ignore;
         };
         if platform::current_foreground().hwnd != game {
-            return false;
+            return Press::Ignore;
+        }
+        if opens_a_window(binding) {
+            return Press::TakeRepeats;
         }
         // Inside the keyboard hook: hand the work over and return.
-        let app = app.clone();
+        let (app, shortcut) = (app.clone(), *shortcut);
         std::thread::spawn(move || on_hotkey(&app, &shortcut));
-        true
+        Press::Take
     });
 }
 
@@ -914,12 +916,14 @@ mod tests {
     fn a_hotkey_needs_exactly_its_modifiers() {
         let ctrl_d = Shortcut::new(Some(Modifiers::CONTROL), Code::KeyD);
         let f5 = Shortcut::new(None, Code::F5);
-        let hotkeys = [ctrl_d, f5];
-        assert_eq!(pressed_hotkey(&hotkeys, 0x44, Modifiers::CONTROL), Some(ctrl_d));
-        assert_eq!(pressed_hotkey(&hotkeys, 0x74, Modifiers::empty()), Some(f5));
+        let bind = |shortcut| (shortcut, Binding::Item(HotkeyAction::PriceCheck));
+        let hotkeys = [bind(ctrl_d), bind(f5)];
+        let pressed = |key, mods| pressed_hotkey(&hotkeys, key, mods).map(|(shortcut, _)| *shortcut);
+        assert_eq!(pressed(0x44, Modifiers::CONTROL), Some(ctrl_d));
+        assert_eq!(pressed(0x74, Modifiers::empty()), Some(f5));
         // Walking right, and another combination.
-        assert_eq!(pressed_hotkey(&hotkeys, 0x44, Modifiers::empty()), None);
-        assert_eq!(pressed_hotkey(&hotkeys, 0x44, Modifiers::CONTROL | Modifiers::SHIFT), None);
+        assert_eq!(pressed(0x44, Modifiers::empty()), None);
+        assert_eq!(pressed(0x44, Modifiers::CONTROL | Modifiers::SHIFT), None);
         let held = held_modifiers(|key| key == vk::RCONTROL || key == vk::RWIN);
         assert_eq!(held, Modifiers::CONTROL | Modifiers::SUPER);
     }

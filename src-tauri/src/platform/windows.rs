@@ -242,7 +242,19 @@ pub fn set_escape_pass_enabled(enabled: bool) {
     ESCAPE_PASS_ENABLED.store(enabled, Ordering::SeqCst);
 }
 
-type HotkeyCb = Box<dyn Fn(u16) -> bool + Send + Sync>;
+/// What the hook does with a key press.
+#[derive(Clone, Copy, PartialEq)]
+pub enum Press {
+    /// Not a hotkey.
+    Ignore,
+    /// A hotkey: the game gets neither the press nor its repeats.
+    Take,
+    /// A hotkey RegisterHotKey is to deliver: only the repeats are taken. We release the key ourselves
+    /// when typing, so a repeat would count as another press.
+    TakeRepeats,
+}
+
+type HotkeyCb = Box<dyn Fn(u16) -> Press + Send + Sync>;
 static HOTKEY_CB: OnceLock<HotkeyCb> = OnceLock::new();
 /// Modifiers the user's fingers are on, a bit per key of `vk::MODIFIER_SIDES`: from the hook, so what
 /// we press or release ourselves does not count.
@@ -273,20 +285,19 @@ fn track_modifier(on: &AtomicU32, key: u32, up: bool, injected: bool) {
     }
 }
 
-/// The key whose press was taken as a hotkey and is still down (0: none).
+/// The key whose press was a hotkey and is still down (0: none).
 static HOTKEY_HELD: AtomicU32 = AtomicU32::new(0);
 
-/// Key presses before anyone else sees them: `cb` gets the virtual key and returns true to take the
-/// press, repeats included, from the game. RegisterHotKey alone does not hide the key: it still
+/// Key presses before anyone else sees them: `cb` gets the virtual key and says what to do with it. RegisterHotKey alone does not hide the key: it still
 /// counts as down in GetAsyncKeyState and raw input, so a game reading those moves on Ctrl+D.
 /// Uses the hook `watch_escape` installs. `cb` must return quickly.
-pub fn watch_hotkeys(cb: impl Fn(u16) -> bool + Send + Sync + 'static) {
+pub fn watch_hotkeys(cb: impl Fn(u16) -> Press + Send + Sync + 'static) {
     let _ = HOTKEY_CB.set(Box::new(cb));
 }
 
 /// Whether to take a key event from the game. Injected keys (ours, key remappers') are left to
 /// RegisterHotKey. The release always goes on: the key may have been down before the hotkey.
-fn takes_key(held: &AtomicU32, vk: u32, up: bool, injected: bool, is_hotkey: impl FnOnce() -> bool) -> bool {
+fn takes_key(held: &AtomicU32, vk: u32, up: bool, injected: bool, press: impl FnOnce() -> Press) -> bool {
     if injected {
         return false;
     }
@@ -300,11 +311,11 @@ fn takes_key(held: &AtomicU32, vk: u32, up: bool, injected: bool, is_hotkey: imp
     if repeat {
         return true;
     }
-    let taken = is_hotkey();
-    if taken {
+    let press = press();
+    if press != Press::Ignore {
         held.store(vk, Ordering::SeqCst);
     }
-    taken
+    press == Press::Take
 }
 
 unsafe extern "system" fn on_keyboard(code: i32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
@@ -542,8 +553,8 @@ pub mod vk {
     pub const RMENU: u16 = 0xA5;
     /// Every modifier key there is: the hook and a release name the side.
     pub const MODIFIER_SIDES: [u16; 8] = [LCONTROL, RCONTROL, LMENU, RMENU, LSHIFT, RSHIFT, LWIN, RWIN];
-    /// No key: between a press and a release of Alt or Win it keeps them from being a lone tap,
-    /// which opens the window menu or the Start menu (AutoHotkey `A_MenuMaskKey`).
+    /// No key: between a press and a release of modifiers it keeps them from being a lone tap, which
+    /// opens a menu (Alt, Win) or switches the keyboard layout (Ctrl+Shift). AutoHotkey `A_MenuMaskKey`.
     pub const MASK: u16 = 0xE8;
     pub const RETURN: u16 = 0x0D;
     pub const ESCAPE: u16 = 0x1B;
@@ -574,17 +585,12 @@ pub fn modifier_held(side: u16) -> bool {
 
 /// Presses that give back the modifiers of `lent` the user still holds.
 fn give_back_keys(lent: &[u16], fingers_on: u32) -> Vec<KeyAction> {
-    let held: Vec<u16> = lent.iter().copied().filter(|&key| side_bit(key) & fingers_on != 0).collect();
-    let mut keys: Vec<KeyAction> = held.iter().map(|&key| KeyAction::Down(key)).collect();
-    if held.iter().any(|&key| opens_menu(key)) {
+    let mut keys: Vec<KeyAction> =
+        lent.iter().filter(|&&key| side_bit(key) & fingers_on != 0).map(|&key| KeyAction::Down(key)).collect();
+    if !keys.is_empty() {
         keys.extend([KeyAction::Down(vk::MASK), KeyAction::Up(vk::MASK)]);
     }
     keys
-}
-
-/// Whether a lone tap of the modifier opens a menu.
-pub fn opens_menu(side: u16) -> bool {
-    [vk::LMENU, vk::RMENU, vk::LWIN, vk::RWIN].contains(&side)
 }
 
 /// Typing into the game, one at a time. A modifier under the user's finger never stays released by us:
@@ -609,7 +615,7 @@ impl Typing {
         }
     }
 
-    /// Call before releasing the modifiers `keys`.
+    /// Call right before sending the release of the modifiers `keys`: the end expects the hook to see it.
     pub fn lend(&mut self, keys: &[u16]) {
         self.lent = keys.to_vec();
         self.seen = HOOK_SEEN.load(Ordering::SeqCst);
@@ -859,12 +865,21 @@ mod tests {
     #[test]
     fn a_hotkey_press_is_taken_with_its_repeats_until_the_release() {
         let held = AtomicU32::new(0);
-        assert!(takes_key(&held, D, false, false, || true));
+        assert!(takes_key(&held, D, false, false, || Press::Take));
         // The repeats are taken whatever the modifiers are by then, and are no new press.
         assert!(takes_key(&held, D, false, false, || panic!("a repeat")));
-        assert!(!takes_key(&held, D, true, false, || true));
+        assert!(!takes_key(&held, D, true, false, || Press::Take));
         // Released: a plain D walks again.
-        assert!(!takes_key(&held, D, false, false, || false));
+        assert!(!takes_key(&held, D, false, false, || Press::Ignore));
+    }
+
+    #[test]
+    fn a_hotkey_left_to_windows_comes_once() {
+        let held = AtomicU32::new(0);
+        assert!(!takes_key(&held, D, false, false, || Press::TakeRepeats));
+        assert!(takes_key(&held, D, false, false, || panic!("a repeat")));
+        assert!(!takes_key(&held, D, true, false, || Press::Ignore));
+        assert!(!takes_key(&held, D, false, false, || Press::TakeRepeats));
     }
 
     #[test]
@@ -883,7 +898,7 @@ mod tests {
     fn only_what_the_user_still_holds_is_given_back() {
         use KeyAction::{Down, Up};
         let lent = [vk::RCONTROL, vk::LMENU];
-        assert_eq!(give_back_keys(&lent, side_bit(vk::RCONTROL)), vec![Down(vk::RCONTROL)]);
+        assert_eq!(give_back_keys(&lent, side_bit(vk::RCONTROL)), vec![Down(vk::RCONTROL), Down(vk::MASK), Up(vk::MASK)]);
         assert_eq!(
             give_back_keys(&lent, side_bit(vk::LMENU)),
             vec![Down(vk::LMENU), Down(vk::MASK), Up(vk::MASK)]
@@ -895,10 +910,10 @@ mod tests {
     #[test]
     fn injected_keys_are_never_taken() {
         let held = AtomicU32::new(0);
-        assert!(!takes_key(&held, D, false, true, || true));
-        assert!(takes_key(&held, D, false, false, || true));
+        assert!(!takes_key(&held, D, false, true, || Press::Take));
+        assert!(takes_key(&held, D, false, false, || Press::Take));
         // The release we send ourselves does not end the user's press.
-        assert!(!takes_key(&held, D, true, true, || true));
-        assert!(takes_key(&held, D, false, false, || false));
+        assert!(!takes_key(&held, D, true, true, || Press::Take));
+        assert!(takes_key(&held, D, false, false, || Press::Ignore));
     }
 }
