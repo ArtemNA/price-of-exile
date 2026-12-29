@@ -14,7 +14,7 @@ use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut,
 use crate::chat::{self, ChatCommand};
 use crate::constants::{COPY_RELEASE_DELAY, MAIN_WINDOW, POPUP_WINDOW};
 use crate::game::Game;
-use crate::platform::{self, KeyAction, Point, Rect, vk};
+use crate::platform::{self, KeyAction, Point, Press, Rect, vk};
 use crate::state::AppState;
 use crate::poe2::{reader, runes};
 use crate::{browser, clipboard, log_to_ui, popup, stash, tray};
@@ -100,7 +100,8 @@ pub enum CheckTarget {
     StashSearch,
 }
 
-/// Virtual key of the hotkey's main key, when it is one we can name (letters, digits, F-keys, numpad).
+/// Virtual key of the hotkey's main key, as RegisterHotKey gets it (global-hotkey `key_to_vk`): every
+/// key the settings can record (`KEY_CODE` in `hotkey.ts`).
 fn code_vk(code: Code) -> Option<u16> {
     let name = code.to_string();
     let suffix = |prefix: &str| name.strip_prefix(prefix).map(str::to_owned);
@@ -116,58 +117,117 @@ fn code_vk(code: Code) -> Option<u16> {
     if let Some(n) = suffix("F").and_then(|s| s.parse::<u16>().ok()) {
         return (1..=24).contains(&n).then_some(0x6F + n);
     }
-    None
+    Some(match code {
+        Code::Tab => 0x09,
+        Code::Pause => 0x13,
+        Code::Space => 0x20,
+        Code::PageUp => 0x21,
+        Code::PageDown => 0x22,
+        Code::End => 0x23,
+        Code::Home => 0x24,
+        Code::ArrowLeft => 0x25,
+        Code::ArrowUp => 0x26,
+        Code::ArrowRight => 0x27,
+        Code::ArrowDown => 0x28,
+        Code::Insert => 0x2D,
+        Code::Delete => 0x2E,
+        Code::NumpadMultiply => 0x6A,
+        Code::NumpadAdd => 0x6B,
+        Code::NumpadSubtract => 0x6D,
+        Code::NumpadDecimal => 0x6E,
+        Code::NumpadDivide => 0x6F,
+        Code::Semicolon => 0xBA,
+        Code::Equal => 0xBB,
+        Code::Comma => 0xBC,
+        Code::Minus => 0xBD,
+        Code::Period => 0xBE,
+        Code::Slash => 0xBF,
+        Code::Backquote => 0xC0,
+        Code::BracketLeft => 0xDB,
+        Code::Backslash => 0xDC,
+        Code::BracketRight => 0xDD,
+        Code::Quote => 0xDE,
+        _ => return None,
+    })
 }
 
-/// Keys of the hotkey that the user may still hold: released before we press our own,
-/// otherwise the game sees e.g. Ctrl+D+C (APT `Shortcuts.register`).
-fn held_keys(shortcut: &Shortcut) -> Vec<u16> {
-    let modifiers = [
-        (Modifiers::CONTROL, vk::CONTROL),
-        (Modifiers::ALT, vk::MENU),
-        (Modifiers::SHIFT, vk::SHIFT),
-        (Modifiers::SUPER, vk::LWIN),
-    ];
-    code_vk(shortcut.key)
+/// A modifier, its virtual key without a side and the keys that are it.
+const MODIFIERS: [(Modifiers, u16, [u16; 2]); 4] = [
+    (Modifiers::CONTROL, vk::CONTROL, [vk::LCONTROL, vk::RCONTROL]),
+    (Modifiers::ALT, vk::MENU, [vk::LMENU, vk::RMENU]),
+    (Modifiers::SHIFT, vk::SHIFT, [vk::LSHIFT, vk::RSHIFT]),
+    (Modifiers::SUPER, vk::LWIN, [vk::LWIN, vk::RWIN]),
+];
+
+/// Releases `keys` before we press our own, otherwise the game sees e.g. Ctrl+D+C (APT
+/// `Shortcuts.register`); lend the modifiers among them (`platform::Typing`). Those are never a lone
+/// tap (`vk::MASK`).
+pub fn release_keys(keys: &[u16]) -> Vec<KeyAction> {
+    let mask = keys.iter().any(|&key| vk::MODIFIER_SIDES.contains(&key));
+    mask.then_some(platform::MASK_TAP)
         .into_iter()
-        .chain(
-            modifiers
-                .into_iter()
-                .filter(|(modifier, _)| shortcut.mods.contains(*modifier))
-                .map(|(_, key)| key),
-        )
+        .flatten()
+        .chain(keys.iter().map(|&key| KeyAction::Up(key)))
         .collect()
 }
 
-/// Release the hotkey, then press `copy_keys` and C: Ctrl+C, or Ctrl+Alt+C in Path of Exile 2
-/// (APT and EE2 `pressKeysToCopyItemText`). Returns the presses and the release of `copy_keys`
-/// apart, for `COPY_RELEASE_DELAY` between them.
-/// A copy key the user holds for the hotkey stays down (APT `keepModKeys`): released by us, it would
-/// count as up while the finger is still on it, and the next D would reach the game without its Ctrl.
-/// `down`: whether a key is down right now; the user may have let go of it already.
+/// What copying an item sends: `press`, then after `COPY_RELEASE_DELAY` `release`; `lent` are the
+/// modifiers `press` releases that the user holds.
+#[derive(Debug, PartialEq)]
+struct CopySequence {
+    press: Vec<KeyAction>,
+    release: Vec<KeyAction>,
+    lent: Vec<u16>,
+}
+
+/// Release the hotkey (its `main` key and the modifiers `held`), then press `copy_keys` and C: Ctrl+C,
+/// or Ctrl+Alt+C in Path of Exile 2 (APT and EE2 `pressKeysToCopyItemText`).
+/// A copy key the user holds stays down (APT `keepModKeys`): released by us, it would count as up while
+/// the finger is still on it, and the next D would reach the game without its Ctrl.
 /// The other copy keys go down and up around C, so a pressed Alt is never a lone Alt tap that
 /// would open the window menu, and is never left held.
-fn copy_sequence(
-    shortcut: &Shortcut,
-    copy_keys: &[u16],
-    down: impl Fn(u16) -> bool,
-) -> (Vec<KeyAction>, Vec<KeyAction>) {
-    let (kept, released): (Vec<u16>, Vec<u16>) = held_keys(shortcut)
-        .into_iter()
-        .partition(|&key| copy_keys.contains(&key) && down(key));
+fn copy_sequence(main: Option<u16>, copy_keys: &[u16], held: &[u16]) -> CopySequence {
+    // The copy key a side is, if it is one.
+    let copy_key = |side: u16| {
+        MODIFIERS
+            .into_iter()
+            .find(|(.., sides)| sides.contains(&side))
+            .map(|(_, key, _)| key)
+            .filter(|key| copy_keys.contains(key))
+    };
+    // Releasing an AltGr may release the left Ctrl Windows pressed with it, so that one is not kept.
+    let lends_altgr = held.contains(&vk::RMENU) && copy_key(vk::RMENU).is_none();
+    let (kept, lent): (Vec<u16>, Vec<u16>) = held
+        .iter()
+        .partition(|&&side| copy_key(side).is_some() && !(lends_altgr && side == vk::LCONTROL));
+    let kept: Vec<u16> = kept.into_iter().filter_map(copy_key).collect();
     let pressed: Vec<u16> = copy_keys.iter().copied().filter(|key| !kept.contains(key)).collect();
-    let press = released
+    let released: Vec<u16> = main.into_iter().chain(lent.iter().copied()).collect();
+    let press = release_keys(&released)
         .into_iter()
-        .map(KeyAction::Up)
         .chain(pressed.iter().map(|&key| KeyAction::Down(key)))
         .chain([KeyAction::Down(vk::C), KeyAction::Up(vk::C)])
         .collect();
-    let release = pressed
-        .iter()
-        .rev()
-        .map(|&key| KeyAction::Up(key))
-        .collect();
-    (press, release)
+    let release = pressed.iter().rev().map(|&key| KeyAction::Up(key)).collect();
+    CopySequence { press, release, lent }
+}
+
+/// Presses the copy keys, releasing them after `COPY_RELEASE_DELAY` (EE2: "Game was dropping the
+/// release inputs").
+fn press_copy_keys(app: &AppHandle, shortcut: &Shortcut, mut typing: platform::Typing) {
+    let state = app.state::<AppState>();
+    let game = state.game();
+    let CopySequence { mut press, release, lent } =
+        copy_sequence(code_vk(shortcut.key), &state.copy_keys(game), &typing.held());
+    typing.lend(&lent);
+    if game == Game::Poe1 {
+        press.extend(release);
+        platform::send_keys(&press);
+        return;
+    }
+    platform::send_keys(&press);
+    std::thread::sleep(COPY_RELEASE_DELAY);
+    platform::send_keys(&release);
 }
 
 /// The copy keys as a hotkey, when they are modifiers only: such a hotkey would catch the copy
@@ -183,22 +243,6 @@ pub fn copy_shortcut(copy_keys: &[u16]) -> Option<Shortcut> {
         };
     }
     Some(Shortcut::new(Some(mods), Code::KeyC))
-}
-
-/// Presses the copy keys, releasing them after `COPY_RELEASE_DELAY` (EE2: "Game was dropping the
-/// release inputs").
-fn press_copy_keys(app: &AppHandle, shortcut: &Shortcut) {
-    let state = app.state::<AppState>();
-    let game = state.game();
-    let (mut press, release) = copy_sequence(shortcut, &state.copy_keys(game), platform::key_down);
-    if game == Game::Poe1 {
-        press.extend(release);
-        platform::send_keys(&press);
-        return;
-    }
-    platform::send_keys(&press);
-    std::thread::sleep(COPY_RELEASE_DELAY);
-    platform::send_keys(&release);
 }
 
 #[derive(Clone, serde::Serialize)]
@@ -278,53 +322,63 @@ pub fn on_hotkey(app: &AppHandle, shortcut: &Shortcut) {
 
 /// The modifiers held now.
 fn held_modifiers(down: impl Fn(u16) -> bool) -> Modifiers {
-    [
-        (vk::CONTROL, Modifiers::CONTROL),
-        (vk::MENU, Modifiers::ALT),
-        (vk::SHIFT, Modifiers::SHIFT),
-        (vk::LWIN, Modifiers::SUPER),
-        (vk::RWIN, Modifiers::SUPER),
-    ]
-    .into_iter()
-    .filter(|(key, _)| down(*key))
-    .fold(Modifiers::empty(), |mods, (_, modifier)| mods | modifier)
+    MODIFIERS
+        .into_iter()
+        .filter(|(.., sides)| sides.iter().any(|&side| down(side)))
+        .fold(Modifiers::empty(), |mods, (modifier, ..)| mods | modifier)
 }
 
 /// The hotkey among `hotkeys` that pressing `key` with `mods` held is: exactly these, as for RegisterHotKey.
-fn pressed_hotkey(hotkeys: &[Shortcut], key: u16, mods: Modifiers) -> Option<Shortcut> {
-    hotkeys.iter().find(|s| code_vk(s.key) == Some(key) && s.mods == mods).copied()
+fn pressed_hotkey(hotkeys: &[(Shortcut, Binding)], key: u16, mods: Modifiers) -> Option<&(Shortcut, Binding)> {
+    hotkeys.iter().find(|(s, _)| code_vk(s.key) == Some(key) && s.mods == mods)
+}
+
+/// Actions that bring a window to the front, ours or the user's browser. Windows allows that for a
+/// hotkey it delivered, so they are left to RegisterHotKey.
+fn opens_a_window(binding: &Binding) -> bool {
+    use HotkeyAction::{Browser, CraftOfExile, Filterblade, Poedb, Settings, Wiki};
+    matches!(binding, Binding::Item(Settings | Browser | Wiki | Poedb | CraftOfExile | Filterblade))
 }
 
 /// Takes the hotkeys before the game can see them (`platform::watch_hotkeys`). RegisterHotKey stays
-/// for what the hook leaves: keys it cannot name, injected ones, the browser in front, a hook Windows
+/// for what the hook leaves: injected keys, the browser in front, `opens_a_window`, a hook Windows
 /// skipped or that the game's rights keep out. A press taken here never gets there, so it acts once.
 pub fn watch_keys(app: &AppHandle) {
     let app = app.clone();
     platform::watch_hotkeys(move |key| {
         let state = app.state::<AppState>();
         let Some(game) = state.game_hwnd() else {
-            return false;
+            return Press::Ignore;
         };
         // One another app holds stays that app's.
-        let hotkeys: Vec<Shortcut> = state
+        let hotkeys: Vec<(Shortcut, Binding)> = state
             .hotkeys()
             .into_iter()
-            .map(|(s, _)| s)
-            .filter(|s| code_vk(s.key) == Some(key) && !state.hotkey_failed(s))
+            .filter(|(s, _)| code_vk(s.key) == Some(key) && !state.hotkey_failed(s))
             .collect();
         if hotkeys.is_empty() {
-            return false;
+            return Press::Ignore;
         }
-        let Some(shortcut) = pressed_hotkey(&hotkeys, key, held_modifiers(platform::key_down)) else {
-            return false;
+        let Some((shortcut, binding)) = pressed_hotkey(&hotkeys, key, held_modifiers(platform::modifier_held)) else {
+            return Press::Ignore;
         };
         if platform::current_foreground().hwnd != game {
-            return false;
+            return Press::Ignore;
+        }
+        // With a modifier lent for typing (`platform::Typing`) Windows would not see the hotkey.
+        if opens_a_window(binding) && held_modifiers(platform::key_down) == shortcut.mods {
+            return Press::TakeRepeats;
         }
         // Inside the keyboard hook: hand the work over and return.
-        let app = app.clone();
-        std::thread::spawn(move || on_hotkey(&app, &shortcut));
-        true
+        let (app, shortcut) = (app.clone(), *shortcut);
+        std::thread::spawn(move || {
+            // The game is not to see the modifiers go down and up alone.
+            if !shortcut.mods.is_empty() {
+                platform::send_keys(&platform::MASK_TAP);
+            }
+            on_hotkey(&app, &shortcut);
+        });
+        Press::Take
     });
 }
 
@@ -520,7 +574,7 @@ fn chat_command(app: &AppHandle, shortcut: &Shortcut, command: &ChatCommand) {
     let Some(game) = app.state::<AppState>().game_hwnd() else {
         return;
     };
-    if let Err(e) = chat::type_in_chat(game, command, &held_keys(shortcut)) {
+    if let Err(e) = chat::type_in_chat(game, command, code_vk(shortcut.key)) {
         log_to_ui(app, format!("Chat command failed: {e}"));
     }
 }
@@ -529,7 +583,7 @@ fn preset_search(app: &AppHandle, shortcut: &Shortcut, text: &str) {
     let Some(game) = app.state::<AppState>().game_hwnd() else {
         return;
     };
-    if let Err(e) = stash::search(game, text, &held_keys(shortcut)) {
+    if let Err(e) = stash::search(game, text, code_vk(shortcut.key)) {
         log_to_ui(app, format!("Stash search failed: {e}"));
     }
 }
@@ -574,7 +628,14 @@ fn check_item(app: &AppHandle, shortcut: &Shortcut, action: HotkeyAction) {
             .take_test_item_text()
             .ok_or_else(|| "[test] no item text given".to_string())
     } else {
-        clipboard::read_item_text(state.game().item_first_lines(), || press_copy_keys(app, shortcut))
+        // First: it may wait for another hotkey's typing, which puts the clipboard back at its end, and
+        // the user may leave the game meanwhile.
+        let typing = platform::Typing::start();
+        if platform::current_foreground().hwnd == game {
+            clipboard::read_item_text(state.game().item_first_lines(), || press_copy_keys(app, shortcut, typing))
+        } else {
+            Err("The game is no longer in front".into())
+        }
     };
     let elapsed_ms = started.elapsed().as_millis();
     state.end_check();
@@ -755,76 +816,128 @@ mod tests {
         assert_eq!(errors.len(), 1, "{errors:?}");
     }
 
+    /// Every key the settings record (`KEY_CODE` in `shared/settings/hotkey.ts`) can be taken from the game.
     #[test]
-    fn releases_every_held_key() {
-        let shortcut = Shortcut::new(Some(Modifiers::CONTROL | Modifiers::ALT), Code::KeyD);
-        assert_eq!(held_keys(&shortcut), vec![0x44, 0x11, 0x12]);
-        assert_eq!(code_vk(Code::Digit7), Some(0x37));
-        assert_eq!(code_vk(Code::F5), Some(0x74));
-        assert_eq!(code_vk(Code::Numpad3), Some(0x63));
-        assert_eq!(code_vk(Code::Space), None);
+    fn every_recordable_key_has_its_virtual_key() {
+        let named = [
+            ("Digit7", 0x37),
+            ("F5", 0x74),
+            ("F24", 0x87),
+            ("Numpad3", 0x63),
+            ("NumpadAdd", 0x6B),
+            ("NumpadSubtract", 0x6D),
+            ("NumpadMultiply", 0x6A),
+            ("NumpadDivide", 0x6F),
+            ("NumpadDecimal", 0x6E),
+            ("Backquote", 0xC0),
+            ("Minus", 0xBD),
+            ("Equal", 0xBB),
+            ("BracketLeft", 0xDB),
+            ("BracketRight", 0xDD),
+            ("Backslash", 0xDC),
+            ("Semicolon", 0xBA),
+            ("Quote", 0xDE),
+            ("Comma", 0xBC),
+            ("Period", 0xBE),
+            ("Slash", 0xBF),
+            ("Space", 0x20),
+            ("Tab", 0x09),
+            ("Insert", 0x2D),
+            ("Delete", 0x2E),
+            ("Home", 0x24),
+            ("End", 0x23),
+            ("PageUp", 0x21),
+            ("PageDown", 0x22),
+            ("ArrowUp", 0x26),
+            ("ArrowDown", 0x28),
+            ("ArrowLeft", 0x25),
+            ("ArrowRight", 0x27),
+            ("Pause", 0x13),
+        ];
+        for (name, key) in named {
+            assert_eq!(code_vk(Shortcut::from_str(name).unwrap().key), Some(key), "{name}");
+        }
     }
 
     #[test]
     fn copy_sequence_keeps_the_ctrl_the_user_holds() {
         use KeyAction::{Down, Up};
-        let shortcut = Shortcut::new(Some(Modifiers::CONTROL), Code::KeyD);
-        let (press, release) = copy_sequence(&shortcut, &[vk::CONTROL], |_| true);
-        assert_eq!([press, release].concat(), vec![Up(0x44), Down(vk::C), Up(vk::C)]);
+        // Either Ctrl will do.
+        for side in [vk::LCONTROL, vk::RCONTROL] {
+            let copy = copy_sequence(Some(0x44), &[vk::CONTROL], &[side]);
+            assert_eq!(copy.press, vec![Up(0x44), Down(vk::C), Up(vk::C)]);
+            assert_eq!((copy.release, copy.lent), (vec![], vec![]));
+        }
         // Path of Exile 2: only Alt is ours.
-        let (press, release) = copy_sequence(&shortcut, &[vk::CONTROL, vk::MENU], |_| true);
-        assert_eq!(press, vec![Up(0x44), Down(vk::MENU), Down(vk::C), Up(vk::C)]);
-        assert_eq!(release, vec![Up(vk::MENU)]);
+        let copy = copy_sequence(Some(0x44), &[vk::CONTROL, vk::MENU], &[vk::LCONTROL]);
+        assert_eq!(copy.press, vec![Up(0x44), Down(vk::MENU), Down(vk::C), Up(vk::C)]);
+        assert_eq!((copy.release, copy.lent), (vec![Up(vk::MENU)], vec![]));
     }
 
     /// Without it C alone would reach the game.
     #[test]
     fn copy_sequence_presses_a_ctrl_already_let_go() {
         use KeyAction::{Down, Up};
-        let shortcut = Shortcut::new(Some(Modifiers::CONTROL), Code::KeyD);
-        let (press, release) = copy_sequence(&shortcut, &[vk::CONTROL], |_| false);
-        assert_eq!(
-            [press, release].concat(),
-            vec![
-                Up(0x44),
-                Up(vk::CONTROL),
-                Down(vk::CONTROL),
-                Down(vk::C),
-                Up(vk::C),
-                Up(vk::CONTROL)
-            ]
-        );
+        let copy = copy_sequence(Some(0x44), &[vk::CONTROL], &[]);
+        assert_eq!(copy.press, vec![Up(0x44), Down(vk::CONTROL), Down(vk::C), Up(vk::C)]);
+        assert_eq!((copy.release, copy.lent), (vec![Up(vk::CONTROL)], vec![]));
     }
 
     #[test]
-    fn copy_sequence_releases_what_the_copy_does_not_need() {
+    fn copy_sequence_lends_what_the_copy_does_not_need() {
         use KeyAction::{Down, Up};
-        let shortcut = Shortcut::new(Some(Modifiers::ALT), Code::KeyD);
-        let (press, release) = copy_sequence(&shortcut, &[vk::CONTROL], |_| true);
+        let copy = copy_sequence(Some(0x44), &[vk::CONTROL], &[vk::LMENU]);
         assert_eq!(
-            [press, release].concat(),
+            copy.press,
             vec![
+                Down(vk::MASK),
+                Up(vk::MASK),
                 Up(0x44),
-                Up(vk::MENU),
+                Up(vk::LMENU),
                 Down(vk::CONTROL),
                 Down(vk::C),
-                Up(vk::C),
-                Up(vk::CONTROL)
+                Up(vk::C)
             ]
         );
+        assert_eq!((copy.release, copy.lent), (vec![Up(vk::CONTROL)], vec![vk::LMENU]));
+        // Path of Exile 2 copies with Alt: it stays down.
+        let copy = copy_sequence(Some(0x44), &[vk::CONTROL, vk::MENU], &[vk::LMENU]);
+        assert_eq!(copy.press, vec![Up(0x44), Down(vk::CONTROL), Down(vk::C), Up(vk::C)]);
+        assert_eq!((copy.release, copy.lent), (vec![Up(vk::CONTROL)], vec![]));
+    }
+
+    #[test]
+    fn copy_sequence_does_not_rely_on_the_ctrl_of_an_altgr_it_releases() {
+        use KeyAction::{Down, Up};
+        let altgr = [vk::LCONTROL, vk::RMENU];
+        let copy = copy_sequence(None, &[vk::CONTROL], &altgr);
+        assert_eq!(copy.press[copy.press.len() - 3..], [Down(vk::CONTROL), Down(vk::C), Up(vk::C)]);
+        assert_eq!((copy.release, copy.lent), (vec![Up(vk::CONTROL)], altgr.to_vec()));
+        // Kept as a whole when Alt is a copy key too.
+        assert_eq!(copy_sequence(None, &[vk::CONTROL, vk::MENU], &altgr).lent, Vec::<u16>::new());
+    }
+
+    #[test]
+    fn what_opens_a_window_is_left_to_windows() {
+        assert!(opens_a_window(&Binding::Item(HotkeyAction::Settings)));
+        assert!(opens_a_window(&Binding::Item(HotkeyAction::Wiki)));
+        assert!(!opens_a_window(&Binding::Item(HotkeyAction::PriceCheck)));
+        assert!(!opens_a_window(&Binding::Stash("map".into())));
     }
 
     #[test]
     fn a_hotkey_needs_exactly_its_modifiers() {
         let ctrl_d = Shortcut::new(Some(Modifiers::CONTROL), Code::KeyD);
         let f5 = Shortcut::new(None, Code::F5);
-        let hotkeys = [ctrl_d, f5];
-        assert_eq!(pressed_hotkey(&hotkeys, 0x44, Modifiers::CONTROL), Some(ctrl_d));
-        assert_eq!(pressed_hotkey(&hotkeys, 0x74, Modifiers::empty()), Some(f5));
+        let bind = |shortcut| (shortcut, Binding::Item(HotkeyAction::PriceCheck));
+        let hotkeys = [bind(ctrl_d), bind(f5)];
+        let pressed = |key, mods| pressed_hotkey(&hotkeys, key, mods).map(|(shortcut, _)| *shortcut);
+        assert_eq!(pressed(0x44, Modifiers::CONTROL), Some(ctrl_d));
+        assert_eq!(pressed(0x74, Modifiers::empty()), Some(f5));
         // Walking right, and another combination.
-        assert_eq!(pressed_hotkey(&hotkeys, 0x44, Modifiers::empty()), None);
-        assert_eq!(pressed_hotkey(&hotkeys, 0x44, Modifiers::CONTROL | Modifiers::SHIFT), None);
-        let held = held_modifiers(|key| key == vk::CONTROL || key == vk::RWIN);
+        assert_eq!(pressed(0x44, Modifiers::empty()), None);
+        assert_eq!(pressed(0x44, Modifiers::CONTROL | Modifiers::SHIFT), None);
+        let held = held_modifiers(|key| key == vk::RCONTROL || key == vk::RWIN);
         assert_eq!(held, Modifiers::CONTROL | Modifiers::SUPER);
     }
 

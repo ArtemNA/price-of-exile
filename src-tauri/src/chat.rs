@@ -2,6 +2,7 @@
 
 use crate::clipboard;
 use crate::constants::{CHAT_AUTO_CLEAR, CHAT_PLACEHOLDER_LAST};
+use crate::hotkeys::release_keys;
 use crate::platform::{self, KeyAction, RawHwnd, vk};
 
 /// A chat command from the settings.
@@ -63,14 +64,20 @@ pub fn chat_keys(text: &str, send: bool) -> (String, Vec<KeyAction>) {
     (paste_text, keys)
 }
 
-/// Types `command` into the game chat. `release`: keys of the hotkey that may still be held.
-pub fn type_in_chat(game: RawHwnd, command: &ChatCommand, release: &[u16]) -> Result<(), String> {
+/// Types `command` into the game chat. `main`: the hotkey's main key, which may still be held.
+pub fn type_in_chat(game: RawHwnd, command: &ChatCommand, main: Option<u16>) -> Result<(), String> {
+    // First: it may wait for another hotkey's typing, and the user may leave the game meanwhile.
+    let mut typing = platform::Typing::start();
     if platform::current_foreground().hwnd != game {
         return Err("the game is not the foreground window".into());
     }
     let (text, keys) = chat_keys(&command.text, command.send);
-    let released: Vec<KeyAction> = release.iter().map(|&key| KeyAction::Up(key)).collect();
-    clipboard::paste_text(&text, || platform::send_keys(&[released, keys].concat()))
+    clipboard::paste_text(&text, || {
+        let held = typing.held();
+        typing.lend(&held);
+        let released: Vec<u16> = main.into_iter().chain(held).collect();
+        platform::send_keys(&[release_keys(&released), keys].concat());
+    })
 }
 
 #[cfg(test)]

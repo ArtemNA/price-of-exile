@@ -546,7 +546,7 @@ fn stash_search(app: AppHandle, text: String) -> Result<(), String> {
     popup::hide_now(&app, true);
     // Waits for the keyboard and the clipboard: keep it off the event loop.
     std::thread::spawn(move || {
-        if let Err(e) = stash::search(game, &text, &[]) {
+        if let Err(e) = stash::search(game, &text, None) {
             log_to_ui(&app, format!("Stash search failed: {e}"));
         }
     });

@@ -2,11 +2,13 @@
 
 Each release takes its "What's new" from the section of its tag.
 
-## Unreleased
+## v1.4.3
 
 - Both games: a hotkey such as Ctrl+D no longer reaches the game as a plain D, which made the character walk with WASD and
-  could close the window with the item. Ctrl stays held after a price check, so the next items can be checked without
-  pressing it again.
+  could close the window with the item. This holds for whatever keys you set, except for the hotkeys that open a window: the
+  settings, the built-in browser, Wiki, PoEDB, Craft of Exile and FilterBlade.
+- Both games: Ctrl, Alt or Shift stays held after a hotkey for as long as you hold it, so the next items can be checked
+  without pressing it again.
 
 ## v1.4.2
 
