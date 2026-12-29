@@ -362,7 +362,7 @@ pub fn watch_keys(app: &AppHandle) {
         let Some((shortcut, binding)) = pressed_hotkey(&hotkeys, key, held_modifiers(platform::modifier_held)) else {
             return Press::Ignore;
         };
-        if platform::current_foreground().hwnd != game {
+        if !platform::is_foreground(game) {
             return Press::Ignore;
         }
         // With a modifier lent for typing (`platform::Typing`) Windows would not see the hotkey.

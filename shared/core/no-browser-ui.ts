@@ -32,12 +32,27 @@ export function installNoBrowserUi(target: Pick<Window, 'addEventListener'>): vo
       { capture: true },
     );
   }
-  // Ctrl + wheel zooms the page.
+  // Ctrl + wheel zooms the page. Ctrl may still be held from the price check hotkey, so scroll as without it.
+  // Bubble phase: a field that uses the wheel itself has cancelled the event by now.
   target.addEventListener(
     'wheel',
-    (e) => {
-      if ((e as WheelEvent).ctrlKey) e.preventDefault();
+    (event) => {
+      const e = event as WheelEvent;
+      if (!e.ctrlKey || e.defaultPrevented) return;
+      e.preventDefault();
+      scrollNearest(e.composedPath(), e.deltaY, (element) => getComputedStyle(element).overflowY);
     },
-    { capture: true, passive: false },
+    { passive: false },
   );
+}
+
+/** Scrolls the first element of `path` (inner to outer) that can go further by `delta`, as the wheel does. */
+export function scrollNearest(path: EventTarget[], delta: number, overflowY: (element: Element) => string): void {
+  for (const target of path) {
+    const element = target as Element;
+    if (!(element.scrollHeight > element.clientHeight) || !['auto', 'scroll'].includes(overflowY(element))) continue;
+    const before = element.scrollTop;
+    element.scrollTop += delta;
+    if (element.scrollTop !== before) return;
+  }
 }
