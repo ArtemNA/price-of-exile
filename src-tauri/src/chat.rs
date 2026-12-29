@@ -2,6 +2,7 @@
 
 use crate::clipboard;
 use crate::constants::{CHAT_AUTO_CLEAR, CHAT_PLACEHOLDER_LAST};
+use crate::hotkeys::release_keys;
 use crate::platform::{self, KeyAction, RawHwnd, vk};
 
 /// A chat command from the settings.
@@ -69,7 +70,7 @@ pub fn type_in_chat(game: RawHwnd, command: &ChatCommand, release: &[u16]) -> Re
         return Err("the game is not the foreground window".into());
     }
     let (text, keys) = chat_keys(&command.text, command.send);
-    let released: Vec<KeyAction> = release.iter().map(|&key| KeyAction::Up(key)).collect();
+    let released = release_keys(release);
     clipboard::paste_text(&text, || platform::send_keys(&[released, keys].concat()))
 }
 

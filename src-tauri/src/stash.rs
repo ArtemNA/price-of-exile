@@ -2,6 +2,7 @@
 
 use crate::clipboard;
 use crate::constants::STASH_SEARCH_FOCUS_DELAY;
+use crate::hotkeys::release_keys;
 use crate::platform::{self, KeyAction, RawHwnd, vk};
 
 fn tap(key: u16, ctrl: bool) -> Vec<KeyAction> {
@@ -22,7 +23,7 @@ pub fn search(game: RawHwnd, text: &str, release: &[u16]) -> Result<(), String> 
         return Err("the game is not the foreground window".into());
     }
     clipboard::paste_text(text, || {
-        let released = release.iter().map(|&key| KeyAction::Up(key)).collect();
+        let released = release_keys(release);
         let keys = [
             released,
             tap(vk::F, true),
