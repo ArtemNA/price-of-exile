@@ -2,6 +2,10 @@
 
 Each release takes its "What's new" from the section of its tag.
 
+## v1.4.4
+
+- Both games: with Ctrl still held after a price check the mouse wheel scrolls the results, and with Alt still held after an item check Esc closes it.
+
 ## v1.4.3
 
 - Both games: a hotkey such as Ctrl+D no longer reaches the game as a plain D, which made the character walk with WASD and

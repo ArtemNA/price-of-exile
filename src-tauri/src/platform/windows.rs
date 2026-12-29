@@ -28,9 +28,9 @@ use windows::Win32::UI::WindowsAndMessaging::{
     BringWindowToTop, CallNextHookEx, DispatchMessageW, EVENT_SYSTEM_FOREGROUND, FindWindowW,
     GWL_EXSTYLE, GetClientRect, GetCursorPos, GetForegroundWindow, GetMessageW, GetWindowLongPtrW,
     GetWindowRect, GetWindowTextW, GetWindowThreadProcessId, HC_ACTION, HWND_TOPMOST,
-    KBDLLHOOKSTRUCT, LLKHF_INJECTED, LLKHF_UP, MSG, MSLLHOOKSTRUCT, SW_HIDE, SWP_NOACTIVATE, SWP_SHOWWINDOW,
+    KBDLLHOOKSTRUCT, KBDLLHOOKSTRUCT_FLAGS, LLKHF_INJECTED, LLKHF_UP, MSG, MSLLHOOKSTRUCT, SW_HIDE, SWP_NOACTIVATE, SWP_SHOWWINDOW,
     SetForegroundWindow, SetWindowLongPtrW, SetWindowPos, SetWindowsHookExW, ShowWindow,
-    TranslateMessage, WH_KEYBOARD_LL, WH_MOUSE_LL, WINEVENT_OUTOFCONTEXT, WM_KEYDOWN,
+    TranslateMessage, WH_KEYBOARD_LL, WH_MOUSE_LL, WINEVENT_OUTOFCONTEXT,
     WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MBUTTONDOWN, WM_MBUTTONUP, WM_RBUTTONDOWN, WM_RBUTTONUP,
     WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW,
 };
@@ -93,6 +93,12 @@ pub fn current_foreground() -> ForegroundInfo {
         return foreground_info(*TEST_FOREGROUND.lock().unwrap());
     }
     foreground_info(unsafe { GetForegroundWindow() }.0 as RawHwnd)
+}
+
+/// Whether `raw` is in front, without its title: reading that waits for the thread of a window of ours,
+/// which the keyboard hook must not.
+pub fn is_foreground(raw: RawHwnd) -> bool {
+    unsafe { GetForegroundWindow() }.0 as RawHwnd == raw
 }
 
 /// A test instance (`ENV_TEST_INSTANCE`) runs on a hidden desktop next to a user who may be
@@ -318,6 +324,12 @@ fn takes_key(held: &AtomicU32, vk: u32, up: bool, injected: bool, press: impl Fn
     press == Press::Take
 }
 
+/// By the flags, not the message: with Alt held a press is WM_SYSKEYDOWN, and Alt may still be held from
+/// the hotkey that opened the popup.
+fn is_esc_press(key: u32, flags: KBDLLHOOKSTRUCT_FLAGS) -> bool {
+    key == VK_ESCAPE.0 as u32 && !flags.contains(LLKHF_UP)
+}
+
 unsafe extern "system" fn on_keyboard(code: i32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
     if code == HC_ACTION as i32 {
         let kb = unsafe { &*(lparam.0 as *const KBDLLHOOKSTRUCT) };
@@ -326,8 +338,7 @@ unsafe extern "system" fn on_keyboard(code: i32, wparam: WPARAM, lparam: LPARAM)
     }
     if code == HC_ACTION as i32 && ESCAPE_PASS_ENABLED.load(Ordering::SeqCst) {
         let kb = unsafe { &*(lparam.0 as *const KBDLLHOOKSTRUCT) };
-        if kb.vkCode == VK_ESCAPE.0 as u32
-            && wparam.0 as u32 == WM_KEYDOWN
+        if is_esc_press(kb.vkCode, kb.flags)
             && let Some(cb) = ESCAPE_PASS_CB.get()
         {
             cb();
@@ -335,7 +346,7 @@ unsafe extern "system" fn on_keyboard(code: i32, wparam: WPARAM, lparam: LPARAM)
     }
     if code == HC_ACTION as i32 && ESCAPE_ENABLED.load(Ordering::SeqCst) {
         let kb = unsafe { &*(lparam.0 as *const KBDLLHOOKSTRUCT) };
-        if kb.vkCode == VK_ESCAPE.0 as u32 && wparam.0 as u32 == WM_KEYDOWN {
+        if is_esc_press(kb.vkCode, kb.flags) {
             if let Some(cb) = ESCAPE_CB.get() {
                 cb();
             }
@@ -864,8 +875,19 @@ pub fn log_memory_target(window: &tauri::WebviewWindow) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use windows::Win32::UI::WindowsAndMessaging::LLKHF_ALTDOWN;
 
     const D: u32 = 0x44;
+
+    #[test]
+    fn esc_counts_with_alt_held_too() {
+        let esc = VK_ESCAPE.0 as u32;
+        assert!(is_esc_press(esc, KBDLLHOOKSTRUCT_FLAGS(0)));
+        assert!(is_esc_press(esc, LLKHF_ALTDOWN));
+        assert!(!is_esc_press(esc, LLKHF_UP));
+        assert!(!is_esc_press(esc, LLKHF_ALTDOWN | LLKHF_UP));
+        assert!(!is_esc_press(D, KBDLLHOOKSTRUCT_FLAGS(0)));
+    }
 
     #[test]
     fn a_hotkey_press_is_taken_with_its_repeats_until_the_release() {
