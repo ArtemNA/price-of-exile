@@ -16,7 +16,7 @@ use windows::Win32::System::Threading::{AttachThreadInput, GetCurrentThreadId};
 use windows::Win32::UI::Accessibility::{HWINEVENTHOOK, SetWinEventHook};
 use windows::Win32::UI::HiDpi::{GetDpiForMonitor, MDT_EFFECTIVE_DPI};
 use windows::Win32::UI::Input::KeyboardAndMouse::{
-    INPUT, INPUT_0, INPUT_KEYBOARD, KEYBD_EVENT_FLAGS, KEYBDINPUT, KEYEVENTF_EXTENDEDKEY,
+    GetAsyncKeyState, INPUT, INPUT_0, INPUT_KEYBOARD, KEYBD_EVENT_FLAGS, KEYBDINPUT, KEYEVENTF_EXTENDEDKEY,
     KEYEVENTF_KEYUP, MAPVK_VK_TO_VSC, MapVirtualKeyW, SendInput, VIRTUAL_KEY, VK_ESCAPE,
 };
 use windows::Win32::UI::Shell::{
@@ -27,7 +27,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
     BringWindowToTop, CallNextHookEx, DispatchMessageW, EVENT_SYSTEM_FOREGROUND, FindWindowW,
     GWL_EXSTYLE, GetClientRect, GetCursorPos, GetForegroundWindow, GetMessageW, GetWindowLongPtrW,
     GetWindowRect, GetWindowTextW, GetWindowThreadProcessId, HC_ACTION, HWND_TOPMOST,
-    KBDLLHOOKSTRUCT, MSG, MSLLHOOKSTRUCT, SW_HIDE, SWP_NOACTIVATE, SWP_SHOWWINDOW,
+    KBDLLHOOKSTRUCT, LLKHF_INJECTED, LLKHF_UP, MSG, MSLLHOOKSTRUCT, SW_HIDE, SWP_NOACTIVATE, SWP_SHOWWINDOW,
     SetForegroundWindow, SetWindowLongPtrW, SetWindowPos, SetWindowsHookExW, ShowWindow,
     TranslateMessage, WH_KEYBOARD_LL, WH_MOUSE_LL, WINEVENT_OUTOFCONTEXT, WM_KEYDOWN,
     WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MBUTTONDOWN, WM_MBUTTONUP, WM_RBUTTONDOWN, WM_RBUTTONUP,
@@ -241,6 +241,42 @@ pub fn set_escape_pass_enabled(enabled: bool) {
     ESCAPE_PASS_ENABLED.store(enabled, Ordering::SeqCst);
 }
 
+type HotkeyCb = Box<dyn Fn(u16) -> bool + Send + Sync>;
+static HOTKEY_CB: OnceLock<HotkeyCb> = OnceLock::new();
+/// The key whose press was taken as a hotkey and is still down (0: none).
+static HOTKEY_HELD: AtomicU32 = AtomicU32::new(0);
+
+/// Key presses before anyone else sees them: `cb` gets the virtual key and returns true to take the
+/// press, repeats included, from the game. RegisterHotKey alone does not hide the key: it still
+/// counts as down in GetAsyncKeyState and raw input, so a game reading those moves on Ctrl+D.
+/// Uses the hook `watch_escape` installs. `cb` must return quickly.
+pub fn watch_hotkeys(cb: impl Fn(u16) -> bool + Send + Sync + 'static) {
+    let _ = HOTKEY_CB.set(Box::new(cb));
+}
+
+/// Whether to take a key event from the game. Injected keys (ours, key remappers') are left to
+/// RegisterHotKey. The release always goes on: the key may have been down before the hotkey.
+fn takes_key(held: &AtomicU32, vk: u32, up: bool, injected: bool, is_hotkey: impl FnOnce() -> bool) -> bool {
+    if injected {
+        return false;
+    }
+    let repeat = held.load(Ordering::SeqCst) == vk;
+    if up {
+        if repeat {
+            held.store(0, Ordering::SeqCst);
+        }
+        return false;
+    }
+    if repeat {
+        return true;
+    }
+    let taken = is_hotkey();
+    if taken {
+        held.store(vk, Ordering::SeqCst);
+    }
+    taken
+}
+
 unsafe extern "system" fn on_keyboard(code: i32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
     if code == HC_ACTION as i32 && ESCAPE_PASS_ENABLED.load(Ordering::SeqCst) {
         let kb = unsafe { &*(lparam.0 as *const KBDLLHOOKSTRUCT) };
@@ -258,6 +294,15 @@ unsafe extern "system" fn on_keyboard(code: i32, wparam: WPARAM, lparam: LPARAM)
                 cb();
             }
             // Swallow: Esc closes the popup, not game panels.
+            return LRESULT(1);
+        }
+    }
+    if code == HC_ACTION as i32
+        && let Some(cb) = HOTKEY_CB.get()
+    {
+        let kb = unsafe { &*(lparam.0 as *const KBDLLHOOKSTRUCT) };
+        let (up, injected) = (kb.flags.contains(LLKHF_UP), kb.flags.contains(LLKHF_INJECTED));
+        if takes_key(&HOTKEY_HELD, kb.vkCode, up, injected, || cb(kb.vkCode as u16)) {
             return LRESULT(1);
         }
     }
@@ -453,6 +498,7 @@ pub mod vk {
     pub const MENU: u16 = 0x12; // Alt
     pub const SHIFT: u16 = 0x10;
     pub const LWIN: u16 = 0x5B;
+    pub const RWIN: u16 = 0x5C;
     pub const RETURN: u16 = 0x0D;
     pub const ESCAPE: u16 = 0x1B;
     pub const HOME: u16 = 0x24;
@@ -468,6 +514,11 @@ pub mod vk {
 pub enum KeyAction {
     Down(u16),
     Up(u16),
+}
+
+/// Whether the key is down now, as Windows counts it: a release we sent counts too.
+pub fn key_down(vk: u16) -> bool {
+    unsafe { GetAsyncKeyState(vk as i32) < 0 }
 }
 
 /// Page Up/Down, End, Home, the arrows, Insert, Delete.
@@ -675,4 +726,32 @@ pub fn log_memory_target(window: &tauri::WebviewWindow) {
             .and_then(|core| core.MemoryUsageTargetLevel(&mut level));
         log::info!("[test] memory target now {label}: {} ({read:?})", if level.0 == 1 { "Low" } else { "Normal" });
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const D: u32 = 0x44;
+
+    #[test]
+    fn a_hotkey_press_is_taken_with_its_repeats_until_the_release() {
+        let held = AtomicU32::new(0);
+        assert!(takes_key(&held, D, false, false, || true));
+        // The repeats are taken whatever the modifiers are by then, and are no new press.
+        assert!(takes_key(&held, D, false, false, || panic!("a repeat")));
+        assert!(!takes_key(&held, D, true, false, || true));
+        // Released: a plain D walks again.
+        assert!(!takes_key(&held, D, false, false, || false));
+    }
+
+    #[test]
+    fn injected_keys_are_never_taken() {
+        let held = AtomicU32::new(0);
+        assert!(!takes_key(&held, D, false, true, || true));
+        assert!(takes_key(&held, D, false, false, || true));
+        // The release we send ourselves does not end the user's press.
+        assert!(!takes_key(&held, D, true, true, || true));
+        assert!(takes_key(&held, D, false, false, || false));
+    }
 }

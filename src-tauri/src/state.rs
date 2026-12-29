@@ -190,6 +190,9 @@ impl AppState {
         }
         failed != known
     }
+    pub fn hotkey_failed(&self, shortcut: &Shortcut) -> bool {
+        self.failed_hotkeys.lock().unwrap().contains(shortcut)
+    }
 
     pub fn game_hwnd(&self) -> Option<RawHwnd> {
         Some(self.game_hwnd.load(Ordering::SeqCst)).filter(|h| *h != 0)

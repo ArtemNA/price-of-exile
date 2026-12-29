@@ -2,6 +2,12 @@
 
 Each release takes its "What's new" from the section of its tag.
 
+## Unreleased
+
+- Both games: a hotkey such as Ctrl+D no longer reaches the game as a plain D, which made the character walk with WASD and
+  could close the window with the item. Ctrl stays held after a price check, so the next items can be checked without
+  pressing it again.
+
 ## v1.4.2
 
 - Path of Exile 2: the price reader (Alt+X) makes the most valuable row on screen stand out: its price is larger, dark on gold,

@@ -657,6 +657,7 @@ pub fn run() {
             game::init(&handle)?;
             refresh_copy_keys(&handle, true);
             popup::init(&handle)?;
+            hotkeys::watch_keys(&handle);
             // A test instance must not show an icon on the user's taskbar.
             if !platform::is_test_instance() {
                 tray::init(&handle)?;
