@@ -2,6 +2,14 @@
 
 Each release takes its "What's new" from the section of its tag.
 
+## v1.5.0
+
+- Path of Exile 2: the tiers of the tablet mods follow the StashSage prices of 29 December. Twelve mods change their tier. Up to
+  S: Mirror Shards on Delirium, Hiveblood on Breach, the additional Runic Modifier on Expedition, the Rare Modifier of Unique
+  Monsters on Temple; to A, all on Delirium: Unique Bosses, Simulacrum Splinters, Fracturing Mirrors, 1 additional random
+  Modifier. Down to A: Abyssal Depths on Abyss, Omens on Ritual; to B: 1 additional Rogue Exile on Abyss, Rare Monsters on
+  Expedition.
+
 ## v1.4.4
 
 - Both games: with Ctrl still held after a price check the mouse wheel scrolls the results, and with Alt still held after an item check Esc closes it.
