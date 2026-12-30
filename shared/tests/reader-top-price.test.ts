@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { markTop, type ValuedLabel } from '../src/app/reader/top-price';
+import { markTop, type ValuedLabel } from '../reader/top-price';
 
 const label = (divines?: number, kind: ValuedLabel['kind'] = divines === undefined ? 'unknown' : 'price'): ValuedLabel => ({ y: 0, height: 18, text: '', kind, divines });
 /** The places of the marked rows among rows worth these. */

@@ -16,7 +16,7 @@ use crate::constants::{DEV_IDENTIFIER_SUFFIX, LAST_GAME_KEY, OLD_GAME2_EXE, OLD_
 
 /// Settings both games share; `COMMON_KEYS` in shared/settings-file.ts.
 const COMMON_KEYS: [&str; 6] = ["uiLanguage", "theme", "autoUpdate", "startMessage", "hotkeys", "commands"];
-/// Hotkeys only PoE 2 has: nothing of PoE 1 they could differ from.
+/// Hotkeys the PoE 1 app did not have when the old PoE 2 app was around: nothing they could differ from.
 const GAME2_ACTIONS: [&str; 3] = ["runes", "price-reader", "price-reader-watch"];
 const UNINSTALL_TIMEOUT: Duration = Duration::from_secs(20);
 

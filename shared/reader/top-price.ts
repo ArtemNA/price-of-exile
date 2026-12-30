@@ -1,5 +1,7 @@
-import { READER_TOP_TOLERANCE } from '../constants';
-import type { ReaderLabel } from '../host';
+import type { ReaderLabel } from './label';
+
+/** The most valuable row stands out, and those whose price is within this share of it. */
+const READER_TOP_TOLERANCE = 0.05;
 
 /** A label with what its row is worth (the whole stack), to compare the rows. */
 export interface ValuedLabel extends ReaderLabel {

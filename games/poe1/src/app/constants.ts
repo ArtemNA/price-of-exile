@@ -302,7 +302,7 @@ export const DEV_IDENTIFIER_SUFFIX = '.dev';
 export const DEFAULT_GAME_TITLE = 'Path of Exile';
 
 /** What a hotkey does: open a check of the hovered item, or act on it without the popup. */
-export const HOTKEY_ACTIONS = ['price-check', 'item-check', 'wiki', 'poedb', 'craft-of-exile', 'filterblade', 'stash-search', 'stash-panel', 'browser', 'settings'] as const;
+export const HOTKEY_ACTIONS = ['price-check', 'item-check', 'wiki', 'poedb', 'craft-of-exile', 'filterblade', 'stash-search', 'stash-panel', 'browser', 'settings', 'price-reader'] as const;
 export type HotkeyAction = (typeof HOTKEY_ACTIONS)[number];
 
 /** Hotkeys in `tauri-plugin-global-shortcut` format (modifiers + `KeyboardEvent.code`); null = none. */
@@ -324,7 +324,12 @@ export const DEFAULT_HOTKEYS: Record<HotkeyAction, string | null> = {
   browser: null,
   /** Opens the settings window from the game: APT opens its overlay with Shift+Space. */
   settings: 'Shift+Space',
+  /** Prices on the items of the Ritual window; the same key reads Expedition too in PoE 2. */
+  'price-reader': 'Alt+KeyX',
 };
+
+/** Host event to the popup page: the items of the Ritual window, told by their pictures (`reader.rs`). */
+export const READER_ITEMS_EVENT = 'reader-items';
 
 /**
  * Stash search presets (APT `WidgetStashSearch.vue defaultInstances`). APT's "Reflect" preset

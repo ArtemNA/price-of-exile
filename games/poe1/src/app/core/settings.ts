@@ -152,7 +152,7 @@ export function upgradeSettings(raw: unknown): Settings {
   };
 }
 
-/** The shared hotkeys hold PoE 2's own actions too (the rune overlay, the price reader): not for this page. */
+/** The shared hotkeys hold PoE 2's own actions too (the rune overlay, the price reader's watch mode): not for this page. */
 function knownHotkeys(stored: Partial<Record<HotkeyAction, string | null>> | undefined): Partial<Record<HotkeyAction, string | null>> {
   return Object.fromEntries(Object.entries(stored ?? {}).filter(([action]) => (HOTKEY_ACTIONS as readonly string[]).includes(action)));
 }

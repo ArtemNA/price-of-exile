@@ -1,3 +1,4 @@
+import type { ReaderLabel } from '@shared/reader/label';
 import { invoke } from '@tauri-apps/api/core';
 import type { Game } from '@shared/game';
 import { GAME, type HotkeyAction } from './constants';
@@ -115,6 +116,8 @@ export const host = {
   listingCardHide: () => invoke<void>('listing_card_hide'),
   /** Awakened PoE Trade's settings file as text, or null when it is not installed. */
   readAptConfig: () => invoke<string | null>('read_apt_config'),
+  /** The labels for the price reader's window: prices on the Ritual window's items. */
+  readerShow: (labels: ReaderLabel[]) => invoke<void>('reader_show', { labels }),
   /** The host took the keyboard back (popup hidden, game clicked). */
   popupLostKeyboard: () => (popupHasKeyboard = false),
 };

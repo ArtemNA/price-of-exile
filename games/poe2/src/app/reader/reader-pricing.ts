@@ -6,11 +6,12 @@ import { currencyIcon, currencyName, currencyRates, ninjaLeague, requestNinjaPri
 import { type CurrencyValue, currencyTag, formatAmount, formatValue, lookupPrice, ninjaTypesFor, type NinjaRates, queryId, shortValue } from '../core/ninja-prices';
 import { exchange, exchangeChosen, requestExchangePrices } from '../core/exchange-prices';
 import { gameDataLanguage } from '../game-data';
-import { host, type ReaderLabel, type ReaderPricePart } from '../host';
+import type { ReaderLabel, ReaderPricePart } from '@shared/reader/label';
+import { host } from '../host';
 import { testReport } from '../test-fixtures';
 import { matchRows, missedRows, NameMatcher, type NameEntry, type PricedRow, type ReaderLine, type ReaderRow } from './reader-rows';
 import { type RitualItem, ritualLabel, ritualRows } from './ritual-items';
-import { markTop, type ValuedLabel } from './top-price';
+import { markTop, type ValuedLabel } from '@shared/reader/top-price';
 
 interface LinesEvent {
   lines: ReaderLine[];

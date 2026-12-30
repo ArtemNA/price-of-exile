@@ -8,6 +8,11 @@ Each release takes its "What's new" from the section of its tag.
   their pictures, also greyed out, red or deferred ones, and each gets its price in its corner; the most valuable stands
   out. The prices come from the same source as the Expedition ones. A "?" after a price means that another item looks the
   same; a "?" alone, that the item was not recognized or has no price. New offers are read again by themselves.
+- Path of Exile 1: Alt+X shows prices on the items of the Ritual window: uniques, currency, omens and corpses, told by their pictures,
+  with sockets over them or greyed out. A stack shows what all of it is worth. A unique's price is the one without 5 or 6
+  links. A corpse looks the same whatever its quality, so it shows a range, from the imperfect one to the perfect one.
+  Rare and magic items show nothing. A "?" after a price means that another item looks the same, that the item comes in kinds
+  of different prices, or that the stack's number could not be read. The key is in Settings → Hotkeys, the same for both games.
 - Path of Exile 2: the price reader shows a price from one chaos up in chaos ("8.8 c" instead of "235 ex"), on the Expedition
   panel too. Divines stay from one divine up, exalted for what is cheaper than a chaos.
 - Path of Exile 2: seven items had a wrong picture, or one that did not load, among them Gatecrasher and Call of the Brotherhood.

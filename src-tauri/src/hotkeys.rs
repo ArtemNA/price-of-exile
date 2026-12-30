@@ -43,7 +43,7 @@ pub enum HotkeyAction {
     Settings,
     /// Turn the Expedition rune overlay on or off; copies nothing.
     Runes,
-    /// Read the prices of the Expedition "Runeshape Combinations" panel (OCR), or hide them.
+    /// Read the prices of the Ritual window (both games) or of PoE 2's Expedition panel, or hide them.
     PriceReader,
     /// The price reader's watch mode on or off: it follows the panel (open, scroll, close).
     PriceReaderWatch,
@@ -52,7 +52,7 @@ pub enum HotkeyAction {
 impl HotkeyAction {
     /// Whether `game` has it. Both games share their hotkeys, so each gets the other's too.
     fn is_in(self, game: Game) -> bool {
-        game == Game::Poe2 || !matches!(self, HotkeyAction::Runes | HotkeyAction::PriceReader | HotkeyAction::PriceReaderWatch)
+        game == Game::Poe2 || !matches!(self, HotkeyAction::Runes | HotkeyAction::PriceReaderWatch)
     }
 
     /// The popup the action shows, if any.
@@ -975,9 +975,9 @@ mod tests {
     }
 
     #[test]
-    fn the_rune_overlay_and_the_reader_are_poe2_only() {
-        assert!(!HotkeyAction::PriceReader.is_in(Game::Poe1));
-        assert!(HotkeyAction::PriceReader.is_in(Game::Poe2));
+    fn the_rune_overlay_and_the_watch_mode_are_poe2_only() {
+        assert!([HotkeyAction::Runes, HotkeyAction::PriceReaderWatch].into_iter().all(|a| !a.is_in(Game::Poe1) && a.is_in(Game::Poe2)));
+        assert!(Game::ALL.into_iter().all(|game| HotkeyAction::PriceReader.is_in(game)));
         assert!(Game::ALL.into_iter().all(|game| HotkeyAction::PriceCheck.is_in(game)));
     }
 
