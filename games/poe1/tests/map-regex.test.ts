@@ -16,6 +16,8 @@ function checkAllTokens(language: string): { mods: number; without: string[]; sh
   const { lines, own, siblings } = mapLines(language);
   const without: string[] = [];
   const shared: string[] = [];
+  // Built once: every token is run over all of them.
+  const shown = new Map(lines.map((line) => [line, variants(line)]));
   let mods = 0;
   for (const mod of allAreaMods()) {
     mods += 1;
@@ -36,7 +38,7 @@ function checkAllTokens(language: string): { mods: number; without: string[]; sh
     if (sibling.some((line) => variants(line).some((text) => regex.test(text)))) shared.push(mod.matchStr);
     for (const line of lines) {
       if (mine.includes(line) || sibling.includes(line)) continue;
-      expect(variants(line).some((text) => regex.test(text)), `${token} (${mod.matchStr}) also matches "${line}"`).toBe(false);
+      if (shown.get(line)!.some((text) => regex.test(text))) expect.fail(`${token} (${mod.matchStr}) also matches "${line}"`);
     }
   }
   return { mods, without, shared };
