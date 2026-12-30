@@ -207,6 +207,9 @@ pub const RITUAL_UNCOVERED_LINES: f32 = 0.9;
 pub const RITUAL_SAME_SHARE: f64 = 0.93;
 /// Darker points (0..255) tell nothing: an empty cell is as dark.
 pub const RITUAL_DARK: u8 = 20;
+/// The same for an item under the mouse, whose background the game lights (by about 12), and how far its points may differ.
+pub const RITUAL_LIT: u8 = 50;
+pub const RITUAL_LIT_LEVEL: u8 = 25;
 /// Fewer points than this left of an item tell nothing either.
 pub const RITUAL_LEAST_POINTS: u32 = 24;
 /// Read again this many times in a row, each this soon after the last, with the same items every time: the picture
