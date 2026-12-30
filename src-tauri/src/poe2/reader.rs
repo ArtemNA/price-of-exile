@@ -136,6 +136,8 @@ struct Inner {
     logged: String,
     /// The panel's picture when read (`frame_sample`): an area that looks different means it closed.
     baseline: Option<Vec<u8>>,
+    /// The Ritual window was read, and its prices are not up yet: the window may already show watch mode's badge.
+    starting: bool,
     /// Bumped each time the prices come up: the look-out of an earlier read sees it and stops.
     shown_run: u64,
     /// Test instance: the picture the next read takes instead of the screen (it stands for the
@@ -163,11 +165,47 @@ struct Ritual {
 impl Inner {
     /// Watch mode tells what shows: it is for PoE 2's Expedition panel only.
     fn watched(&self) -> bool {
-        self.watching && self.game == Game::Poe2
+        self.watching && self.game == Game::Poe2 && !self.ritual_on()
+    }
+
+    /// Prices of the Ritual window are on screen or coming.
+    fn ritual_on(&self) -> bool {
+        self.active && self.ritual.is_some()
+    }
+
+    /// Watch mode is about to look at `area` of the Expedition panel, PoE 2 in front. False while the Ritual
+    /// window's prices show there: it waits until they are gone.
+    fn follow_panel(&mut self, area: Rect) -> bool {
+        if self.ritual_on() {
+            return false;
+        }
+        self.game = Game::Poe2;
+        self.area = Some(area);
+        self.ritual = None;
+        self.active = true;
+        true
+    }
+
+    /// PoE 1's prices are still up or coming. Of no use once PoE 2 is in front.
+    fn left_by_poe1(&self) -> bool {
+        self.game == Game::Poe1 && (self.active || self.shown)
+    }
+
+    /// No prices any more. Whether any were on screen.
+    fn drop_prices(&mut self) -> bool {
+        self.active = false;
+        std::mem::replace(&mut self.shown, false)
+    }
+
+    /// Whether `labels` belong to what was read last: the page sends an earlier read's again as prices load.
+    fn takes(&self, labels: &[Label]) -> bool {
+        labels.iter().all(|label| label.width.is_some() == self.ritual.is_some())
     }
 }
 
-static INNER: Mutex<Inner> = Mutex::new(Inner {
+static INNER: Mutex<Inner> = Mutex::new(IDLE);
+
+const IDLE: Inner = Inner {
     game: Game::Poe2,
     lang: String::new(),
     region: READER_REGION,
@@ -180,11 +218,12 @@ static INNER: Mutex<Inner> = Mutex::new(Inner {
     last: None,
     logged: String::new(),
     baseline: None,
+    starting: false,
     shown_run: 0,
     test_image: None,
     watching: false,
     watch_run: 0,
-});
+};
 
 /// The game language and the panel's place from the settings (None: the default place).
 pub fn set_config(lang: String, region: Option<[f64; 4]>) {
@@ -215,10 +254,18 @@ pub fn region_rect(game: Rect, region: [f64; 4]) -> Rect {
 /// The hotkey: read the panel and show the prices, or hide them if they are shown or still coming
 /// (a press while poe.ninja prices load hid nothing and read the panel again).
 pub fn toggle(app: &AppHandle) {
-    let on = {
+    let (on, watched) = {
         let inner = INNER.lock().unwrap();
-        inner.shown || inner.active
+        (inner.shown || inner.active, inner.watched())
     };
+    // Watch mode has its badge up all the time, and follows the Expedition panel only.
+    if on && watched {
+        match read_open_ritual(app) {
+            Ok(true) => return,
+            Ok(false) => {}
+            Err(e) => log_to_ui(app, format!("Price reader: {e}")),
+        }
+    }
     if on {
         hide(app);
         return;
@@ -237,21 +284,36 @@ fn winrt() {
     }
 }
 
-fn read(app: &AppHandle) -> Result<(), String> {
-    winrt();
+/// The game in front and its client area on the screen, once its page can take what is read: right after a
+/// switch of the games it is still loading.
+fn front(app: &AppHandle) -> Result<(Game, Rect), String> {
     let state = app.state::<AppState>();
+    if !state.wait_page_ready() {
+        return Err("the price check page did not load in time".into());
+    }
     let which = state.game();
     let game_hwnd = state.hwnd_of(which).ok_or("the game is not in front")?;
-    let game = platform::client_rect(game_hwnd).ok_or("no game window")?;
-    let (lang, region, test_image) = {
-        let mut inner = INNER.lock().unwrap();
-        inner.game = which;
-        (inner.lang.clone(), inner.region, inner.test_image.clone())
-    };
+    Ok((which, platform::client_rect(game_hwnd).ok_or("no game window")?))
+}
+
+/// Reads the Ritual window of the game in front, and nothing else. False when it is not open.
+fn read_open_ritual(app: &AppHandle) -> Result<bool, String> {
+    winrt();
+    let (which, game) = front(app)?;
+    let test_image = INNER.lock().unwrap().test_image.clone();
+    read_ritual(app, which, game, test_image.as_deref())
+}
+
+fn read(app: &AppHandle) -> Result<(), String> {
     let started = std::time::Instant::now();
-    if read_ritual(app, which, game, test_image.as_deref())? {
+    if read_open_ritual(app)? {
         return Ok(());
     }
+    let (which, game) = front(app)?;
+    let (lang, region, test_image) = {
+        let inner = INNER.lock().unwrap();
+        (inner.lang.clone(), inner.region, inner.test_image.clone())
+    };
     if which == Game::Poe1 {
         return Err("the Ritual window is not open".into());
     }
@@ -312,6 +374,7 @@ fn read(app: &AppHandle) -> Result<(), String> {
     );
     {
         let mut inner = INNER.lock().unwrap();
+        inner.game = which;
         inner.area = Some(area);
         inner.ritual = None;
         inner.active = true;
@@ -370,6 +433,8 @@ fn read_ritual(app: &AppHandle, which: Game, game: Rect, test_image: Option<&Pat
         let grid = ritual::Grid { x: 0.0, y: 0.0, cell: grid.cell };
         ritual_state(&picture, area, grid, items.iter().map(|i| Rect { x: i.x - area.x, y: i.y - area.y, width: i.width, height: i.height }))
     });
+    // Left while its items were being told apart: its prices would show nowhere.
+    app.state::<AppState>().hwnd_of(which).ok_or("the game is no longer in front")?;
     {
         let mut inner = INNER.lock().unwrap();
         inner.baseline = match test_image {
@@ -377,6 +442,8 @@ fn read_ritual(app: &AppHandle, which: Game, game: Rect, test_image: Option<&Pat
             // Not looked at: the grid's lines and the items tell.
             None => Some(Vec::new()),
         };
+        inner.game = which;
+        inner.starting = true;
         inner.area = Some(area);
         inner.ritual = Some(seen.unwrap_or(Ritual { grid, lines: 0.0, lines_shown: 0.0, items: Vec::new() }));
         inner.active = true;
@@ -664,11 +731,12 @@ pub fn show_labels(app: &AppHandle, labels: Vec<Label>) -> Result<(), String> {
     let rect = if on_items { area } else { beside };
     // The page places the labels by their screen top: give it the window's top and left too. `watching`:
     // the page shows the watch mode badge.
-    let payload = serde_json::json!({ "labels": labels, "top": rect.y, "left": rect.x, "scale": scale, "watching": watching });
+    // `width`: the window may not have it yet when the page draws.
+    let payload = serde_json::json!({ "labels": labels, "top": rect.y, "left": rect.x, "width": rect.width, "scale": scale, "watching": watching });
     // `active` is checked under the lock, with `hide` taking it too: prices still loading came in
     // right after a hide and showed the window again, so the hotkey seemed not to close it.
     let mut inner = INNER.lock().unwrap();
-    if !inner.active {
+    if !inner.active || !inner.takes(&labels) || inner.ritual.is_some() != on_items {
         return Ok(());
     }
     inner.last = Some(payload);
@@ -677,7 +745,8 @@ pub fn show_labels(app: &AppHandle, labels: Vec<Label>) -> Result<(), String> {
     let news = (summary != inner.logged)
         .then(|| format!("Price reader: {} rows: {}", labels.len(), if summary.is_empty() { "none" } else { &summary }));
     inner.logged = summary;
-    if !inner.shown {
+    let starting = std::mem::take(&mut inner.starting);
+    if starting || !inner.shown {
         inner.shown = true;
         inner.shown_run += 1;
         // Esc closes the game's panel: it hides the prices too (the key still reaches the game).
@@ -789,7 +858,7 @@ fn watch_ritual(app: &AppHandle, area: Rect, mut was: Ritual, run: u64) {
         std::thread::sleep(READER_WATCH_PERIOD);
         let on = || {
             let inner = INNER.lock().unwrap();
-            inner.shown && !inner.watched() && inner.shown_run == run
+            inner.shown && inner.ritual_on() && inner.shown_run == run
         };
         if !on() {
             return;
@@ -805,8 +874,12 @@ fn watch_ritual(app: &AppHandle, area: Rect, mut was: Ritual, run: u64) {
             hide(app);
             if !closed {
                 std::thread::sleep(RITUAL_REREAD_DELAY);
-                if !shown() && let Err(e) = read(app) {
-                    log_to_ui(app, format!("Price reader: {e}"));
+                // Only this window: the player asked for nothing else. Unless they already pressed the key again.
+                let again = !INNER.lock().unwrap().ritual_on();
+                match if again { read_open_ritual(app) } else { Ok(true) } {
+                    Ok(true) => {}
+                    Ok(false) => log_to_ui(app, "Price reader: the Ritual window closed".into()),
+                    Err(e) => log_to_ui(app, format!("Price reader: {e}")),
                 }
             }
             return;
@@ -850,7 +923,10 @@ pub fn toggle_watch(app: &AppHandle) {
         let mut inner = INNER.lock().unwrap();
         inner.watching = !inner.watching;
         inner.watch_run += 1;
-        inner.baseline = None;
+        // The Ritual window's prices, on screen or coming, still need theirs to be hidden with it.
+        if !inner.ritual_on() {
+            inner.baseline = None;
+        }
         (inner.watching, inner.watch_run)
     };
     log_to_ui(app, format!("Price reader: watch mode {}", if on { "on" } else { "off" }));
@@ -1018,8 +1094,8 @@ fn watch_loop(app: AppHandle, run: u64) {
             (inner.lang.clone(), inner.region, inner.test_image.clone(), inner.columns)
         };
         let state = app.state::<AppState>();
-        let Some(game) = state.hwnd_of(Game::Poe2).and_then(platform::client_rect) else {
-            // The game away: `on_foreground` hid the window; read anew on return.
+        let Some(game) = state.hwnd_of(Game::Poe2).filter(|_| state.page_is_ready()).and_then(platform::client_rect) else {
+            // The game away: `on_foreground` hid the window; read anew on return, once the page listens.
             previous = None;
             read = None;
             continue;
@@ -1039,16 +1115,22 @@ fn watch_loop(app: AppHandle, run: u64) {
             None => region_area,
         };
         last_area = Some(area);
-        {
-            let mut inner = INNER.lock().unwrap();
-            inner.area = Some(area);
-            inner.ritual = None;
-            inner.active = true;
+        let left = INNER.lock().unwrap().left_by_poe1();
+        if left {
+            hide(&app);
+        }
+        if !INNER.lock().unwrap().follow_panel(area) {
+            previous = None;
+            read = None;
+            continue;
         }
         let looked = std::time::Instant::now();
         let Some(frame) = look(area, test_image) else {
             continue;
         };
+        if INNER.lock().unwrap().ritual_on() {
+            continue;
+        }
         let ms = looked.elapsed().as_secs_f64() * 1000.0;
         stats.looks += 1;
         stats.look_ms += ms;
@@ -1103,6 +1185,10 @@ fn watch_loop(app: AppHandle, run: u64) {
                 }
                 let elapsed_ms = started.elapsed().as_millis();
                 log_to_ui(&app, format!("Price reader (watching): {} lines read in {elapsed_ms} ms", lines.len()));
+                // The Ritual window may have been read meanwhile.
+                if INNER.lock().unwrap().ritual_on() {
+                    continue;
+                }
                 let _ = app.emit_to(POPUP_WINDOW, READER_LINES_EVENT, LinesPayload { lines, area, elapsed_ms });
             }
             Err(e) => log_to_ui(&app, format!("Price reader: {e}")),
@@ -1113,9 +1199,8 @@ fn watch_loop(app: AppHandle, run: u64) {
 pub fn hide(app: &AppHandle) {
     let was = {
         let mut inner = INNER.lock().unwrap();
-        inner.active = false;
         platform::set_escape_pass_enabled(false);
-        std::mem::replace(&mut inner.shown, false)
+        inner.drop_prices()
     };
     let _ = place(app);
     if was {
@@ -1173,6 +1258,39 @@ fn window(app: &AppHandle) -> Result<WebviewWindow, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn watch_mode_waits_for_the_ritual_window_and_goes_on_after_the_other_game() {
+        let area = Rect { x: 1, y: 2, width: 3, height: 4 };
+        let grid = ritual::Grid { x: 0.0, y: 0.0, cell: 50.0 };
+        let ritual = || Some(Ritual { grid, lines: 1.0, lines_shown: 0.0, items: Vec::new() });
+        let label = |width: Option<i32>| -> Label {
+            serde_json::from_value(serde_json::json!({ "y": 0, "height": 1, "width": width, "text": "1 c", "kind": "price" })).unwrap()
+        };
+        // PoE 1 was read last: the badge and the prices are PoE 2's again.
+        let mut inner = Inner { game: Game::Poe1, watching: true, ..IDLE };
+        assert!(!inner.watched());
+        assert!(inner.follow_panel(area));
+        assert!(inner.watched() && inner.active && inner.area.is_some_and(|a| a.width == 3));
+        assert!(inner.takes(&[label(None)]) && inner.takes(&[]) && !inner.takes(&[label(Some(50))]));
+        // PoE 1 left with its prices up, or before they came: they go first, then the panel as ever.
+        for shown in [true, false] {
+            let mut left = Inner { game: Game::Poe1, watching: true, active: true, shown, ritual: ritual(), ..IDLE };
+            assert!(left.left_by_poe1());
+            assert_eq!(left.drop_prices(), shown);
+            assert!(left.follow_panel(area) && left.watched() && !left.shown && !left.left_by_poe1());
+        }
+        // Its prices up or coming: watch mode leaves them alone, and an earlier read's prices do not take their place.
+        inner.ritual = ritual();
+        inner.area = None;
+        assert!(!inner.left_by_poe1());
+        assert!(!inner.follow_panel(area) && inner.ritual.is_some() && inner.area.is_none());
+        assert!(!inner.watched());
+        assert!(inner.takes(&[label(Some(50))]) && !inner.takes(&[label(None)]));
+        // Hidden: the panel again.
+        inner.active = false;
+        assert!(inner.follow_panel(area) && inner.ritual.is_none() && inner.watched());
+    }
 
     #[test]
     fn the_panel_scales_with_the_game_height_from_its_left_edge() {

@@ -24,7 +24,7 @@ import { scopeLabel } from '../price-check/item-editor';
       <span class="text-[12px] text-muted">{{ 'Instant buyout: merchant tabs only, no whispers. The price check can change it for one search.' | tr }}</span>
     </div>
     <div class="flex flex-col gap-1.5">
-      <app-price-source label="Expedition prices and the rates at the top" [hint]="'The game\\'s own exchange: prices follow the last hour\\'s trades. Hardly traded items take poe.ninja\\'s price.'" [value]="settings().priceCheck.readerPrices"
+      <app-price-source label="Expedition and Ritual prices and the rates at the top" [hint]="'The game\\'s own exchange: prices follow the last hour\\'s trades. Hardly traded items take poe.ninja\\'s price.'" [value]="settings().priceCheck.readerPrices"
         (changed)="set({ readerPrices: $event })" />
       <app-other-game setting="prices" />
     </div>

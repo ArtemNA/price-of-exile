@@ -129,10 +129,13 @@ impl AppState {
             log::info!("[game] {} page ready in {} ms", game.name(), self.page_asked.lock().unwrap().elapsed().as_millis());
         }
     }
+    pub fn page_is_ready(&self) -> bool {
+        self.page_ready.load(Ordering::SeqCst)
+    }
     /// Waits (never on the main thread) until the popup's page listens: an event sent earlier is lost.
     pub fn wait_page_ready(&self) -> bool {
         let started = std::time::Instant::now();
-        while !self.page_ready.load(Ordering::SeqCst) {
+        while !self.page_is_ready() {
             if started.elapsed() > PAGE_READY_WAIT {
                 return false;
             }
