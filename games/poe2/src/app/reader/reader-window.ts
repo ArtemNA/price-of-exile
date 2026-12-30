@@ -1,7 +1,7 @@
 import { Component, computed, signal } from '@angular/core';
 import { invoke } from '@tauri-apps/api/core';
 import { getCurrentWindow } from '@tauri-apps/api/window';
-import { READER_ITEM_FONT_MAX, READER_ITEM_FONT_MIN, READER_ITEM_ICON, READER_ITEM_NARROW, READER_LABELS_EVENT, RITUAL_COLUMNS } from '../constants';
+import { READER_ITEM_FONT, READER_ITEM_FONT_MIN, READER_ITEM_HEIGHT, READER_ITEM_ICON, READER_ITEM_ICON_MIN, READER_ITEM_NARROW, READER_ITEM_WIDTH_MIN, READER_LABELS_EVENT, RITUAL_COLUMNS } from '../constants';
 import type { ReaderLabel } from '../host';
 import { TrPipe } from '../core/i18n';
 import { settings } from '../core/settings';
@@ -19,8 +19,8 @@ interface LabelsEvent {
   watching?: boolean;
 }
 
-/** `font`, `icon`, `right` (from the window's right edge): pixels, on an item of the Ritual window; else the look's own. */
-type PlacedLabel = ReaderLabel & { font?: number; icon?: number; right?: number };
+/** `font`, `icon`, `least` (width), `right` (from the window's right edge): pixels, on an item of the Ritual window; else the look's own. */
+type PlacedLabel = ReaderLabel & { font?: number; icon?: number; least?: number; right?: number };
 
 /**
  * The price reader's column right of the Expedition panel: each row's price at its height.
@@ -50,7 +50,7 @@ type PlacedLabel = ReaderLabel & { font?: number; icon?: number; right?: number 
           data-test="reader-label"
           [attr.data-top]="label.top || null"
           [class]="look(label)"
-          [style.right.px]="label.right" [style.min-width.px]="label.icon"
+          [style.right.px]="label.right" [style.min-width.px]="label.least"
           [style.top.px]="label.y" [style.height.px]="label.height" [style.font-size.px]="label.font">
           @if (label.icon && label.parts?.[0]; as price) {
             <span>{{ price.amount }}</span>
@@ -108,18 +108,17 @@ export class ReaderWindow {
     this.placed.set(
       payload.labels.map((label) => {
         if (label.width !== undefined) {
-          // Within the item's lowest cell, however small the game is.
-          const height = 18;
           const right = window.innerWidth - (label.x! + label.width - payload.left) / scale + 1;
           const cell = window.innerWidth / RITUAL_COLUMNS;
-          const icon = Math.round(cell * READER_ITEM_ICON);
+          const height = Math.max(READER_ITEM_FONT_MIN + 3, Math.round(cell * READER_ITEM_HEIGHT));
+          const icon = Math.max(READER_ITEM_ICON_MIN, Math.round(cell * READER_ITEM_ICON));
           const unsure = label.text.endsWith('?');
           const short = (amount: string) => (Number(amount) < 1 ? '<1' : unsure ? String(Math.round(Number(amount))) : amount);
           const parts = label.parts?.map((part) => (cell < READER_ITEM_NARROW ? { ...part, amount: short(part.amount) } : part));
           // As large as fits across a cell beside the icon: a digit takes about 0.62 of its size.
           const letters = (parts?.[0]?.amount.length ?? 1) + (parts && unsure ? 1 : 0);
-          const font = Math.min(READER_ITEM_FONT_MAX, cell * 0.34, Math.max(READER_ITEM_FONT_MIN, (cell - icon * 0.8 - 5) / (letters * 0.62)));
-          return { ...label, parts, icon, font, right, y: (label.y + label.height - payload.top) / scale - height - 1, height };
+          const font = Math.max(READER_ITEM_FONT_MIN, Math.min(cell * READER_ITEM_FONT, (cell - icon * 0.8 - 5) / (letters * 0.62)));
+          return { ...label, parts, icon, font, least: cell * READER_ITEM_WIDTH_MIN, right, y: (label.y + label.height - payload.top) / scale - height - 1, height };
         }
         const grown = label.top ? 3 : 0;
         return {

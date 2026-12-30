@@ -585,10 +585,15 @@ export const READER_LABELS_EVENT = 'reader-labels';
 /** Cells across the Ritual window (`constants.rs` has it too): the reader window lies over them. */
 export const RITUAL_COLUMNS = 12;
 /** Prices on the Ritual window's items, pixels: a cell is 35 wide in a game 720 high, 53 at 1080. */
-export const READER_ITEM_FONT_MIN = 11;
-export const READER_ITEM_FONT_MAX = 16;
-/** Their currency icons, as a part of a cell. */
-export const READER_ITEM_ICON = 0.52;
+export const READER_ITEM_FONT_MIN = 10;
+/** The most of a cell a letter and the label's height take: the item stays in sight. */
+export const READER_ITEM_FONT = 0.25;
+export const READER_ITEM_HEIGHT = 0.29;
+/** Their currency icons, as a part of a cell, and how small they may get. */
+export const READER_ITEM_ICON = 0.38;
+export const READER_ITEM_ICON_MIN = 15;
+/** As wide as the seal on a deferred item at least, as a part of a cell. */
+export const READER_ITEM_WIDTH_MIN = 0.42;
 /** In narrower cells an amount below 1 is "<1" and one with a "?" is whole: they would reach over the item beside them. */
 export const READER_ITEM_NARROW = 45;
 
