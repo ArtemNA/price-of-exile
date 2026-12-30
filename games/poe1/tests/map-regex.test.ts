@@ -333,7 +333,8 @@ describe('map rolling regex, Russian', () => {
       return hit ? [`${token} → ${hit}`] : [];
     });
     expect(hits).toEqual([]);
-  }, 60_000);
+    // Builds every token first: 10 s, and over a minute on a busy build machine.
+  }, 240_000);
 
   it('gives every map mod a token that matches only that mod', () => {
     const { mods, without, shared } = checkAllTokens('ru');
