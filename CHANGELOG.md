@@ -5,9 +5,11 @@ Each release takes its "What's new" from the section of its tag.
 ## v1.5.0
 
 - Path of Exile 2: the price reader (Alt+X) reads the Ritual window too. Uniques, omens and the other special items are told by
-  their pictures, also greyed out, red or deferred ones, and each gets its price at its bottom edge; the most valuable stands
+  their pictures, also greyed out, red or deferred ones, and each gets its price in its corner; the most valuable stands
   out. The prices come from the same source as the Expedition ones. A "?" after a price means that another item looks the
   same; a "?" alone, that the item was not recognized or has no price. New offers are read again by themselves.
+- Path of Exile 2: the price reader shows a price from one chaos up in chaos ("8.8 c" instead of "235 ex"), on the Expedition
+  panel too. Divines stay from one divine up, exalted for what is cheaper than a chaos.
 - Path of Exile 2: seven items had a wrong picture, or one that did not load, among them Gatecrasher and Call of the Brotherhood.
 
 ## v1.4.4

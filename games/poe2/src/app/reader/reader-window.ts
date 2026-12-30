@@ -19,13 +19,14 @@ interface LabelsEvent {
   watching?: boolean;
 }
 
-/** `font`, `icon`: pixels, on an item of the Ritual window; else the look's own. */
-type PlacedLabel = ReaderLabel & { font?: number; icon?: number };
+/** `font`, `icon`, `right` (from the window's right edge): pixels, on an item of the Ritual window; else the look's own. */
+type PlacedLabel = ReaderLabel & { font?: number; icon?: number; right?: number };
 
 /**
  * The price reader's column right of the Expedition panel: each row's price at its height.
  * The most valuable row's stands out: larger, dark on gold, pointing at its row.
- * Over the Ritual window it lies on the items instead: each price at the bottom of its item.
+ * Over the Ritual window it lies on the items instead: each price in the bottom right corner of its item,
+ * on the seal a deferred item has there.
  * Click-through; shown by the host after a read, hidden by the hotkey or when the game goes away.
  */
 @Component({
@@ -49,7 +50,7 @@ type PlacedLabel = ReaderLabel & { font?: number; icon?: number };
           data-test="reader-label"
           [attr.data-top]="label.top || null"
           [class]="look(label)"
-          [style.left.px]="label.width === undefined ? null : label.x! + label.width / 2"
+          [style.right.px]="label.right" [style.min-width.px]="label.icon"
           [style.top.px]="label.y" [style.height.px]="label.height" [style.font-size.px]="label.font">
           @if (label.icon && label.parts?.[0]; as price) {
             <span>{{ price.amount }}</span>
@@ -90,9 +91,9 @@ export class ReaderWindow {
 
   protected look(label: ReaderLabel): string {
     if (label.width !== undefined) {
-      const shape = '-translate-x-1/2 border px-0.5 [text-shadow:0_1px_2px_#000] ';
-      if (label.top) return '-translate-x-1/2 z-10 bg-gold-soft px-0.5 font-bold text-chrome shadow-[0_0_0_1px_#000,0_0_10px_var(--color-gold)]';
-      if (label.kind !== 'price') return shape + 'border-line bg-panel/80 text-muted';
+      const shape = 'border px-0.5 [text-shadow:0_1px_2px_#000] ';
+      if (label.top) return 'z-10 bg-gold-soft px-0.5 font-bold text-chrome shadow-[0_0_0_1px_#000,0_0_10px_var(--color-gold)]';
+      if (label.kind !== 'price') return shape + 'justify-center border-line bg-panel/95 text-muted';
       // Divines by colour too: the icon is small on a small screen.
       return shape + (label.text.includes(' div') ? 'border-gold bg-panel/95 font-bold text-gold-soft' : 'border-line bg-panel/85 font-semibold text-text');
     }
@@ -109,7 +110,7 @@ export class ReaderWindow {
         if (label.width !== undefined) {
           // Within the item's lowest cell, however small the game is.
           const height = 18;
-          const width = label.width / scale;
+          const right = window.innerWidth - (label.x! + label.width - payload.left) / scale + 1;
           const cell = window.innerWidth / RITUAL_COLUMNS;
           const icon = Math.round(cell * READER_ITEM_ICON);
           const unsure = label.text.endsWith('?');
@@ -118,7 +119,7 @@ export class ReaderWindow {
           // As large as fits across a cell beside the icon: a digit takes about 0.62 of its size.
           const letters = (parts?.[0]?.amount.length ?? 1) + (parts && unsure ? 1 : 0);
           const font = Math.min(READER_ITEM_FONT_MAX, cell * 0.34, Math.max(READER_ITEM_FONT_MIN, (cell - icon * 0.8 - 5) / (letters * 0.62)));
-          return { ...label, parts, icon, font, x: (label.x! - payload.left) / scale, width, y: (label.y + label.height - payload.top) / scale - height - 1, height };
+          return { ...label, parts, icon, font, right, y: (label.y + label.height - payload.top) / scale - height - 1, height };
         }
         const grown = label.top ? 3 : 0;
         return {

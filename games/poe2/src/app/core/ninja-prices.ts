@@ -282,6 +282,19 @@ export function inSmallCurrencies(div: number, rates: NinjaRates): Array<{ amoun
 }
 
 /**
+ * Divines in the dearest currency they come to at least one of: a divine, a chaos, else exalted. Short
+ * numbers where there is little room ("8.8 c", not "235 ex"). Never in the item's own currency.
+ */
+export function shortValue(div: number, rates: NinjaRates, refName: string): CurrencyValue {
+  const own = ITEM_BY_REF('ITEM', refName)?.find((item) => item.tradeTag)?.tradeTag;
+  const small = inSmallCurrencies(div, rates)
+    .filter((entry) => entry.currency !== own)
+    .sort((a, b) => a.amount - b.amount);
+  const fitting = small.find((entry) => entry.amount >= 1) ?? small[small.length - 1];
+  return autoCurrency(div, rates, fitting.currency, own === 'divine');
+}
+
+/**
  * How a price of the item `refName` is shown: in divines or its small currency (`autoCurrency`),
  * plus the other small currencies, leaving out the item's own currency (no "1 c" for a Chaos Orb).
  */

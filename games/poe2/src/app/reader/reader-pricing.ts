@@ -3,7 +3,7 @@ import { listen } from '@tauri-apps/api/event';
 import { GEM_NS_NAMES, ITEM_BY_REF, ITEM_BY_TRANSLATED, ITEM_NS_NAMES, UNIQUE_NS_NAMES, type BaseType } from '@/assets/data';
 import { EXCHANGE_MIN_TRADED, READER_ITEMS_EVENT, READER_LINES_EVENT } from '../constants';
 import { currencyIcon, currencyName, currencyRates, ninjaLeague, requestNinjaPrices, requestNinjaTypes } from '../core/currency-rates';
-import { type CurrencyValue, currencyTag, formatAmount, formatValue, lookupPrice, ninjaTypesFor, type NinjaRates, priceOf, queryId } from '../core/ninja-prices';
+import { type CurrencyValue, currencyTag, formatAmount, formatValue, lookupPrice, ninjaTypesFor, type NinjaRates, queryId, shortValue } from '../core/ninja-prices';
 import { exchange, exchangeChosen, requestExchangePrices } from '../core/exchange-prices';
 import { gameDataLanguage } from '../game-data';
 import { host, type ReaderLabel, type ReaderPricePart } from '../host';
@@ -66,8 +66,8 @@ const rowName = (row: PricedRow) => `${row.quantity}${row.countUnsure ? '?' : ''
 
 function priceLabel(row: PricedRow, divines: number, rates: NinjaRates): ValuedLabel {
   const { y, height } = row.line;
-  const total = priceOf(divines * row.quantity, rates, row.item.refName).value;
-  const one = priceOf(divines, rates, row.item.refName).value;
+  const total = shortValue(divines * row.quantity, rates, row.item.refName);
+  const one = shortValue(divines, rates, row.item.refName);
   const each = row.quantity > 1 ? ` (${formatValue(one)})` : '';
   const parts = [part(total), ...(row.quantity > 1 ? [{ ...part(one), each: true }] : [])];
   return { y, height, text: formatValue(total) + each, kind: 'price', parts, row: rowName(row), divines: divines * row.quantity };

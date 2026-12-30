@@ -23,6 +23,7 @@ import {
   pricesFromOverview,
   ratesFromCore,
   relatedItems,
+  shortValue,
   sparkline,
 } from '../src/app/core/ninja-prices';
 import { usePoeninja } from '../src/app/ee2-shims/prices';
@@ -152,6 +153,16 @@ describe('prices as shown', () => {
     expect(autoCurrency(3, RATES)).toEqual({ min: 3, max: 3, currency: 'div' });
     expect(autoCurrency(1, RATES, 'exalted', true).currency).toBe('exalted');
     expect(autoCurrency(0.5, RATES, 'chaos')).toEqual({ min: 5.1, max: 5.1, currency: 'chaos' });
+  });
+
+  it('shows the dearest currency a price comes to one of, where there is little room', () => {
+    const rates = { exalted: 357.6, chaos: 13.38 };
+    const shown = (exalted: number, of = 'Mageblood') => formatValue(shortValue(exalted / rates.exalted, rates, of));
+    expect([1800, 357.6, 235, 27, 26, 0.5].map((exalted) => shown(exalted))).toEqual(['5 div', '1 div', '8.8 c', '1 c', '26 ex', '0.5 ex']);
+    expect(['Chaos Orb', 'Exalted Orb', 'Divine Orb'].map((of) => shown({ 'Chaos Orb': 26.7, 'Exalted Orb': 1 }[of] ?? 357.6, of))).toEqual(['27 ex', '0.037 c', '13 c']);
+    // A league where an exalted is worth more than a chaos.
+    expect(formatValue(shortValue(0.1, { exalted: 20, chaos: 200 }, 'Mageblood'))).toBe('2 ex');
+    expect(formatValue(shortValue(0.01, { exalted: 20, chaos: 200 }, 'Mageblood'))).toBe('2 c');
   });
 
   it('formats amounts compactly', () => {

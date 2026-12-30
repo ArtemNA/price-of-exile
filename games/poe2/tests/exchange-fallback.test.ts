@@ -16,7 +16,7 @@ import { loadGameDataFromDisk } from './game-data';
 
 beforeAll(loadGameDataFromDisk);
 
-// The price reader's prices: the game's exchange first, poe.ninja (annul = 40 ex here) when it cannot.
+// The price reader's prices: the game's exchange first, poe.ninja (annul = 40 ex = 4 c here) when it cannot.
 const NOW = Date.UTC(2026, 11, 18, 14, 30);
 const newest = Date.UTC(2026, 11, 18, 13) / 1000;
 const ANNUL = 'Currency/CurrencyRemoveMod';
@@ -57,14 +57,14 @@ it('takes the exchange price', async () => {
   host.answer = answer(70, 5000);
   void start();
   await vi.advanceTimersByTimeAsync(20);
-  expect(label()).toBe('70 ex');
+  expect(label()).toBe('7.4 c');
 });
 
 it('prices the main currencies themselves', async () => {
   host.answer = async () => ({ divine: 200, chaos: 10, divineInChaos: 20, newest, items: { 'Currency/CurrencyRerollRare': [10, 9999], 'Currency/CurrencyAddModToRare': [1, 9999], 'Currency/CurrencyModValues': [200, 9999] } });
   void start();
   await vi.advanceTimersByTimeAsync(20);
-  expect(['Chaos Orb', 'Exalted Orb', 'Divine Orb'].map(label)).toEqual(['10 ex', '0.1 c', '200 ex']);
+  expect(['Chaos Orb', 'Exalted Orb', 'Divine Orb'].map(label)).toEqual(['10 ex', '0.1 c', '20 c']);
 });
 
 it('takes poe.ninja alone when that is the setting', async () => {
@@ -72,7 +72,7 @@ it('takes poe.ninja alone when that is the setting', async () => {
   void start();
   await vi.advanceTimersByTimeAsync(20);
   updateSettings({ priceCheck: { ...settings().priceCheck, readerPrices: 'ninja' } });
-  expect(label()).toBe('40 ex');
+  expect(label()).toBe('4 c');
   updateSettings({ priceCheck: { ...settings().priceCheck, readerPrices: 'exchange' } });
 });
 
@@ -80,13 +80,13 @@ it('falls back to poe.ninja when the request fails, then uses the exchange once 
   host.answer = () => Promise.reject(new Error('offline'));
   void start();
   await vi.advanceTimersByTimeAsync(20);
-  expect(label()).toBe('40 ex');
+  expect(label()).toBe('4 c');
   host.answer = answer(70, 5000);
   await requestExchangePrices(`League ${league}`);
-  expect(label()).toBe('40 ex'); // not asked again at once
+  expect(label()).toBe('4 c'); // not asked again at once
   await vi.advanceTimersByTimeAsync(4 * 60 * 1000);
   await requestExchangePrices(`League ${league}`);
-  expect(label()).toBe('70 ex');
+  expect(label()).toBe('7.4 c');
 });
 
 it('does not wait for a request that hangs', async () => {
@@ -95,18 +95,18 @@ it('does not wait for a request that hangs', async () => {
   await vi.advanceTimersByTimeAsync(20);
   expect(label()).toBe('…');
   await vi.advanceTimersByTimeAsync(6000);
-  expect(label()).toBe('40 ex');
+  expect(label()).toBe('4 c');
 });
 
 it('does not show prices hours old', async () => {
   host.answer = answer(70, 5000, newest - 5 * 3600);
   void start();
   await vi.advanceTimersByTimeAsync(20);
-  expect(label()).toBe('40 ex');
+  expect(label()).toBe('4 c');
 });
 
 it('leaves only a hardly traded item to poe.ninja, however far apart the two are', async () => {
-  for (const [exalted, traded, shown] of [[900, 10, '4.5 div'], [900, 9, '40 ex'], [900, 5000, '4.5 div']] as const) {
+  for (const [exalted, traded, shown] of [[900, 10, '4.5 div'], [900, 9, '4 c'], [900, 5000, '4.5 div']] as const) {
     host.answer = answer(exalted, traded);
     void start();
     await vi.advanceTimersByTimeAsync(20);
