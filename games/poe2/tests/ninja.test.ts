@@ -114,6 +114,18 @@ describe('poe.ninja overviews', () => {
     expect(ratesFromCore({ primary: 'divine', rates: { exalted: 0, chaos: 10 } } as Parameters<typeof ratesFromCore>[0])).toBeNull();
   });
 
+  it('finds a unique by its name on the base it drops with, not the runeforged one', () => {
+    const line = (variant: string, primaryValue: number, corrupted = false): NinjaPrice => ({
+      type: 'UniqueAccessories', ns: 'UNIQUE', name: 'Waistgate', variant, primaryValue, detailsId: 'x', sparkline: { totalChange: 0, data: [] }, corrupted,
+    });
+    const price = (lines: NinjaPrice[], variant?: string) => lookupPrice(buildPriceDb([lines]), { ns: 'UNIQUE', name: 'Waistgate', variant })?.primaryValue;
+    const lines = [line('Runemastered Heavy Belt', 0.7), line('Heavy Belt', 0.1, true), line('Heavy Belt', 0.002)];
+    expect(price(lines)).toBe(0.002);
+    expect(price([...lines].reverse())).toBe(0.002);
+    expect(price(lines, 'Runemastered Heavy Belt')).toBe(0.7);
+    expect(price([line('Runeforged Heavy Belt', 0.7)])).toBe(0.7);
+  });
+
   it('prefers a line that is not corrupted for the same name', () => {
     const line = (primaryValue: number, corrupted: boolean): NinjaPrice => ({
       type: 'UniqueAccessories', ns: 'UNIQUE', name: 'X', variant: 'Ring', primaryValue, detailsId: 'x', sparkline: { totalChange: 0, data: [] }, corrupted,
