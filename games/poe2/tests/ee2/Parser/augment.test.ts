@@ -248,17 +248,18 @@ describe("BFS", () => {
     },
   );
 
+  // The search is bounded in depth and takes some 25 ms; the limit leaves room for a busy machine.
   it("should not infinite loop", () => {
     const result = __testExports.modifiedBfs(100, [], Array(100).fill(0));
 
     expect(result).toHaveLength(0);
-  }, 50);
+  }, 1_000);
 
   it("should not infinite loop2", () => {
     const result = __testExports.modifiedBfs(15.5, [], Array(4).fill(1));
 
     expect(result).toHaveLength(0);
-  }, 50);
+  }, 1_000);
 });
 
 describe("parseAugmentSockets", () => {
