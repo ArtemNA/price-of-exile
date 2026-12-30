@@ -91,9 +91,6 @@ pub struct Label {
     /// The row as matched ("3x Gemcutter's Prism"), for the log.
     #[serde(default)]
     pub row: String,
-    /// The item may be another one that looks like it.
-    #[serde(default)]
-    pub unsure: bool,
     /// The most valuable of the rows, for the page to make it stand out.
     #[serde(default)]
     pub top: bool,

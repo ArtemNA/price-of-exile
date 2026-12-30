@@ -36,5 +36,5 @@ export function ritualLabel(item: RitualItem, rows: PricedRow[], price: (row: Pr
   if (!best) return { ...place, text: '?', kind: 'unknown', row: 'not recognized' };
   const row = item.others.length ? `${best.row} (or ${item.others.map((id) => id.replace(/^.*::/, '')).join(', ')})` : best.row;
   const unsure = best.kind === 'price' && (item.others.length > 0 || priced.some((label) => label.text !== best.text));
-  return { ...best, ...place, row, ...(unsure && { unsure, text: `${best.text}?` }) };
+  return { ...best, ...place, row, text: unsure ? `${best.text}?` : best.text };
 }

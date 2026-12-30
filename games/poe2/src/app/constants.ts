@@ -582,6 +582,15 @@ export const READER_ITEMS_EVENT = 'reader-items';
 export const READER_TOP_TOLERANCE = 0.05;
 /** Host event to the reader window: the price labels. */
 export const READER_LABELS_EVENT = 'reader-labels';
+/** Cells across the Ritual window (`constants.rs` has it too): the reader window lies over them. */
+export const RITUAL_COLUMNS = 12;
+/** Prices on the Ritual window's items, pixels: a cell is 35 wide in a game 720 high, 53 at 1080. */
+export const READER_ITEM_FONT_MIN = 11;
+export const READER_ITEM_FONT_MAX = 16;
+/** Their currency icons, as a part of a cell. */
+export const READER_ITEM_ICON = 0.52;
+/** In narrower cells an amount below 1 is "<1": it would reach over the item beside it. */
+export const READER_ITEM_NARROW = 45;
 
 /** Rune overlay background: how opaque its panel is (the text stays opaque). */
 export const RUNES_OPACITY_DEFAULT = 0.7;

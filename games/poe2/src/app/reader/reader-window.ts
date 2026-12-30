@@ -1,7 +1,7 @@
 import { Component, computed, signal } from '@angular/core';
 import { invoke } from '@tauri-apps/api/core';
 import { getCurrentWindow } from '@tauri-apps/api/window';
-import { READER_LABELS_EVENT } from '../constants';
+import { READER_ITEM_FONT_MAX, READER_ITEM_FONT_MIN, READER_ITEM_ICON, READER_ITEM_NARROW, READER_LABELS_EVENT, RITUAL_COLUMNS } from '../constants';
 import type { ReaderLabel } from '../host';
 import { TrPipe } from '../core/i18n';
 import { settings } from '../core/settings';
@@ -18,6 +18,9 @@ interface LabelsEvent {
   /** Watch mode is on: the badge shows, with or without prices. */
   watching?: boolean;
 }
+
+/** `font`, `icon`: pixels, on an item of the Ritual window; else the look's own. */
+type PlacedLabel = ReaderLabel & { font?: number; icon?: number };
 
 /**
  * The price reader's column right of the Expedition panel: each row's price at its height.
@@ -47,14 +50,21 @@ interface LabelsEvent {
           [attr.data-top]="label.top || null"
           [class]="look(label)"
           [style.left.px]="label.width === undefined ? null : label.x! + label.width / 2"
-          [style.top.px]="label.y" [style.height.px]="label.height">
-          @if (label.parts?.length) {
+          [style.top.px]="label.y" [style.height.px]="label.height" [style.font-size.px]="label.font">
+          @if (label.icon && label.parts?.[0]; as price) {
+            <span>{{ price.amount }}</span>
+            <!-- The icon's picture has an empty edge, and it stands out of the label: larger than a line of text. -->
+            @if (price.icon) {
+              <img [src]="price.icon" [alt]="price.currency" class="-my-2 max-w-none object-contain brightness-125 drop-shadow-[0_0_1px_#000]"
+                [style.width.px]="label.icon" [style.height.px]="label.icon" [style.margin-right.px]="-label.icon / 6" data-test="reader-currency" />
+            } @else {<span class="ml-0.5">{{ price.currency }}</span>}
+            @if (label.text.endsWith('?')) {<span class="ml-0.5">?</span>}
+          } @else if (label.parts?.length) {
             @for (part of label.parts; track $index) {
               <span class="flex items-center gap-0.5" [class.ml-1.5]="part.each" [class.text-muted]="part.each && !label.top" [class.opacity-75]="part.each && label.top" [class.font-normal]="part.each"
                 ><span>{{ part.each ? '(' : '' }}{{ part.amount }}</span
-                >@if (part.icon) {<img [src]="part.icon" [alt]="part.currency" [title]="part.currency" [class]="part.each || label.width !== undefined ? 'h-4 w-4 object-contain' : 'h-5 w-5 object-contain'" data-test="reader-currency" />} @else {<span>{{ part.currency }}</span>}<span>{{ part.each ? ')' : '' }}</span></span>
+                >@if (part.icon) {<img [src]="part.icon" [alt]="part.currency" [title]="part.currency" [class]="part.each ? 'h-4 w-4 object-contain' : 'h-5 w-5 object-contain'" data-test="reader-currency" />} @else {<span>{{ part.currency }}</span>}<span>{{ part.each ? ')' : '' }}</span></span>
             }
-            @if (label.unsure) {<span class="ml-px" data-test="reader-unsure">?</span>}
           } @else {
             {{ label.text }}
           }
@@ -65,7 +75,7 @@ interface LabelsEvent {
   host: { class: 'block h-full' },
 })
 export class ReaderWindow {
-  protected readonly placed = signal<ReaderLabel[]>([]);
+  protected readonly placed = signal<PlacedLabel[]>([]);
   protected readonly watching = signal(false);
   protected readonly stopKey = computed(() => {
     const key = settings().hotkeys['price-reader-watch'];
@@ -80,9 +90,11 @@ export class ReaderWindow {
 
   protected look(label: ReaderLabel): string {
     if (label.width !== undefined) {
-      const shape = '-translate-x-1/2 border px-1 text-xs [text-shadow:0_1px_2px_#000] ';
-      if (label.top) return '-translate-x-1/2 z-10 bg-gold-soft px-1 text-[13px] font-bold text-chrome shadow-[0_0_0_1px_#000,0_0_10px_var(--color-gold)]';
-      return shape + (label.kind === 'price' ? 'border-frame bg-panel/90 font-semibold text-gold-soft' : 'border-line bg-panel/80 text-muted');
+      const shape = '-translate-x-1/2 border px-0.5 [text-shadow:0_1px_2px_#000] ';
+      if (label.top) return '-translate-x-1/2 z-10 bg-gold-soft px-0.5 font-bold text-chrome shadow-[0_0_0_1px_#000,0_0_10px_var(--color-gold)]';
+      if (label.kind !== 'price') return shape + 'border-line bg-panel/80 text-muted';
+      // Divines by colour too: the icon is small on a small screen.
+      return shape + (label.text.includes(' div') ? 'border-gold bg-panel/95 font-bold text-gold-soft' : 'border-line bg-panel/85 font-semibold text-text');
     }
     if (label.top) return 'left-3 bg-gold-soft px-2 text-base font-bold text-chrome shadow-[0_0_0_1px_#000,0_0_12px_var(--color-gold)]';
     const shape = 'left-1 border px-1.5 text-[13px] font-semibold [text-shadow:0_1px_2px_#000] ';
@@ -97,7 +109,14 @@ export class ReaderWindow {
         if (label.width !== undefined) {
           // Within the item's lowest cell, however small the game is.
           const height = 18;
-          return { ...label, x: (label.x! - payload.left) / scale, width: label.width / scale, y: (label.y + label.height - payload.top) / scale - height - 1, height };
+          const width = label.width / scale;
+          const cell = window.innerWidth / RITUAL_COLUMNS;
+          const icon = Math.round(cell * READER_ITEM_ICON);
+          const parts = label.parts?.map((part) => (cell < READER_ITEM_NARROW && Number(part.amount) < 1 ? { ...part, amount: '<1' } : part));
+          // As large as fits across a cell beside the icon: a digit takes about 0.62 of its size.
+          const letters = (parts?.[0]?.amount.length ?? 1) + (parts && label.text.endsWith('?') ? 1 : 0);
+          const font = Math.min(READER_ITEM_FONT_MAX, cell * 0.34, Math.max(READER_ITEM_FONT_MIN, (cell - icon * 0.8 - 5) / (letters * 0.62)));
+          return { ...label, parts, icon, font, x: (label.x! - payload.left) / scale, width, y: (label.y + label.height - payload.top) / scale - height - 1, height };
         }
         const grown = label.top ? 3 : 0;
         return {

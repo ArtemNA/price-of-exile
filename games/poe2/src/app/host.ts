@@ -110,8 +110,6 @@ export interface ReaderLabel {
   parts?: ReaderPricePart[];
   /** The row as matched ("3x Gemcutter's Prism"), for the host's log. */
   row?: string;
-  /** The item may be another one that looks like it: "?" after the price. */
-  unsure?: boolean;
   /** The most valuable of the rows on screen (or within a few percent of it). */
   top?: boolean;
 }

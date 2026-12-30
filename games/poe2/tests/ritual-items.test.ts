@@ -9,24 +9,22 @@ const price = (row: PricedRow): ValuedLabel => {
   const divines = PRICES[row.item.refName];
   const base = { y: 0, height: 0, row: row.item.name };
   if (row.item.refName === 'Loading') return { ...base, text: '…', kind: 'pending' };
-  return divines === undefined ? { ...base, text: '?', kind: 'unknown' } : { ...base, text: `${divines} div`, kind: 'price', divines };
+  return divines === undefined ? { ...base, text: '?', kind: 'unknown' } : { ...base, text: `${divines} div`, kind: 'price', divines, parts: [{ amount: `${divines}`, currency: 'divine' }] };
 };
 const label = (of: RitualItem) => ritualLabel(of, ritualRows(of, () => true), price);
 
 it('puts the price on the item', () => {
-  expect(label(item(['UNIQUE::Mageblood']))).toEqual({ x: 100, y: 200, width: 52, height: 104, text: '90 div', kind: 'price', divines: 90, row: 'Mageblood' });
+  expect(label(item(['UNIQUE::Mageblood']))).toEqual({ x: 100, y: 200, width: 52, height: 104, text: '90 div', kind: 'price', divines: 90, row: 'Mageblood', parts: [{ amount: '90', currency: 'divine' }] });
 });
 
 it('adds a "?" when another item looks the same', () => {
   const shown = label(item(['UNIQUE::Mageblood'], ['ITEM::Omen of Corruption']));
-  expect(shown).toMatchObject({ text: '90 div?', unsure: true, divines: 90, row: 'Mageblood (or Omen of Corruption)' });
-  expect(label(item(['UNIQUE::Kingsguard', 'UNIQUE::The Biting Gale']))).toMatchObject({ text: '3 div?', unsure: true });
+  expect(shown).toMatchObject({ text: '90 div?', divines: 90, row: 'Mageblood (or Omen of Corruption)' });
+  expect(label(item(['UNIQUE::Kingsguard', 'UNIQUE::The Biting Gale']))).toMatchObject({ text: '3 div?' });
 });
 
 it('takes the name that has a price', () => {
-  const shown = label(item(['UNIQUE::Brynabas', 'UNIQUE::Byrnabas']));
-  expect(shown.text).toBe('0.5 div');
-  expect(shown.unsure).toBeUndefined();
+  expect(label(item(['UNIQUE::Brynabas', 'UNIQUE::Byrnabas'])).text).toBe('0.5 div');
 });
 
 it('shows "?" without a price or a name, "…" while prices load', () => {
