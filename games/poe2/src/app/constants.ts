@@ -589,7 +589,7 @@ export const READER_ITEM_FONT_MIN = 11;
 export const READER_ITEM_FONT_MAX = 16;
 /** Their currency icons, as a part of a cell. */
 export const READER_ITEM_ICON = 0.52;
-/** In narrower cells an amount below 1 is "<1": it would reach over the item beside it. */
+/** In narrower cells an amount below 1 is "<1" and one with a "?" is whole: they would reach over the item beside them. */
 export const READER_ITEM_NARROW = 45;
 
 /** Rune overlay background: how opaque its panel is (the text stays opaque). */

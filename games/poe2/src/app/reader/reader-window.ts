@@ -112,9 +112,11 @@ export class ReaderWindow {
           const width = label.width / scale;
           const cell = window.innerWidth / RITUAL_COLUMNS;
           const icon = Math.round(cell * READER_ITEM_ICON);
-          const parts = label.parts?.map((part) => (cell < READER_ITEM_NARROW && Number(part.amount) < 1 ? { ...part, amount: '<1' } : part));
+          const unsure = label.text.endsWith('?');
+          const short = (amount: string) => (Number(amount) < 1 ? '<1' : unsure ? String(Math.round(Number(amount))) : amount);
+          const parts = label.parts?.map((part) => (cell < READER_ITEM_NARROW ? { ...part, amount: short(part.amount) } : part));
           // As large as fits across a cell beside the icon: a digit takes about 0.62 of its size.
-          const letters = (parts?.[0]?.amount.length ?? 1) + (parts && label.text.endsWith('?') ? 1 : 0);
+          const letters = (parts?.[0]?.amount.length ?? 1) + (parts && unsure ? 1 : 0);
           const font = Math.min(READER_ITEM_FONT_MAX, cell * 0.34, Math.max(READER_ITEM_FONT_MIN, (cell - icon * 0.8 - 5) / (letters * 0.62)));
           return { ...label, parts, icon, font, x: (label.x! - payload.left) / scale, width, y: (label.y + label.height - payload.top) / scale - height - 1, height };
         }
