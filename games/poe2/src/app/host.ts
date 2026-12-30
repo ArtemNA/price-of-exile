@@ -97,16 +97,21 @@ export interface CopyKeysStatus {
   changed: boolean;
 }
 
-/** A price beside a row of the Expedition panel: its top and height in screen pixels. */
+/** A price beside a row of the Expedition panel: its top and height in screen pixels; or on an item of the Ritual window. */
 export interface ReaderLabel {
   y: number;
   height: number;
+  /** Left and width of the item in the Ritual window. */
+  x?: number;
+  width?: number;
   text: string;
   kind: 'price' | 'unknown' | 'pending';
   /** The price as amounts with the currency's icon: the stack's, then each one's (several only). */
   parts?: ReaderPricePart[];
   /** The row as matched ("3x Gemcutter's Prism"), for the host's log. */
   row?: string;
+  /** The item may be another one that looks like it: "?" after the price. */
+  unsure?: boolean;
   /** The most valuable of the rows on screen (or within a few percent of it). */
   top?: boolean;
 }

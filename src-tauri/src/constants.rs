@@ -166,6 +166,35 @@ pub const READER_PANEL_MIN_LINES: usize = 3;
 pub const READER_STATS_PERIOD: Duration = Duration::from_secs(60);
 pub const READER_STATS_PERIOD_TEST: Duration = Duration::from_secs(5);
 
+/// The Ritual window ("Favours"), read by the price reader too (`ritual.rs`): its grid of cells, a
+/// cell's side and the grid's top as shares of the game height (measured on two whole pictures of the
+/// game, 2026-12-30).
+pub const RITUAL_COLUMNS: usize = 12;
+pub const RITUAL_ROWS: usize = 10;
+pub const RITUAL_CELL: f64 = 0.04877;
+pub const RITUAL_TOP: f64 = 0.2475;
+/// The grid's lines are lighter than the cells beside them by this many levels (0..255) along at least this
+/// share of their length, and this share of the lines must be seen (items hide some).
+pub const RITUAL_LINE_CONTRAST: f32 = 4.0;
+pub const RITUAL_LINE_SHARE: f32 = 0.4;
+pub const RITUAL_LINES_SEEN: f64 = 0.6;
+/// The least likeness (1: the same picture) to name an item, and for one of a single cell, where
+/// different icons look more alike.
+pub const RITUAL_MIN_SCORE: f32 = 0.7;
+pub const RITUAL_MIN_SCORE_CELL: f32 = 0.78;
+/// Icons whose likeness comes this near the best one's may be it too. More in grey (an item that costs
+/// more tribute than there is): omens of a kind differ in their colour only.
+pub const RITUAL_CLOSE_CALL: f32 = 0.008;
+pub const RITUAL_CLOSE_CALL_GREY: f32 = 0.03;
+/// How far ahead a greyed omen must be of one like it to be sure, as a part of all they differ by.
+pub const RITUAL_SURE_LEAD: f32 = 0.2;
+/// While its prices show: with less than this share of the lines seen at first the window closed (a
+/// tooltip hides some); with nearly all of them there, a changed item means other items are offered.
+pub const RITUAL_OPEN_LINES: f32 = 0.35;
+pub const RITUAL_UNCOVERED_LINES: f32 = 0.9;
+/// The prices are off the screen this long before the window is read again.
+pub const RITUAL_REREAD_DELAY: Duration = Duration::from_millis(120);
+
 /// Width of the game's side panels (stash, inventory) as a share of the game height, for
 /// "opposite the cursor": as in Path of Exile until measured in PoE2.
 pub const POE_PANEL_WIDTH_RATIO: f64 = 986.0 / 1600.0;

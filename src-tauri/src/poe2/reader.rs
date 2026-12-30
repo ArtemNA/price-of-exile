@@ -5,6 +5,8 @@
 //! into prices and sends them back; a click-through window shows them beside the panel's rows.
 //! Ideas from PoeAncientsPriceHelper (the panel's place, upscaling before OCR, "1x" read as "Ix");
 //! no code of it: it has no licence.
+//! The same hotkey reads the Ritual window ("Favours") when that is open: no text there, so its items
+//! are told by their pictures (`ritual.rs`), and each price stands on its item.
 
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
@@ -24,15 +26,18 @@ use crate::constants::{
     POPUP_WINDOW, READER_LABEL_WIDTH_LOGICAL, READER_OPEN_SHARE, READER_SAME_LEVEL, READER_LIVE_PERIOD,
     READER_MIN_BRIGHTNESS, READER_PANEL_MARGIN, READER_PANEL_MIN_LINES, READER_PANEL_MIN_SHARE, READER_REGION, READER_SCALE,
     READER_STATS_PERIOD, READER_STATS_PERIOD_TEST, READER_STILL_DIFF, READER_WATCH_PERIOD,
-    READER_WINDOW as LABEL,
+    READER_WINDOW as LABEL, RITUAL_COLUMNS, RITUAL_OPEN_LINES, RITUAL_REREAD_DELAY, RITUAL_ROWS, RITUAL_UNCOVERED_LINES,
 };
 use crate::log_to_ui;
 use crate::game::Game;
 use crate::platform::{self, Rect};
+use crate::poe2::ritual;
 use crate::state::AppState;
 
 /// Event to the popup page: the lines read, to price.
 pub const READER_LINES_EVENT: &str = "reader-lines";
+/// Event to the popup page: the items of the Ritual window, to price.
+pub const READER_ITEMS_EVENT: &str = "reader-items";
 /// Event to the reader window: the labels to show.
 pub const READER_LABELS_EVENT: &str = "reader-labels";
 
@@ -55,12 +60,28 @@ struct LinesPayload {
     elapsed_ms: u128,
 }
 
+/// An item of the Ritual window: its cells in screen pixels, and what it is by its picture (`ritual::Found`).
+#[derive(Clone, serde::Serialize)]
+struct Item {
+    x: i32,
+    y: i32,
+    width: i32,
+    height: i32,
+    names: Vec<String>,
+    others: Vec<String>,
+}
+
 /// A price to show beside a row, as the popup page computed it.
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub struct Label {
     /// Top and height of the row, screen pixels.
     pub y: i32,
     pub height: i32,
+    /// Left and width of an item of the Ritual window: its price stands on it, not beside a row.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub x: Option<i32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub width: Option<i32>,
     pub text: String,
     /// "price", "unknown" (no price), "pending" (prices still loading).
     pub kind: String,
@@ -70,6 +91,9 @@ pub struct Label {
     /// The row as matched ("3x Gemcutter's Prism"), for the log.
     #[serde(default)]
     pub row: String,
+    /// The item may be another one that looks like it.
+    #[serde(default)]
+    pub unsure: bool,
     /// The most valuable of the rows, for the page to make it stand out.
     #[serde(default)]
     pub top: bool,
@@ -96,6 +120,8 @@ struct Inner {
     /// Where the panel stood across the region, and the game window it was found in: both ways of reading
     /// take only these columns from then on (the whole height stays: the rows may grow).
     columns: Option<(Rect, i32, i32)>,
+    /// The Ritual window as last read; None after the Expedition panel.
+    ritual: Option<Ritual>,
     /// Where the prices window stands while shown.
     rect: Option<Rect>,
     shown: bool,
@@ -119,11 +145,25 @@ struct Inner {
     watch_run: u64,
 }
 
+/// What tells whether the Ritual window is still open with the same items.
+#[derive(Clone)]
+struct Ritual {
+    /// The grid in the picture of the area watched.
+    grid: ritual::Grid,
+    /// The share of its lines seen when read.
+    lines: f32,
+    /// The most seen since, with the prices on it: they cover a part.
+    lines_shown: f32,
+    /// The upper half of each item (its price covers the lower one), in pixels of the area, and how it looked.
+    items: Vec<(Rect, Vec<u8>)>,
+}
+
 static INNER: Mutex<Inner> = Mutex::new(Inner {
     lang: String::new(),
     region: READER_REGION,
     area: None,
     columns: None,
+    ritual: None,
     rect: None,
     shown: false,
     active: false,
@@ -197,6 +237,9 @@ fn read(app: &AppHandle) -> Result<(), String> {
         (inner.lang.clone(), inner.region, inner.test_image.clone())
     };
     let started = std::time::Instant::now();
+    if read_ritual(app, game, test_image.as_deref())? {
+        return Ok(());
+    }
     let whole = region_rect(game, region);
     if whole.width < 16 || whole.height < 16 {
         return Err("the game window is too small".into());
@@ -255,6 +298,7 @@ fn read(app: &AppHandle) -> Result<(), String> {
     {
         let mut inner = INNER.lock().unwrap();
         inner.area = Some(area);
+        inner.ritual = None;
         inner.active = true;
     }
     app.emit_to(
@@ -267,6 +311,105 @@ fn read(app: &AppHandle) -> Result<(), String> {
         },
     )
     .map_err(|e| e.to_string())
+}
+
+/// Reads the Ritual window if it is open: its items go to the popup page to price. False when it is not.
+fn read_ritual(app: &AppHandle, game: Rect, test_image: Option<&Path>) -> Result<bool, String> {
+    let started = std::time::Instant::now();
+    // Test instance: the picture stands for the client area, whatever its own size.
+    let (pixels, width, height) = match test_image {
+        Some(path) if path.as_os_str() == "none" => return Ok(false),
+        Some(path) => file_pixels(path)?,
+        None => (platform::capture(game).ok_or("could not take a picture of the screen")?, game.width, game.height),
+    };
+    let picture = ritual::Picture { pixels: &pixels, width: width as usize, height: height as usize };
+    let Some(grid) = ritual::find_grid(picture) else {
+        return Ok(false);
+    };
+    let found = ritual::read_items(picture, grid);
+    let (across, down) = (f64::from(game.width) / f64::from(width), f64::from(game.height) / f64::from(height));
+    let cells = |column: usize, row: usize, wide: usize, high: usize| {
+        let place = |start: f64, cells: usize, scale: f64| ((start + cells as f64 * grid.cell) * scale).round() as i32;
+        let (x, y) = (place(grid.x, column, across), place(grid.y, row, down));
+        Rect { x: game.x + x, y: game.y + y, width: place(grid.x, column + wide, across) - x, height: place(grid.y, row + high, down) - y }
+    };
+    let area = cells(0, 0, RITUAL_COLUMNS, RITUAL_ROWS);
+    let items: Vec<Item> = found
+        .into_iter()
+        .map(|f| {
+            let Rect { x, y, width, height } = cells(f.column, f.row, f.width, f.height);
+            Item { x, y, width, height, names: f.names, others: f.others }
+        })
+        .collect();
+    log_to_ui(
+        app,
+        format!(
+            "Price reader: Ritual window, {} items ({} not recognized) read in {} ms",
+            items.len(),
+            items.iter().filter(|i| i.names.is_empty()).count(),
+            started.elapsed().as_millis()
+        ),
+    );
+    let seen = test_image.is_none().then(|| {
+        let picture = cut(&pixels, game.width, Rect { x: area.x - game.x, y: area.y - game.y, ..area });
+        let grid = ritual::Grid { x: 0.0, y: 0.0, cell: grid.cell };
+        ritual_state(&picture, area, grid, items.iter().map(|i| Rect { x: i.x - area.x, y: i.y - area.y, width: i.width, height: i.height }))
+    });
+    {
+        let mut inner = INNER.lock().unwrap();
+        inner.baseline = match test_image {
+            Some(path) => look(area, Some(path.to_owned())).map(|frame| frame.sample),
+            // Not looked at: the grid's lines and the items tell.
+            None => Some(Vec::new()),
+        };
+        inner.area = Some(area);
+        inner.ritual = Some(seen.unwrap_or(Ritual { grid, lines: 0.0, lines_shown: 0.0, items: Vec::new() }));
+        inner.active = true;
+    }
+    app.emit_to(POPUP_WINDOW, READER_ITEMS_EVENT, serde_json::json!({ "items": items })).map_err(|e| e.to_string())?;
+    Ok(true)
+}
+
+/// A part of a picture (BGRA, `width` wide).
+fn cut(pixels: &[u8], width: i32, part: Rect) -> Vec<u8> {
+    let row = |y: i32| ((y * width + part.x) * 4) as usize;
+    (part.y..part.y + part.height).flat_map(|y| pixels[row(y)..row(y) + (part.width * 4) as usize].iter().copied()).collect()
+}
+
+/// `pixels`: the picture of the window's cells, `items` the places in it.
+fn ritual_state(pixels: &[u8], area: Rect, grid: ritual::Grid, items: impl Iterator<Item = Rect>) -> Ritual {
+    Ritual {
+        grid,
+        lines: ritual::lines_seen(ritual::Picture { pixels, width: area.width as usize, height: area.height as usize }, grid),
+        lines_shown: 0.0,
+        items: items
+            .map(|item| Rect { height: item.height / 2, ..item })
+            .map(|half| (half, frame_sample_every(&cut(pixels, area.width, half), half.width, 2)))
+            .collect(),
+    }
+}
+
+/// What a look at the Ritual window says.
+#[derive(Debug, PartialEq)]
+enum RitualLook {
+    Same,
+    Closed,
+    OtherItems,
+}
+
+fn compare_ritual(was: &mut Ritual, pixels: &[u8], width: i32) -> RitualLook {
+    let height = pixels.len() / 4 / width.max(1) as usize;
+    let lines = ritual::lines_seen(ritual::Picture { pixels, width: width as usize, height }, was.grid);
+    if lines < was.lines * RITUAL_OPEN_LINES {
+        return RitualLook::Closed;
+    }
+    was.lines_shown = was.lines_shown.max(lines);
+    // A tooltip over the items is no change of them.
+    if lines < was.lines_shown * RITUAL_UNCOVERED_LINES {
+        return RitualLook::Same;
+    }
+    let changed = was.items.iter().any(|(half, sample)| same_share(sample, &frame_sample_every(&cut(pixels, width, *half), half.width, 2)) < READER_OPEN_SHARE);
+    if changed { RitualLook::OtherItems } else { RitualLook::Same }
 }
 
 fn engine(lang: &str) -> Result<OcrEngine, String> {
@@ -409,6 +552,27 @@ fn ocr_pixels(pixels: &[u8], area: Rect, lang: &str) -> Result<Vec<Line>, String
         .collect())
 }
 
+/// Test instance: a picture file as the screen would be (BGRA), with its size.
+fn file_pixels(path: &Path) -> Result<(Vec<u8>, i32, i32), String> {
+    let err = |e: windows::core::Error| e.to_string();
+    let file = StorageFile::GetFileFromPathAsync(&HSTRING::from(path.as_os_str())).map_err(err)?.join().map_err(err)?;
+    let stream = file.OpenAsync(FileAccessMode::Read).map_err(err)?.join().map_err(err)?;
+    let decoder = BitmapDecoder::CreateAsync(&stream).map_err(err)?.join().map_err(err)?;
+    let (w, h) = (decoder.PixelWidth().map_err(err)?, decoder.PixelHeight().map_err(err)?);
+    let data = decoder
+        .GetPixelDataTransformedAsync(
+            BitmapPixelFormat::Bgra8,
+            BitmapAlphaMode::Premultiplied,
+            &BitmapTransform::new().map_err(err)?,
+            ExifOrientationMode::IgnoreExifOrientation,
+            ColorManagementMode::DoNotColorManage,
+        )
+        .map_err(err)?
+        .join()
+        .map_err(err)?;
+    Ok((data.DetachPixelData().map_err(err)?.to_vec(), w as i32, h as i32))
+}
+
 /// Test instance: the file stands for the game's client area.
 fn ocr_file(path: &Path, lang: &str, region: [f64; 4], area: Rect) -> Result<Vec<Line>, String> {
     let err = |e: windows::core::Error| e.to_string();
@@ -463,11 +627,11 @@ fn ocr_file(path: &Path, lang: &str, region: [f64; 4], area: Rect) -> Result<Vec
         .collect())
 }
 
-/// The popup page's prices: the window stands right of the read area, as tall as it.
+/// The popup page's prices: the window stands right of the read area, as tall as it; over the Ritual window's grid.
 pub fn show_labels(app: &AppHandle, labels: Vec<Label>) -> Result<(), String> {
-    let area = {
+    let (area, on_items) = {
         let inner = INNER.lock().unwrap();
-        inner.area.filter(|_| inner.active)
+        (inner.area.filter(|_| inner.active), inner.ritual.is_some())
     };
     let Some(area) = area else {
         return Ok(());
@@ -480,16 +644,16 @@ pub fn show_labels(app: &AppHandle, labels: Vec<Label>) -> Result<(), String> {
         .state::<AppState>()
         .hwnd_of(Game::Poe2)
         .map_or(1.0, platform::monitor_scale);
-    let rect = Rect {
+    let beside = Rect {
         x: area.x + area.width,
-        y: area.y,
         width: (READER_LABEL_WIDTH_LOGICAL * scale).round() as i32,
-        height: area.height,
+        ..area
     };
-    // The page places the labels by their screen top: give it the window's top too. `watching`:
+    let rect = if on_items { area } else { beside };
+    // The page places the labels by their screen top: give it the window's top and left too. `watching`:
     // the page shows the watch mode badge.
     let watching = INNER.lock().unwrap().watching;
-    let payload = serde_json::json!({ "labels": labels, "top": rect.y, "scale": scale, "watching": watching });
+    let payload = serde_json::json!({ "labels": labels, "top": rect.y, "left": rect.x, "scale": scale, "watching": watching });
     // `active` is checked under the lock, with `hide` taking it too: prices still loading came in
     // right after a hide and showed the window again, so the hotkey seemed not to close it.
     let mut inner = INNER.lock().unwrap();
@@ -511,7 +675,8 @@ pub fn show_labels(app: &AppHandle, labels: Vec<Label>) -> Result<(), String> {
         if !inner.watching
             && let Some(baseline) = inner.baseline.clone()
         {
-            watch_panel(app.clone(), area, baseline, inner.shown_run);
+            let ritual = inner.ritual.clone().filter(|_| inner.test_image.is_none());
+            watch_panel(app.clone(), area, baseline, ritual, inner.shown_run);
         }
     }
     drop(inner);
@@ -572,8 +737,13 @@ pub fn same_share(a: &[u8], b: &[u8]) -> f64 {
 /// While the prices show: a look at the panel's area every READER_WATCH_PERIOD (one BitBlt, no
 /// OCR); once it no longer looks as when read, twice in a row, the panel closed (or shows other
 /// rows, so the prices stand beside the wrong ones) and the prices hide.
-fn watch_panel(app: AppHandle, area: Rect, baseline: Vec<u8>, run: u64) {
+/// The Ritual window is told by its grid instead (`compare_ritual`), and read again when it offers other items.
+fn watch_panel(app: AppHandle, area: Rect, baseline: Vec<u8>, ritual: Option<Ritual>, run: u64) {
     std::thread::spawn(move || {
+        if let Some(ritual) = ritual {
+            watch_ritual(&app, area, ritual, run);
+            return;
+        }
         let mut changed = 0;
         let mut share = 1.0;
         loop {
@@ -602,13 +772,49 @@ fn watch_panel(app: AppHandle, area: Rect, baseline: Vec<u8>, run: u64) {
     });
 }
 
+fn watch_ritual(app: &AppHandle, area: Rect, mut was: Ritual, run: u64) {
+    let mut last = RitualLook::Same;
+    loop {
+        std::thread::sleep(READER_WATCH_PERIOD);
+        let on = || {
+            let inner = INNER.lock().unwrap();
+            inner.shown && !inner.watching && inner.shown_run == run
+        };
+        if !on() {
+            return;
+        }
+        let Some(pixels) = platform::capture(area) else {
+            continue;
+        };
+        let look = compare_ritual(&mut was, &pixels, area.width);
+        // Twice in a row: once may be a frame of the window moving or of a passing effect.
+        if look != RitualLook::Same && look == last && on() {
+            let closed = look == RitualLook::Closed;
+            log_to_ui(app, format!("Price reader: the Ritual window {}", if closed { "closed, hiding the prices" } else { "offers other items, reading it again" }));
+            hide(app);
+            if !closed {
+                std::thread::sleep(RITUAL_REREAD_DELAY);
+                if !shown() && let Err(e) = read(app) {
+                    log_to_ui(app, format!("Price reader: {e}"));
+                }
+            }
+            return;
+        }
+        last = look;
+    }
+}
+
 /// A small picture of the area for telling frames apart: grey, every 8th pixel of every 8th row.
 pub fn frame_sample(pixels: &[u8], width: i32) -> Vec<u8> {
+    frame_sample_every(pixels, width, 8)
+}
+
+fn frame_sample_every(pixels: &[u8], width: i32, step: usize) -> Vec<u8> {
     let w = width.max(1) as usize;
     let rows = pixels.len() / 4 / w;
-    let mut out = Vec::with_capacity((rows / 8 + 1) * (w / 8 + 1));
-    for y in (0..rows).step_by(8) {
-        for x in (0..w).step_by(8) {
+    let mut out = Vec::with_capacity((rows / step + 1) * (w / step + 1));
+    for y in (0..rows).step_by(step) {
+        for x in (0..w).step_by(step) {
             let px = &pixels[(y * w + x) * 4..(y * w + x) * 4 + 3];
             out.push(((u32::from(px[0]) * 114 + u32::from(px[1]) * 587 + u32::from(px[2]) * 299) / 1000) as u8);
         }
@@ -825,6 +1031,7 @@ fn watch_loop(app: AppHandle, run: u64) {
         {
             let mut inner = INNER.lock().unwrap();
             inner.area = Some(area);
+            inner.ritual = None;
             inner.active = true;
         }
         let looked = std::time::Instant::now();
@@ -1178,6 +1385,52 @@ mod tests {
         assert!(line.contains("3 reads (avg 100 ms, max 140 ms)"), "{line}");
         // 1.5 s of work in 60 s: 2.5 % of one core.
         assert!(line.contains("busy 2.5% of one core"), "{line}");
+    }
+
+    #[test]
+    fn tells_what_became_of_the_ritual_window() {
+        use crate::poe2::ritual::tests::Scene;
+        let place = |scene: &Scene| {
+            let side = |cells: usize| (cells as f64 * scene.grid.cell).round() as i32;
+            Rect { x: scene.grid.x.round() as i32, y: scene.grid.y.round() as i32, width: side(RITUAL_COLUMNS), height: side(RITUAL_ROWS) }
+        };
+        let window = |items: &[(&str, usize)]| {
+            let mut scene = Scene::open(1920, 1080, 210.0);
+            for (name, column) in items {
+                scene.item(name, *column, 0);
+            }
+            let area = place(&scene);
+            (cut(&scene.pixels, 1920, area), area)
+        };
+        let (first, area) = window(&[("UNIQUE::Mageblood", 0), ("ITEM::Omen of Whittling", 4)]);
+        let grid = ritual::Grid { x: 0.0, y: 0.0, cell: 1080.0 * crate::constants::RITUAL_CELL };
+        let mut was = ritual_state(&first, area, grid, [Rect { x: 0, y: 0, width: 105, height: 52 }, Rect { x: 211, y: 0, width: 52, height: 52 }].into_iter());
+        assert!(was.lines > 0.8, "{}", was.lines);
+        assert_eq!(compare_ritual(&mut was, &first, area.width), RitualLook::Same);
+        // Its price covers the lower part of an item, a tooltip a part of the window.
+        let mut covered = first.clone();
+        covered[(40 * area.width * 4) as usize..(52 * area.width * 4) as usize].fill(200);
+        assert_eq!(compare_ritual(&mut was, &covered, area.width), RitualLook::Same);
+        let mut tooltip = first.clone();
+        tooltip[..(area.height / 3 * area.width * 4) as usize].fill(5);
+        assert_eq!(compare_ritual(&mut was, &tooltip, area.width), RitualLook::Same);
+        // Prices on a whole row of items hide its lines from then on: other items are still noticed.
+        let priced = |mut pixels: Vec<u8>| {
+            for line in (1..RITUAL_ROWS - 4).map(|row| (row as f64 * grid.cell) as i32) {
+                pixels[((line - 12) * area.width * 4) as usize..((line - 2) * area.width * 4) as usize].fill(230);
+            }
+            pixels
+        };
+        was.lines_shown = 0.0;
+        assert_eq!(compare_ritual(&mut was, &priced(first.clone()), area.width), RitualLook::Same);
+        assert_eq!(compare_ritual(&mut was, &priced(window(&[("UNIQUE::Headhunter", 0)]).0), area.width), RitualLook::OtherItems);
+        let (rerolled, _) = window(&[("UNIQUE::Headhunter", 0), ("ITEM::Omen of Whittling", 4)]);
+        assert_eq!(compare_ritual(&mut was, &rerolled, area.width), RitualLook::OtherItems);
+        let (bought, _) = window(&[("ITEM::Omen of Whittling", 4)]);
+        assert_eq!(compare_ritual(&mut was, &bought, area.width), RitualLook::OtherItems);
+        let closed = cut(&Scene::bare(1920, 1080, 210.0).pixels, 1920, area);
+        assert_eq!(compare_ritual(&mut was, &closed, area.width), RitualLook::Closed);
+        assert_eq!(compare_ritual(&mut was, &vec![0; first.len()], area.width), RitualLook::Closed);
     }
 
     #[test]

@@ -568,7 +568,7 @@ export const DEFAULT_HOTKEYS: Record<HotkeyAction, string | null> = {
   settings: 'Shift+Space',
   /** The Expedition rune overlay on and off. */
   runes: 'Alt+KeyR',
-  /** Prices beside the rows of the Expedition "Runeshape Combinations" panel (OCR), and hide them. */
+  /** Prices beside the rows of the Expedition "Runeshape Combinations" panel (OCR) or on the items of the Ritual window, and hide them. */
   'price-reader': 'Alt+KeyX',
   /** The price reader's watch mode on and off: it follows the panel (open, scroll, close). */
   'price-reader-watch': 'Alt+Shift+KeyX',
@@ -576,6 +576,8 @@ export const DEFAULT_HOTKEYS: Record<HotkeyAction, string | null> = {
 
 /** Host event to the popup page: the price reader's lines (`reader.rs`). */
 export const READER_LINES_EVENT = 'reader-lines';
+/** Host event to the popup page: the items of the Ritual window, told by their pictures (`ritual.rs`). */
+export const READER_ITEMS_EVENT = 'reader-items';
 /** The price reader stands out the most valuable row, and those whose price is within this share of it. */
 export const READER_TOP_TOLERANCE = 0.05;
 /** Host event to the reader window: the price labels. */
