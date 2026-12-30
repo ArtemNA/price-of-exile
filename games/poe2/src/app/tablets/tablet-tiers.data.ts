@@ -2,7 +2,7 @@ export type Tier = 'S' | 'A' | 'B' | 'C' | 'D';
 export type TierRow = readonly [statId: string, affix: 'P' | 'S', text: string, tier: Tier, unsure?: '?'];
 
 /** The day the prices behind the S and A tiers were collected. */
-export const TABLET_TIERS_DATE = '2026-12-24';
+export const TABLET_TIERS_DATE = '2026-12-29';
 
 /**
  * How much a mod adds to the value of its tablet, in tiers; "?" where little is known.
@@ -10,11 +10,11 @@ export const TABLET_TIERS_DATE = '2026-12-24';
  */
 export const TABLET_TIERS: Readonly<Record<string, readonly TierRow[]>> = {
   'Abyss Tablet': [
-    ["stat_2722831300","S","Abysses in Map have 20% increased chance to lead to an Abyssal Depths","S"],
     ["stat_588512487","S","Map has 1 additional random Modifier","S"],
-    ["stat_3550168289","P","Map is inhabited by 1 additional Rogue Exile","A"],
+    ["stat_2722831300","S","Abysses in Map have 20% increased chance to lead to an Abyssal Depths","A"],
     ["stat_1352729973","S","Map has 100% increased chance to contain Rogue Exiles","B"],
     ["stat_2890355696","S","Map has 40% chance to contain four additional Abysses","B"],
+    ["stat_3550168289","P","Map is inhabited by 1 additional Rogue Exile","B"],
     ["stat_243380454","S","3 additional Rare Monsters are spawned from Abysses in Map","C"],
     ["stat_3793155082","P","Map has 35% increased number of Rare Monsters","C"],
     ["stat_2065500219","P","Monsters have 15% increased Effectiveness","C"],
@@ -45,10 +45,10 @@ export const TABLET_TIERS: Readonly<Record<string, readonly TierRow[]>> = {
     ["stat_3371085671","S","Unique Monsters have 1 additional Rare Modifier","D"],
   ],
   'Breach Tablet': [
+    ["stat_2778285247","S","60% increased Quantity of Hiveblood found in Map","S"],
     ["stat_472809816","S","60% increased Quantity of Wombgifts found in Map","S"],
     ["stat_588512487","S","Map has 1 additional random Modifier","S"],
     ["stat_3762913035","S","Unstable Breaches in Map spawn 2 additional Rare Monsters when Stabilised","S"],
-    ["stat_2778285247","S","60% increased Quantity of Hiveblood found in Map","A"],
     ["stat_57434274","P","18% increased Experience gain in Map","C"],
     ["stat_1276056105","P","35% increased Gold found in Map","C"],
     ["stat_3550168289","P","Map is inhabited by 1 additional Rogue Exile","C"],
@@ -78,12 +78,12 @@ export const TABLET_TIERS: Readonly<Record<string, readonly TierRow[]>> = {
     ["stat_2889272422","S","Wombgifts have 30% chance to drop one Level higher in Map","D"],
   ],
   'Delirium Tablet': [
-    ["stat_900933517","S","Delirium Fog in Map spawns 26% increased Mirror Shards","A"],
-    ["stat_3962960008","S","Delirium Encounters in Map are 30% more likely to spawn Unique Bosses","B"],
-    ["stat_588512487","S","Map has 1 additional random Modifier","B"],
-    ["stat_3836551197","S","30% increased Stack size of Simulacrum Splinters found in Map","C"],
+    ["stat_900933517","S","Delirium Fog in Map spawns 26% increased Mirror Shards","S"],
+    ["stat_3836551197","S","30% increased Stack size of Simulacrum Splinters found in Map","A"],
+    ["stat_3962960008","S","Delirium Encounters in Map are 30% more likely to spawn Unique Bosses","A"],
+    ["stat_551040294","S","Delirium Fog in Map spawns 30% increased Fracturing Mirrors","A"],
+    ["stat_588512487","S","Map has 1 additional random Modifier","A"],
     ["stat_1769611692","S","Delirium Fog in Map applies 30% increased Deliriousness to Players","C"],
-    ["stat_551040294","S","Delirium Fog in Map spawns 30% increased Fracturing Mirrors","C"],
     ["stat_3793155082","P","Map has 35% increased number of Rare Monsters","C"],
     ["stat_3550168289","P","Map is inhabited by 1 additional Rogue Exile","C"],
     ["stat_2065500219","P","Monsters have 15% increased Effectiveness","C"],
@@ -115,10 +115,10 @@ export const TABLET_TIERS: Readonly<Record<string, readonly TierRow[]>> = {
   'Expedition Tablet': [
     ["stat_3653794255","S","Expeditions have +40% Surpassing chance to contain an additional Verisium Remnant","S"],
     ["stat_588512487","S","Map has 1 additional random Modifier","S"],
-    ["stat_3793155082","P","Map has 35% increased number of Rare Monsters","A"],
-    ["stat_3871299443","S","Verisium Remnants have +35% chance to add an additional Runic Modifier in Map","A"],
+    ["stat_3871299443","S","Verisium Remnants have +35% chance to add an additional Runic Modifier in Map","S"],
     ["stat_57434274","P","18% increased Experience gain in Map","B","?"],
     ["stat_2777224821","S","40% increased Quantity of Waystones found in Map","B","?"],
+    ["stat_3793155082","P","Map has 35% increased number of Rare Monsters","B"],
     ["stat_3550168289","P","Map is inhabited by 1 additional Rogue Exile","B","?"],
     ["stat_2065500219","P","Monsters have 15% increased Effectiveness","B","?"],
     ["stat_3371085671","S","Unique Monsters have 1 additional Rare Modifier","B"],
@@ -213,7 +213,7 @@ export const TABLET_TIERS: Readonly<Record<string, readonly TierRow[]>> = {
   ],
   'Ritual Tablet': [
     ["stat_120737942","S","Ritual Altars in Map allow rerolling Favours 3 additional times","S"],
-    ["stat_4219853180","S","Ritual Favours in Map have 70% increased chance to be Omens","S"],
+    ["stat_4219853180","S","Ritual Favours in Map have 70% increased chance to be Omens","A"],
     ["stat_1345835998","S","Deferring Favours at Ritual Altars in Map costs 30% reduced Tribute","B"],
     ["stat_588512487","S","Map has 1 additional random Modifier","B"],
     ["stat_159726667","S","Monsters Sacrificed at Ritual Altars in Map grant 30% increased Tribute","B"],
@@ -248,8 +248,8 @@ export const TABLET_TIERS: Readonly<Record<string, readonly TierRow[]>> = {
   ],
   'Temple Tablet': [
     ["stat_1940774881","S","10% chance to gain an additional Crystal from Vaal Beacons in Map","S"],
+    ["stat_3371085671","S","Unique Monsters have 1 additional Rare Modifier","S"],
     ["stat_588512487","S","Map has 1 additional random Modifier","A"],
-    ["stat_3371085671","S","Unique Monsters have 1 additional Rare Modifier","A"],
     ["stat_3550168289","P","Map is inhabited by 1 additional Rogue Exile","B","?"],
     ["stat_57434274","P","18% increased Experience gain in Map","C"],
     ["stat_3937291366","S","25% chance to add a Vaal Beacon Unique Monster to the Map","C"],
