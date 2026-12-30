@@ -15,7 +15,9 @@ Each release takes its "What's new" from the section of its tag.
   of different prices, or that the stack's number could not be read. The key is in Settings → Hotkeys, the same for both games.
 - Path of Exile 2: the price reader shows a price from one chaos up in chaos ("8.8 c" instead of "235 ex"), on the Expedition
   panel too. Divines stay from one divine up, exalted for what is cheaper than a chaos.
-- Path of Exile 2: seven items had a wrong picture, or one that did not load, among them Gatecrasher and Call of the Brotherhood.
+- Path of Exile 2: the price reader waits for its page right after a switch from Path of Exile 1: prices read before it had
+  loaded were lost.
+- Path of Exile 2: six items had a wrong picture, or one that did not load, among them Gatecrasher and Call of the Brotherhood.
 - Path of Exile 2: the tiers of the tablet mods follow the StashSage prices of 29 December. Twelve mods change their tier. Up to
   S: Mirror Shards on Delirium, Hiveblood on Breach, the additional Runic Modifier on Expedition, the Rare Modifier of Unique
   Monsters on Temple; to A, all on Delirium: Unique Bosses, Simulacrum Splinters, Fracturing Mirrors, 1 additional random

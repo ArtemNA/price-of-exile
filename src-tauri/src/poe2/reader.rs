@@ -25,9 +25,11 @@ use windows::core::HSTRING;
 
 use crate::constants::{
     POPUP_WINDOW, READER_LABEL_WIDTH_LOGICAL, READER_OPEN_SHARE, READER_SAME_LEVEL, READER_LIVE_PERIOD,
-    READER_MIN_BRIGHTNESS, READER_PANEL_MARGIN, READER_PANEL_MIN_LINES, READER_PANEL_MIN_SHARE, READER_REGION, READER_SCALE,
-    READER_STATS_PERIOD, READER_STATS_PERIOD_TEST, READER_STILL_DIFF, READER_WATCH_PERIOD,
-    READER_WINDOW as LABEL, RITUAL_COLUMNS, RITUAL_OPEN_LINES, RITUAL_REREAD_DELAY, RITUAL_ROWS, RITUAL_UNCOVERED_LINES,
+    READER_MIN_BRIGHTNESS, READER_PANEL_MARGIN, READER_PANEL_MIN_LINES, READER_PANEL_MIN_SHARE, READER_REGION,
+    READER_SCALE, READER_STATS_PERIOD, READER_STATS_PERIOD_TEST, READER_STILL_DIFF, READER_WATCH_PERIOD, READER_WINDOW
+    as LABEL, RITUAL_COLUMNS, RITUAL_DARK, RITUAL_UNSURE_LOOKS, RITUAL_LEAST_POINTS, RITUAL_LIT, RITUAL_LIT_LEVEL,
+    RITUAL_MORE_LINES, RITUAL_OPEN_LINES, RITUAL_REREADS, RITUAL_REREAD_DELAY, RITUAL_RESTLESS_FOR,
+    RITUAL_RESTLESS_PERIOD, RITUAL_RESTLESS_READS, RITUAL_ROWS, RITUAL_SAME_SHARE, RITUAL_UNCOVERED_LINES,
 };
 use crate::log_to_ui;
 use crate::game::Game;
@@ -132,10 +134,17 @@ struct Inner {
     active: bool,
     /// The last labels sent, for a window whose page loads after them.
     last: Option<serde_json::Value>,
+    /// Where the prices are drawn on the items of the Ritual window.
+    covers: Vec<Rect>,
+    /// The items of the Ritual window (left and top, screen pixels) that look different: another item, none any more,
+    /// or a tooltip over them. Their prices are not shown.
+    changed: Vec<(i32, i32)>,
     /// What the log last said of the rows and prices.
     logged: String,
     /// The panel's picture when read (`frame_sample`): an area that looks different means it closed.
     baseline: Option<Vec<u8>>,
+    /// The Ritual window was read, and its prices are not up yet: the window may already show watch mode's badge.
+    starting: bool,
     /// Bumped each time the prices come up: the look-out of an earlier read sees it and stops.
     shown_run: u64,
     /// Test instance: the picture the next read takes instead of the screen (it stands for the
@@ -156,18 +165,131 @@ struct Ritual {
     lines: f32,
     /// The most seen since, with the prices on it: they cover a part.
     lines_shown: f32,
-    /// The upper half of each item (its price covers the lower one), in pixels of the area, and how it looked.
+    /// Each item in pixels of the area, and how it looked.
     items: Vec<(Rect, Vec<u8>)>,
+    /// Where the mouse was over the window, if it was: the item under it was lit.
+    mouse: Option<(i32, i32)>,
+    /// What each cell offers: its place and names.
+    offer: Vec<(i32, i32, Vec<String>)>,
+    read_at: std::time::Instant,
+    /// How many times in a row it looked changed right after a read, and was read again with the same items.
+    repeats: u32,
 }
 
-impl Inner {
-    /// Watch mode tells what shows: it is for PoE 2's Expedition panel only.
-    fn watched(&self) -> bool {
-        self.watching && self.game == Game::Poe2
+impl Ritual {
+    /// Read again and again for nothing: something moves in the picture, and only a great change counts.
+    fn restless(&self) -> bool {
+        self.repeats >= RITUAL_RESTLESS_READS && self.read_at.elapsed() < RITUAL_RESTLESS_FOR
+    }
+
+    fn count_repeats(&mut self, before: &Ritual) {
+        let same = self.offer == before.offer && before.read_at.elapsed() < RITUAL_RESTLESS_PERIOD;
+        self.repeats = if same { before.repeats + 1 } else { 0 };
     }
 }
 
-static INNER: Mutex<Inner> = Mutex::new(Inner {
+/// Every 2nd pixel of every 2nd row of an item.
+fn item_sample(pixels: &[u8], width: i32, item: Rect) -> Vec<u8> {
+    frame_sample_every(&cut(pixels, width, item), item.width, 2)
+}
+
+/// The share of an item's points that look as before, leaving out those under `covers` and those as dark as an
+/// empty cell both times: most of a small item's picture is, whatever the item. None when too few are left.
+/// `lit`: under the mouse then or now. Its background differs, so only the bright parts count, and roughly.
+fn item_share(item: Rect, before: &[u8], now: &[u8], covers: &[Rect], lit: bool) -> Option<f64> {
+    let (dark, level) = if lit { (RITUAL_LIT, RITUAL_LIT_LEVEL) } else { (RITUAL_DARK, READER_SAME_LEVEL) };
+    let across = (item.width.max(1) + 1) / 2;
+    let (mut same, mut seen) = (0, 0);
+    for (i, (a, b)) in (0..).zip(before.iter().zip(now)) {
+        let (x, y) = (item.x + i % across * 2, item.y + i / across * 2);
+        if covers.iter().any(|c| x >= c.x && x < c.x + c.width && y >= c.y && y < c.y + c.height) {
+            continue;
+        }
+        if a.max(b) < &dark {
+            continue;
+        }
+        seen += 1;
+        same += u32::from(a.abs_diff(*b) <= level);
+    }
+    (seen >= RITUAL_LEAST_POINTS).then(|| f64::from(same) / f64::from(seen))
+}
+
+/// Where the prices on the items are drawn, in pixels of the area, with some room: what is under them tells nothing
+/// of the items (`item-label.ts` places them, `reader-window.ts` has the glow of the dearest). On a narrow cell
+/// the longest stick out to the left by up to 15 CSS pixels.
+fn label_covers(labels: &[Label], area: Rect, scale: f64) -> Vec<Rect> {
+    let cell = f64::from(area.width) / RITUAL_COLUMNS as f64;
+    let high = (13.0 * scale).max(cell * 0.29) + 3.0 * scale;
+    labels
+        .iter()
+        .filter_map(|label| {
+            let (x, width) = (label.x?, label.width?);
+            let glow = if label.top { 5.0 * scale } else { 0.0 };
+            let left = (glow + (cell * 0.25).max(15.0 * scale)) as i32;
+            let bottom = label.y + label.height - area.y;
+            Some(Rect {
+                x: x - area.x - left,
+                y: bottom - (high + glow).ceil() as i32,
+                width: width + left + (glow + scale).ceil() as i32,
+                height: (high + 2.0 * glow + scale).ceil() as i32,
+            })
+        })
+        .collect()
+}
+
+impl Inner {
+    /// What the page shows: the last labels without those of `changed`.
+    fn labels(&self) -> Option<serde_json::Value> {
+        let mut payload = self.last.clone()?;
+        if let Some(labels) = payload["labels"].as_array_mut() {
+            labels.retain(|label| !self.changed.iter().any(|&(x, y)| label["x"] == x && label["y"] == y));
+        }
+        Some(payload)
+    }
+
+    /// Watch mode tells what shows: it is for PoE 2's Expedition panel only.
+    fn watched(&self) -> bool {
+        self.watching && self.game == Game::Poe2 && !self.ritual_on()
+    }
+
+    /// Prices of the Ritual window are on screen or coming.
+    fn ritual_on(&self) -> bool {
+        self.active && self.ritual.is_some()
+    }
+
+    /// Watch mode is about to look at `area` of the Expedition panel, PoE 2 in front. False while the Ritual
+    /// window's prices show there: it waits until they are gone.
+    fn follow_panel(&mut self, area: Rect) -> bool {
+        if self.ritual_on() {
+            return false;
+        }
+        self.game = Game::Poe2;
+        self.area = Some(area);
+        self.ritual = None;
+        self.active = true;
+        true
+    }
+
+    /// PoE 1's prices are still up or coming. Of no use once PoE 2 is in front.
+    fn left_by_poe1(&self) -> bool {
+        self.game == Game::Poe1 && (self.active || self.shown)
+    }
+
+    /// No prices any more. Whether any were on screen.
+    fn drop_prices(&mut self) -> bool {
+        self.active = false;
+        std::mem::replace(&mut self.shown, false)
+    }
+
+    /// Whether `labels` belong to what was read last: the page sends an earlier read's again as prices load.
+    fn takes(&self, labels: &[Label]) -> bool {
+        labels.iter().all(|label| label.width.is_some() == self.ritual.is_some())
+    }
+}
+
+static INNER: Mutex<Inner> = Mutex::new(IDLE);
+
+const IDLE: Inner = Inner {
     game: Game::Poe2,
     lang: String::new(),
     region: READER_REGION,
@@ -178,13 +300,16 @@ static INNER: Mutex<Inner> = Mutex::new(Inner {
     shown: false,
     active: false,
     last: None,
+    covers: Vec::new(),
+    changed: Vec::new(),
     logged: String::new(),
     baseline: None,
+    starting: false,
     shown_run: 0,
     test_image: None,
     watching: false,
     watch_run: 0,
-});
+};
 
 /// The game language and the panel's place from the settings (None: the default place).
 pub fn set_config(lang: String, region: Option<[f64; 4]>) {
@@ -215,10 +340,18 @@ pub fn region_rect(game: Rect, region: [f64; 4]) -> Rect {
 /// The hotkey: read the panel and show the prices, or hide them if they are shown or still coming
 /// (a press while poe.ninja prices load hid nothing and read the panel again).
 pub fn toggle(app: &AppHandle) {
-    let on = {
+    let (on, watched) = {
         let inner = INNER.lock().unwrap();
-        inner.shown || inner.active
+        (inner.shown || inner.active, inner.watched())
     };
+    // Watch mode has its badge up all the time, and follows the Expedition panel only.
+    if on && watched {
+        match read_open_ritual(app, None) {
+            Ok(true) => return,
+            Ok(false) => {}
+            Err(e) => log_to_ui(app, format!("Price reader: {e}")),
+        }
+    }
     if on {
         hide(app);
         return;
@@ -237,21 +370,37 @@ fn winrt() {
     }
 }
 
-fn read(app: &AppHandle) -> Result<(), String> {
-    winrt();
+/// The game in front and its client area on the screen, once its page can take what is read: right after a
+/// switch of the games it is still loading.
+fn front(app: &AppHandle) -> Result<(Game, Rect), String> {
     let state = app.state::<AppState>();
+    if !state.wait_page_ready() {
+        return Err("the price check page did not load in time".into());
+    }
     let which = state.game();
     let game_hwnd = state.hwnd_of(which).ok_or("the game is not in front")?;
-    let game = platform::client_rect(game_hwnd).ok_or("no game window")?;
-    let (lang, region, test_image) = {
-        let mut inner = INNER.lock().unwrap();
-        inner.game = which;
-        (inner.lang.clone(), inner.region, inner.test_image.clone())
-    };
+    Ok((which, platform::client_rect(game_hwnd).ok_or("no game window")?))
+}
+
+/// Reads the Ritual window of the game in front, and nothing else. False when it is not open.
+/// `before`: as it was, when it is read again because it looked changed.
+fn read_open_ritual(app: &AppHandle, before: Option<&Ritual>) -> Result<bool, String> {
+    winrt();
+    let (which, game) = front(app)?;
+    let test_image = INNER.lock().unwrap().test_image.clone();
+    read_ritual(app, which, game, test_image.as_deref(), before)
+}
+
+fn read(app: &AppHandle) -> Result<(), String> {
     let started = std::time::Instant::now();
-    if read_ritual(app, which, game, test_image.as_deref())? {
+    if read_open_ritual(app, None)? {
         return Ok(());
     }
+    let (which, game) = front(app)?;
+    let (lang, region, test_image) = {
+        let inner = INNER.lock().unwrap();
+        (inner.lang.clone(), inner.region, inner.test_image.clone())
+    };
     if which == Game::Poe1 {
         return Err("the Ritual window is not open".into());
     }
@@ -312,6 +461,7 @@ fn read(app: &AppHandle) -> Result<(), String> {
     );
     {
         let mut inner = INNER.lock().unwrap();
+        inner.game = which;
         inner.area = Some(area);
         inner.ritual = None;
         inner.active = true;
@@ -329,8 +479,9 @@ fn read(app: &AppHandle) -> Result<(), String> {
 }
 
 /// Reads the Ritual window if it is open: its items go to the popup page to price. False when it is not.
-fn read_ritual(app: &AppHandle, which: Game, game: Rect, test_image: Option<&Path>) -> Result<bool, String> {
+fn read_ritual(app: &AppHandle, which: Game, game: Rect, test_image: Option<&Path>, before: Option<&Ritual>) -> Result<bool, String> {
     let started = std::time::Instant::now();
+    let mouse = platform::cursor_pos();
     // Test instance: the picture stands for the client area, whatever its own size.
     let (pixels, width, height) = match test_image {
         Some(path) if path.as_os_str() == "none" => return Ok(false),
@@ -370,6 +521,15 @@ fn read_ritual(app: &AppHandle, which: Game, game: Rect, test_image: Option<&Pat
         let grid = ritual::Grid { x: 0.0, y: 0.0, cell: grid.cell };
         ritual_state(&picture, area, grid, items.iter().map(|i| Rect { x: i.x - area.x, y: i.y - area.y, width: i.width, height: i.height }))
     });
+    let offer: Vec<_> = items.iter().map(|i| (i.x, i.y, i.names.clone())).collect();
+    let mut ritual = seen.unwrap_or(Ritual { grid, lines: 0.0, lines_shown: 0.0, items: Vec::new(), mouse: None, offer: Vec::new(), read_at: started, repeats: 0 });
+    ritual.offer = offer;
+    ritual.mouse = mouse_over(area, mouse);
+    if let Some(before) = before {
+        ritual.count_repeats(before);
+    }
+    // Left while its items were being told apart: its prices would show nowhere.
+    app.state::<AppState>().hwnd_of(which).ok_or("the game is no longer in front")?;
     {
         let mut inner = INNER.lock().unwrap();
         inner.baseline = match test_image {
@@ -377,8 +537,11 @@ fn read_ritual(app: &AppHandle, which: Game, game: Rect, test_image: Option<&Pat
             // Not looked at: the grid's lines and the items tell.
             None => Some(Vec::new()),
         };
+        inner.game = which;
+        inner.starting = true;
         inner.area = Some(area);
-        inner.ritual = Some(seen.unwrap_or(Ritual { grid, lines: 0.0, lines_shown: 0.0, items: Vec::new() }));
+        inner.ritual = Some(ritual);
+        inner.changed.clear();
         inner.active = true;
     }
     app.emit_to(POPUP_WINDOW, READER_ITEMS_EVENT, serde_json::json!({ "items": items })).map_err(|e| e.to_string())?;
@@ -398,9 +561,12 @@ fn ritual_state(pixels: &[u8], area: Rect, grid: ritual::Grid, items: impl Itera
         lines: ritual::lines_seen(ritual::Picture { pixels, width: area.width as usize, height: area.height as usize }, grid),
         lines_shown: 0.0,
         items: items
-            .map(|item| Rect { height: item.height / 2, ..item })
-            .map(|half| (half, frame_sample_every(&cut(pixels, area.width, half), half.width, 2)))
+            .map(|item| (item, item_sample(pixels, area.width, item)))
             .collect(),
+        mouse: None,
+        offer: Vec::new(),
+        read_at: std::time::Instant::now(),
+        repeats: 0,
     }
 }
 
@@ -410,21 +576,53 @@ enum RitualLook {
     Same,
     Closed,
     OtherItems,
+    /// Some differ, or most with lines hidden: it may be a tooltip of something else, and goes sooner or later. An
+    /// item turned grey (too dear now), deferred or bought stays so.
+    SomeItems,
 }
 
-fn compare_ritual(was: &mut Ritual, pixels: &[u8], width: i32) -> RitualLook {
+impl RitualLook {
+    /// How many looks in a row must say so. More than one: it may be a frame of the window moving or of a passing effect.
+    fn looks(&self) -> u32 {
+        if *self == RitualLook::SomeItems { RITUAL_UNSURE_LOOKS } else { 2 }
+    }
+}
+
+/// How the window looks now, and which of its items look different. `covers`: where the prices are drawn.
+/// `mouse`: where it is over the window, if it is. The item under it is lit, and a tooltip may hide others.
+fn compare_ritual(was: &mut Ritual, pixels: &[u8], width: i32, covers: &[Rect], mouse: Option<(i32, i32)>) -> (RitualLook, Vec<Rect>) {
     let height = pixels.len() / 4 / width.max(1) as usize;
     let lines = ritual::lines_seen(ritual::Picture { pixels, width: width as usize, height }, was.grid);
     if lines < was.lines * RITUAL_OPEN_LINES {
-        return RitualLook::Closed;
+        return (RitualLook::Closed, Vec::new());
+    }
+    // A tooltip was up when the window was read, and is gone.
+    if lines > was.lines * RITUAL_MORE_LINES {
+        return (RitualLook::OtherItems, Vec::new());
     }
     was.lines_shown = was.lines_shown.max(lines);
-    // A tooltip over the items is no change of them.
-    if lines < was.lines_shown * RITUAL_UNCOVERED_LINES {
-        return RitualLook::Same;
-    }
-    let changed = was.items.iter().any(|(half, sample)| same_share(sample, &frame_sample_every(&cut(pixels, width, *half), half.width, 2)) < READER_OPEN_SHARE);
-    if changed { RitualLook::OtherItems } else { RitualLook::Same }
+    let hidden = lines < was.lines_shown * RITUAL_UNCOVERED_LINES;
+    let least = if was.restless() { READER_OPEN_SHARE } else { RITUAL_SAME_SHARE };
+    let on = |item: &Rect, mouse: Option<(i32, i32)>| {
+        mouse.is_some_and(|(x, y)| (item.x..item.x + item.width).contains(&x) && (item.y..item.y + item.height).contains(&y))
+    };
+    let looks: Vec<(Rect, bool)> = was
+        .items
+        .iter()
+        .filter_map(|(item, sample)| {
+            let lit = on(item, mouse) || on(item, was.mouse);
+            let share = item_share(*item, sample, &item_sample(pixels, width, *item), covers, lit)?;
+            Some((*item, share < if lit { READER_OPEN_SHARE } else { least }))
+        })
+        .collect();
+    let changed: Vec<Rect> = looks.iter().filter(|(_, changed)| *changed).map(|(item, _)| *item).collect();
+    let most = changed.len() * 2 > looks.len();
+    let look = match () {
+        () if most && changed.len() > 1 && !hidden => RitualLook::OtherItems,
+        () if mouse.is_none() && (most || !changed.is_empty() && !hidden) => RitualLook::SomeItems,
+        () => RitualLook::Same,
+    };
+    (look, changed)
 }
 
 fn engine(lang: &str) -> Result<OcrEngine, String> {
@@ -664,20 +862,23 @@ pub fn show_labels(app: &AppHandle, labels: Vec<Label>) -> Result<(), String> {
     let rect = if on_items { area } else { beside };
     // The page places the labels by their screen top: give it the window's top and left too. `watching`:
     // the page shows the watch mode badge.
-    let payload = serde_json::json!({ "labels": labels, "top": rect.y, "left": rect.x, "scale": scale, "watching": watching });
+    // `width`: the window may not have it yet when the page draws.
+    let payload = serde_json::json!({ "labels": labels, "top": rect.y, "left": rect.x, "width": rect.width, "scale": scale, "watching": watching });
     // `active` is checked under the lock, with `hide` taking it too: prices still loading came in
     // right after a hide and showed the window again, so the hotkey seemed not to close it.
     let mut inner = INNER.lock().unwrap();
-    if !inner.active {
+    if !inner.active || !inner.takes(&labels) || inner.ritual.is_some() != on_items {
         return Ok(());
     }
+    inner.covers = if on_items { label_covers(&labels, area, scale) } else { Vec::new() };
     inner.last = Some(payload);
     inner.rect = Some(rect);
     let summary = labels_summary(&labels);
     let news = (summary != inner.logged)
         .then(|| format!("Price reader: {} rows: {}", labels.len(), if summary.is_empty() { "none" } else { &summary }));
     inner.logged = summary;
-    if !inner.shown {
+    let starting = std::mem::take(&mut inner.starting);
+    if starting || !inner.shown {
         inner.shown = true;
         inner.shown_run += 1;
         // Esc closes the game's panel: it hides the prices too (the key still reaches the game).
@@ -713,7 +914,7 @@ fn place(app: &AppHandle) -> Result<(), String> {
         let hwnd = hwnd.0 as platform::RawHwnd;
         let (rect, last) = {
             let inner = INNER.lock().unwrap();
-            (inner.rect.filter(|_| inner.shown), inner.last.clone())
+            (inner.rect.filter(|_| inner.shown), inner.labels())
         };
         match rect {
             Some(rect) => {
@@ -783,36 +984,80 @@ fn watch_panel(app: AppHandle, area: Rect, baseline: Vec<u8>, ritual: Option<Rit
     });
 }
 
+/// Where the mouse is in the area, if it is over it.
+fn mouse_over(area: Rect, mouse: platform::Point) -> Option<(i32, i32)> {
+    let (x, y) = (mouse.x - area.x, mouse.y - area.y);
+    ((0..area.width).contains(&x) && (0..area.height).contains(&y)).then_some((x, y))
+}
+
 fn watch_ritual(app: &AppHandle, area: Rect, mut was: Ritual, run: u64) {
-    let mut last = RitualLook::Same;
+    let (mut last, mut times) = (RitualLook::Same, 0);
+    let (mut drawn, mut before) = (Vec::new(), Vec::<Rect>::new());
     loop {
         std::thread::sleep(READER_WATCH_PERIOD);
-        let on = || {
+        let covers = || {
             let inner = INNER.lock().unwrap();
-            inner.shown && !inner.watched() && inner.shown_run == run
+            (inner.shown && inner.ritual_on() && inner.shown_run == run).then(|| inner.covers.clone())
         };
-        if !on() {
+        let Some(now) = covers() else {
             return;
-        }
+        };
         let Some(pixels) = platform::capture(area) else {
             continue;
         };
-        let look = compare_ritual(&mut was, &pixels, area.width);
-        // Twice in a row: once may be a frame of the window moving or of a passing effect.
-        if look != RitualLook::Same && look == last && on() {
-            let closed = look == RitualLook::Closed;
-            log_to_ui(app, format!("Price reader: the Ritual window {}", if closed { "closed, hiding the prices" } else { "offers other items, reading it again" }));
-            hide(app);
-            if !closed {
-                std::thread::sleep(RITUAL_REREAD_DELAY);
-                if !shown() && let Err(e) = read(app) {
-                    log_to_ui(app, format!("Price reader: {e}"));
-                }
+        // Prices just sent again may still stand as before.
+        let both: Vec<Rect> = drawn.iter().chain(&now).copied().collect();
+        drawn = now;
+        let (look, changed) = compare_ritual(&mut was, &pixels, area.width, &both, mouse_over(area, platform::cursor_pos()));
+        // Twice in a row, as below.
+        let still: Vec<_> = changed.iter().filter(|item| before.contains(item)).map(|item| (area.x + item.x, area.y + item.y)).collect();
+        // A tooltip from one item to the next is not one lasting change.
+        let same = look == last && (look != RitualLook::SomeItems || changed == before);
+        before = changed;
+        let news = {
+            let mut inner = INNER.lock().unwrap();
+            let news = inner.shown_run == run && inner.ritual_on() && inner.changed != still;
+            if news {
+                inner.changed = still;
             }
+            news
+        };
+        if news && let Err(e) = place(app) {
+            log_to_ui(app, format!("Price reader: {e}"));
+        }
+        times = if same { times + 1 } else { 1 };
+        last = look;
+        if last == RitualLook::Same || times < last.looks() || covers().is_none() {
+            continue;
+        }
+        let closed = last == RitualLook::Closed;
+        log_to_ui(app, format!("Price reader: the Ritual window {}", if closed { "closed, hiding the prices" } else { "offers other items, reading it again" }));
+        hide(app);
+        if !closed {
+            read_again(app, &was);
+        }
+        return;
+    }
+}
+
+/// The Ritual window looks changed: reads it, and only it, again. A tooltip may be in the way for a moment.
+fn read_again(app: &AppHandle, was: &Ritual) {
+    for _ in 0..RITUAL_REREADS {
+        std::thread::sleep(RITUAL_REREAD_DELAY);
+        // The player pressed the key meanwhile.
+        if INNER.lock().unwrap().ritual_on() {
             return;
         }
-        last = look;
+        match read_open_ritual(app, Some(was)) {
+            Ok(true) => return,
+            Ok(false) => std::thread::sleep(READER_WATCH_PERIOD),
+            Err(e) => {
+                log_to_ui(app, format!("Price reader: {e}"));
+                return;
+            }
+        }
     }
+    log_to_ui(app, "Price reader: the Ritual window closed".into());
 }
 
 /// A small picture of the area for telling frames apart: grey, every 8th pixel of every 8th row.
@@ -850,7 +1095,10 @@ pub fn toggle_watch(app: &AppHandle) {
         let mut inner = INNER.lock().unwrap();
         inner.watching = !inner.watching;
         inner.watch_run += 1;
-        inner.baseline = None;
+        // The Ritual window's prices, on screen or coming, still need theirs to be hidden with it.
+        if !inner.ritual_on() {
+            inner.baseline = None;
+        }
         (inner.watching, inner.watch_run)
     };
     log_to_ui(app, format!("Price reader: watch mode {}", if on { "on" } else { "off" }));
@@ -1018,8 +1266,8 @@ fn watch_loop(app: AppHandle, run: u64) {
             (inner.lang.clone(), inner.region, inner.test_image.clone(), inner.columns)
         };
         let state = app.state::<AppState>();
-        let Some(game) = state.hwnd_of(Game::Poe2).and_then(platform::client_rect) else {
-            // The game away: `on_foreground` hid the window; read anew on return.
+        let Some(game) = state.hwnd_of(Game::Poe2).filter(|_| state.page_is_ready()).and_then(platform::client_rect) else {
+            // The game away: `on_foreground` hid the window; read anew on return, once the page listens.
             previous = None;
             read = None;
             continue;
@@ -1039,16 +1287,22 @@ fn watch_loop(app: AppHandle, run: u64) {
             None => region_area,
         };
         last_area = Some(area);
-        {
-            let mut inner = INNER.lock().unwrap();
-            inner.area = Some(area);
-            inner.ritual = None;
-            inner.active = true;
+        let left = INNER.lock().unwrap().left_by_poe1();
+        if left {
+            hide(&app);
+        }
+        if !INNER.lock().unwrap().follow_panel(area) {
+            previous = None;
+            read = None;
+            continue;
         }
         let looked = std::time::Instant::now();
         let Some(frame) = look(area, test_image) else {
             continue;
         };
+        if INNER.lock().unwrap().ritual_on() {
+            continue;
+        }
         let ms = looked.elapsed().as_secs_f64() * 1000.0;
         stats.looks += 1;
         stats.look_ms += ms;
@@ -1103,6 +1357,10 @@ fn watch_loop(app: AppHandle, run: u64) {
                 }
                 let elapsed_ms = started.elapsed().as_millis();
                 log_to_ui(&app, format!("Price reader (watching): {} lines read in {elapsed_ms} ms", lines.len()));
+                // The Ritual window may have been read meanwhile.
+                if INNER.lock().unwrap().ritual_on() {
+                    continue;
+                }
                 let _ = app.emit_to(POPUP_WINDOW, READER_LINES_EVENT, LinesPayload { lines, area, elapsed_ms });
             }
             Err(e) => log_to_ui(&app, format!("Price reader: {e}")),
@@ -1113,9 +1371,8 @@ fn watch_loop(app: AppHandle, run: u64) {
 pub fn hide(app: &AppHandle) {
     let was = {
         let mut inner = INNER.lock().unwrap();
-        inner.active = false;
         platform::set_escape_pass_enabled(false);
-        std::mem::replace(&mut inner.shown, false)
+        inner.drop_prices()
     };
     let _ = place(app);
     if was {
@@ -1125,7 +1382,7 @@ pub fn hide(app: &AppHandle) {
 
 /// What the reader window shows now (its page may load after the labels were sent).
 pub fn last_labels() -> Option<serde_json::Value> {
-    INNER.lock().unwrap().last.clone()
+    INNER.lock().unwrap().labels()
 }
 
 pub fn shown() -> bool {
@@ -1173,6 +1430,39 @@ fn window(app: &AppHandle) -> Result<WebviewWindow, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn watch_mode_waits_for_the_ritual_window_and_goes_on_after_the_other_game() {
+        let area = Rect { x: 1, y: 2, width: 3, height: 4 };
+        let grid = ritual::Grid { x: 0.0, y: 0.0, cell: 50.0 };
+        let ritual = || Some(Ritual { grid, lines: 1.0, lines_shown: 0.0, items: Vec::new(), mouse: None, offer: Vec::new(), read_at: std::time::Instant::now(), repeats: 0 });
+        let label = |width: Option<i32>| -> Label {
+            serde_json::from_value(serde_json::json!({ "y": 0, "height": 1, "width": width, "text": "1 c", "kind": "price" })).unwrap()
+        };
+        // PoE 1 was read last: the badge and the prices are PoE 2's again.
+        let mut inner = Inner { game: Game::Poe1, watching: true, ..IDLE };
+        assert!(!inner.watched());
+        assert!(inner.follow_panel(area));
+        assert!(inner.watched() && inner.active && inner.area.is_some_and(|a| a.width == 3));
+        assert!(inner.takes(&[label(None)]) && inner.takes(&[]) && !inner.takes(&[label(Some(50))]));
+        // PoE 1 left with its prices up, or before they came: they go first, then the panel as ever.
+        for shown in [true, false] {
+            let mut left = Inner { game: Game::Poe1, watching: true, active: true, shown, ritual: ritual(), ..IDLE };
+            assert!(left.left_by_poe1());
+            assert_eq!(left.drop_prices(), shown);
+            assert!(left.follow_panel(area) && left.watched() && !left.shown && !left.left_by_poe1());
+        }
+        // Its prices up or coming: watch mode leaves them alone, and an earlier read's prices do not take their place.
+        inner.ritual = ritual();
+        inner.area = None;
+        assert!(!inner.left_by_poe1());
+        assert!(!inner.follow_panel(area) && inner.ritual.is_some() && inner.area.is_none());
+        assert!(!inner.watched());
+        assert!(inner.takes(&[label(Some(50))]) && !inner.takes(&[label(None)]));
+        // Hidden: the panel again.
+        inner.active = false;
+        assert!(inner.follow_panel(area) && inner.ritual.is_none() && inner.watched());
+    }
 
     #[test]
     fn the_panel_scales_with_the_game_height_from_its_left_edge() {
@@ -1409,47 +1699,185 @@ mod tests {
     #[test]
     fn tells_what_became_of_the_ritual_window() {
         use crate::ritual::tests::Scene;
-        let place = |scene: &Scene| {
-            let side = |cells: usize| (cells as f64 * scene.grid.cell).round() as i32;
-            Rect { x: scene.grid.x.round() as i32, y: scene.grid.y.round() as i32, width: side(RITUAL_COLUMNS), height: side(RITUAL_ROWS) }
+        let cell = 1080.0 * crate::constants::RITUAL_CELL;
+        let grid = ritual::Grid { x: 0.0, y: 0.0, cell };
+        let side = |cells: usize| (cells as f64 * cell).round() as i32;
+        let look_at = |scene: &Scene| {
+            let area = Rect { x: scene.grid.x.round() as i32, y: scene.grid.y.round() as i32, width: side(RITUAL_COLUMNS), height: side(RITUAL_ROWS) };
+            (cut(&scene.pixels, 1920, area), area)
         };
         let window = |items: &[(&str, usize)]| {
             let mut scene = Scene::open(1920, 1080, 210.0);
             for (name, column) in items {
                 scene.item(name, *column, 0);
             }
-            let area = place(&scene);
-            (cut(&scene.pixels, 1920, area), area)
+            look_at(&scene)
         };
+        // Items as (column, width, height) in cells.
+        let state = |pixels: &[u8], area: Rect, items: &[(usize, usize, usize)]| {
+            ritual_state(pixels, area, grid, items.iter().map(|&(x, w, h)| Rect { x: side(x), y: 0, width: side(w), height: side(h) }))
+        };
+        // On an empty cell, or elsewhere.
+        let (inside, elsewhere) = (Some((side(11), side(9))), None);
+        let look = |was: &mut Ritual, pixels: &[u8], mouse| compare_ritual(was, pixels, side(RITUAL_COLUMNS), &[], mouse).0;
         let (first, area) = window(&[("UNIQUE::Mageblood", 0), ("ITEM::Omen of Whittling", 4)]);
-        let grid = ritual::Grid { x: 0.0, y: 0.0, cell: 1080.0 * crate::constants::RITUAL_CELL };
-        let mut was = ritual_state(&first, area, grid, [Rect { x: 0, y: 0, width: 105, height: 52 }, Rect { x: 211, y: 0, width: 52, height: 52 }].into_iter());
+        let width = area.width;
+        let mut was = state(&first, area, &[(0, 2, 1), (4, 1, 1)]);
         assert!(was.lines > 0.8, "{}", was.lines);
-        assert_eq!(compare_ritual(&mut was, &first, area.width), RitualLook::Same);
-        // Its price covers the lower part of an item, a tooltip a part of the window.
-        let mut covered = first.clone();
-        covered[(40 * area.width * 4) as usize..(52 * area.width * 4) as usize].fill(200);
-        assert_eq!(compare_ritual(&mut was, &covered, area.width), RitualLook::Same);
+        assert_eq!(look(&mut was, &first, elsewhere), RitualLook::Same);
         let mut tooltip = first.clone();
-        tooltip[..(area.height / 3 * area.width * 4) as usize].fill(5);
-        assert_eq!(compare_ritual(&mut was, &tooltip, area.width), RitualLook::Same);
-        // Prices on a whole row of items hide its lines from then on: other items are still noticed.
-        let priced = |mut pixels: Vec<u8>| {
-            for line in (1..RITUAL_ROWS - 4).map(|row| (row as f64 * grid.cell) as i32) {
-                pixels[((line - 12) * area.width * 4) as usize..((line - 2) * area.width * 4) as usize].fill(230);
-            }
-            pixels
-        };
-        was.lines_shown = 0.0;
-        assert_eq!(compare_ritual(&mut was, &priced(first.clone()), area.width), RitualLook::Same);
-        assert_eq!(compare_ritual(&mut was, &priced(window(&[("UNIQUE::Headhunter", 0)]).0), area.width), RitualLook::OtherItems);
-        let (rerolled, _) = window(&[("UNIQUE::Headhunter", 0), ("ITEM::Omen of Whittling", 4)]);
-        assert_eq!(compare_ritual(&mut was, &rerolled, area.width), RitualLook::OtherItems);
+        tooltip[..(area.height / 3 * width * 4) as usize].fill(5);
+        assert_eq!(look(&mut was, &tooltip, inside), RitualLook::Same);
+        // Of something else: it goes in a moment, larger items stay.
+        assert_eq!(look(&mut was, &tooltip, elsewhere), RitualLook::SomeItems);
+        assert!(RitualLook::SomeItems.looks() > RitualLook::OtherItems.looks());
+        let (rerolled, _) = window(&[("UNIQUE::Headhunter", 0), ("ITEM::Omen of Greater Annulment", 4)]);
         let (bought, _) = window(&[("ITEM::Omen of Whittling", 4)]);
-        assert_eq!(compare_ritual(&mut was, &bought, area.width), RitualLook::OtherItems);
-        let closed = cut(&Scene::bare(1920, 1080, 210.0).pixels, 1920, area);
-        assert_eq!(compare_ritual(&mut was, &closed, area.width), RitualLook::Closed);
-        assert_eq!(compare_ritual(&mut was, &vec![0; first.len()], area.width), RitualLook::Closed);
+        for mouse in [inside, elsewhere] {
+            assert_eq!(look(&mut was, &rerolled, mouse), RitualLook::OtherItems);
+        }
+        // One of two bought: its price goes, and the window is read again once the mouse is off it.
+        for (mouse, look) in [(inside, RitualLook::Same), (elsewhere, RitualLook::SomeItems)] {
+            assert_eq!(compare_ritual(&mut was, &bought, width, &[], mouse), (look, vec![Rect { x: 0, y: 0, width: side(2), height: side(1) }]));
+        }
+        // The one left turned grey: too dear now.
+        let mut grey = first.clone();
+        for row in 0..side(1) {
+            let at = |x: usize| ((row * width + side(x)) * 4) as usize;
+            grey[at(4)..at(5)].iter_mut().for_each(|p| *p /= 2);
+        }
+        assert_eq!(look(&mut was, &grey, elsewhere), RitualLook::SomeItems);
+        // Also with the mouse on it still.
+        assert_eq!(compare_ritual(&mut was, &bought, width, &[], Some((side(1), 5))).1.len(), 1);
+        // The game lights the background of the item under the mouse, now or when the window was read.
+        for mut lit in [first.clone(), window(&[("UNIQUE::Mageblood", 0), ("ITEM::Omen of Corruption", 4)]).0] {
+            let clean = lit.clone();
+            for row in 0..side(1) {
+                let at = |x: usize| ((row * width + side(x)) * 4) as usize;
+                lit[at(4)..at(5)].iter_mut().for_each(|p| *p = p.saturating_add(20));
+            }
+            let (items, on, off) = ([(0, 2, 1), (4, 1, 1)], Some((side(4) + 5, 5)), Some((side(1), 5)));
+            assert_eq!(compare_ritual(&mut state(&clean, area, &items), &lit, width, &[], on), (RitualLook::Same, vec![]));
+            let read_lit = || Ritual { mouse: on, ..state(&lit, area, &items) };
+            for mouse in [on, off, elsewhere] {
+                assert_eq!(compare_ritual(&mut read_lit(), &clean, width, &[], mouse), (RitualLook::Same, vec![]));
+            }
+            // Bought then: a lit empty cell, and one that is not.
+            let gone = window(&[("UNIQUE::Mageblood", 0)]).0;
+            let mut gone_lit = gone.clone();
+            for row in 0..side(1) {
+                let at = |x: usize| ((row * width + side(x)) * 4) as usize;
+                gone_lit[at(4)..at(5)].iter_mut().for_each(|p| *p = p.saturating_add(20));
+            }
+            for (now, mouse) in [(&gone_lit, on), (&gone, off), (&gone, elsewhere)] {
+                assert_eq!(compare_ritual(&mut read_lit(), now, width, &[], mouse).1.len(), 1, "{mouse:?}");
+            }
+        }
+        // Read with a tooltip over it, which is gone now.
+        let mut under = state(&tooltip, area, &[]);
+        assert_eq!(look(&mut under, &first, elsewhere), RitualLook::OtherItems);
+        let closed = look_at(&Scene::bare(1920, 1080, 210.0)).0;
+        assert_eq!(look(&mut was, &closed, elsewhere), RitualLook::Closed);
+        assert_eq!(look(&mut was, &vec![0; first.len()], inside), RitualLook::Closed);
+
+        // Larger items hide lines too.
+        let columns = |name| -> Vec<(&str, usize)> { (0..5).map(|i| (name, i * 2)).collect() };
+        let small = window(&columns("ITEM::Omen of Whittling")).0;
+        let mut omens = state(&small, area, &[0, 2, 4, 6, 8].map(|column| (column, 1, 1)));
+        assert_eq!(look(&mut omens, &small, elsewhere), RitualLook::Same);
+        assert_eq!(look(&mut omens, &window(&columns("UNIQUE::Kaom's Heart")).0, elsewhere), RitualLook::SomeItems);
+
+        // One omen for another, or a bought one: most of a small item's picture is as dark as an empty cell.
+        let omen = |name: &str| window(&[(name, 0)]).0;
+        let one = || state(&omen("ITEM::Omen of Whittling"), area, &[(0, 1, 1)]);
+        for now in [omen("ITEM::Omen of Greater Annulment"), omen("ITEM::Omen of Sinistral Alchemy"), window(&[]).0] {
+            assert_eq!(look(&mut one(), &now, elsewhere), RitualLook::SomeItems);
+        }
+        // Read again for nothing too often: something moves in the picture.
+        let mut moved = omen("ITEM::Omen of Whittling");
+        moved[(side(1) * 85 / 100 * width * 4) as usize..].iter_mut().for_each(|p| *p = p.saturating_add(40));
+        let mut again = one();
+        for _ in 0..RITUAL_RESTLESS_READS {
+            assert!(!again.restless());
+            assert_eq!(look(&mut again, &moved, elsewhere), RitualLook::SomeItems);
+            let before = again;
+            again = one();
+            again.count_repeats(&before);
+        }
+        assert_eq!(look(&mut again, &moved, elsewhere), RitualLook::Same);
+        let mut other = Ritual { offer: vec![(0, 0, Vec::new())], ..one() };
+        other.count_repeats(&again);
+        assert!(!other.restless());
+    }
+
+    #[test]
+    fn the_price_of_an_item_that_looks_different_is_not_shown() {
+        let label = |x: i32| serde_json::json!({ "x": x, "y": 10, "text": "1 c" });
+        let payload = |labels: &[i32]| Some(serde_json::json!({ "labels": labels.iter().map(|x| label(*x)).collect::<Vec<_>>(), "top": 0 }));
+        let mut inner = Inner { last: payload(&[1, 2, 3]), ..IDLE };
+        assert_eq!(inner.labels(), payload(&[1, 2, 3]));
+        inner.changed = vec![(2, 10), (3, 11)];
+        assert_eq!(inner.labels(), payload(&[1, 3]));
+        assert_eq!(IDLE.labels(), None);
+    }
+
+    /// The labels as `item-label.ts` and `reader-window.ts` draw them, on a small screen with display scaling.
+    #[test]
+    fn prices_on_the_items_are_no_change_of_them() {
+        use crate::ritual::tests::Scene;
+        for (screen, scale) in [((1920, 1080), 1.0_f64), ((1920, 1080), 1.5), ((1920, 1080), 1.75), ((1280, 720), 1.0), ((1280, 720), 1.25), ((1280, 720), 1.5)] {
+            let cell: f64 = screen.1 as f64 * crate::constants::RITUAL_CELL;
+            let side = |cells: usize| (cells as f64 * cell).round() as i32;
+            let place = |scene: &Scene| Rect { x: scene.grid.x.round() as i32, y: scene.grid.y.round() as i32, width: side(RITUAL_COLUMNS), height: side(RITUAL_ROWS) };
+            let window = |name: &str| {
+                let mut scene = Scene::open(screen.0, screen.1, 210.0 * screen.1 as f64 / 1080.0);
+                (0..6).for_each(|i| scene.item(name, i % 2 * 3, i / 2));
+                let area = place(&scene);
+                (cut(&scene.pixels, screen.0 as i32, area), area)
+            };
+            let (clean, area) = window("ITEM::Omen of Whittling");
+            let items: Vec<Rect> = (0..6).map(|i| Rect { x: side(i % 2 * 3), y: side(i / 2), width: side(1), height: side(1) }).collect();
+            let labels: Vec<Label> = items
+                .iter()
+                .enumerate()
+                .map(|(i, r)| {
+                    serde_json::from_value(serde_json::json!({ "x": area.x + r.x, "y": area.y + r.y, "width": r.width, "height": r.height, "text": "1 c", "kind": "price", "top": i == 2 })).unwrap()
+                })
+                .collect();
+            let draw = |pixels: &mut Vec<u8>| {
+                for (label, item) in labels.iter().zip(&items) {
+                    let glow = if label.top { 5.0 * scale } else { 0.0 };
+                    let high = (13.0 * scale).max((cell / scale * 0.29).round() * scale);
+                    let bottom = f64::from(item.y + item.height) - scale;
+                    for y in (bottom - high - glow).max(0.0) as i32..((bottom + glow) as i32).min(area.height) {
+                        for x in (f64::from(item.x) - glow).max(0.0) as i32..(f64::from(item.x + item.width) + glow) as i32 {
+                            let at = ((y * area.width + x) * 4) as usize;
+                            pixels[at..at + 3].fill(200);
+                        }
+                    }
+                }
+            };
+            let covers = label_covers(&labels, area, scale);
+            let grid = ritual::Grid { x: 0.0, y: 0.0, cell };
+            let mut was = ritual_state(&clean, area, grid, items.iter().copied());
+            let mut priced = clean.clone();
+            draw(&mut priced);
+            assert_eq!(compare_ritual(&mut was, &priced, area.width, &covers, None), (RitualLook::Same, vec![]), "{screen:?} at {scale}");
+            // The dearest one's price leaves too little of the smallest cells, its own and the one below.
+            let all = |changed: &[Rect]| items.iter().enumerate().all(|(i, item)| changed.contains(item) || cell / scale <= 30.0 && [2, 4].contains(&i));
+            // Without knowing where they are they would look like other items.
+            assert_ne!(compare_ritual(&mut was, &priced, area.width, &[], None).0, RitualLook::Same);
+            // All bought, and the prices still there.
+            let mut empty = cut(&Scene::open(screen.0, screen.1, 210.0 * screen.1 as f64 / 1080.0).pixels, screen.0 as i32, area);
+            draw(&mut empty);
+            assert!(all(&compare_ritual(&mut was, &empty, area.width, &covers, None).1), "{screen:?} at {scale}");
+            for other in ["ITEM::Omen of Greater Annulment", "ITEM::Omen of Sinistral Alchemy", "ITEM::Omen of Dextral Erasure", "ITEM::Omen of Corruption"] {
+                let mut now = window(other).0;
+                draw(&mut now);
+                let (look, changed) = compare_ritual(&mut was, &now, area.width, &covers, None);
+                assert!(look == RitualLook::OtherItems && all(&changed), "{other}, {screen:?} at {scale}");
+            }
+        }
     }
 
     #[test]

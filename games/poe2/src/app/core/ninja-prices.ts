@@ -150,16 +150,20 @@ export function queryId(query: DetailsQuery): string {
   return `${query.ns}::${query.name}${query.variant ? ` // ${query.variant}` : ''}`;
 }
 
+/** What runeforging makes of a unique's base: "Heavy Belt" -> "Runemastered Heavy Belt". */
+const RUNEFORGED_BASE = /^Rune(mastered|forged) /;
+
 /**
  * One index over the loaded overviews. Uniques are also found by name alone: EE2 names flasks
- * without a base and relics as "Relic". The first line of a name wins, a corrupted one only
- * when there is no other (poe.ninja lists corrupted copies of some uniques separately).
+ * without a base and relics as "Relic". The first line of a name wins, one of a runeforged base (players
+ * make it of the unique that drops) or a corrupted one only when there is no other (poe.ninja lists them separately).
  */
 export function buildPriceDb(overviews: Iterable<NinjaPrice[]>): PriceDb {
   const db = new Map<string, NinjaPrice>();
+  const changed = ({ ns, variant, corrupted }: NinjaPrice) => (ns === 'UNIQUE' && variant && RUNEFORGED_BASE.test(variant) ? 2 : 0) + (corrupted ? 1 : 0);
   const put = (key: string, price: NinjaPrice) => {
     const taken = db.get(key);
-    if (!taken || (taken.corrupted && !price.corrupted)) db.set(key, price);
+    if (!taken || changed(price) < changed(taken)) db.set(key, price);
   };
   for (const prices of overviews) {
     for (const price of prices) {

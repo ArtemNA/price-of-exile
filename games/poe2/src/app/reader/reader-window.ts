@@ -1,26 +1,25 @@
 import { Component, computed, signal } from '@angular/core';
 import { invoke } from '@tauri-apps/api/core';
 import { getCurrentWindow } from '@tauri-apps/api/window';
-import { READER_ITEM_FONT, READER_ITEM_FONT_MIN, READER_ITEM_HEIGHT, READER_ITEM_ICON, READER_ITEM_ICON_MIN, READER_ITEM_NARROW, READER_ITEM_WIDTH_MIN, READER_LABELS_EVENT, RITUAL_COLUMNS } from '../constants';
+import { READER_LABELS_EVENT } from '../constants';
 import type { ReaderLabel } from '@shared/reader/label';
 import { TrPipe } from '../core/i18n';
 import { settings } from '../core/settings';
 import { hotkeyLabel } from '../settings/hotkey';
+import { type PlacedLabel, placeOnItem } from './item-label';
 
 interface LabelsEvent {
   labels: ReaderLabel[];
   /** The window's top, screen pixels: labels stand at their row's top below it. */
   top: number;
-  /** The window's left, for labels on the items of the Ritual window. */
+  /** The window's left and width, for labels on the items of the Ritual window. */
   left: number;
+  width: number;
   /** Screen pixels per CSS pixel. */
   scale: number;
   /** Watch mode is on: the badge shows, with or without prices. */
   watching?: boolean;
 }
-
-/** `font`, `icon`, `least` (width), `right` (from the window's right edge): pixels, on an item of the Ritual window; else the look's own. */
-type PlacedLabel = ReaderLabel & { font?: number; icon?: number; least?: number; right?: number };
 
 /**
  * The price reader's column right of the Expedition panel: each row's price at its height.
@@ -92,7 +91,7 @@ export class ReaderWindow {
   protected look(label: ReaderLabel): string {
     if (label.width !== undefined) {
       const shape = 'border px-0.5 [text-shadow:0_1px_2px_#000] ';
-      if (label.top) return 'z-10 bg-gold-soft px-0.5 font-bold text-chrome shadow-[0_0_0_1px_#000,0_0_10px_var(--color-gold)]';
+      if (label.top) return 'z-10 bg-gold-soft px-0.5 font-bold text-chrome shadow-[0_0_0_1px_#000,0_0_4px_1px_var(--color-gold)]';
       if (label.kind !== 'price') return shape + 'justify-center border-line bg-panel/95 text-muted';
       // Divines by colour too: the icon is small on a small screen.
       return shape + (label.text.includes(' div') ? 'border-gold bg-panel/95 font-bold text-gold-soft' : 'border-line bg-panel/85 font-semibold text-text');
@@ -107,19 +106,7 @@ export class ReaderWindow {
     this.watching.set(!!payload.watching);
     this.placed.set(
       payload.labels.map((label) => {
-        if (label.width !== undefined) {
-          const right = window.innerWidth - (label.x! + label.width - payload.left) / scale + 1;
-          const cell = window.innerWidth / RITUAL_COLUMNS;
-          const height = Math.max(READER_ITEM_FONT_MIN + 3, Math.round(cell * READER_ITEM_HEIGHT));
-          const icon = Math.max(READER_ITEM_ICON_MIN, Math.round(cell * READER_ITEM_ICON));
-          const unsure = label.text.endsWith('?');
-          const short = (amount: string) => (Number(amount) < 1 ? '<1' : unsure ? String(Math.round(Number(amount))) : amount);
-          const parts = label.parts?.map((part) => (cell < READER_ITEM_NARROW ? { ...part, amount: short(part.amount) } : part));
-          // As large as fits across the item beside the icon: a digit takes about 0.62 of its size.
-          const letters = (parts?.[0]?.amount.length ?? 1) + (parts && unsure ? 1 : 0);
-          const font = Math.max(READER_ITEM_FONT_MIN, Math.min(cell * READER_ITEM_FONT, (label.width / scale - icon * 0.8 - 5) / (letters * 0.62)));
-          return { ...label, parts, icon, font, least: cell * READER_ITEM_WIDTH_MIN, right, y: (label.y + label.height - payload.top) / scale - height - 1, height };
-        }
+        if (label.x !== undefined && label.width !== undefined) return placeOnItem({ ...label, x: label.x, width: label.width }, { ...payload, scale });
         const grown = label.top ? 3 : 0;
         return {
           ...label,

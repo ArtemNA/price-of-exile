@@ -25,6 +25,8 @@ const CLOSE_UP: usize = 48;
 /// How far the exact comparison moves the picture, in its own pixels, for a grid found a little off.
 const SHIFT: isize = 2;
 const ROUGH_SHIFT: isize = 1;
+/// Less contrast than this in a place (levels of 0..255, on average) is a flat place.
+const FLAT: f32 = 1.5;
 
 /// Where the grid of cells stands in a picture.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -248,7 +250,8 @@ fn views(width: usize, height: usize, cell: usize, poe1: bool) -> Vec<View> {
 }
 
 /// The values seen in a view with mean 0 (each channel its own) and zero outside of it; returns their length.
-/// Multiplied with an icon's values and divided by both lengths they give the likeness, 1 at most.
+/// Multiplied with an icon's values and divided by both lengths they give the likeness, 1 at most. A flat place, like
+/// the bare corner of a large item, is like nothing: only rounding is left of it, which any length would blow up.
 fn centre<const N: usize>(values: impl Iterator<Item = [f32; N]>, on: &[bool], out: &mut Vec<f32>) -> f32 {
     out.clear();
     let mut mean = [0.0f32; N];
@@ -268,7 +271,7 @@ fn centre<const N: usize>(values: impl Iterator<Item = [f32; N]>, on: &[bool], o
             length += value[c] * value[c];
         }
     }
-    length.sqrt().max(1e-3)
+    length.sqrt().max(FLAT * count.max(1.0).sqrt())
 }
 
 /// The masked values with mean 0 (each channel its own) and length 1: two such multiplied give their likeness, 1 at most.
@@ -990,6 +993,23 @@ pub mod tests {
             assert_eq!(at(&found, 2 + i * 2, 1).names, icon.names);
         }
         assert_eq!(found.len(), paints.len() + others.len());
+    }
+
+    /// The corners of a large item show nothing but its background.
+    #[test]
+    fn a_bare_corner_is_no_item_of_its_own() {
+        for (game, file) in [(Game::Poe1, &include_bytes!("poe1.bin")[..]), (Game::Poe2, include_bytes!("poe2.bin"))] {
+            let large: Vec<Packed> = unpack(file).into_iter().filter(|i| i.width * i.height >= 6).step_by(40).take(9).collect();
+            for pair in large.chunks(3) {
+                let mut scene = Scene::open(1920, 1080, 210.4);
+                for (i, icon) in pair.iter().enumerate() {
+                    scene.put(icon, i * 3, 1, Paint::Plain, |v| v);
+                }
+                let found = scene.read(game);
+                let names: Vec<_> = found.iter().map(|f| (f.column, f.row, &f.names)).collect();
+                assert_eq!(names, pair.iter().enumerate().map(|(i, icon)| (i * 3, 1, &icon.names)).collect::<Vec<_>>());
+            }
+        }
     }
 
     #[test]
