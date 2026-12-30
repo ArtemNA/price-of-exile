@@ -188,6 +188,16 @@ pub const RITUAL_CLOSE_CALL: f32 = 0.008;
 pub const RITUAL_CLOSE_CALL_GREY: f32 = 0.03;
 /// How far ahead a greyed omen must be of one like it to be sure, as a part of all they differ by.
 pub const RITUAL_SURE_LEAD: f32 = 0.2;
+/// The least likeness of a round spot to a socket, for the parts of an item it hides to be left out (PoE 1).
+pub const RITUAL_SOCKET: f32 = 0.38;
+/// The least likeness to read a digit of a stack's count, the first and a later one. Where a later one is
+/// less like, but more than this, the number is left unread.
+pub const RITUAL_DIGIT_FIRST: f32 = 0.75;
+pub const RITUAL_DIGIT_NEXT: f32 = 0.78;
+pub const RITUAL_DIGIT_DOUBT: f32 = 0.69;
+pub const RITUAL_DIGIT_AFTER_1: f32 = 0.5;
+/// A first digit less like than this is no number at all.
+pub const RITUAL_DIGIT_NONE: f32 = 0.66;
 /// While its prices show: with less than this share of the lines seen at first the window closed (a
 /// tooltip hides some); with nearly all of them there, a changed item means other items are offered.
 pub const RITUAL_OPEN_LINES: f32 = 0.35;

@@ -578,8 +578,6 @@ export const DEFAULT_HOTKEYS: Record<HotkeyAction, string | null> = {
 export const READER_LINES_EVENT = 'reader-lines';
 /** Host event to the popup page: the items of the Ritual window, told by their pictures (`ritual.rs`). */
 export const READER_ITEMS_EVENT = 'reader-items';
-/** The price reader stands out the most valuable row, and those whose price is within this share of it. */
-export const READER_TOP_TOLERANCE = 0.05;
 /** Host event to the reader window: the price labels. */
 export const READER_LABELS_EVENT = 'reader-labels';
 /** Cells across the Ritual window (`constants.rs` has it too): the reader window lies over them. */

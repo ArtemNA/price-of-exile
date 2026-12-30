@@ -22,7 +22,7 @@ export const HOTKEY_ROWS: readonly HotkeyRow[] = [
   { action: 'browser', label: 'Built-in browser', hint: 'Shows pathofexile.com; pressed again in the browser, back to the game' },
   { action: 'settings', label: 'Open settings', hint: 'This window, from the game' },
   { action: 'runes', oneGame: true, label: 'Rune overlay', hint: 'Expedition rune order over the game, on and off' },
-  { action: 'price-reader', oneGame: true, label: 'Expedition and Ritual prices', hint: 'Prices beside the rows of the Runeshape Combinations panel or on the items of the Ritual window; again to hide them' },
+  { action: 'price-reader', label: 'Expedition and Ritual prices', hint: 'Prices beside the rows of the Runeshape Combinations panel or on the items of the Ritual window; again to hide them' },
   { action: 'price-reader-watch', oneGame: true, label: 'Price reader: watch mode', hint: 'Follows the Expedition panel all the time (open, scroll, close); a green badge shows it is on' },
 ];
 

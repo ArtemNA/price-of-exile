@@ -95,7 +95,10 @@ Item check (DPS, wiki, PoE2DB, FilterBlade, Find in Stash) and waystone check wi
 
 Only in Path of Exile 2: an item editor in the price check (runes, catalysts; runes you always use can be saved for a kind
 of item, and its empty sockets then count them right away), the Expedition rune overlay (Alt + R) and
-the price reader (Alt + X) for the Runeshape Combinations panel and the Ritual window, where each item gets its price.
+prices beside the rows of the Runeshape Combinations panel (Alt + X).
+
+In both games Alt + X puts prices on the items of the Ritual window. They are told by their pictures: uniques, omens and
+the like, in Path of Exile 1 also currency stacks and corpses.
 
 ## Settings for two games
 

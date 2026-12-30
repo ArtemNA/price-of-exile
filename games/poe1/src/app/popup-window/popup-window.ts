@@ -4,6 +4,7 @@ import { parseClipboard, type ParsedItem } from '@/parser';
 import { refreshExchangeRates, trackCurrencyRates } from '../core/currency-rates';
 import { loadI18n, t, tr, TrPipe } from '../core/i18n';
 import { Leagues } from '../core/leagues';
+import { installRitualPrices } from '../reader/ritual-prices';
 import { settings, updateSettings } from '../core/settings';
 import { loadGameData } from '../game-data';
 import { openUrl } from '@tauri-apps/plugin-opener';
@@ -101,6 +102,7 @@ export class PopupWindow {
     void this.leagues.load();
     effect(() => trackCurrencyRates(settings().leagueId));
 
+    const readerListens = installRitualPrices(this.injector, () => dataReady.then(() => undefined));
     // Hidden: nothing of this item may show when the window is shown for the next one.
     const unlistenHidden = listen('popup-hidden', () => popupHidden());
     const unlisten = listen<ItemTextEvent>('item-text', async ({ payload }) => {
@@ -169,7 +171,7 @@ export class PopupWindow {
           return host.stashSearch(stashSearchText(item)).catch(() => undefined);
       }
     });
-    void Promise.all([unlisten, unlistenAction, unlistenHidden]).then(() => host.popupReady());
+    void Promise.all([unlisten, unlistenAction, unlistenHidden, readerListens]).then(() => host.popupReady());
     // Later changes of the content (marks, the stash error) resize the window too.
     const resizes = new ResizeObserver(() => this.fit());
     effect(() => {

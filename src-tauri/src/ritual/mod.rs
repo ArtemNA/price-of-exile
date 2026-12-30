@@ -1,24 +1,30 @@
 //! The Ritual window ("Favours") on a picture of the game: where its grid stands, and which item each
 //! picture in it is. Items there show no text, so they are told by their picture, compared with small
-//! copies of the game's own icons (`ritual-icons.bin`, built by games/poe2/scripts/ritual-icons.mjs).
+//! copies of the game's own icons (`poe1.bin`, `poe2.bin`, built by scripts/ritual-icons.mjs).
+//! The window is the same in both games.
 //! Nothing of Windows here: a picture in, items out.
+
+mod count;
 
 use std::io::Read;
 use std::sync::LazyLock;
 
+use crate::game::Game;
 use crate::constants::{
     RITUAL_CELL, RITUAL_CLOSE_CALL, RITUAL_CLOSE_CALL_GREY, RITUAL_COLUMNS as COLUMNS, RITUAL_LINE_CONTRAST, RITUAL_LINE_SHARE, RITUAL_LINES_SEEN,
-    RITUAL_MIN_SCORE, RITUAL_MIN_SCORE_CELL, RITUAL_ROWS as ROWS, RITUAL_SURE_LEAD, RITUAL_TOP,
+    RITUAL_MIN_SCORE, RITUAL_MIN_SCORE_CELL, RITUAL_ROWS as ROWS, RITUAL_SOCKET, RITUAL_SURE_LEAD, RITUAL_TOP,
 };
 
 /// Pixels per cell of the first, rough comparison, and how many icons of a size go on to the exact one.
 const ROUGH: usize = 8;
 const ROUGH_KEPT: usize = 12;
+const ROUGH_BEHIND: f32 = 0.12;
 /// Pixels per cell of the exact comparison of single cells, and of the one that tells greyed omens apart.
 const EXACT_CELL: usize = 24;
 const CLOSE_UP: usize = 48;
 /// How far the exact comparison moves the picture, in its own pixels, for a grid found a little off.
 const SHIFT: isize = 2;
+const ROUGH_SHIFT: isize = 1;
 
 /// Where the grid of cells stands in a picture.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -40,6 +46,8 @@ pub struct Found {
     /// Items whose picture is too like it to be sure (omens differ in colour only, and an item that cannot be bought is grey).
     pub others: Vec<String>,
     pub score: f32,
+    /// PoE 1: how many of them the cell says it holds; 0 when the number could not be read.
+    pub count: Option<u32>,
 }
 
 /// A picture of the screen: BGRA, rows from the top.
@@ -89,17 +97,28 @@ const LOOKS: [Look; 3] = [
     Look { under: [28.0, 12.0, 12.0], deferred: true },
 ];
 
-/// One icon as the comparison takes it: for each look its colours and its greys, mean 0, length 1.
+/// Which pixels of an item count, in a look and under none or some rows of sockets.
+struct View {
+    look: usize,
+    rows: usize,
+    /// What a likeness in it counts less: a view with little of the item left fits by chance more easily.
+    less: f32,
+    on: Vec<bool>,
+}
+
+/// One icon as the comparison takes it: for each look its colours and its greys, and for each view how much they vary in it.
 struct Shape {
     colour: [Vec<f32>; LOOKS.len()],
     grey: [Vec<f32>; LOOKS.len()],
+    lengths: Vec<[f32; 2]>,
 }
 
 struct Icon {
     names: Vec<String>,
     rough: Shape,
-    exact: Shape,
-    /// An omen's picture at `CLOSE_UP` pixels per cell (BGRA premultiplied); empty for other items.
+    /// The picture, BGRA premultiplied, for the exact comparison.
+    pixels: Vec<[u8; 4]>,
+    /// An omen's picture at `CLOSE_UP` pixels per cell; empty for other items.
     close_up: Vec<[f32; 4]>,
 }
 
@@ -109,12 +128,13 @@ struct Size {
     height: usize,
     /// Pixels per cell of the exact comparison.
     exact: usize,
-    rough_masks: [Vec<bool>; LOOKS.len()],
-    exact_masks: [Vec<bool>; LOOKS.len()],
+    rough_views: Vec<View>,
+    exact_views: Vec<View>,
     icons: Vec<Icon>,
 }
 
-static SIZES: LazyLock<Vec<Size>> = LazyLock::new(|| read_icons(include_bytes!("ritual-icons.bin")));
+/// Each game's icons, unpacked on the first read of its window.
+static ICONS: [LazyLock<Vec<Size>>; 2] = [LazyLock::new(|| read_icons(include_bytes!("poe1.bin"), true)), LazyLock::new(|| read_icons(include_bytes!("poe2.bin"), false))];
 
 /// The pixels to compare: not the stack's count (top left), nor a deferred item's seal (bottom right)
 /// and frame; every item's edge is left out too, the grid's lines run there.
@@ -131,6 +151,124 @@ fn mask(width: usize, height: usize, cell: usize, deferred: bool) -> Vec<bool> {
             inside && !(x < count_w && y < count_h) && !(x + corner >= w && y + corner >= h)
         })
         .collect()
+}
+
+/// The rows of sockets an item of this size may have in PoE 1, where they hide much of it: a row in the
+/// middle, or rows one cell apart around it.
+fn socket_rows(width: usize, height: usize) -> usize {
+    if width <= 2 && height >= if width == 1 { 3 } else { 2 } { height.min(3) } else { 0 }
+}
+
+/// The first and the last of an item's rows of sockets, in cells from its top.
+fn socket_span(height: usize, rows: usize) -> (f64, f64) {
+    ((height as f64 - rows as f64 + 1.0) / 2.0, (height as f64 + rows as f64 - 1.0) / 2.0)
+}
+
+/// Where the sheet shows sockets, by half cells: they stand in the middle of a cell or on a line between two.
+struct Sockets(Vec<bool>);
+
+impl Sockets {
+    const COLUMNS: usize = 2 * COLUMNS + 1;
+
+    fn find(sheet: &Sheet) -> Sockets {
+        let reach = (sheet.cell * 3 / 8) as isize;
+        // A bright ring around a darker middle, dark again outside of it.
+        let mut ring = Vec::new();
+        let around: Vec<(isize, isize)> = (-reach..reach).flat_map(|dy| (-reach..reach).map(move |dx| (dx, dy))).collect();
+        let radius = |&(dx, dy): &(isize, isize)| (dx as f64 + 0.5).hypot(dy as f64 + 0.5) / sheet.cell as f64;
+        let around: Vec<(isize, isize)> = around.into_iter().filter(|d| radius(d) < 0.36).collect();
+        let all = vec![true; around.len()];
+        normalize(around.iter().map(|d| [if (0.18..0.31).contains(&radius(d)) { 1.0 } else { 0.0 }]), &all, &mut ring);
+        let mut seen = Vec::new();
+        let mut like = |x: isize, y: isize| {
+            let greys = around.iter().map(|&(dx, dy)| {
+                let (x, y) = (x + dx, y + dy);
+                let inside = x >= 0 && y >= 0 && (x as usize) < sheet.width && (y as usize) < sheet.pixels.len() / sheet.width;
+                [if inside { luma(sheet.pixels[y as usize * sheet.width + x as usize]) } else { 0.0 }]
+            });
+            normalize(greys, &all, &mut seen);
+            dot(&seen, &ring)
+        };
+        let spots = (0..=2 * ROWS).flat_map(|row| (0..Self::COLUMNS).map(move |column| (column, row)));
+        let place = |half: usize| (half * sheet.cell / 2 + sheet.margin) as isize;
+        Sockets(spots.map(|(column, row)| (-1..=1).any(|dy| (-1..=1).any(|dx| like(place(column) + dx, place(row) + dy) > RITUAL_SOCKET))).collect())
+    }
+
+    /// Whether an item at this place shows that many rows of sockets, one or two in each.
+    fn seen(&self, column: usize, row: usize, size: &Size, rows: usize) -> bool {
+        let (top, _) = socket_span(size.height, rows);
+        let middle = (rows == 1).then_some(size.width);
+        (0..rows).all(|i| {
+            let line = 2 * (row + i) + (top * 2.0) as usize;
+            [Some(1), Some(2 * size.width - 1), middle].into_iter().flatten().any(|x| self.0[line * Self::COLUMNS + 2 * column + x])
+        })
+    }
+}
+
+/// Whether sockets or the links between them may lie over a pixel. All in cells.
+fn under_sockets(x: f64, y: f64, width: usize, height: usize, rows: usize) -> bool {
+    const RADIUS: f64 = 0.44;
+    const LINK: f64 = 0.14;
+    let (left, right) = (0.5, width as f64 - 0.5);
+    let (top, bottom) = socket_span(height, rows);
+    let row = (top + (y - top).round()).clamp(top, bottom);
+    // A single socket stands in the middle.
+    let columns = [left, right, if rows == 1 { width as f64 / 2.0 } else { left }];
+    let socket = columns.iter().any(|column| (x - column).hypot(y - row) < RADIUS);
+    let across = (y - row).abs() < LINK && x > left && x < right;
+    let down = [left, right].iter().any(|column| (x - column).abs() < LINK) && y > top && y < bottom;
+    socket || across || down
+}
+
+/// `poe1`: sockets may lie over the item, or a number of two digits and more in a single cell.
+fn views(width: usize, height: usize, cell: usize, poe1: bool) -> Vec<View> {
+    let most = if poe1 { socket_rows(width, height) } else { 0 };
+    let looks = (0..LOOKS.len()).flat_map(|look| (0..=most).map(move |rows| (look, rows)));
+    let mut views: Vec<View> = looks
+        .map(|(look, rows)| {
+            let mut on = mask(width, height, cell, LOOKS[look].deferred);
+            if rows > 0 {
+                let place = |i: usize| (i as f64 + 0.5) / cell as f64;
+                on.iter_mut().enumerate().for_each(|(i, on)| {
+                    *on &= !under_sockets(place(i % (width * cell)), place(i / (width * cell)), width, height, rows);
+                });
+            }
+            View { look, rows, less: 0.0, on }
+        })
+        .collect();
+    if poe1 && width * height == 1 {
+        for look in 0..LOOKS.len() {
+            let mut on = mask(1, 1, cell, LOOKS[look].deferred);
+            let (across, down) = ((18 * cell).div_ceil(24), (9 * cell).div_ceil(24));
+            on.iter_mut().enumerate().for_each(|(i, on)| *on &= i % cell >= across || i / cell >= down);
+            views.push(View { look, rows: 0, less: 0.03, on });
+        }
+    }
+    views
+}
+
+/// The values seen in a view with mean 0 (each channel its own) and zero outside of it; returns their length.
+/// Multiplied with an icon's values and divided by both lengths they give the likeness, 1 at most.
+fn centre<const N: usize>(values: impl Iterator<Item = [f32; N]>, on: &[bool], out: &mut Vec<f32>) -> f32 {
+    out.clear();
+    let mut mean = [0.0f32; N];
+    let mut count = 0.0f32;
+    for (value, &on) in values.zip(on) {
+        let value = if on { value } else { [0.0; N] };
+        count += f32::from(on);
+        for c in 0..N {
+            mean[c] += value[c];
+        }
+        out.extend_from_slice(&value);
+    }
+    let mut length = 0.0;
+    for (value, _) in out.chunks_exact_mut(N).zip(on).filter(|(_, on)| **on) {
+        for c in 0..N {
+            value[c] -= mean[c] / count.max(1.0);
+            length += value[c] * value[c];
+        }
+    }
+    length.sqrt().max(1e-3)
 }
 
 /// The masked values with mean 0 (each channel its own) and length 1: two such multiplied give their likeness, 1 at most.
@@ -190,25 +328,23 @@ fn shrink(icon: &[[f32; 4]], w: usize, from: usize, cell: usize) -> Vec<[f32; 4]
         .collect()
 }
 
-fn shape(icon: &[[f32; 4]], masks: &[Vec<bool>; LOOKS.len()]) -> Shape {
-    let over = |look: usize| {
-        icon.iter().map(move |p| std::array::from_fn::<f32, 3, _>(|c| p[c] + LOOKS[look].under[c] * (1.0 - p[3] / 255.0)))
-    };
-    let faded = |look: usize| icon.iter().map(move |p| [greyed([p[0], p[1], p[2]]) + luma(LOOKS[look].under) * (1.0 - p[3] / 255.0)]);
-    let colour = std::array::from_fn(|look| {
-        let mut out = Vec::new();
-        normalize(over(look), &masks[look], &mut out);
-        out
-    });
-    let grey = std::array::from_fn(|look| {
-        let mut out = Vec::new();
-        normalize(faded(look), &masks[look], &mut out);
-        out
-    });
-    Shape { colour, grey }
+fn shape(icon: &[[f32; 4]], views: &[View]) -> Shape {
+    let colour: [Vec<f32>; LOOKS.len()] =
+        std::array::from_fn(|look| icon.iter().flat_map(|p| std::array::from_fn::<f32, 3, _>(|c| p[c] + LOOKS[look].under[c] * (1.0 - p[3] / 255.0))).collect());
+    let grey: [Vec<f32>; LOOKS.len()] =
+        std::array::from_fn(|look| icon.iter().map(|p| greyed([p[0], p[1], p[2]]) + luma(LOOKS[look].under) * (1.0 - p[3] / 255.0)).collect());
+    let mut out = Vec::new();
+    let lengths = views
+        .iter()
+        .map(|view| {
+            let colours = centre(colour[view.look].as_chunks::<3>().0.iter().copied(), &view.on, &mut out);
+            [colours, centre(grey[view.look].iter().map(|&g| [g]), &view.on, &mut out)]
+        })
+        .collect();
+    Shape { colour, grey, lengths }
 }
 
-/// A picture as `ritual-icons.bin` has it: BGRA premultiplied, `cell` pixels per cell.
+/// A picture as the packed file has it: BGRA premultiplied, `cell` pixels per cell.
 struct Packed {
     width: usize,
     height: usize,
@@ -219,7 +355,7 @@ struct Packed {
 
 fn unpack(file: &[u8]) -> Vec<Packed> {
     let mut data = Vec::new();
-    flate2::read::ZlibDecoder::new(file).read_to_end(&mut data).expect("ritual-icons.bin is packed whole");
+    flate2::read::ZlibDecoder::new(file).read_to_end(&mut data).expect("the icons are packed whole");
     let mut at = 4;
     (0..u32::from_le_bytes(data[..4].try_into().unwrap()))
         .map(|_| {
@@ -239,7 +375,8 @@ fn unpack(file: &[u8]) -> Vec<Packed> {
         .collect()
 }
 
-fn read_icons(file: &[u8]) -> Vec<Size> {
+/// `poe1`: sockets and numbers may lie over the items.
+fn read_icons(file: &[u8], poe1: bool) -> Vec<Size> {
     let mut sizes: Vec<Size> = Vec::new();
     for Packed { width, height, cell, names, pixels } in unpack(file) {
         let (icon, close_up, cell) =
@@ -249,15 +386,15 @@ fn read_icons(file: &[u8]) -> Vec<Size> {
                 width,
                 height,
                 exact: cell,
-                rough_masks: std::array::from_fn(|look| mask(width, height, ROUGH, LOOKS[look].deferred)),
-                exact_masks: std::array::from_fn(|look| mask(width, height, cell, LOOKS[look].deferred)),
+                rough_views: views(width, height, ROUGH, poe1),
+                exact_views: views(width, height, cell, poe1),
                 icons: Vec::new(),
             });
             sizes.len() - 1
         });
         let size = &mut sizes[found];
-        let rough = shape(&shrink(&icon, width * cell, cell, ROUGH), &size.rough_masks);
-        size.icons.push(Icon { names, rough, exact: shape(&icon, &size.exact_masks), close_up });
+        let rough = shape(&shrink(&icon, width * cell, cell, ROUGH), &size.rough_views);
+        size.icons.push(Icon { names, rough, pixels: icon.iter().map(|p| p.map(|v| v.round() as u8)).collect(), close_up });
     }
     sizes
 }
@@ -424,35 +561,35 @@ fn occupied(sheet: &Sheet, column: usize, row: usize) -> bool {
     blue - green > 6.0 || red - green > 15.0 || spread > 10.0
 }
 
-/// The best likeness of a place to each of `shapes`, over the looks, in colour or grey, and the given shifts.
-fn likeness<'a>(
+/// The best likeness of a place to each of `shapes`, over the views, in colour or grey, and the given shifts.
+fn likeness(
     sheet: &Sheet,
+    sockets: &Sockets,
     place: (usize, usize),
     size: &Size,
-    masks: &[Vec<bool>; LOOKS.len()],
+    views: &[View],
     shift: isize,
-    shapes: impl Iterator<Item = &'a Shape> + Clone,
+    shapes: &[&Shape],
 ) -> Vec<(f32, bool)> {
-    let mut best = vec![(f32::MIN, false); shapes.clone().count()];
+    let views: Vec<(usize, &View)> = views.iter().enumerate().filter(|(_, view)| sockets.seen(place.0, place.1, size, view.rows)).collect();
+    let mut best = vec![(f32::MIN, false); shapes.len()];
     let mut seen = Vec::new();
-    for dy in -shift..=shift {
-        for dx in -shift..=shift {
-            for look in 0..LOOKS.len() {
-                let cells = || sheet.cells(place.0, place.1, size.width, size.height, dx, dy);
-                normalize(cells(), &masks[look], &mut seen);
-                for (best, shape) in best.iter_mut().zip(shapes.clone()) {
-                    let score = dot(&seen, &shape.colour[look]);
-                    if score > best.0 {
-                        *best = (score, false);
-                    }
+    for (dx, dy) in (-shift..=shift).flat_map(|dy| (-shift..=shift).map(move |dx| (dx, dy))) {
+        for &(i, view) in &views {
+            let cells = || sheet.cells(place.0, place.1, size.width, size.height, dx, dy);
+            let length = centre(cells(), &view.on, &mut seen);
+            for (best, shape) in best.iter_mut().zip(shapes) {
+                let score = dot(&seen, &shape.colour[view.look]) / (length * shape.lengths[i][0]) - view.less;
+                if score > best.0 {
+                    *best = (score, false);
                 }
-                normalize(cells().map(|p| [luma(p)]), &masks[look], &mut seen);
-                for (best, shape) in best.iter_mut().zip(shapes.clone()) {
-                    // Greys alone say less: colour wins where both fit.
-                    let score = dot(&seen, &shape.grey[look]) - 0.06;
-                    if score > best.0 {
-                        *best = (score, true);
-                    }
+            }
+            let length = centre(cells().map(|p| [luma(p)]), &view.on, &mut seen);
+            for (best, shape) in best.iter_mut().zip(shapes) {
+                // Greys alone say less: colour wins where both fit.
+                let score = dot(&seen, &shape.grey[view.look]) / (length * shape.lengths[i][1]) - 0.06 - view.less;
+                if score > best.0 {
+                    *best = (score, true);
                 }
             }
         }
@@ -511,15 +648,27 @@ fn curve(greys: impl Iterator<Item = f32>, mask: &[bool]) -> [Vec<f32>; 2] {
 }
 
 /// The likeliest item of one size at one place.
-fn best_of_size(rough: &Sheet, exact: &Sheet, close_up: &LazyLock<Sheet, impl FnOnce() -> Sheet>, column: usize, row: usize, size: &Size) -> Option<Found> {
-    let scores = likeness(rough, (column, row), size, &size.rough_masks, 1, size.icons.iter().map(|i| &i.rough));
+fn best_of_size(
+    [rough, exact]: [&Sheet; 2],
+    close_up: &LazyLock<Sheet, impl FnOnce() -> Sheet>,
+    sockets: &Sockets,
+    (column, row): (usize, usize),
+    size: &Size,
+) -> Option<Found> {
+    let scores = likeness(rough, sockets, (column, row), size, &size.rough_views, ROUGH_SHIFT, &size.icons.iter().map(|i| &i.rough).collect::<Vec<_>>());
     let mut order: Vec<usize> = (0..scores.len()).collect();
     order.sort_by(|&a, &b| scores[b].0.total_cmp(&scores[a].0));
+    let best_rough = scores[order[0]].0;
     order.truncate(ROUGH_KEPT);
+    order.retain(|&i| scores[i].0 > best_rough - ROUGH_BEHIND);
     if scores[order[0]].0 < RITUAL_MIN_SCORE - 0.2 {
         return None;
     }
-    let scores = likeness(exact, (column, row), size, &size.exact_masks, SHIFT, order.iter().map(|&i| &size.icons[i].exact));
+    let shapes: Vec<Shape> = order
+        .iter()
+        .map(|&i| shape(&size.icons[i].pixels.iter().map(|p| p.map(f32::from)).collect::<Vec<_>>(), &size.exact_views))
+        .collect();
+    let scores = likeness(exact, sockets, (column, row), size, &size.exact_views, SHIFT, &shapes.iter().collect::<Vec<_>>());
     let mut found: Vec<((f32, bool), usize)> = scores.into_iter().zip(order).collect();
     found.sort_by(|a, b| b.0.0.total_cmp(&a.0.0));
     let ((score, grey), first) = found[0];
@@ -546,12 +695,13 @@ fn best_of_size(rough: &Sheet, exact: &Sheet, close_up: &LazyLock<Sheet, impl Fn
         names: size.icons[first].names.clone(),
         others: like.into_iter().flat_map(|i| size.icons[i].names.clone()).collect(),
         score,
+        count: None,
     })
 }
 
 /// The items in the grid, from the top left; those not recognized come without names.
-pub fn read_items(picture: Picture, grid: Grid) -> Vec<Found> {
-    let sizes = &*SIZES;
+pub fn read_items(picture: Picture, grid: Grid, game: Game) -> Vec<Found> {
+    let sizes = &*ICONS[game.index()];
     let mut cells: Vec<usize> = sizes.iter().map(|s| s.exact).chain([ROUGH]).collect();
     cells.sort_unstable();
     cells.dedup();
@@ -562,6 +712,7 @@ pub fn read_items(picture: Picture, grid: Grid) -> Vec<Found> {
     let sheet = |cell: usize| sheets.iter().find(|s| s.cell == cell).unwrap();
     let close_up = LazyLock::new(|| Sheet::new(picture, grid, CLOSE_UP));
     let full: Vec<bool> = (0..ROWS * COLUMNS).map(|i| occupied(sheet(EXACT_CELL), i % COLUMNS, i / COLUMNS)).collect();
+    let sockets = Sockets::find(sheet(EXACT_CELL));
     let mut tries = Vec::new();
     for (i, size) in (0..ROWS * COLUMNS).flat_map(|i| sizes.iter().map(move |size| (i, size))) {
         let (column, row) = (i % COLUMNS, i / COLUMNS);
@@ -580,7 +731,7 @@ pub fn read_items(picture: Picture, grid: Grid) -> Vec<Found> {
         let work = || {
             let mut own = Vec::new();
             while let Some(&(column, row, size)) = tries.get(next.fetch_add(1, std::sync::atomic::Ordering::Relaxed)) {
-                own.extend(best_of_size(sheet(ROUGH), sheet(size.exact), &close_up, column, row, size));
+                own.extend(best_of_size([sheet(ROUGH), sheet(size.exact)], &close_up, &sockets, (column, row), size));
             }
             own
         };
@@ -599,6 +750,10 @@ pub fn read_items(picture: Picture, grid: Grid) -> Vec<Found> {
         }
         free
     });
+    if game == Game::Poe1 {
+        // PoE 2's window offers no stacks.
+        found.iter_mut().filter(|f| f.width * f.height == 1).for_each(|f| f.count = count::read(&close_up, f.column, f.row));
+    }
     found.extend(unknown(&full, &mut used));
     found.sort_by_key(|f| (f.row, f.column));
     found
@@ -625,7 +780,7 @@ fn unknown(full: &[bool], used: &mut [bool]) -> Vec<Found> {
                 }
             }
         }
-        out.push(Found { column: left, row: top, width: right + 1 - left, height: bottom + 1 - top, names: Vec::new(), others: Vec::new(), score: 0.0 });
+        out.push(Found { column: left, row: top, width: right + 1 - left, height: bottom + 1 - top, names: Vec::new(), others: Vec::new(), score: 0.0, count: None });
     }
     out
 }
@@ -724,8 +879,42 @@ pub mod tests {
             Picture { pixels: &self.pixels, width: self.width, height: self.height }
         }
 
-        fn read(&self) -> Vec<Found> {
-            read_items(self.picture(), find_grid(self.picture()).expect("the window is open"))
+        fn read(&self, game: Game) -> Vec<Found> {
+            read_items(self.picture(), find_grid(self.picture()).expect("the window is open"), game)
+        }
+
+        /// A row of sockets for each of `rows`, with their links, on an item that takes these cells.
+        fn sockets(&mut self, (column, row): (usize, usize), (width, height): (usize, usize), rows: usize) {
+            let Grid { x, y, cell } = self.grid;
+            let (left, top) = (x + column as f64 * cell, y + row as f64 * cell);
+            let (first, last) = socket_span(height, rows);
+            for v in top as usize..(top + height as f64 * cell) as usize {
+                for u in left as usize..(left + width as f64 * cell) as usize {
+                    let (a, b) = ((u as f64 - left) / cell, (v as f64 - top) / cell);
+                    let line = (first + (b - first).round()).clamp(first, last);
+                    let from = (a - 0.5).hypot(b - line).min((a - width as f64 + 0.5).hypot(b - line));
+                    let link = (b - line).abs() < 0.07 && a > 0.5 && a < width as f64 - 0.5;
+                    match from {
+                        r if r < 0.18 => self.set(u, v, [20.0, 40.0, 60.0]),
+                        r if r < 0.31 => self.set(u, v, [90.0, 170.0, 210.0]),
+                        r if r < 0.42 => self.set(u, v, [60.0, 60.0, 65.0]),
+                        _ if link => self.set(u, v, [80.0, 160.0, 200.0]),
+                        _ => {}
+                    }
+                }
+            }
+        }
+
+        /// A stack's number in the corner of its cell.
+        fn number(&mut self, number: u32, column: usize, row: usize) {
+            let Grid { x, y, cell } = self.grid;
+            let (left, top) = (x + column as f64 * cell, y + row as f64 * cell);
+            for (v, u, share) in count::tests::drawn(number, cell) {
+                let (u, v) = (left as usize + u, top as usize + v);
+                let at = (v * self.width + u) * 4;
+                // White, with a dark edge.
+                self.set(u, v, std::array::from_fn(|c| f32::from(self.pixels[at + c]) * (1.0 - share) * 0.4 + 250.0 * share));
+            }
         }
 
         /// An item by its name, for the tests of the reader.
@@ -748,7 +937,7 @@ pub mod tests {
     }
 
     fn icons() -> Vec<Packed> {
-        unpack(include_bytes!("ritual-icons.bin"))
+        unpack(include_bytes!("poe2.bin"))
     }
 
     fn find<'a>(icons: &'a [Packed], name: &str) -> &'a Packed {
@@ -793,7 +982,7 @@ pub mod tests {
         for (i, icon) in others.iter().enumerate() {
             scene.put(icon, 2 + i * 2, 1, [Paint::Plain, Paint::Grey(0)][i % 2], |v| v);
         }
-        let found = scene.read();
+        let found = scene.read(Game::Poe2);
         for row in 0..paints.len() {
             assert_eq!(at(&found, 0, row).names, belt.names, "row {row}");
         }
@@ -812,7 +1001,7 @@ pub mod tests {
         for (i, omen) in omens.iter().enumerate() {
             scene.put(omen, i % COLUMNS, i / COLUMNS, if i % 3 == 2 { Paint::Deferred } else { Paint::Plain }, |v| v);
         }
-        let found = scene.read();
+        let found = scene.read(Game::Poe2);
         for (i, omen) in omens.iter().enumerate() {
             let one = at(&found, i % COLUMNS, i / COLUMNS);
             assert_eq!((&one.names, one.others.as_slice()), (&omen.names, &[][..]));
@@ -829,7 +1018,7 @@ pub mod tests {
             for (i, omen) in omens.iter().enumerate() {
                 scene.put(omen, i % COLUMNS, i / COLUMNS, Paint::Grey(how), |v| 255.0 * (v / 255.0).powf(gamma));
             }
-            let found = scene.read();
+            let found = scene.read(Game::Poe2);
             let (mut sure, mut wrong) = (0, 0);
             for (i, omen) in omens.iter().enumerate() {
                 let one = at(&found, i % COLUMNS, i / COLUMNS);
@@ -852,9 +1041,54 @@ pub mod tests {
             pixels: (0..24 * 48).map(|i| if (i % 24 + i / 24) % 12 < 6 { [20.0, 220.0, 40.0, 255.0] } else { [200.0, 30.0, 90.0, 255.0] }).collect(),
         };
         scene.put(&stripes, 4, 3, Paint::Plain, |v| v);
-        let found = scene.read();
+        let found = scene.read(Game::Poe2);
         assert_eq!(found.len(), 1);
         assert_eq!((found[0].column, found[0].row, found[0].width, found[0].height), (4, 3, 1, 2));
         assert!(found[0].names.is_empty() && found[0].others.is_empty());
+    }
+
+    #[test]
+    fn poe1_items_are_told_with_sockets_over_them() {
+        let icons = unpack(include_bytes!("poe1.bin"));
+        let mut scene = Scene::open(1920, 1080, 210.4);
+        let items = [("UNIQUE::Tabula Rasa", 0, 0, 3), ("UNIQUE::Kaom's Heart", 2, 0, 0), ("UNIQUE::Goldrim", 4, 0, 2), ("UNIQUE::Atziri's Disfavour", 6, 0, 3), ("CORPSE::Forest Tiger", 8, 0, 0)];
+        for (name, column, row, sockets) in items {
+            let icon = find(&icons, name);
+            scene.put(icon, column, row, Paint::Plain, |v| v);
+            if sockets > 0 {
+                scene.sockets((column, row), (icon.width, icon.height), sockets);
+            }
+        }
+        // A rare item's base is known, so that it does not pass for a unique.
+        scene.put(icons.iter().find(|i| i.names[0].starts_with("BASE::") && (i.width, i.height) == (2, 2)).unwrap(), 0, 5, Paint::Plain, |v| v);
+        let found = scene.read(Game::Poe1);
+        for (name, column, row, _) in items {
+            assert!(at(&found, column, row).names.iter().any(|n| n == name), "{name}: {:?}", at(&found, column, row));
+        }
+        assert!(at(&found, 0, 5).names[0].starts_with("BASE::"));
+        assert_eq!(found.len(), items.len() + 1);
+    }
+
+    #[test]
+    fn reads_how_many_a_poe1_stack_holds() {
+        let icons = unpack(include_bytes!("poe1.bin"));
+        let orb = find(&icons, "ITEM::Chaos Orb");
+        for (width, height) in [(1920, 1080), (2560, 1440), (1280, 720)] {
+            let mut scene = Scene::open(width, height, 210.4);
+            let numbers = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 20, 38, 45, 67, 90, 140];
+            for (i, number) in numbers.into_iter().enumerate() {
+                scene.put(orb, i % COLUMNS, i / COLUMNS, Paint::Plain, |v| v * 0.6);
+                scene.number(number, i % COLUMNS, i / COLUMNS);
+            }
+            scene.put(find(&icons, "UNIQUE::Blackflame"), 0, 4, Paint::Plain, |v| v);
+            let found = scene.read(Game::Poe1);
+            for (i, number) in numbers.into_iter().enumerate() {
+                let one = at(&found, i % COLUMNS, i / COLUMNS);
+                assert!(one.names.iter().any(|n| n == "ITEM::Chaos Orb"), "{one:?}");
+                // On a small screen a number may be left unread, never misread.
+                assert!(one.count == Some(number) || (height < 1080 && one.count == Some(0)), "{width}x{height}: {:?}, not {number}", one.count);
+            }
+            assert_eq!(at(&found, 0, 4).count, None);
+        }
     }
 }

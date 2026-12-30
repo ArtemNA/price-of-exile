@@ -8,6 +8,7 @@ mod hotkeys;
 mod platform;
 mod poe2;
 mod popup;
+mod ritual;
 mod shortcuts;
 mod stash;
 mod state;
@@ -103,7 +104,7 @@ pub(crate) fn on_foreground(app: &AppHandle, info: ForegroundInfo) {
     if !is_game && state.popup_visible() && !state.keep_popup_on_blur {
         popup::hide_now(app, false);
     }
-    if front_game != Some(Game::Poe2) && reader::shown() {
+    if reader::shown_for().is_some_and(|game| front_game != Some(game)) {
         reader::hide(app);
     }
     runes::sync(app);

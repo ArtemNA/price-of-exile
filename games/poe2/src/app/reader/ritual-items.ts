@@ -1,5 +1,5 @@
 import type { PricedRow } from './reader-rows';
-import type { ValuedLabel } from './top-price';
+import type { ValuedLabel } from '@shared/reader/top-price';
 
 /** An item of the Ritual window: its cells in screen pixels, and what it is by its picture. */
 export interface RitualItem {

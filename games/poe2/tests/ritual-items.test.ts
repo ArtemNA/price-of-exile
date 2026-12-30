@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import type { PricedRow } from '../src/app/reader/reader-rows';
 import { type RitualItem, ritualLabel, ritualRows } from '../src/app/reader/ritual-items';
-import type { ValuedLabel } from '../src/app/reader/top-price';
+import type { ValuedLabel } from '@shared/reader/top-price';
 
 const item = (names: string[], others: string[] = []): RitualItem => ({ x: 100, y: 200, width: 52, height: 104, names, others });
 const PRICES: Record<string, number> = { Mageblood: 90, Kingsguard: 2, 'The Biting Gale': 3, Byrnabas: 0.5 };

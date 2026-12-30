@@ -6,7 +6,8 @@
 //! Ideas from PoeAncientsPriceHelper (the panel's place, upscaling before OCR, "1x" read as "Ix");
 //! no code of it: it has no licence.
 //! The same hotkey reads the Ritual window ("Favours") when that is open: no text there, so its items
-//! are told by their pictures (`ritual.rs`), and each price stands on its item.
+//! are told by their pictures (`ritual`), and each price stands on its item. PoE 1 has that window too, and
+//! nothing else of this.
 
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
@@ -31,7 +32,7 @@ use crate::constants::{
 use crate::log_to_ui;
 use crate::game::Game;
 use crate::platform::{self, Rect};
-use crate::poe2::ritual;
+use crate::ritual;
 use crate::state::AppState;
 
 /// Event to the popup page: the lines read, to price.
@@ -69,6 +70,8 @@ struct Item {
     height: i32,
     names: Vec<String>,
     others: Vec<String>,
+    /// PoE 1: how many its cell says there are; 0 when the number could not be read.
+    count: Option<u32>,
 }
 
 /// A price to show beside a row, as the popup page computed it.
@@ -106,6 +109,8 @@ pub fn labels_summary(labels: &[Label]) -> String {
 }
 
 struct Inner {
+    /// The game last read.
+    game: Game,
     /// The game language: "en" or "ru".
     lang: String,
     /// The panel's place: left, top, right, bottom; the left and right as shares of the game's
@@ -155,7 +160,15 @@ struct Ritual {
     items: Vec<(Rect, Vec<u8>)>,
 }
 
+impl Inner {
+    /// Watch mode tells what shows: it is for PoE 2's Expedition panel only.
+    fn watched(&self) -> bool {
+        self.watching && self.game == Game::Poe2
+    }
+}
+
 static INNER: Mutex<Inner> = Mutex::new(Inner {
+    game: Game::Poe2,
     lang: String::new(),
     region: READER_REGION,
     area: None,
@@ -227,15 +240,20 @@ fn winrt() {
 fn read(app: &AppHandle) -> Result<(), String> {
     winrt();
     let state = app.state::<AppState>();
-    let game_hwnd = state.hwnd_of(Game::Poe2).ok_or("the game is not in front")?;
+    let which = state.game();
+    let game_hwnd = state.hwnd_of(which).ok_or("the game is not in front")?;
     let game = platform::client_rect(game_hwnd).ok_or("no game window")?;
     let (lang, region, test_image) = {
-        let inner = INNER.lock().unwrap();
+        let mut inner = INNER.lock().unwrap();
+        inner.game = which;
         (inner.lang.clone(), inner.region, inner.test_image.clone())
     };
     let started = std::time::Instant::now();
-    if read_ritual(app, game, test_image.as_deref())? {
+    if read_ritual(app, which, game, test_image.as_deref())? {
         return Ok(());
+    }
+    if which == Game::Poe1 {
+        return Err("the Ritual window is not open".into());
     }
     let whole = region_rect(game, region);
     if whole.width < 16 || whole.height < 16 {
@@ -311,7 +329,7 @@ fn read(app: &AppHandle) -> Result<(), String> {
 }
 
 /// Reads the Ritual window if it is open: its items go to the popup page to price. False when it is not.
-fn read_ritual(app: &AppHandle, game: Rect, test_image: Option<&Path>) -> Result<bool, String> {
+fn read_ritual(app: &AppHandle, which: Game, game: Rect, test_image: Option<&Path>) -> Result<bool, String> {
     let started = std::time::Instant::now();
     // Test instance: the picture stands for the client area, whatever its own size.
     let (pixels, width, height) = match test_image {
@@ -323,7 +341,7 @@ fn read_ritual(app: &AppHandle, game: Rect, test_image: Option<&Path>) -> Result
     let Some(grid) = ritual::find_grid(picture) else {
         return Ok(false);
     };
-    let found = ritual::read_items(picture, grid);
+    let found = ritual::read_items(picture, grid, which);
     let (across, down) = (f64::from(game.width) / f64::from(width), f64::from(game.height) / f64::from(height));
     let cells = |column: usize, row: usize, wide: usize, high: usize| {
         let place = |start: f64, cells: usize, scale: f64| ((start + cells as f64 * grid.cell) * scale).round() as i32;
@@ -335,7 +353,7 @@ fn read_ritual(app: &AppHandle, game: Rect, test_image: Option<&Path>) -> Result
         .into_iter()
         .map(|f| {
             let Rect { x, y, width, height } = cells(f.column, f.row, f.width, f.height);
-            Item { x, y, width, height, names: f.names, others: f.others }
+            Item { x, y, width, height, names: f.names, others: f.others, count: f.count }
         })
         .collect();
     log_to_ui(
@@ -626,21 +644,18 @@ fn ocr_file(path: &Path, lang: &str, region: [f64; 4], area: Rect) -> Result<Vec
 
 /// The popup page's prices: the window stands right of the read area, as tall as it; over the Ritual window's grid.
 pub fn show_labels(app: &AppHandle, labels: Vec<Label>) -> Result<(), String> {
-    let (area, on_items) = {
+    let (area, on_items, game, watching) = {
         let inner = INNER.lock().unwrap();
-        (inner.area.filter(|_| inner.active), inner.ritual.is_some())
+        (inner.area.filter(|_| inner.active), inner.ritual.is_some(), inner.game, inner.watched())
     };
     let Some(area) = area else {
         return Ok(());
     };
-    if app.state::<AppState>().hwnd_of(Game::Poe2).is_none() {
+    let Some(game) = app.state::<AppState>().hwnd_of(game) else {
         return Ok(());
-    }
+    };
     window(app)?;
-    let scale = app
-        .state::<AppState>()
-        .hwnd_of(Game::Poe2)
-        .map_or(1.0, platform::monitor_scale);
+    let scale = platform::monitor_scale(game);
     let beside = Rect {
         x: area.x + area.width,
         width: (READER_LABEL_WIDTH_LOGICAL * scale).round() as i32,
@@ -649,7 +664,6 @@ pub fn show_labels(app: &AppHandle, labels: Vec<Label>) -> Result<(), String> {
     let rect = if on_items { area } else { beside };
     // The page places the labels by their screen top: give it the window's top and left too. `watching`:
     // the page shows the watch mode badge.
-    let watching = INNER.lock().unwrap().watching;
     let payload = serde_json::json!({ "labels": labels, "top": rect.y, "left": rect.x, "scale": scale, "watching": watching });
     // `active` is checked under the lock, with `hide` taking it too: prices still loading came in
     // right after a hide and showed the window again, so the hotkey seemed not to close it.
@@ -669,7 +683,7 @@ pub fn show_labels(app: &AppHandle, labels: Vec<Label>) -> Result<(), String> {
         // Esc closes the game's panel: it hides the prices too (the key still reaches the game).
         platform::set_escape_pass_enabled(true);
         // In watch mode the watch loop tells an open panel from a closed one.
-        if !inner.watching
+        if !inner.watched()
             && let Some(baseline) = inner.baseline.clone()
         {
             let ritual = inner.ritual.clone().filter(|_| inner.test_image.is_none());
@@ -775,7 +789,7 @@ fn watch_ritual(app: &AppHandle, area: Rect, mut was: Ritual, run: u64) {
         std::thread::sleep(READER_WATCH_PERIOD);
         let on = || {
             let inner = INNER.lock().unwrap();
-            inner.shown && !inner.watching && inner.shown_run == run
+            inner.shown && !inner.watched() && inner.shown_run == run
         };
         if !on() {
             return;
@@ -1118,8 +1132,16 @@ pub fn shown() -> bool {
     INNER.lock().unwrap().shown
 }
 
+/// The game whose prices show, if any do.
+pub fn shown_for() -> Option<Game> {
+    let inner = INNER.lock().unwrap();
+    inner.shown.then_some(inner.game)
+}
+
 /// Built on the first prices, kept (hidden) after that: transparent, no frame, never takes the
 /// focus, click-through.
+///
+/// Its page is PoE 2's for both games: it only draws the labels it gets.
 fn window(app: &AppHandle) -> Result<WebviewWindow, String> {
     // One at a time: the page's labels come in bursts (prices loading), and two calls each building
     // a window left one nobody hid, so the prices never went away.
@@ -1386,7 +1408,7 @@ mod tests {
 
     #[test]
     fn tells_what_became_of_the_ritual_window() {
-        use crate::poe2::ritual::tests::Scene;
+        use crate::ritual::tests::Scene;
         let place = |scene: &Scene| {
             let side = |cells: usize| (cells as f64 * scene.grid.cell).round() as i32;
             Rect { x: scene.grid.x.round() as i32, y: scene.grid.y.round() as i32, width: side(RITUAL_COLUMNS), height: side(RITUAL_ROWS) }
