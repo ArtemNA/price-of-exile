@@ -1,0 +1,58 @@
+# Every pull request on Windows: all the gates (twice: a test that passes only sometimes is a fault too),
+# and the app itself as one exe to try out, under "Artifacts" on the run's page. It is not signed, not
+# published, and does not update itself. Releases are built by release.yml.
+
+name: Checks
+
+on:
+  pull_request:
+    paths-ignore: ['**.md', 'docs/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gates:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+      - run: npm ci
+      # Built ahead: the tests with a time limit do not share the processor with the compiler.
+      - run: cargo test --locked --no-run
+        working-directory: src-tauri
+      - run: npm run gate -- all
+      - run: npm run gate -- all
+
+  test-build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+      - run: npm ci
+      - run: npx tauri build --no-bundle
+      - uses: actions/upload-artifact@v4
+        with:
+          name: price-of-exile-test-build
+          path: src-tauri/target/release/price-of-exile.exe
+          if-no-files-found: error
+          retention-days: 30
