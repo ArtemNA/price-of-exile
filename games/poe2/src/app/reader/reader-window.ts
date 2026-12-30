@@ -91,7 +91,7 @@ export class ReaderWindow {
   protected look(label: ReaderLabel): string {
     if (label.width !== undefined) {
       const shape = 'border px-0.5 [text-shadow:0_1px_2px_#000] ';
-      if (label.top) return 'z-10 bg-gold-soft px-0.5 font-bold text-chrome shadow-[0_0_0_1px_#000,0_0_10px_var(--color-gold)]';
+      if (label.top) return 'z-10 bg-gold-soft px-0.5 font-bold text-chrome shadow-[0_0_0_1px_#000,0_0_4px_1px_var(--color-gold)]';
       if (label.kind !== 'price') return shape + 'justify-center border-line bg-panel/95 text-muted';
       // Divines by colour too: the icon is small on a small screen.
       return shape + (label.text.includes(' div') ? 'border-gold bg-panel/95 font-bold text-gold-soft' : 'border-line bg-panel/85 font-semibold text-text');

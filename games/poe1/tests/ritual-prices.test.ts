@@ -8,7 +8,7 @@ const sources = {
   prices: priceDbFromNinja({
     currencyOverviews: [],
     itemOverviews: [
-      { type: 'UniqueArmour', lines: [line('Tabula Rasa', 12, 'Simple Robe'), line('Kaom\'s Heart', 900, 'Glorious Plate')] },
+      { type: 'UniqueArmour', lines: [line('Tabula Rasa', 12, 'Simple Robe, 6L'), line('Shadowstitch', 396, 'Sacrificial Garb, 6L'), line('Kaom\'s Heart', 900, 'Glorious Plate')] },
       { type: 'UniqueWeapon', lines: [line('Starforge', 971, 'Infernal Sword, 6L'), line('Starforge', 50, 'Infernal Sword')] },
       { type: 'UniqueJewel', lines: [line('Combat Focus', 61, 'Crimson Jewel'), line('Combat Focus', 28, 'Cobalt Jewel')] },
       { type: 'Corpse', lines: [line('Perfect Forest Tiger', 3800), line('Forest Tiger', 5), line('Imperfect Forest Tiger', 1.8), line('Perfect Hydra', 15), line('Hydra', 5.2), line('Imperfect Hydra', 1)] },
@@ -42,6 +42,8 @@ it('leaves out rare items, what was not recognized and what has no price', () =>
 
 it('shows the price without links, and a "?" where the kinds cost differently', () => {
   expect(text(['UNIQUE::Starforge'])).toBe('50 c');
+  // Known with links only, and may come without.
+  expect(text(['UNIQUE::Shadowstitch'])).toBe('2 div?');
   expect(text(['UNIQUE::Combat Focus'])).toBe('28 c?');
   expect(text(['UNIQUE::Tabula Rasa'], { others: ['UNIQUE::Starforge'] })).toBe('12 c?');
   // One picture for both: the cheaper.

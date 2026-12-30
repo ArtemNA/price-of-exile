@@ -202,6 +202,25 @@ pub const RITUAL_DIGIT_NONE: f32 = 0.66;
 /// tooltip hides some); with nearly all of them there, a changed item means other items are offered.
 pub const RITUAL_OPEN_LINES: f32 = 0.35;
 pub const RITUAL_UNCOVERED_LINES: f32 = 0.9;
+/// An item with less than this share of its points as before is another one (the same: 1; another omen in its
+/// place or an empty cell: 0.91 at most, however much its price covers).
+pub const RITUAL_SAME_SHARE: f64 = 0.93;
+/// Darker points (0..255) tell nothing: an empty cell is as dark.
+pub const RITUAL_DARK: u8 = 20;
+/// Fewer points than this left of an item tell nothing either.
+pub const RITUAL_LEAST_POINTS: u32 = 24;
+/// Read again this many times in a row, each this soon after the last, with the same items every time: the picture
+/// moves by itself.
+pub const RITUAL_RESTLESS_READS: u32 = 3;
+pub const RITUAL_RESTLESS_PERIOD: Duration = Duration::from_secs(12);
+/// Taken for that this long.
+pub const RITUAL_RESTLESS_FOR: Duration = Duration::from_secs(60);
+/// More lines than this many times those seen when it was read: a tooltip hid some then.
+pub const RITUAL_MORE_LINES: f32 = 1.08;
+/// Looks in a row (`READER_WATCH_PERIOD`) before items that may be under a tooltip are taken for others.
+pub const RITUAL_UNSURE_LOOKS: u32 = 10;
+/// Tries to read the window again: a tooltip over it goes sooner or later.
+pub const RITUAL_REREADS: u32 = 20;
 /// The prices are off the screen this long before the window is read again.
 pub const RITUAL_REREAD_DELAY: Duration = Duration::from_millis(120);
 

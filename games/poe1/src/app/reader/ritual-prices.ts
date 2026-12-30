@@ -35,32 +35,41 @@ export interface RitualPriceSources {
 const CORPSE_QUALITIES = ['Imperfect ', '', 'Perfect '];
 /** Links cost, and the window's pictures do not tell them: the price without them is meant. */
 const LINKED = /\b[56]L\b/;
+/** These always have six: poe.ninja lists them no other way. */
+const ALWAYS_LINKED = ['Tabula Rasa', 'Skin of the Loyal', 'Skin of the Lords', 'Oni-Goroshi'];
 
 const split = (id: string) => {
   const at = id.indexOf('::');
   return { ns: id.slice(0, at), name: id.slice(at + 2) };
 };
 
-/** poe.ninja's lines of each unique, without the linked ones. */
-function uniqueLines(prices: PriceDb): Map<string, NinjaPrice[]> {
-  const out = new Map<string, NinjaPrice[]>();
+interface UniqueLines {
+  lines: NinjaPrice[];
+  /** poe.ninja has the unique with links only, and it may come without. */
+  linked: boolean;
+}
+
+/** poe.ninja's lines of each unique: the linked ones only where there are no others. */
+function uniqueLines(prices: PriceDb): Map<string, UniqueLines> {
+  const out = new Map<string, UniqueLines>();
   for (const [id, price] of prices) {
-    if (!id.startsWith('UNIQUE::') || LINKED.test(price.variant ?? '')) continue;
-    const lines = out.get(price.name);
-    if (lines) lines.push(price);
-    else out.set(price.name, [price]);
+    if (!id.startsWith('UNIQUE::')) continue;
+    const linked = LINKED.test(price.variant ?? '') && !ALWAYS_LINKED.includes(price.name);
+    const found = out.get(price.name);
+    if (!found || (found.linked && !linked)) out.set(price.name, { lines: [price], linked });
+    else if (found.linked === linked) found.lines.push(price);
   }
   return out;
 }
 
-/** In chaos; `sure`: false where the item comes in kinds of different prices, and this is the cheapest. */
+/** In chaos; `sure`: false where the item comes in kinds of different prices, and this is the cheapest, or only a linked one is known. */
 interface Found {
   from: number;
   to: number;
   sure: boolean;
 }
 
-function priceOf(id: string, { rates, prices }: RitualPriceSources, uniques: Map<string, NinjaPrice[]>): Found | null {
+function priceOf(id: string, { rates, prices }: RitualPriceSources, uniques: Map<string, UniqueLines>): Found | null {
   const { ns, name } = split(id);
   if (ns === 'ITEM') {
     const chaos = rates.get(name) ?? prices.get(id)?.chaos;
@@ -68,14 +77,14 @@ function priceOf(id: string, { rates, prices }: RitualPriceSources, uniques: Map
   }
   const values =
     ns === 'UNIQUE'
-      ? (uniques.get(name) ?? []).map((line) => line.chaos)
+      ? (uniques.get(name)?.lines ?? []).map((line) => line.chaos)
       : ns === 'CORPSE'
         ? CORPSE_QUALITIES.flatMap((quality) => prices.get(`ITEM::${quality}${name}`)?.chaos ?? [])
         : [];
   if (!values.length) return null;
   const [from, to] = [Math.min(...values), Math.max(...values)];
   // A corpse's quality does not show in its picture: from what the cheapest costs to what the dearest does.
-  return ns === 'CORPSE' ? { from, to, sure: true } : { from, to: from, sure: to === from };
+  return ns === 'CORPSE' ? { from, to, sure: true } : { from, to: from, sure: to === from && !uniques.get(name)?.linked };
 }
 
 /** Short: one digit is enough below one chaos ("0.3"). */
