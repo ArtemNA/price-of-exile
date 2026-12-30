@@ -568,7 +568,7 @@ export const DEFAULT_HOTKEYS: Record<HotkeyAction, string | null> = {
   settings: 'Shift+Space',
   /** The Expedition rune overlay on and off. */
   runes: 'Alt+KeyR',
-  /** Prices beside the rows of the Expedition "Runeshape Combinations" panel (OCR), and hide them. */
+  /** Prices beside the rows of the Expedition "Runeshape Combinations" panel (OCR) or on the items of the Ritual window, and hide them. */
   'price-reader': 'Alt+KeyX',
   /** The price reader's watch mode on and off: it follows the panel (open, scroll, close). */
   'price-reader-watch': 'Alt+Shift+KeyX',
@@ -576,10 +576,26 @@ export const DEFAULT_HOTKEYS: Record<HotkeyAction, string | null> = {
 
 /** Host event to the popup page: the price reader's lines (`reader.rs`). */
 export const READER_LINES_EVENT = 'reader-lines';
+/** Host event to the popup page: the items of the Ritual window, told by their pictures (`ritual.rs`). */
+export const READER_ITEMS_EVENT = 'reader-items';
 /** The price reader stands out the most valuable row, and those whose price is within this share of it. */
 export const READER_TOP_TOLERANCE = 0.05;
 /** Host event to the reader window: the price labels. */
 export const READER_LABELS_EVENT = 'reader-labels';
+/** Cells across the Ritual window (`constants.rs` has it too): the reader window lies over them. */
+export const RITUAL_COLUMNS = 12;
+/** Prices on the Ritual window's items, pixels: a cell is 35 wide in a game 720 high, 53 at 1080. */
+export const READER_ITEM_FONT_MIN = 10;
+/** The most of a cell a letter and the label's height take: the item stays in sight. */
+export const READER_ITEM_FONT = 0.25;
+export const READER_ITEM_HEIGHT = 0.29;
+/** Their currency icons, as a part of a cell, and how small they may get. */
+export const READER_ITEM_ICON = 0.38;
+export const READER_ITEM_ICON_MIN = 15;
+/** As wide as the seal on a deferred item at least, as a part of a cell. */
+export const READER_ITEM_WIDTH_MIN = 0.42;
+/** In narrower cells an amount below 1 is "<1" and one with a "?" is whole: they would reach over the item beside them. */
+export const READER_ITEM_NARROW = 45;
 
 /** Rune overlay background: how opaque its panel is (the text stays opaque). */
 export const RUNES_OPACITY_DEFAULT = 0.7;

@@ -1,14 +1,15 @@
 import { computed, effect, type Injector, signal, untracked } from '@angular/core';
 import { listen } from '@tauri-apps/api/event';
-import { GEM_NS_NAMES, ITEM_BY_TRANSLATED, ITEM_NS_NAMES, UNIQUE_NS_NAMES, type BaseType } from '@/assets/data';
-import { EXCHANGE_MIN_TRADED, READER_LINES_EVENT } from '../constants';
+import { GEM_NS_NAMES, ITEM_BY_REF, ITEM_BY_TRANSLATED, ITEM_NS_NAMES, UNIQUE_NS_NAMES, type BaseType } from '@/assets/data';
+import { EXCHANGE_MIN_TRADED, READER_ITEMS_EVENT, READER_LINES_EVENT } from '../constants';
 import { currencyIcon, currencyName, currencyRates, ninjaLeague, requestNinjaPrices, requestNinjaTypes } from '../core/currency-rates';
-import { type CurrencyValue, currencyTag, formatAmount, formatValue, lookupPrice, ninjaTypesFor, type NinjaRates, priceOf, queryId } from '../core/ninja-prices';
+import { type CurrencyValue, currencyTag, formatAmount, formatValue, lookupPrice, ninjaTypesFor, type NinjaRates, queryId, shortValue } from '../core/ninja-prices';
 import { exchange, exchangeChosen, requestExchangePrices } from '../core/exchange-prices';
 import { gameDataLanguage } from '../game-data';
 import { host, type ReaderLabel, type ReaderPricePart } from '../host';
 import { testReport } from '../test-fixtures';
 import { matchRows, missedRows, NameMatcher, type NameEntry, type PricedRow, type ReaderLine, type ReaderRow } from './reader-rows';
+import { type RitualItem, ritualLabel, ritualRows } from './ritual-items';
 import { markTop, type ValuedLabel } from './top-price';
 
 interface LinesEvent {
@@ -65,8 +66,8 @@ const rowName = (row: PricedRow) => `${row.quantity}${row.countUnsure ? '?' : ''
 
 function priceLabel(row: PricedRow, divines: number, rates: NinjaRates): ValuedLabel {
   const { y, height } = row.line;
-  const total = priceOf(divines * row.quantity, rates, row.item.refName).value;
-  const one = priceOf(divines, rates, row.item.refName).value;
+  const total = shortValue(divines * row.quantity, rates, row.item.refName);
+  const one = shortValue(divines, rates, row.item.refName);
   const each = row.quantity > 1 ? ` (${formatValue(one)})` : '';
   const parts = [part(total), ...(row.quantity > 1 ? [{ ...part(one), each: true }] : [])];
   return { y, height, text: formatValue(total) + each, kind: 'price', parts, row: rowName(row), divines: divines * row.quantity };
@@ -112,21 +113,57 @@ export function rowLabel(row: PricedRow): ValuedLabel {
 }
 
 /**
- * In the popup page (it has the game data and the prices): the host's lines become labels, sent back
+ * In the popup page (it has the game data and the prices): the host's lines (or items) become labels, sent back
  * to show; they are sent again as prices still loading come in. Resolves once the page listens.
  */
 export function installPriceReader(injector: Injector, dataReady: () => Promise<void>): Promise<unknown> {
   const lines = signal<ReaderLine[] | null>(null);
-  const listening = listen<LinesEvent>(READER_LINES_EVENT, async ({ payload }) => {
+  const items = signal<RitualItem[] | null>(null);
+  /** Shows what was read once the page can price it, unless another read came meanwhile. */
+  let reads = 0;
+  const onRead = async (types: string[], show: () => void) => {
+    const own = ++reads;
     try {
       await dataReady();
     } catch {
       return;
     }
+    if (own !== reads) return;
     if (exchangeChosen()) void requestExchangePrices(ninjaLeague());
-    requestNinjaTypes(READER_NINJA_TYPES);
-    lines.set(payload.lines);
-  });
+    requestNinjaTypes(types);
+    show();
+  };
+  const listening = Promise.all([
+    listen<LinesEvent>(READER_LINES_EVENT, ({ payload }) =>
+      onRead(READER_NINJA_TYPES, () => {
+        items.set(null);
+        lines.set(payload.lines);
+      }),
+    ),
+    listen<{ items: RitualItem[] }>(READER_ITEMS_EVENT, ({ payload }) =>
+      onRead(['Ritual'], () => {
+        lines.set(null);
+        items.set(payload.items);
+      }),
+    ),
+  ]);
+  const ritual = computed(() => items()?.map((item) => ({ item, rows: ritualRows(item, (ns, name) => !!ITEM_BY_REF(ns as BaseType['namespace'], name)?.length) })));
+  effect(
+    () => {
+      const read = ritual();
+      if (!read) return;
+      // Again when prices or rates come in.
+      currencyRates.prices();
+      currencyRates.rates();
+      currencyRates.states();
+      if (exchangeChosen()) exchange.state();
+      const labels = untracked(() => markTop(read.map(({ item, rows }) => ritualLabel(item, rows, rowLabel))));
+      testReport(`[test] reader items: ${labels.map((label) => `${label.row} = ${label.text}`).join(' | ') || 'none'}`);
+      requestNinjaPrices(read.flatMap(({ rows }) => rows.map((row) => queryId({ ns: row.item.ns, name: row.item.refName }))));
+      void host.readerShow(labels);
+    },
+    { injector },
+  );
   let reported = '';
   effect(
     () => {
