@@ -39,7 +39,7 @@ export function unpackPage(data: CraftData, name: string): CraftPage | null {
 }
 
 /** What a page must not lose: a site that changes its form drops one of these without an error. */
-const PARTS: Array<(mod: CraftMod) => unknown> = [() => true, (mod) => mod.level > 1, (mod) => mod.families.length, (mod) => mod.tags, (mod) => mod.adds, (mod) => mod.not, (mod) => mod.removes, (mod) => mod.source];
+const PARTS: Array<(mod: CraftMod) => unknown> = [() => true, (mod) => mod.level > 1, (mod) => mod.weight, (mod) => mod.families.length, (mod) => mod.tags, (mod) => mod.adds, (mod) => mod.not, (mod) => mod.removes, (mod) => mod.source];
 
 /** A page read later stands in for ours only when it still looks like one, in each of its sources and parts. */
 export function isPlausible(fresh: CraftPage, ours: CraftPage): boolean {

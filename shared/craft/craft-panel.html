@@ -103,12 +103,15 @@
                 }
               </div>
             }
-            <p class="pt-2 text-[11px] text-muted">{{ 'Tier, item level' | tr }}</p>
+            <p class="pt-2 text-[11px] text-muted">{{ 'Tier, item level, roll, weight' | tr }}</p>
             @for (tier of open.way.tiers; track $index) {
               <div class="flex gap-1.5 tabular-nums" [title]="tier.source ?? tier.name ?? ''" [class]="$index === open.way.best ? 'text-gold-soft' : canReach(tier) ? 'text-text' : 'text-muted line-through'">
                 <span class="w-6 flex-none">T{{ $index + 1 }}</span>
                 <span class="w-6 flex-none text-right text-muted">{{ tier.level }}</span>
                 <span class="min-w-0 flex-1 truncate text-right">{{ numbers(tier.text) }}</span>
+                @if (tier.weight) {
+                  <span class="w-9 flex-none text-right text-bad" [title]="'Weight {0}' | tr: tier.weight">{{ tier.weight }}</span>
+                }
               </div>
             }
           </div>
@@ -163,6 +166,13 @@
           </span>
         }
       </div>
+      <p class="flex flex-none flex-wrap items-center gap-x-3 gap-y-0.5 border-b border-line px-3 py-1 text-[11px] text-muted" data-test="craft-legend">
+        <span class="whitespace-nowrap"><span class="mr-1 rounded-sm bg-good-bg px-[3px] text-good">75</span>{{ 'item level of a tier' | tr }}</span>
+        <span class="whitespace-nowrap"><span class="mr-1 rounded-sm bg-good-bg px-[3px] text-good ring-1 ring-good">60</span>{{ 'the numbers shown' | tr }}</span>
+        <span class="whitespace-nowrap"><span class="mr-1 rounded-sm bg-gold px-[3px] font-semibold text-panel">38</span>{{ 'on the item' | tr }}</span>
+        <span class="whitespace-nowrap"><span class="mr-1 rounded-sm bg-white/5 px-[3px] text-text/60 line-through decoration-bad/80">82</span>{{ 'too high for this item' | tr }}</span>
+        <span class="whitespace-nowrap"><span class="mr-1 rounded-sm bg-bad-line px-1 font-semibold text-bright">1000</span>{{ 'weight: the more, the easier it comes' | tr }}</span>
+      </p>
 
       <!-- Its own background: without one the browser draws every step of the scroll anew. -->
       <div class="min-h-0 flex-1 overflow-y-auto bg-panel" data-test="craft-list">
@@ -193,16 +203,19 @@
                       @for (row of group.rows; track row.stat.key) {
                         @let kind = row.way.state.kind;
                         <!-- "contain": a line under the pointer is drawn alone, not with the whole list. -->
-                        <div class="group flex items-start gap-1.5 border-l-2 contain-content py-[3px] pr-1 pl-1 leading-[18px] hover:bg-raised" data-test="craft-row" [attr.data-key]="row.stat.key" [attr.data-state]="kind"
-                          [class]="rivals().has(row.stat.key) ? 'border-l-bad bg-bad/10' : picked()?.stat?.key === row.stat.key ? 'border-l-gold bg-selected' : 'border-l-transparent'">
+                        <div class="group flex items-start gap-2 border-b border-l-2 border-b-line-strong contain-content py-1.5 pr-1.5 pl-1.5 leading-[18px]" data-test="craft-row" [attr.data-key]="row.stat.key" [attr.data-state]="kind"
+                          [class]="rivals().has(row.stat.key) ? 'border-l-bad bg-bad/15' : picked()?.stat?.key === row.stat.key ? 'border-l-gold bg-selected' : $odd ? 'border-l-transparent bg-stripe hover:bg-selected' : 'border-l-transparent hover:bg-selected'">
                           @if (row.can) {
-                            <button class="mt-px h-4 w-4 flex-none border border-line leading-[13px] text-muted group-hover:border-gold group-hover:text-gold" [title]="(row.swaps ? 'Takes the place of a modifier: you say which' : 'Try it on the item') | tr" (click)="add(row.stat, row.way)">{{ row.swaps ? '⇄' : '+' }}</button>
+                            <button class="mt-px h-4 w-4 flex-none border border-line-strong text-xs leading-[13px] text-gold hover:border-gold" [title]="(row.swaps ? 'Takes the place of a modifier: you say which' : 'Try it on the item') | tr" (click)="add(row.stat, row.way)">{{ row.swaps ? '⇄' : '+' }}</button>
                           } @else {
                             <span class="h-4 w-4 flex-none text-center text-gold">{{ kind === 'on' ? '✓' : '' }}</span>
                           }
                           <button class="min-w-0 flex-1 text-left" [title]="row.title" (click)="pick(row.stat.key)">
                             <span class="whitespace-pre-line"
-                              [class]="kind === 'on' ? 'font-semibold text-gold-soft' : kind === 'free' ? 'text-text' : kind === 'blocked' ? 'text-muted line-through' : 'text-muted'">{{ row.text }}</span>
+                              [class]="kind === 'on' ? 'font-semibold text-gold-soft' : kind === 'blocked' ? 'text-muted line-through' : kind === 'free' || kind === 'reroll' ? 'text-mod' : 'text-mod opacity-65'">@for (part of row.parts; track $index) {<span [class.text-bright]="part.number && kind !== 'on' && kind !== 'blocked'">{{ part.text }}</span>}</span>{{ ' ' }}
+                            @for (tag of row.tags; track $index) {
+                              <span class="mr-1 inline-block rounded-sm bg-white/[0.07] px-1 text-[10px] leading-[14px] whitespace-nowrap text-muted" [style.color]="tag.color" [class.opacity-50]="!row.can && kind !== 'on'">{{ tag.text }}</span>
+                            }
                             @if (row.source) {
                               <span class="flex items-center gap-1 text-[11px]" [class]="kind === 'free' || kind === 'on' ? 'text-gold' : 'text-muted'">
                                 @if (row.icon) {
@@ -211,6 +224,13 @@
                                 {{ row.source }}
                               </span>
                             }
+                            <span class="mt-0.5 flex-wrap items-baseline gap-[3px]" data-test="craft-tiers" [class]="row.tiers.length > 1 || row.source ? 'flex' : 'inline-flex'" [class.opacity-50]="!row.can && kind !== 'on'">
+                              <span class="mr-0.5 text-[11px] leading-[15px]" [class]="kind === 'on' ? 'text-gold-soft' : 'text-muted'">{{ kind === 'on' && row.tiers.length > 1 ? 'T' + (row.way.best + 1) + '/' + row.tiers.length : row.leveled ? levelWord() : '' }}</span>
+                              @for (tier of row.tiers; track $index) {
+                                <span class="min-w-5 rounded-sm px-[3px] text-center text-[11px] leading-[15px] tabular-nums" [title]="tier.title"
+                                  [class]="tier.on ? 'bg-gold font-semibold text-panel' : tier.open ? 'bg-good-bg text-good' + (tier.shown ? ' ring-1 ring-good' : '') : 'bg-white/5 text-text/60 line-through decoration-bad/80'">{{ tier.label }}</span>
+                              }
+                            </span>
                             @if (waiting() && row.way.tiers.includes(waiting()!)) {
                               <span class="block text-[11px] text-gold-soft">{{ '‹ Say on the left which modifier goes' | tr }}</span>
                             }
@@ -234,8 +254,8 @@
                               }
                             </span>
                           }
-                          @if (row.tier) {
-                            <span class="min-w-8 flex-none text-right text-[11px] text-muted tabular-nums">{{ row.tier }}</span>
+                          @if (row.weight) {
+                            <span class="mt-px min-w-9 flex-none rounded-sm bg-bad-line px-1 text-center text-[11px] leading-4 font-semibold text-bright tabular-nums" data-test="craft-weight" [class.opacity-50]="!row.can && kind !== 'on'" [title]="row.weightTitle">{{ row.weight }}</span>
                           }
                         </div>
                       }

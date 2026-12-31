@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { isPlausible, packPages, unpackPage } from '../craft/data';
+import { craftOpenFor, setCraftOpen } from '../craft/open';
 import { plainText, readCraftPage, type CraftMod, type CraftPage } from '../craft/page';
-import { craftRows, extraAffixes, findMod, itemAffixes, leaving, shape, sameMod, statRows, type CraftItem, type Placed } from '../craft/pool';
+import { craftRows, extraAffixes, findMod, itemAffixes, leaving, shape, sameMod, statRows, weigh, type CraftItem, type Placed } from '../craft/pool';
 
 const row = (more: Record<string, unknown>) => ({
   Name: 'of Joy',
@@ -18,8 +19,8 @@ const row = (more: Record<string, unknown>) => ({
 const html = `<script>let ModsView = 1;</script><script>new ModsView(${JSON.stringify({
   config: { normal: { title: 'Base' }, essence: { title: '<i>Essence</i>' }, corrupted: { title: 'Corrupted' }, Rune: { title: 'Rune' }, elder: { title: 'Elder' } },
   normal: [
-    row({ mod_no: ['<span class="badge">Mana</span>', 'Life &amp; more', ''] }),
-    row({ Name: 'of &quot;Warmth&quot;', ModFamilyList: ['LightRadiusAndManaRegeneration'], str: '(8—12)% increased Mana Regeneration Rate<br/>5% increased Light Radius' }),
+    row({ DropChance: '750', mod_no: ['<span class="badge">Mana</span>', 'Life &amp; more', ''] }),
+    row({ DropChance: 1, Name: 'of &quot;Warmth&quot;', ModFamilyList: ['LightRadiusAndManaRegeneration'], str: '(8—12)% increased Mana Regeneration Rate<br/>5% increased Light Radius' }),
     row({ Name: 'Greater', ModGenerationTypeID: '1', str: 'Upgrades Radius to Medium<br>local jewel effect base radius [150]<br>minion area of effect +% [3,6]', spawn_no: ['no_fire_spell_mods', 'default'], adds_no: ['x'] }),
   ],
   essence: [row({ Name: '<a href="E"><img src="x"/>Essence of the "Mind" }</a>', Removes: true })],
@@ -36,7 +37,7 @@ describe('a modifiers page', () => {
       { id: 'essence', title: 'Essence' },
     ]);
     expect(page.mods).toEqual([
-      { section: 'normal', side: 2, name: 'of Joy', level: 18, families: ['ManaRegeneration'], text: '(20-29)% increased Mana Regeneration Rate', tags: ['Mana', 'Life & more'] },
+      { section: 'normal', side: 2, name: 'of Joy', level: 18, families: ['ManaRegeneration'], text: '(20-29)% increased Mana Regeneration Rate', weight: 750, tags: ['Mana', 'Life & more'] },
       {
         section: 'normal', side: 2, name: 'of "Warmth"', level: 18, families: ['LightRadiusAndManaRegeneration'],
         text: '(8-12)% increased Mana Regeneration Rate\n5% increased Light Radius',
@@ -67,6 +68,7 @@ describe('a modifiers page', () => {
   it.each<[string, (mod: CraftMod) => CraftMod | null]>([
     ['a source', (m) => (m.section === 'essence' ? null : m)],
     ['the levels', (m) => ({ ...m, level: 1 })],
+    ['the weights', ({ weight: _, ...m }) => m],
     ['the families', (m) => ({ ...m, families: [] })],
     ['the tags given', ({ adds: _, ...m }) => m],
     ['the tags that forbid', ({ not: _, ...m }) => m],
@@ -92,6 +94,41 @@ describe('a modifiers page', () => {
     expect(isPlausible(page, page)).toBe(true);
     expect(isPlausible(cut(1), page)).toBe(false);
     expect(isPlausible({ ...page, mods: page.mods.map((mod) => ({ ...mod, section: 'essence' })) }, page)).toBe(false);
+  });
+});
+
+describe('the craft helper', () => {
+  it('is open for the item it was opened for, not for the next check, also of the same item', () => {
+    const item = { name: 'Ring' };
+    setCraftOpen(item, true);
+    expect(craftOpenFor(item)).toBe(true);
+    expect(craftOpenFor({ ...item })).toBe(false);
+    setCraftOpen(item, false);
+    expect(craftOpenFor(item)).toBe(false);
+  });
+});
+
+describe('the weight of a line', () => {
+  const tiers = [
+    { section: 'normal', side: 1, level: 80, families: [], text: 'a', weight: 100 },
+    { section: 'normal', side: 1, level: 40, families: [], text: 'b', weight: 500 },
+    { section: 'normal', side: 1, level: 1, families: [], text: 'c' },
+  ] as CraftMod[];
+  const at = (itemLevel: number, certain = false) => weigh(tiers, { itemLevel, rules: { normal: { certain } } } as unknown as CraftItem);
+  it('is that of the tiers the item level allows', () => {
+    expect([at(80), at(79), at(39), at(39, true)]).toEqual([600, 500, 0, 600]);
+  });
+});
+
+describe('a mod the site lists twice', () => {
+  const mod: CraftMod = { section: 'normal', side: 1, level: 1, families: ['a'], text: 'a' };
+  it('is one tier, with the weight, whichever of the two the item has', () => {
+    const page: CraftPage = { sections: [{ id: 'normal', title: '' }], mods: [{ ...mod }, { ...mod, weight: 100 }, { ...mod }] };
+    const item: CraftItem = { itemLevel: 80, limits: { 1: 3, 2: 3 }, rules: {} } as unknown as CraftItem;
+    for (const has of page.mods) {
+      const rows = craftRows(page, [{ side: 1, text: 'a', mod: has } as Placed], item);
+      expect(rows.map(({ tiers, state }) => [tiers.map(({ weight }) => weight), state.kind])).toEqual([[[100], 'on']]);
+    }
   });
 });
 

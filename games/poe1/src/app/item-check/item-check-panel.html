@@ -1,6 +1,6 @@
 @if (crafting()) {
   <div class="flex flex-none items-center gap-3 border-b px-3 py-1.5" [style.background]="plate().plate" [style.border-color]="plate().rule">
-    <button class="flex-none text-muted hover:text-bright" data-test="craft-toggle" [title]="'Close the craft helper' | tr" (click)="setCraftOpen(false)">‹ {{ 'Back' | tr }}</button>
+    <button class="flex-none text-muted hover:text-bright" data-test="craft-toggle" [title]="'Close the craft helper' | tr" (click)="setCraftOpen(item(), false)">‹ {{ 'Back' | tr }}</button>
     <span class="flex min-w-0 flex-1 items-baseline justify-center gap-2">
       <span class="truncate font-display text-lg leading-tight font-medium" [style.color]="plate().text">{{ view().name }}</span>
       @if (view().baseType) {
@@ -48,7 +48,7 @@
   <div class="flex gap-1.5">
     @if (craftable()) {
       <button class="h-8 flex-1 border border-gold bg-raised text-[13px] font-semibold text-gold-soft hover:text-bright" data-test="craft-toggle"
-        [title]="'Which modifiers it can have, what gives them and what they close' | tr" (click)="setCraftOpen(true)">{{ 'Crafting' | tr }} ▾</button>
+        [title]="'Which modifiers it can have, what gives them and what they close' | tr" (click)="setCraftOpen(item(), true)">{{ 'Crafting' | tr }} ▾</button>
     }
     <button class="h-8 flex-1 border border-gold bg-linear-to-b from-primary-from to-primary-to text-[13px] font-semibold text-primary-text"
       [title]="'Type the item name into the stash search in the game' | tr" (click)="findInStash()">

@@ -209,6 +209,10 @@ export interface StatRow {
 
 export const reachable = (mod: CraftMod, item: CraftItem) => Boolean(item.rules[mod.section]?.certain) || mod.level <= item.itemLevel;
 
+/** What the tiers the item's level allows weigh together: how often the line comes, against the others of its source and side. */
+export const weigh = (tiers: readonly CraftMod[], item: CraftItem) =>
+  tiers.reduce((sum, mod) => sum + (reachable(mod, item) ? (mod.weight ?? 0) : 0), 0);
+
 const statKey = (mod: CraftMod) => `${mod.side}|${shape(mod.text)}`;
 const rowKey = (mod: CraftMod) => `${mod.section}|${familyKey(mod)}|${statKey(mod)}`;
 const meet = (a: readonly string[] | undefined, b: readonly string[] | undefined) => Boolean(a && b && a.some((v) => b.includes(v)));
@@ -276,8 +280,11 @@ export function craftRows(page: CraftPage, placed: Placed[], item: CraftItem): C
     else groups.set(key, [mod]);
   }
   const rows = [...groups].map(([key, mods]): CraftRow => {
-    const tiers = [...mods].sort((a, b) => b.level - a.level);
-    const own = tiers.findIndex((tier) => placed.some(({ mod }) => mod === tier));
+    // The site lists a few mods twice, sometimes one of them without its weight.
+    const once = new Map<string, CraftMod>();
+    for (const mod of mods) if (!once.get(modKey(mod))?.weight) once.set(modKey(mod), mod);
+    const tiers = [...once.values()].sort((a, b) => b.level - a.level);
+    const own = tiers.findIndex((tier) => placed.some(({ mod }) => mod === tier || (mod && mods.includes(mod) && modKey(mod) === modKey(tier))));
     const best = own >= 0 ? own : Math.max(0, tiers.findIndex((tier) => reachable(tier, item)));
     return { key, section: mods[0].section, side: mods[0].side, tiers, best, state: stateOf(tiers, placed, item) };
   });

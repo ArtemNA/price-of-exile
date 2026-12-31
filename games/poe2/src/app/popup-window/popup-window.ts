@@ -13,7 +13,7 @@ import { CheckTarget, host, ItemActionEvent, ItemTextEvent } from '../host';
 import { itemAction } from '../core/item-links';
 import { CRAFT_CHECK_HEIGHT, CRAFT_CHECK_WIDTH, GAME_LANGS, ITEM_CHECK_WIDTH, type Lang, MAP_CHECK_WIDTH, STASH_PANEL_WIDTH } from '../constants';
 import { CraftPanel } from '@shared/craft/craft-panel';
-import { craftOpen } from '@shared/craft/open';
+import { craftOpenFor } from '@shared/craft/open';
 import { canCraftHelp } from '../core/craft-pages';
 import { ItemCheckPanel } from '../item-check/item-check-panel';
 import { isMapLike } from '../map-check/map-check';
@@ -96,7 +96,7 @@ export class PopupWindow {
     const item = this.parsed();
     return this.target() === 'item-check' && item !== null && !this.mapCheck() && canCraftHelp(item);
   });
-  protected readonly craftHelp = computed(() => this.craftable() && craftOpen());
+  protected readonly craftHelp = computed(() => this.craftable() && craftOpenFor(this.parsed()!));
   protected readonly title = computed(() =>
     tr(
       this.target() === 'price-check'

@@ -34,6 +34,7 @@
   --color-warn-bg: #2a1f0e;
   --color-warn-line: #5a3a12;
   --color-row-line: #1f1c18;
+  --color-stripe: #211e19; /* every other line of a long list */
   --color-primary-from: #a7823f;
   --color-primary-to: #7a5c26;
   --color-primary-text: #1a1208;

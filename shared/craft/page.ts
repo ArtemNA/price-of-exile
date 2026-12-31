@@ -18,6 +18,8 @@ export interface CraftMod {
   source?: string;
   /** Item level it needs. */
   level: number;
+  /** How often it comes, against the others that can; absent where the site does not know (it prints 0 or 1 there). */
+  weight?: number;
   /** An item can have one mod of a family. */
   families: string[];
   /** Its lines, with ranges: "+(20-29) to maximum Life". */
@@ -114,12 +116,14 @@ export function readCraftPage(html: string): CraftPage | null {
       const name = plainText(String(row['Name'] ?? ''));
       const tags = strings(row['mod_no']).map(plainText).filter(Boolean);
       const adds = strings(row['adds_no']);
+      const weight = Number(row['DropChance']) || 0;
       const not = strings(row['spawn_no']).filter((tag) => tag.startsWith('no_'));
       mods.push({
         section: id,
         side,
         ...(name && { [NAMED_BY_SOURCE.has(id) ? 'source' : 'name']: name }),
         level: Number(row['Level']) || 1,
+        ...(weight > 1 && { weight }),
         families,
         text,
         ...(tags.length && { tags }),
