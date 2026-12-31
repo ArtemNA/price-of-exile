@@ -25,6 +25,12 @@
         },
         {
           "url": "https://poe.ninja/*"
+        },
+        {
+          "url": "https://poe2db.tw/*"
+        },
+        {
+          "url": "https://poedb.tw/*"
         }
       ]
     },

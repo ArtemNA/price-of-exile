@@ -1,0 +1,288 @@
+import { describe, expect, it } from 'vitest';
+import { isPlausible, packPages, unpackPage } from '../craft/data';
+import { plainText, readCraftPage, type CraftMod, type CraftPage } from '../craft/page';
+import { craftRows, extraAffixes, findMod, itemAffixes, shape, sameMod, statRows, type CraftItem, type Placed } from '../craft/pool';
+
+const row = (more: Record<string, unknown>) => ({
+  Name: 'of Joy',
+  Level: '18',
+  ModGenerationTypeID: '2',
+  ModFamilyList: ['ManaRegeneration'],
+  str: '<span class="mod-value">(20<span class="ndash">—</span>29)</span>% increased Mana Regeneration Rate',
+  adds_no: [],
+  spawn_no: ['ring', 'default'],
+  ...more,
+});
+
+/** The page as the site sends it, cut to a few mods. */
+const html = `<script>let ModsView = 1;</script><script>new ModsView(${JSON.stringify({
+  config: { normal: { title: 'Base' }, essence: { title: '<i>Essence</i>' }, corrupted: { title: 'Corrupted' }, Rune: { title: 'Rune' }, elder: { title: 'Elder' } },
+  normal: [
+    row({ mod_no: ['<span class="badge">Mana</span>', 'Life &amp; more', ''] }),
+    row({ Name: 'of &quot;Warmth&quot;', ModFamilyList: ['LightRadiusAndManaRegeneration'], str: '(8—12)% increased Mana Regeneration Rate<br/>5% increased Light Radius' }),
+    row({ Name: 'Greater', ModGenerationTypeID: '1', str: 'Upgrades Radius to Medium<br>local jewel effect base radius [150]<br>minion area of effect +% [3,6]', spawn_no: ['no_fire_spell_mods', 'default'], adds_no: ['x'] }),
+  ],
+  essence: [row({ Name: '<a href="E"><img src="x"/>Essence of the "Mind" }</a>', Removes: true })],
+  corrupted: [row({ ModGenerationTypeID: '5' })],
+  Rune: { 0: row({ ModGenerationTypeID: 0 }) },
+  elder: [],
+})});</script>`;
+
+describe('a modifiers page', () => {
+  it('gives its prefixes and suffixes, without implicits and runes', () => {
+    const page = readCraftPage(html)!;
+    expect(page.sections).toEqual([
+      { id: 'normal', title: 'Base' },
+      { id: 'essence', title: 'Essence' },
+    ]);
+    expect(page.mods).toEqual([
+      { section: 'normal', side: 2, name: 'of Joy', level: 18, families: ['ManaRegeneration'], text: '(20-29)% increased Mana Regeneration Rate', tags: ['Mana', 'Life & more'] },
+      {
+        section: 'normal', side: 2, name: 'of "Warmth"', level: 18, families: ['LightRadiusAndManaRegeneration'],
+        text: '(8-12)% increased Mana Regeneration Rate\n5% increased Light Radius',
+      },
+      { section: 'normal', side: 1, name: 'Greater', level: 18, families: ['ManaRegeneration'], text: 'Upgrades Radius to Medium', adds: ['x'], not: ['no_fire_spell_mods'] },
+      { section: 'essence', side: 2, source: 'Essence of the "Mind" }', level: 18, families: ['ManaRegeneration'], text: '(20-29)% increased Mana Regeneration Rate', removes: true },
+    ]);
+  });
+
+  it.each(['', '<html>Just a moment…</html>', 'new ModsView(', 'new ModsView({"config":{}', 'new ModsView({"config":{}})', 'new ModsView({nonsense})'])(
+    'is nothing when the site sends something else: %s',
+    (other) => expect(readCraftPage(other)).toBeNull(),
+  );
+
+  it('reads entities and dashes as text', () => {
+    expect(plainText('a &amp; b&#39;s<br>  (1&ndash;2)&nbsp;&unknown;')).toBe("a & b's\n(1-2) &unknown;");
+  });
+
+  it('comes back from the shipped data as it was, each mod stored once', () => {
+    const page = readCraftPage(html)!;
+    const data = packPages('2026-12-31', { Rings: page, Amulets: { ...page, mods: page.mods.slice(0, 2) } });
+    expect(data.mods).toHaveLength(4);
+    expect(unpackPage(data, 'Rings')).toEqual(page);
+    expect(unpackPage(data, 'Amulets')!.sections.map(({ id }) => id)).toEqual(['normal']);
+    expect(unpackPage(data, 'toString')).toBeNull();
+  });
+
+  it.each<[string, (mod: CraftMod) => CraftMod | null]>([
+    ['a source', (m) => (m.section === 'essence' ? null : m)],
+    ['the levels', (m) => ({ ...m, level: 1 })],
+    ['the families', (m) => ({ ...m, families: [] })],
+    ['the tags given', ({ adds: _, ...m }) => m],
+    ['the tags that forbid', ({ not: _, ...m }) => m],
+    ['what removes a mod', ({ removes: _, ...m }) => m],
+  ])('does not stand in for the shipped one without %s', (_, change) => {
+    const once = readCraftPage(html)!;
+    const page = { ...once, mods: [...once.mods, ...once.mods] };
+    expect(isPlausible({ ...page, mods: page.mods.map(change).filter((m) => m !== null) }, page)).toBe(false);
+    expect(isPlausible(page, page)).toBe(true);
+    // The only mod of a source may go with a patch.
+    expect(isPlausible({ ...once, mods: once.mods.slice(0, 3) }, once)).toBe(true);
+  });
+
+  it('gives the same mod in another reading', () => {
+    const [page, again] = [readCraftPage(html)!, readCraftPage(html)!];
+    expect(page.mods.map((m) => again.mods.indexOf(sameMod(again, m)!))).toEqual([0, 1, 2, 3]);
+    expect(sameMod(again, { ...page.mods[0], level: 2 })).toBeUndefined();
+  });
+
+  it('stands in for the shipped one only when it is about as long', () => {
+    const page = readCraftPage(html)!;
+    const cut = (count: number): CraftPage => ({ ...page, mods: page.mods.slice(0, count) });
+    expect(isPlausible(page, page)).toBe(true);
+    expect(isPlausible(cut(1), page)).toBe(false);
+    expect(isPlausible({ ...page, mods: page.mods.map((mod) => ({ ...mod, section: 'essence' })) }, page)).toBe(false);
+  });
+});
+
+describe('the mods of the item', () => {
+  const text = [
+    'Item Level: 79',
+    '--------',
+    '{ Implicit Modifier — Elemental }',
+    '+1 Prefix Modifier allowed',
+    '-1(-2-1) Suffix Modifier allowed (implicit)',
+    '--------',
+    '{ Prefix Modifier "Wraith\'s" (Tier: 4) — Evasion }',
+    '30(27-32)% increased Evasion Rating — Unscalable Value',
+    '(Evasion is explained here)',
+    '(Another word is explained',
+    'over two lines)',
+    '{ Master Crafted Suffix Modifier "of Craft" (Rank: 1) }',
+    '+12(9-12) to Strength (crafted)',
+    '5% increased Light Radius',
+    '{ Свойство-суффикс "магмы" (Уровень: 2) }',
+    '+37(36-40)% к сопротивлению огню',
+    '{ Desecrated Suffix Modifier }',
+    '--------',
+    'Corrupted',
+  ].join('\r\n');
+
+  it('are read with their side, name and lines', () => {
+    expect(itemAffixes(text)).toEqual([
+      { side: 1, name: "Wraith's", text: '30(27-32)% increased Evasion Rating' },
+      { side: 2, name: 'of Craft', text: '+12(9-12) to Strength\n5% increased Light Radius', crafted: true },
+      { side: 2, name: 'магмы', text: '+37(36-40)% к сопротивлению огню' },
+      { side: 2, name: null, text: '', desecrated: true },
+    ]);
+  });
+
+  it('and how many more it takes', () => {
+    expect(extraAffixes(text)).toEqual({ 1: 1, 2: -1 });
+    expect(extraAffixes('+1 допустимых свойств-суффиксов')).toEqual({ 1: 0, 2: 1 });
+  });
+
+  it('have the shape of the page’s text whatever their numbers', () => {
+    expect(shape('+143(124-151) to Evasion')).toBe(shape('+(124-151) to Evasion'));
+    expect(shape('-20(-25--15)% to X')).toBe(shape('(-25--15)% to X'));
+    expect(shape('Adds 1(1-4) to 50.5(46-66) Damage')).toBe(shape('Adds (1-4) to (46-66) Damage'));
+    expect(shape('b 5\na 6')).toBe(shape('a (1-2)\nb 7'));
+    expect(shape('1% more X')).not.toBe(shape('1% more Y'));
+  });
+});
+
+const mod = (more: Partial<CraftMod>): CraftMod => ({ section: 'normal', side: 2, level: 1, families: ['Mana'], text: '(10-19)% Mana', name: 'of Joy', ...more });
+
+const item = ({ rules, ...more }: Partial<CraftItem> = {}): CraftItem => ({
+  limits: { 1: 3, 2: 3 },
+  itemLevel: 80,
+  rare: true,
+  has: [],
+  locked: false,
+  rules: { normal: {}, ...(rules ?? { essence: { certain: true }, perfect_essence: { certain: true, removes: 'always' } }) },
+  ...more,
+});
+
+describe('what can still be added', () => {
+  const page: CraftPage = {
+    sections: [],
+    mods: [
+      mod({}),
+      mod({ level: 60, text: '(20-29)% Mana', name: 'of Bliss' }),
+      mod({ section: 'essence', text: '(30-39)% Mana', name: undefined, source: 'Essence' }),
+      mod({ families: ['Light', 'Mana'], text: '5% Mana and Light', name: 'of Light' }),
+      mod({ families: ['Fire'], text: '+(1-5) Fire', name: 'of Fire', adds: ['no_cold'] }),
+      mod({ families: ['Cold'], text: '+(1-5) Cold', name: 'of Cold', not: ['no_cold'] }),
+      mod({ families: ['Late'], text: 'Late', name: 'of Late', level: 80 }),
+      mod({ section: 'essence', families: ['Sure'], text: 'Sure', name: undefined, source: 'Essence', level: 80 }),
+      mod({ section: 'perfect_essence', families: ['Perfect'], text: 'Perfect', name: undefined, source: 'Perfect', removes: true }),
+      mod({ side: 1, families: ['Life'], text: 'Life', name: 'Healthy' }),
+    ],
+  };
+  const put = (m: CraftMod): Placed => ({ key: m.text, side: m.side, text: m.text, mod: m, planned: false });
+  const states = (placed: CraftMod[], limit = 3, itemLevel = 70) =>
+    Object.fromEntries(craftRows(page, placed.map(put), item({ limits: { 1: limit, 2: limit }, itemLevel })).map(({ section, tiers, state }) => [`${section} ${tiers[0].text.replace(/^\S*[)%]\S* /, '')}`, state.kind]));
+
+  it('on an empty item: all its level allows; an essence does not ask for the level', () => {
+    expect(states([])).toEqual({
+      'normal Mana': 'free', 'essence Mana': 'free', 'normal Mana and Light': 'free', 'normal Fire': 'free', 'normal Cold': 'free', 'normal Late': 'level',
+      'essence Sure': 'free', 'perfect_essence Perfect': 'free', 'normal Life': 'free',
+    });
+  });
+
+  it('a mod blocks its family in every source, also a mod of two families', () => {
+    expect(states([page.mods[0]])).toMatchObject({ 'normal Mana': 'on', 'essence Mana': 'blocked', 'normal Mana and Light': 'blocked', 'normal Fire': 'free' });
+    expect(states([page.mods[2]])).toMatchObject({ 'normal Mana': 'blocked', 'essence Mana': 'on' });
+  });
+
+  it('a mod blocks what does not go with a tag it gives', () => {
+    expect(states([page.mods[4]])).toMatchObject({ 'normal Fire': 'on', 'normal Cold': 'blocked' });
+  });
+
+  it('a full side takes only what removes a mod first', () => {
+    expect(states([page.mods[4]], 1)).toMatchObject({ 'normal Mana': 'full', 'perfect_essence Perfect': 'free', 'normal Life': 'free', 'normal Cold': 'blocked' });
+  });
+
+  it('an essence that gives one of three attributes is one row, free while one of them is', () => {
+    const three = ['Str', 'Dex', 'Int'].map((family) => mod({ section: 'essence', families: [family], text: '+(1-5) to any', name: undefined, source: 'Infinite' }));
+    const str = mod({ families: ['Str'], text: '+(1-9) Str' });
+    const rows = (placed: CraftMod[]) => craftRows({ sections: [], mods: [str, ...three] }, placed.map(put), item()).map(({ state }) => state.kind);
+    expect(rows([])).toEqual(['free', 'free']);
+    expect(rows([str])).toEqual(['on', 'free']);
+    expect(rows([str, three[1], three[2]])).toEqual(['on', 'on']);
+  });
+
+  it('the tier shown is the best one the level allows, or the one the item has', () => {
+    const best = (level: number) => craftRows(page, [], item({ itemLevel: level }))[0].best;
+    expect([best(59), best(60)]).toEqual([1, 0]);
+    expect(craftRows(page, [put(page.mods[0])], item())[0].best).toBe(1);
+  });
+
+  describe('by the rules of the source', () => {
+    const only = (more: Partial<CraftMod>): CraftPage => ({ sections: [], mods: [mod({ section: 'source', ...more })] });
+    const state = (page: CraftPage, placed: Placed[], more: Partial<CraftItem>) => craftRows(page, placed, item(more))[0].state.kind;
+    const fire = page.mods[4];
+
+    it('what works on a magic item is too late on a rare one', () => {
+      const rules = { source: { magicOnly: true } };
+      expect([state(only({}), [], { rules, rare: false }), state(only({}), [], { rules, rare: true })]).toEqual(['free', 'rare']);
+    });
+
+    it('an influence or a rune is needed first', () => {
+      const rules = { source: { needs: 'Hunter' } };
+      expect([state(only({}), [], { rules, has: ['Elder'] }), state(only({}), [], { rules, has: ['Hunter'] })]).toEqual(['needs', 'free']);
+    });
+
+    it('one modifier of the bench, or three with the one that allows them', () => {
+      const rules = { master: { single: true } };
+      const bench = only({ section: 'master' });
+      const many = mod({ families: ['ItemGenerationCanHaveMultipleCraftedMods'], text: 'Many' });
+      const crafted = (m: CraftMod | null, key: string): Placed => ({ key, side: 2, text: key, mod: m, planned: false, crafted: true });
+      expect(state(bench, [put(fire)], { rules })).toBe('free');
+      expect(state(bench, [crafted(null, 'a')], { rules })).toBe('single');
+      expect(state(bench, [crafted(fire, 'a'), crafted(many, 'b')], { rules, limits: { 1: 3, 2: 5 } })).toBe('free');
+      expect(state(bench, [crafted(fire, 'a'), crafted(many, 'b'), crafted(null, 'c')], { rules, limits: { 1: 3, 2: 5 } })).toBe('single');
+    });
+
+    it('one desecrated modifier, also one not revealed; on a full item it makes room', () => {
+      const rules = { desecrated: { single: true, removes: 'full' as const } };
+      const bone = only({ section: 'desecrated' });
+      const limits = { 1: 1, 2: 1 };
+      expect(state(bone, [{ key: 'a', side: 1, text: '', mod: null, planned: false, desecrated: true }], { rules })).toBe('single');
+      expect(state(bone, [{ ...put(page.mods[4]), mod: mod({ section: 'desecrated', side: 1, families: ['Other'] }), side: 1, planned: true }], { rules })).toBe('single');
+      // The same line from a perfect essence: found among the desecrated ones, but the item says nothing of it.
+      expect(state(bone, [{ ...put(page.mods[4]), mod: mod({ section: 'desecrated', side: 1, families: ['Other'] }), side: 1 }], { rules })).toBe('free');
+      expect(state(bone, [put(fire)], { rules, limits })).toBe('full');
+      expect(state(bone, [put(fire), put(page.mods[9])], { rules, limits })).toBe('free');
+    });
+
+    it('what comes with the item cannot be added; to a locked item nothing can', () => {
+      expect(state(only({}), [], { rules: { source: { born: true } } })).toBe('born');
+      expect(state(only({ section: 'new league' }), [], {})).toBe('born');
+      expect(state(only({}), [], { locked: true })).toBe('locked');
+      expect(state(only({}), [put(only({}).mods[0])], { locked: true })).toBe('on');
+    });
+
+    it('what rolls the item anew asks only a fractured modifier', () => {
+      const rules = { source: { rerolls: true } };
+      const same = only({ families: ['Fire'] });
+      expect(state(same, [], { rules })).toBe('free');
+      expect(state(same, [put(fire)], { rules, limits: { 1: 1, 2: 1 } })).toBe('reroll');
+      expect(state(same, [{ ...put(fire), fractured: true }], { rules })).toBe('blocked');
+      expect(state(only({}), [{ ...put(fire), fractured: true }, put(page.mods[9])], { rules, limits: { 1: 1, 2: 1 } })).toBe('full');
+    });
+  });
+
+  it('the sources of a stat stand in one line, which shows the way that is open', () => {
+    const essence = mod({ section: 'essence', text: '(30-39)% Mana', name: undefined, source: 'Essence' });
+    const two: CraftPage = { sections: [], mods: [mod({}), essence, mod({ side: 1, text: '(1-2)% Mana' })] };
+    const lines = (more: Partial<CraftItem>, placed: Placed[] = []) => statRows(craftRows(two, placed, item(more))).map(({ side, ways, main }) => [side, ways.length, main.section, main.state.kind]);
+    expect(lines({})).toEqual([[2, 2, 'normal', 'free'], [1, 1, 'normal', 'free']]);
+    expect(lines({ limits: { 1: 3, 2: 0 }, rules: { essence: { removes: 'always' } } })[0]).toEqual([2, 2, 'essence', 'free']);
+    expect(lines({}, [put(essence)])[0]).toEqual([2, 2, 'essence', 'on']);
+    // An essence that would roll the item anew does not hide that the ordinary one has no place.
+    expect(lines({ limits: { 1: 3, 2: 1 }, rules: { essence: { rerolls: true } } }, [put(page.mods[4])])[0]).toEqual([2, 2, 'normal', 'full']);
+  });
+
+  it('a mod of the item is found by name and text, by text alone, and not guessed', () => {
+    const find = (name: string | null, text: string) => findMod(page, { side: 2, name, text });
+    expect(find('of Bliss', '25(20-29)% Mana')).toBe(page.mods[1]);
+    expect(find(null, '33(30-39)% Mana')).toBe(page.mods[2]);
+    const both: CraftPage = { sections: [], mods: [mod({ section: 'master' }), mod({ section: 'essence' })] };
+    expect([true, undefined].map((crafted) => findMod(both, { side: 2, name: null, text: '12(10-19)% Mana', crafted })?.section)).toEqual(['master', 'essence']);
+    expect(find('of Fire', 'worded otherwise')).toBe(page.mods[4]);
+    expect(find('of Unknown', 'Something')).toBeNull();
+    const twins: CraftPage = { sections: [], mods: [mod({ families: ['Local'] }), mod({ families: ['Global'] })] };
+    expect(findMod(twins, { side: 2, name: 'of Joy', text: '12(10-19)% Mana' })).toBeNull();
+  });
+});

@@ -367,6 +367,10 @@ export const STASH_SEARCH_MAX_LENGTH = 250;
 /** Popup widths the item check asks for (logical pixels); the height follows the content. */
 export const ITEM_CHECK_WIDTH = 380;
 export const MAP_CHECK_WIDTH = 440;
+/** Item check with the craft helper: a column for the prefixes and one for the suffixes. */
+export const CRAFT_CHECK_WIDTH = 820;
+/** Its height does not follow the open tab; the host keeps it inside a smaller game. */
+export const CRAFT_CHECK_HEIGHT = 760;
 export const STASH_PANEL_WIDTH = 360;
 
 /** Map check (APT `map-check/MapCheck.vue`): maps whose boss counts for a Maven's Invitation. */

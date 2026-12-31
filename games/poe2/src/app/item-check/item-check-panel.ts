@@ -22,6 +22,8 @@ export class ItemCheckPanel {
   readonly view = input.required<ItemView>();
   /** Inside the price check (Wiki tab): no name plate and no poe.ninja row, the window has them. */
   readonly compact = input(false);
+  /** Around the craft helper: the name takes one line above it, the links one below. */
+  readonly crafting = input(false);
 
   protected readonly plate = computed(() => RARITY_COLORS[this.view().rarity] ?? RARITY_COLORS['Normal']);
   protected readonly flags = computed(() =>

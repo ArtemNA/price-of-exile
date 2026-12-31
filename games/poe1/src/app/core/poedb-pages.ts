@@ -55,7 +55,7 @@ const THRUSTING_SWORDS = new Set([
 const pageName = (name: string) => name.replaceAll("'", '').replaceAll(' ', '_');
 
 /** The page with the modifiers an item can have; null when PoEDB has none (uniques, currency, maps, hybrid flasks). */
-function modifiersPage(item: ParsedItem): string | null {
+export function modifiersPage(item: ParsedItem): string | null {
   const { category, info } = item;
   if (!category || item.rarity === ItemRarity.Unique) return null;
   if (OWN_PAGE_CLASSES.has(category) || OWN_PAGE_BASES.has(info.refName)) return pageName(info.refName);

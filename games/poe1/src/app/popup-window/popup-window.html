@@ -18,7 +18,14 @@
       </div>
     </div>
   } @else if (parsed(); as parsedItem) {
-    @if (target() === 'item-check') {
+    @if (craftHelp()) {
+      <!-- Its own height: only the list scrolls. -->
+      <div #fitContent class="flex min-h-0 flex-1 flex-col">
+        <app-item-check [item]="parsedItem" [view]="item()!" [crafting]="true">
+          <app-craft-panel [item]="parsedItem" />
+        </app-item-check>
+      </div>
+    } @else if (target() === 'item-check') {
       <div class="min-h-0 flex-1" [class.overflow-y-auto]="!fitting()" [class.overflow-hidden]="fitting()">
         <div #fitContent class="flex flex-col">
           @if (mapCheck()) {

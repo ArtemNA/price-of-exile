@@ -11,7 +11,9 @@ import { loadGameData } from '../game-data';
 import { openUrl } from '@tauri-apps/plugin-opener';
 import { CheckTarget, host, ItemActionEvent, ItemTextEvent } from '../host';
 import { itemAction } from '../core/item-links';
-import { GAME_LANGS, ITEM_CHECK_WIDTH, type Lang, MAP_CHECK_WIDTH, STASH_PANEL_WIDTH } from '../constants';
+import { CRAFT_CHECK_HEIGHT, CRAFT_CHECK_WIDTH, GAME_LANGS, ITEM_CHECK_WIDTH, type Lang, MAP_CHECK_WIDTH, STASH_PANEL_WIDTH } from '../constants';
+import { CraftPanel } from '@shared/craft/craft-panel';
+import { canCraftHelp } from '../core/craft-pages';
 import { ItemCheckPanel } from '../item-check/item-check-panel';
 import { isMapLike } from '../map-check/map-check';
 import { MapCheckPanel } from '../map-check/map-check-panel';
@@ -28,7 +30,7 @@ import { concealPopup, popupHasCheck, popupHidden, popupRevealed, revealPopup } 
 /** The popup: price check (title bar with league and divine rates, filters, listings), item check or map check. */
 @Component({
   selector: 'app-popup-window',
-  imports: [NgComponentOutlet, ItemCheckPanel, MapCheckPanel, StashPanel, UnidentifiedPicker, Currency, TranslatePipe, TrPipe, TrErrorPipe],
+  imports: [NgComponentOutlet, CraftPanel, ItemCheckPanel, MapCheckPanel, StashPanel, UnidentifiedPicker, Currency, TranslatePipe, TrPipe, TrErrorPipe],
   templateUrl: './popup-window.html',
   // Esc normally reaches the host's keyboard hook; while the popup has the keyboard
   // (typing into a field) it arrives here instead.
@@ -87,6 +89,10 @@ export class PopupWindow {
   protected readonly mapCheck = computed(() => {
     const item = this.parsed();
     return this.target() === 'item-check' && item !== null && isMapLike(item);
+  });
+  protected readonly craftHelp = computed(() => {
+    const item = this.parsed();
+    return this.target() === 'item-check' && item !== null && !this.mapCheck() && canCraftHelp(item);
   });
   protected readonly title = computed(() =>
     tr(
@@ -216,10 +222,11 @@ export class PopupWindow {
     const reveal = () =>
       (offset.x || offset.y ? host.movePopup(offset.x, offset.y).catch(() => undefined) : Promise.resolve()).then(() => revealPopup());
     const chrome = section.offsetHeight - (content.parentElement?.clientHeight ?? 0);
-    const width = this.target() === 'stash-search' ? STASH_PANEL_WIDTH : this.mapCheck() ? MAP_CHECK_WIDTH : ITEM_CHECK_WIDTH;
+    const width = this.target() === 'stash-search' ? STASH_PANEL_WIDTH : this.mapCheck() ? MAP_CHECK_WIDTH : this.craftHelp() ? CRAFT_CHECK_WIDTH : ITEM_CHECK_WIDTH;
+    const height = this.craftHelp() ? CRAFT_CHECK_HEIGHT : Math.ceil(content.offsetHeight + chrome);
     // Scrolling comes back once the window has its new size (two frames: resize, then layout).
     void host
-      .fitPopup(this.target(), width, Math.ceil(content.offsetHeight + chrome))
+      .fitPopup(this.target(), width, height)
       .catch(() => undefined)
       .finally(() => {
         requestAnimationFrame(() => requestAnimationFrame(() => this.fitting.set(false)));
@@ -283,7 +290,7 @@ export class PopupWindow {
   }
   /** A click outside the number fields ends typing: keyboard back to the game (no-op otherwise). */
   protected pointerDown(event: Event): void {
-    if (!(event.target as HTMLElement).closest('app-num-input')) void host.popupReleaseFocus();
+    if (!(event.target as HTMLElement).closest('app-num-input, [data-keyboard]')) void host.popupReleaseFocus();
   }
 
   protected toggleMenu(menu: 'league' | 'divine'): void {
