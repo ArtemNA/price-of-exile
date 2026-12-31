@@ -53,3 +53,11 @@ Used parts:
 
 - `src-tauri/src/ritual/poe1.bin`, `poe2.bin`: small copies of the games' item pictures (web.poecdn.com; the corpses by poe.ninja's list), made
   by `scripts/ritual-icons.mjs`; `scripts/ritual-flasks`: the unique flasks without their liquid, from the game files; the art belongs to Grinding Gear Games.
+
+## PoEDB and PoE2DB
+
+- Source: https://poedb.tw, https://poe2db.tw
+
+`games/poe1/public/data/{en,ru}/craft-mods.json` (PoEDB) and `games/poe2/public/data/{en,ru}/craft-mods.json` (PoE2DB): the prefixes and
+suffixes of each kind of item, read from their modifier pages by `scripts/craft-mods.mjs`; the craft helper reads the same pages for
+newer ones. The modifiers themselves come from the game files, which belong to Grinding Gear Games.
