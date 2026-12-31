@@ -91,6 +91,9 @@ export const HC_LEAGUE_PREFIX = 'HC ';
 /** Runes by what they are saved for: an item category ("Bow") or a group (item-editor.ts); null leaves the socket empty. */
 export type SavedRunes = Readonly<Record<string, ReadonlyArray<string | null>>>;
 
+/** The trade site's one price option for the three currencies prices are normally set in. */
+export const USUAL_CURRENCIES = 'exalted_chaos_divine';
+
 /** Price check defaults (APT price-check widget `initInstance`). */
 export const PRICE_CHECK_DEFAULTS = {
   /** ±% around each roll used for min/max of stat filters. */
@@ -100,8 +103,8 @@ export const PRICE_CHECK_DEFAULTS = {
   /** Group same-seller listings by the trade API ('api') or by the app ('app'). */
   collapseListings: 'api' as 'api' | 'app',
   activateStockFilter: false,
-  /** Buyout currency filter: null = any. */
-  defaultCurrency: null as string | null,
+  /** Buyout currency filter: null = any. The usual three leave out the listings baited with a rare currency. */
+  defaultCurrency: USUAL_CURRENCIES as string | null,
   /** Search immediately when the hotkey is pressed, for items where filters rarely need edits. */
   smartInitialSearch: true,
   /** Trade requests through the built-in browser's page, with its login and Cloudflare clearance (APT `builtinBrowser`). */
@@ -245,6 +248,7 @@ export const SEARCH_STAT_RANGE_MAX = 50;
  * PoE2 trades in exalted orbs; chaos and divine orbs are the other two common prices.
  */
 export const DEFAULT_CURRENCY_OPTIONS: Array<{ value: string | null; label: string }> = [
+  { value: USUAL_CURRENCIES, label: 'Exalted, Chaos or Divine' },
   { value: null, label: 'Any currency' },
   { value: 'exalted', label: 'Exalted Orb' },
   { value: 'chaos', label: 'Chaos Orb' },
@@ -491,12 +495,14 @@ export const SETTINGS_FILE = 'settings.json';
 /** Key of the game played last in the settings file, beside the settings (shared/settings-file.ts of the joint app). */
 export const LAST_GAME_STORE_KEY = 'lastGame';
 /** Current settings format; `upgradeSettings` brings older files up to it. */
-export const SETTINGS_VERSION = 6;
+export const SETTINGS_VERSION = 7;
 /**
  * Settings older than this get the build's default theme once (version 5: the Graphite look became the default;
  * version 6: the game look, 2026-12-17); a theme chosen afterwards stays.
  */
 export const THEME_RESET_VERSION = 6;
+/** Settings older than this with "Any currency", the default until then, get the new default buyout currency once. */
+export const CURRENCY_RESET_VERSION = 7;
 /** Event the window that changed the settings sends to the other windows. */
 export const SETTINGS_CHANGED_EVENT = 'settings-changed';
 

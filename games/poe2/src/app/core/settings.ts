@@ -29,6 +29,7 @@ import {
   PRICE_CHECK_DEFAULTS,
   SETTINGS_VERSION,
   THEME_RESET_VERSION,
+  CURRENCY_RESET_VERSION,
   RUNES_OPACITY_DEFAULT,
   RUNES_OPACITY_MIN,
   type SavedRunes,
@@ -183,6 +184,7 @@ function readSavedRunes(stored: unknown): SavedRunes {
  * `upgradeStashSearch`). Version 3 had the default map marks of the English game only.
  * Versions 5 and 6 start everyone once on the build's default theme (`THEME_RESET_VERSION`: the Graphite look,
  * then the game look).
+ * Version 7 changes the default buyout currency (`CURRENCY_RESET_VERSION`): a currency picked before stays.
  * Fields added later (`copyKey`, `theme`) get their defaults without a new version. Unknown or missing
  * fields fall back to the defaults, so a damaged file still loads; so do values the app cannot use
  * (a game language without data, a listing type the trade site does not know, a hotkey that is
@@ -202,6 +204,7 @@ export function upgradeSettings(raw: unknown): Settings {
   }
   const version = stored.configVersion ?? 0;
   const poe1 = version < 3;
+  if (version < CURRENCY_RESET_VERSION && priceCheck.defaultCurrency == null) delete priceCheck.defaultCurrency;
   const stashSearch = Array.isArray(stored.stashSearch) ? stored.stashSearch : defaults.stashSearch;
   const mapCheck = { ...defaults.mapCheck, ...stored.mapCheck };
   return {

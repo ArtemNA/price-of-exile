@@ -1,4 +1,4 @@
-import { Component, input } from '@angular/core';
+import { Component, computed, input } from '@angular/core';
 import { Currency } from '../ui/currency';
 import { PcIcon } from './icon';
 import type { PriceCheckView } from './price-check-view';
@@ -41,16 +41,20 @@ import type { PriceCheckView } from './price-check-view';
       </span>
       @if (m().activeTab() !== 'bulk') {
         <span class="pc-filter-popover pc-currency relative">
-          <button class="flex items-center gap-x-0.5 rounded px-1.5 whitespace-nowrap" data-test="currency-button" [class]="m().currencyWarning() ? 'text-[#ed8936]' : 'text-(--pc-500)'"
+          <!-- Three icons are drawn smaller and closer, without the arrow: the card's button is narrow. -->
+          <button class="flex items-center rounded whitespace-nowrap" data-test="currency-button" [class.gap-x-0.5]="!manyIcons()" [class.px-1.5]="!manyIcons()" [class.px-0.5]="manyIcons()"
+            [class]="m().currencyWarning() ? 'text-[#ed8936]' : 'text-(--pc-500)'"
             [title]="m().currencyTitle()" (click)="m().toggleCurrency()">
             @if (m().currencyIcons(); as tags) {
               @for (tag of tags; track tag) {
-                <app-currency [tag]="tag" [size]="16" />
+                <app-currency [tag]="tag" [size]="manyIcons() ? 14 : 16" />
               }
             } @else {
               <span class="pc-approx">≈</span><app-currency [tag]="m().anyCurrencyTag" [size]="16" />
             }
-            <pc-icon name="chevron-down" class="pl-0.5 text-[0.625rem]" />
+            @if (!manyIcons()) {
+              <pc-icon name="chevron-down" class="pl-0.5 text-[0.625rem]" />
+            }
           </button>
           @if (m().currencyOpen()) {
             <div class="pc-tippy pc-tippy-dark absolute top-full left-0 z-30 mt-2 p-0!" data-test="currency-popover">
@@ -72,4 +76,5 @@ import type { PriceCheckView } from './price-check-view';
 })
 export class ListingFilters {
   readonly m = input.required<PriceCheckView>();
+  protected readonly manyIcons = computed(() => (this.m().currencyIcons()?.length ?? 0) > 2);
 }

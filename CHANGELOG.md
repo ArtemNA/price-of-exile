@@ -2,6 +2,12 @@
 
 Each release takes its "What's new" from the section of its tag.
 
+## v1.5.1
+
+- Path of Exile 2: the price check searches for listings priced in Exalted, Chaos or Divine Orbs by default, the trade site's new option, so
+  cheap-looking ones in rare currencies no longer come first. If your default was "Any currency", it changes once; another currency
+  you picked stays. The choice is in the price check and in Settings.
+
 ## v1.5.0
 
 - Path of Exile 2: the price reader (Alt+X) reads the Ritual window too. Uniques, omens and the other special items are told by
