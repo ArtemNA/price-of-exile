@@ -25,7 +25,7 @@ export class ItemCheckPanel {
   readonly compact = input(false);
   /** With the button that opens the craft helper. */
   readonly craftable = input(false);
-  /** Around the craft helper: the name takes one line above it, the links one below. */
+  /** Around the craft helper: only the name above it, with the way back to the links. */
   readonly crafting = input(false);
 
   protected readonly plate = computed(() => RARITY_COLORS[this.view().rarity] ?? RARITY_COLORS['Normal']);

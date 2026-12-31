@@ -1,18 +1,23 @@
 @if (crafting()) {
-  <div class="flex items-baseline justify-center gap-2 border-b px-2.5 py-1" [style.background]="plate().plate" [style.border-color]="plate().rule">
-    <span class="truncate font-display text-lg leading-tight font-medium" [style.color]="plate().text">{{ view().name }}</span>
-    @if (view().baseType) {
-      <span class="truncate font-display text-[15px] leading-tight" [style.color]="plate().text">{{ view().baseType }}</span>
-    }
-    @if (view().itemLevel) {
-      <span class="flex-none font-display text-[13px] text-muted">{{ 'Item Level:' | tr }} <span class="text-bright">{{ view().itemLevel }}</span></span>
-    }
-    @for (flag of flags(); track flag) {
-      <span class="flex-none font-display text-[13px] text-bad">{{ flag }}</span>
-    }
+  <div class="flex flex-none items-center gap-3 border-b px-3 py-1.5" [style.background]="plate().plate" [style.border-color]="plate().rule">
+    <button class="flex-none text-muted hover:text-bright" data-test="craft-toggle" [title]="'Close the craft helper' | tr" (click)="setCraftOpen(false)">‹ {{ 'Back' | tr }}</button>
+    <span class="flex min-w-0 flex-1 items-baseline justify-center gap-2">
+      <span class="truncate font-display text-lg leading-tight font-medium" [style.color]="plate().text">{{ view().name }}</span>
+      @if (view().baseType) {
+        <span class="truncate font-display text-[15px] leading-tight" [style.color]="plate().text">{{ view().baseType }}</span>
+      }
+      @if (view().itemLevel) {
+        <span class="flex-none font-display text-[13px] text-muted">{{ 'Item Level:' | tr }} <span class="text-bright">{{ view().itemLevel }}</span></span>
+      }
+      @for (flag of flags(); track flag) {
+        <span class="flex-none font-display text-[13px] text-bad">{{ flag }}</span>
+      }
+    </span>
+    <button class="flex-none text-muted hover:text-bright" [title]="'Open on poedb.tw' | tr" (click)="openPoedb()">PoEDB ↗</button>
   </div>
   <ng-content />
-} @else if (!compact()) {
+} @else {
+@if (!compact()) {
   <div class="flex flex-col items-center border-b px-2.5 pt-2 pb-1.5" [style.background]="plate().plate" [style.border-color]="plate().rule">
     <span class="font-display text-lg leading-tight font-medium" [style.color]="plate().text">{{ view().name }}</span>
     @if (view().baseType) {
@@ -31,44 +36,32 @@
   }
 }
 
-<div class="flex flex-none gap-1.5 px-2.5" [class.pt-1.5]="crafting()" [class.pt-2]="!crafting() && (compact() || (!view().itemLevel && !flags().length))">
-  @if (crafting()) {
-    <button class="h-6 flex-1 border border-gold bg-selected whitespace-nowrap text-gold-soft" data-test="craft-toggle" [title]="'Close the craft helper' | tr" (click)="setCraftOpen(false)">{{ 'Crafting' | tr }} ▴</button>
-  }
-  <button [class]="crafting() ? 'h-6' : 'h-7'" class="flex-1 border border-line-strong bg-raised hover:border-gold" [title]="'Open on poewiki.net' | tr" (click)="openWiki()">Wiki ↗</button>
-  <button [class]="crafting() ? 'h-6' : 'h-7'" class="flex-1 border border-line-strong bg-raised hover:border-gold" [title]="'Open on poedb.tw' | tr" (click)="openPoedb()">PoEDB ↗</button>
+<div class="flex flex-none gap-1.5 px-2.5" [class.pt-2]="compact() || (!view().itemLevel && !flags().length)">
+  <button class="h-7 flex-1 border border-line-strong bg-raised hover:border-gold" [title]="'Open on poewiki.net' | tr" (click)="openWiki()">Wiki ↗</button>
+  <button class="h-7 flex-1 border border-line-strong bg-raised hover:border-gold" [title]="'Open on poedb.tw' | tr" (click)="openPoedb()">PoEDB ↗</button>
   @if (showCoE()) {
-    <button [class]="crafting() ? 'h-6' : 'h-7'" class="flex-1 border border-line-strong bg-raised whitespace-nowrap hover:border-gold" [title]="'Open in Craft of Exile' | tr" (click)="openCoE()">Craft of Exile ↗</button>
+    <button class="h-7 flex-1 border border-line-strong bg-raised whitespace-nowrap hover:border-gold" [title]="'Open in Craft of Exile' | tr" (click)="openCoE()">Craft of Exile ↗</button>
   }
-  <button [class]="crafting() ? 'h-6' : 'h-7'" class="flex-1 border border-line-strong bg-raised hover:border-gold" [title]="'Open in FilterBlade' | tr" (click)="openFilterBlade()">FilterBlade ↗</button>
-  @if (crafting()) {
-    <button [class]="crafting() ? 'h-6' : 'h-7'" class="flex-1 border border-gold bg-linear-to-b from-primary-from to-primary-to font-semibold whitespace-nowrap text-primary-text"
-      [title]="'Type the item name into the stash search in the game' | tr" (click)="findInStash()">{{ 'item.find_in_stash' | t }}</button>
-  }
+  <button class="h-7 flex-1 border border-line-strong bg-raised hover:border-gold" [title]="'Open in FilterBlade' | tr" (click)="openFilterBlade()">FilterBlade ↗</button>
 </div>
-<div class="px-2.5" [class.pt-1.5]="!crafting()">
-  @if (!crafting()) {
-    <div class="flex gap-1.5">
-      @if (craftable()) {
-        <button class="h-8 flex-1 border border-gold bg-raised text-[13px] font-semibold text-gold-soft hover:text-bright" data-test="craft-toggle"
-          [title]="'Which modifiers it can have, what gives them and what they close' | tr" (click)="setCraftOpen(true)">{{ 'Crafting' | tr }} ▾</button>
-      }
-      <button class="h-8 flex-1 border border-gold bg-linear-to-b from-primary-from to-primary-to text-[13px] font-semibold text-primary-text"
-        [title]="'Type the item name into the stash search in the game' | tr" (click)="findInStash()">
-        {{ 'item.find_in_stash' | t }}
-      </button>
-    </div>
-  }
+<div class="px-2.5 pt-1.5">
+  <div class="flex gap-1.5">
+    @if (craftable()) {
+      <button class="h-8 flex-1 border border-gold bg-raised text-[13px] font-semibold text-gold-soft hover:text-bright" data-test="craft-toggle"
+        [title]="'Which modifiers it can have, what gives them and what they close' | tr" (click)="setCraftOpen(true)">{{ 'Crafting' | tr }} ▾</button>
+    }
+    <button class="h-8 flex-1 border border-gold bg-linear-to-b from-primary-from to-primary-to text-[13px] font-semibold text-primary-text"
+      [title]="'Type the item name into the stash search in the game' | tr" (click)="findInStash()">
+      {{ 'item.find_in_stash' | t }}
+    </button>
+  </div>
   @if (stashError(); as message) {
     <p class="mt-1 bg-error-bg px-2 py-1 text-bad">{{ message }}</p>
   }
 </div>
 
-@if (crafting() && !dps() && !ninja()?.value && !item().dustEquivalent) {
-  <div class="h-1.5 flex-none"></div>
-} @else {
-<div class="mx-2.5 flex flex-col border border-line bg-well" [class]="crafting() ? 'my-1.5' : 'my-2.5'">
-  @if (!compact() && (!crafting() || ninja()?.value) && ninja(); as quote) {
+<div class="mx-2.5 my-2.5 flex flex-col border border-line bg-well">
+  @if (!compact() && ninja(); as quote) {
     <button class="flex items-center gap-2 px-2.5 py-1.5 text-left not-last:border-b not-last:border-line enabled:hover:bg-raised disabled:cursor-default"
       [disabled]="!quote.url" [title]="quote.url ? ('Open on poe.ninja' | tr) : ''" (click)="openNinja()">
       <span class="text-muted">poe.ninja</span>
@@ -90,7 +83,7 @@
     </button>
   }
   @if (dps(); as weapon) {
-    <div class="gap-x-4 px-2.5 tabular-nums not-last:border-b not-last:border-line" [class]="crafting() ? 'flex flex-wrap py-0.5' : 'grid grid-cols-[1fr_auto] py-1.5'"
+    <div class="grid grid-cols-[1fr_auto] gap-x-4 px-2.5 py-1.5 tabular-nums not-last:border-b not-last:border-line"
       [title]="weapon.q20 ? ('In brackets: at 20 % quality, as the trade site and the price check filters count it' | tr) : ''">
       <span class="text-muted">{{ 'Physical DPS' | tr }}</span>
       <span class="text-right text-bright">{{ weapon.phys }}@if (weapon.q20; as q20) {<span class="ml-1 text-muted">{{ '({0} at Q20)' | tr: q20.phys }}</span>}</span>

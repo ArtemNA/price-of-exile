@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { isPlausible, packPages, unpackPage } from '../craft/data';
 import { plainText, readCraftPage, type CraftMod, type CraftPage } from '../craft/page';
-import { craftRows, extraAffixes, findMod, itemAffixes, shape, sameMod, statRows, type CraftItem, type Placed } from '../craft/pool';
+import { craftRows, extraAffixes, findMod, itemAffixes, leaving, shape, sameMod, statRows, type CraftItem, type Placed } from '../craft/pool';
 
 const row = (more: Record<string, unknown>) => ({
   Name: 'of Joy',
@@ -193,6 +193,35 @@ describe('what can still be added', () => {
     expect(states([page.mods[4]], 1)).toMatchObject({ 'normal Mana': 'full', 'perfect_essence Perfect': 'free', 'normal Life': 'free', 'normal Cold': 'blocked' });
   });
 
+  it('what takes a modifier off names the ones that can go', () => {
+    const [mana, , , , fire, , , , perfect, life] = page.mods;
+    const goes = (placed: Placed[], limits: 1 | 2 | 3 = 3, by = perfect, rules: CraftItem['rules'] = { perfect_essence: { removes: 'always' } }) =>
+      leaving(placed, by, { limits: { 1: limits, 2: limits }, rules }).map(({ text }) => text);
+    // With room any of them, on a full side one of that side, never a fractured one.
+    expect(goes([put(life), put(fire)])).toEqual([life.text, fire.text]);
+    expect(goes([put(life), put(fire)], 1)).toEqual([fire.text]);
+    expect(goes([{ ...put(fire), fractured: true }, put(life)])).toEqual([life.text]);
+    expect(goes([{ ...put(fire), fractured: true }], 1)).toEqual([]);
+    // More than fit already: one off does not make room.
+    expect(goes([put(mana), put(fire)], 1)).toEqual([]);
+    // One that gave the side its place cannot go for a mod of that side.
+    const place = put(mod({ side: 1, families: ['Place'], text: '+1 Suffix Modifier allowed' }));
+    expect(leaving([place, put(fire), put(mana)], perfect, { limits: { 1: 1, 2: 2 }, rules: { perfect_essence: { removes: 'always' } } }).map(({ text }) => text)).toEqual([fire.text, mana.text]);
+    expect(goes([put(life), put(fire)], 3, perfect, { perfect_essence: { removes: 'side' } })).toEqual([fire.text]);
+    // An ordinary mod takes nothing off, a bone only on a full item.
+    expect(goes([put(fire)], 1, mana)).toEqual([]);
+    const bone = { perfect_essence: { removes: 'full' as const } };
+    expect([goes([put(fire)], 1, perfect, bone), goes([put(fire), put(life)], 1, perfect, bone)]).toEqual([[], [fire.text]]);
+  });
+
+  it('a full side of fractured mods takes nothing, a source for rare items waits for one', () => {
+    const [, , , , fire] = page.mods;
+    const state = (placed: Placed[], more: Partial<CraftItem>) => craftRows(page, placed, item(more)).find(({ section }) => section === 'perfect_essence')!.state.kind;
+    expect(state([{ ...put(fire), fractured: true }], { limits: { 1: 1, 2: 1 } })).toBe('full');
+    const rules = { perfect_essence: { certain: true, rareOnly: true } };
+    expect([state([], { rules, rare: false }), state([], { rules })]).toEqual(['early', 'free']);
+  });
+
   it('an essence that gives one of three attributes is one row, free while one of them is', () => {
     const three = ['Str', 'Dex', 'Int'].map((family) => mod({ section: 'essence', families: [family], text: '+(1-5) to any', name: undefined, source: 'Infinite' }));
     const str = mod({ families: ['Str'], text: '+(1-9) Str' });
@@ -268,7 +297,7 @@ describe('what can still be added', () => {
     const two: CraftPage = { sections: [], mods: [mod({}), essence, mod({ side: 1, text: '(1-2)% Mana' })] };
     const lines = (more: Partial<CraftItem>, placed: Placed[] = []) => statRows(craftRows(two, placed, item(more))).map(({ side, ways, main }) => [side, ways.length, main.section, main.state.kind]);
     expect(lines({})).toEqual([[2, 2, 'normal', 'free'], [1, 1, 'normal', 'free']]);
-    expect(lines({ limits: { 1: 3, 2: 0 }, rules: { essence: { removes: 'always' } } })[0]).toEqual([2, 2, 'essence', 'free']);
+    expect(lines({ limits: { 1: 3, 2: 1 }, rules: { essence: { removes: 'always' } } }, [put(page.mods[4])])[0]).toEqual([2, 2, 'essence', 'free']);
     expect(lines({}, [put(essence)])[0]).toEqual([2, 2, 'essence', 'on']);
     // An essence that would roll the item anew does not hide that the ordinary one has no place.
     expect(lines({ limits: { 1: 3, 2: 1 }, rules: { essence: { rerolls: true } } }, [put(page.mods[4])])[0]).toEqual([2, 2, 'normal', 'full']);

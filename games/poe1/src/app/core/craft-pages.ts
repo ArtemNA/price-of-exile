@@ -31,7 +31,7 @@ const EXALTED = 'Needs this influence: its Exalted Orb adds it, with such a modi
 /** How the sources of PoEDB's pages put their mods on an item. */
 export const SOURCE_RULES: Readonly<Record<string, SourceRule>> = {
   normal: {},
-  veiled: { removes: 'always', note: 'On a rare item: a Veiled Exalted Orb puts a veiled one in place of a random modifier, a Veiled Chaos Orb rolls the item anew' },
+  veiled: { rareOnly: true, removes: 'always', note: 'On a rare item: a Veiled Exalted Orb puts a veiled one in place of a random modifier, a Veiled Chaos Orb rolls the item anew' },
   bestiary: { note: 'By a beast recipe' },
   essence: { certain: true, rerolls: true, note: 'Rolls the whole item anew with this on it' },
   delve: { rerolls: true, note: 'By a fossil, which rolls the whole item anew: this one can come' },
