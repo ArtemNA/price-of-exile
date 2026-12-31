@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { DEFAULT_HOTKEYS, DEFAULT_MAP_CHECK, DEFAULT_MAP_MARKS, DEFAULT_STASH_SEARCH, SETTINGS_VERSION } from '../src/app/constants';
+import { DEFAULT_HOTKEYS, DEFAULT_MAP_CHECK, DEFAULT_MAP_MARKS, DEFAULT_STASH_SEARCH, SETTINGS_VERSION, USUAL_CURRENCIES } from '../src/app/constants';
 import { defaultSettings, upgradeSettings } from '../src/app/core/settings';
 import { host, hostConfig } from '../src/app/host';
 import { hotkeyConflicts, hotkeyLabel, recordHotkey } from '../src/app/settings/hotkey';
@@ -69,7 +69,7 @@ describe('settings', () => {
   });
 
   it('moves the PoE1 map marks of version 2 to PoE2 mods and adds the PoE2 defaults', () => {
-    expect(SETTINGS_VERSION).toBe(6);
+    expect(SETTINGS_VERSION).toBe(7);
     const mine = { matcher: 'Monsters are Armoured', decision: '-g-' };
     const mapCheck = {
       profile: 2,
@@ -138,12 +138,21 @@ describe('settings', () => {
   });
 
   it('reads the copy key from the game config unless the settings choose one', () => {
-    expect(SETTINGS_VERSION).toBe(6);
+    expect(SETTINGS_VERSION).toBe(7);
     expect(defaultSettings().copyKey).toBeNull();
     // Version 3 files from before the field get the default without a new version.
     expect(upgradeSettings({ configVersion: 3, gameTitle: 'Path of Exile 2' }).copyKey).toBeNull();
     for (const key of ['Alt', 'Shift', 'Ctrl'] as const) expect(upgradeSettings({ configVersion: 3, copyKey: key }).copyKey).toBe(key);
     for (const key of ['alt', 'Z', 18, true, {}]) expect(upgradeSettings({ configVersion: 3, copyKey: key }).copyKey).toBeNull();
+  });
+
+  it('moves "Any currency" of the files before version 7 to the new default once and keeps a picked currency', () => {
+    const currency = (configVersion: number, defaultCurrency?: string | null) => upgradeSettings({ configVersion, priceCheck: { defaultCurrency } }).priceCheck.defaultCurrency;
+    expect(defaultSettings().priceCheck.defaultCurrency).toBe(USUAL_CURRENCIES);
+    expect(currency(6, null)).toBe(USUAL_CURRENCIES);
+    for (const picked of ['exalted', 'chaos', 'divine', 'exalted_divine']) expect(currency(6, picked)).toBe(picked);
+    // Picked again afterwards, it stays.
+    expect(currency(7, null)).toBeNull();
   });
 
   it('keeps the theme id from version 6 on and falls back to the build default when unusable', () => {

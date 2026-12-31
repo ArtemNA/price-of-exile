@@ -15,7 +15,7 @@ interface SameSetting {
 }
 
 const onOff = (value: boolean) => (value ? 'On' : 'Off');
-const CURRENCIES: Record<string, string> = { exalted: 'Exalted Orb', chaos: 'Chaos Orb', divine: 'Divine Orb', exalted_divine: 'Exalted or Divine' };
+const CURRENCIES: Record<string, string> = { exalted_chaos_divine: 'Exalted, Chaos or Divine', exalted: 'Exalted Orb', chaos: 'Chaos Orb', divine: 'Divine Orb', exalted_divine: 'Exalted or Divine' };
 const CARD_MODES: Record<string, string> = { eye: 'Eye icon', keybind: 'Shift + hover', always: 'Hover', off: 'Off' };
 
 /** Settings that mean the same in both games but are kept for each: what `app-other-game` can offer to change there too. */

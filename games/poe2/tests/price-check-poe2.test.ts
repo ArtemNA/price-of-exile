@@ -8,7 +8,7 @@ import { parseClipboard, type ParsedItem } from '@/parser';
 import { createTradeRequest as createBulkRequest } from '../src/lib/ee2/web/price-check/trade/pathofexile-bulk';
 import { apiToSatisfySearch } from '../src/lib/ee2/web/price-check/trade/common';
 import { createTradeRequest } from '../src/lib/ee2/web/price-check/trade/pathofexile-trade';
-import { ANY_CURRENCY_EQUIVALENT, DEFAULT_CURRENCY_OPTIONS, LISTING_TYPES, STANDARD_PRICE_CURRENCIES } from '../src/app/constants';
+import { ANY_CURRENCY_EQUIVALENT, DEFAULT_CURRENCY_OPTIONS, LISTING_TYPES, STANDARD_PRICE_CURRENCIES, USUAL_CURRENCIES } from '../src/app/constants';
 import { setHttpFetch } from '../src/app/core/http';
 import { requestFilters, signedPseudo } from '../src/app/price-check/filter-view';
 import { isForeignPrice, NO_PRICE } from '../src/app/price-check/listing-summary';
@@ -146,7 +146,9 @@ describe('listing types and buyout currency in the trade2 request', () => {
 
   it('sends each buyout currency choice as the price option, any currency as none', () => {
     const preset = presetOf(items.RARE_RING);
-    expect(DEFAULT_CURRENCY_OPTIONS.map((option) => option.value)).toEqual([null, 'exalted', 'chaos', 'divine', 'exalted_divine']);
+    expect(DEFAULT_CURRENCY_OPTIONS.map((option) => option.value)).toEqual([USUAL_CURRENCIES, null, 'exalted', 'chaos', 'divine', 'exalted_divine']);
+    // A new item starts with the three usual ones.
+    expect(query(preset).filters.trade_filters?.filters.price).toEqual({ option: USUAL_CURRENCIES });
     for (const { value } of DEFAULT_CURRENCY_OPTIONS) {
       preset.filters.trade.currency = value ?? undefined;
       const price = query(preset).filters.trade_filters?.filters.price;
@@ -155,11 +157,13 @@ describe('listing types and buyout currency in the trade2 request', () => {
     }
   });
 
-  it('offers only price options the trade site lists (its filters data of 12.12.2026)', () => {
+  it('offers only price options the trade site lists (its filters data of 12.12.2026, English of 31.12.2026)', () => {
     const site = JSON.parse(readFileSync(new URL('./fixtures/trade2-filters-price-option.json', import.meta.url), 'utf-8')) as Record<'en' | 'ru', Array<{ id: string | null; text: string }>>;
     for (const lang of ['en', 'ru'] as const) {
       const ids = site[lang].map((option) => option.id);
-      for (const { value } of DEFAULT_CURRENCY_OPTIONS) expect(ids, `${lang}: ${value}`).toContain(value);
+      // The Russian list is older than the option for the three usual currencies.
+      const options = DEFAULT_CURRENCY_OPTIONS.filter(({ value }) => lang === 'en' || value !== USUAL_CURRENCIES);
+      for (const { value } of options) expect(ids, `${lang}: ${value}`).toContain(value);
       // The listings' own currencies are ones the site can filter by, so a choice can narrow to them.
       for (const currency of STANDARD_PRICE_CURRENCIES) expect(ids).toContain(currency);
       // Orbs of Chance are listed prices, not a price option: the site cannot narrow a search to them.

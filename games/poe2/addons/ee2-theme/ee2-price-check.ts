@@ -18,7 +18,7 @@ import { INTERNAL_TRADE_IDS, ItemIsElementalModifier, type FilterNumeric, type I
 import { picksTabletMod, tabletModOf, TIERS } from '../../src/app/tablets/tablet-mods';
 import { scoreBreakdown } from '../../src/lib/ee2/web/price-check/filters/rank-mods';
 import { RATE_LIMIT_RULES, RATE_LIMIT_RULES_REVISION } from '../../src/lib/ee2/web/price-check/trade/common';
-import { ANY_CURRENCY_EQUIVALENT, MODS_PRESET_ID } from '../../src/app/constants';
+import { ANY_CURRENCY_EQUIVALENT, MODS_PRESET_ID, STANDARD_PRICE_CURRENCIES, USUAL_CURRENCIES } from '../../src/app/constants';
 import { currencyRates, ninjaLeague, requestNinjaPrices } from '../../src/app/core/currency-rates';
 import { exchangeChosen, exchangeTrades, marketDivines, marketRates, requestExchangePrices } from '../../src/app/core/exchange-prices';
 import { t, tr, TranslatePipe, TrPipe } from '../../src/app/core/i18n';
@@ -472,6 +472,7 @@ export class Ee2PriceCheck extends PriceCheckView {
   /** The chosen currencies' icons; null for any currency ("≈" and the site's equivalent). */
   readonly currencyIcons = computed(() => {
     const currency = this.active()?.filters.trade.currency ?? null;
+    if (currency === USUAL_CURRENCIES) return [...STANDARD_PRICE_CURRENCIES];
     return currency == null ? null : currency === 'exalted_divine' ? ['exalted', 'divine'] : [currency];
   });
 

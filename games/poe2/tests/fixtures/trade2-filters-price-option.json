@@ -1,9 +1,13 @@
 {
-  "source": "/api/trade2/data/filters (www and ru.pathofexile.com), 2026-12-12: trade_filters.price.option.options",
+  "source": "/api/trade2/data/filters (www and ru.pathofexile.com), 2026-12-12: trade_filters.price.option.options; en again on 2026-12-31, when exalted_chaos_divine was new",
   "en": [
     {
       "id": null,
       "text": "Exalted Orb Equivalent"
+    },
+    {
+      "id": "exalted_chaos_divine",
+      "text": "Exalted, Chaos, or Divine Orbs"
     },
     {
       "id": "exalted_divine",
