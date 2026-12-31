@@ -17,6 +17,8 @@ Each release takes its "What's new" from the section of its tag.
   panel too. Divines stay from one divine up, exalted for what is cheaper than a chaos.
 - Path of Exile 2: the price reader waits for its page right after a switch from Path of Exile 1: prices read before it had
   loaded were lost.
+- Path of Exile 2: a unique that also comes runemastered gets the poe.ninja price of the ordinary one when only its name is
+  known; it could be the runemastered one's.
 - Path of Exile 2: six items had a wrong picture, or one that did not load, among them Gatecrasher and Call of the Brotherhood.
 - Path of Exile 2: the tiers of the tablet mods follow the StashSage prices of 29 December. Twelve mods change their tier. Up to
   S: Mirror Shards on Delirium, Hiveblood on Breach, the additional Runic Modifier on Expedition, the Rare Modifier of Unique
