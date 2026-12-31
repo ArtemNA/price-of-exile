@@ -90,7 +90,7 @@ The Graphite theme:
 ![Price check in the Graphite look](games/poe2/docs/readme/graphite-rare.png) ![A unique in the Graphite look](games/poe2/docs/readme/graphite-unique.png)
 
 Item check (DPS, wiki, PoE2DB, FilterBlade, Find in Stash) and waystone check with marked mods. On an item that can be crafted, in
-both games, it is a craft helper: the prefixes and suffixes its kind can have, what gives each, and what the ones it has keep off.
+both games, its "Crafting" button opens a craft helper: the prefixes and suffixes its kind can have, what gives each, and what the ones it has keep off.
 
 ![Item check of a crossbow](games/poe2/docs/readme/item-check.png) ![Waystone check](games/poe2/docs/readme/map-check.png)
 

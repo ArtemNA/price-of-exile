@@ -4,13 +4,14 @@ Each release takes its "What's new" from the section of its tag.
 
 ## Unreleased
 
-- Both games: the item check (Alt+D) of a normal, magic or rare item is a craft helper now. It lists the prefixes and suffixes the item's
-  kind can have, by source, as on PoEDB (essences, desecration, liquid emotions and the Genesis Tree in Path of Exile 2; the bench,
-  veiled modifiers, fossils, influences and beasts in Path of Exile 1), or by modifier: one line for each, with everything that gives it.
-  What the item has is marked by itself, what it can no longer get is struck out with the modifier that is in the way, or greyed
-  with the reason. "+" tries a modifier on: what it closes lights up and is named below. A click on a line shows where it comes
-  from, what it closes and its tiers. Search, a choice of the source and "Only possible" shorten the list. The links and Find in
-  Stash are below it.
+- Both games: the item check (Alt+D) of a normal, magic or rare item has a "Crafting" button that opens a craft helper, and the
+  app remembers whether you left it open. It lists the prefixes and suffixes the item's kind can have, by source, as on PoEDB
+  (essences, desecration, liquid emotions and the Genesis Tree in Path of Exile 2; the bench, veiled modifiers, fossils,
+  influences and beasts in Path of Exile 1), or by modifier: one line for each, with everything that gives it. What the item has
+  is marked by itself, what it can no longer get is struck out with the modifier that is in the way, or greyed with the reason.
+  "+" tries a modifier on: what it closes lights up and is named below. A click on a line shows where it comes from, what it
+  closes and its tiers. Search, a choice of the source and "Only possible" shorten the list. The links and Find in Stash are below
+  it.
 - The modifiers come with the app. When the helper opens, it also asks PoE2DB / PoEDB for newer ones, at most once a day for a
   kind of item; without an answer the ones of the app stay.
 

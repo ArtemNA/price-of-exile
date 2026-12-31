@@ -32,6 +32,9 @@
 }
 
 <div class="flex flex-none gap-1.5 px-2.5" [class.pt-1.5]="crafting()" [class.pt-2]="!crafting() && (compact() || (!view().itemLevel && !flags().length))">
+  @if (crafting()) {
+    <button class="h-6 flex-1 border border-gold bg-selected whitespace-nowrap text-gold-soft" data-test="craft-toggle" [title]="'Close the craft helper' | tr" (click)="setCraftOpen(false)">{{ 'Crafting' | tr }} ▴</button>
+  }
   <button [class]="crafting() ? 'h-6' : 'h-7'" class="flex-1 border border-line-strong bg-raised hover:border-gold" [title]="'Open on poe2wiki.net' | tr" (click)="openWiki()">Wiki ↗</button>
   <button [class]="crafting() ? 'h-6' : 'h-7'" class="flex-1 border border-line-strong bg-raised hover:border-gold" [title]="'Open on poe2db.tw' | tr" (click)="openPoedb()">PoEDB ↗</button>
   @if (showCoE()) {
@@ -45,10 +48,16 @@
 </div>
 <div class="px-2.5" [class.pt-1.5]="!crafting()">
   @if (!crafting()) {
-    <button class="h-8 w-full border border-gold bg-linear-to-b from-primary-from to-primary-to text-[13px] font-semibold text-primary-text"
-      [title]="'Type the item name into the stash search in the game' | tr" (click)="findInStash()">
-      {{ 'item.find_in_stash' | t }}
-    </button>
+    <div class="flex gap-1.5">
+      @if (craftable()) {
+        <button class="h-8 flex-1 border border-gold bg-raised text-[13px] font-semibold text-gold-soft hover:text-bright" data-test="craft-toggle"
+          [title]="'Which modifiers it can have, what gives them and what they close' | tr" (click)="setCraftOpen(true)">{{ 'Crafting' | tr }} ▾</button>
+      }
+      <button class="h-8 flex-1 border border-gold bg-linear-to-b from-primary-from to-primary-to text-[13px] font-semibold text-primary-text"
+        [title]="'Type the item name into the stash search in the game' | tr" (click)="findInStash()">
+        {{ 'item.find_in_stash' | t }}
+      </button>
+    </div>
   }
   @if (stashError(); as message) {
     <p class="mt-1 bg-error-bg px-2 py-1 text-bad">{{ message }}</p>

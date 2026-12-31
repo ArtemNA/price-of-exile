@@ -1,6 +1,7 @@
 import { Component, computed, input, signal } from '@angular/core';
 import { openUrl } from '@tauri-apps/plugin-opener';
 import type { ParsedItem } from '@/parser';
+import { setCraftOpen } from '@shared/craft/open';
 import { RARITY_COLORS } from '../constants';
 import { currencyRates } from '../core/currency-rates';
 import { tr, TranslatePipe, TrPipe } from '../core/i18n';
@@ -22,6 +23,8 @@ export class ItemCheckPanel {
   readonly view = input.required<ItemView>();
   /** Inside the price check (Wiki tab): no name plate and no poe.ninja row, the window has them. */
   readonly compact = input(false);
+  /** With the button that opens the craft helper. */
+  readonly craftable = input(false);
   /** Around the craft helper: the name takes one line above it, the links one below. */
   readonly crafting = input(false);
 
@@ -37,6 +40,8 @@ export class ItemCheckPanel {
     itemQuote(currencyRates.prices(), this.item(), settings().leagueId, currencyRates.divine()),
   );
   protected readonly stashError = signal<string | null>(null);
+
+  protected readonly setCraftOpen = setCraftOpen;
 
   protected openWiki(): void {
     void openUrl(wikiUrl(this.item()));
