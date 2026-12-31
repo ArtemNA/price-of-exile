@@ -52,4 +52,4 @@ Used parts:
 ## Game art
 
 - `src-tauri/src/ritual/poe1.bin`, `poe2.bin`: small copies of the games' item pictures (web.poecdn.com; the corpses by poe.ninja's list), made
-  by `scripts/ritual-icons.mjs`; the art belongs to Grinding Gear Games.
+  by `scripts/ritual-icons.mjs`; `scripts/ritual-flasks`: the unique flasks without their liquid, from the game files; the art belongs to Grinding Gear Games.

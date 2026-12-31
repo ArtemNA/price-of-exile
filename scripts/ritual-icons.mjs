@@ -4,6 +4,9 @@
 //   node scripts/ritual-icons.mjs poe1|poe2 [cache folder]
 // The pictures come from the icon links in public/data/en/items.ndjson (web.poecdn.com, the game's own CDN);
 // PoE 1's corpses, which the game data does not have, from poe.ninja's overview.
+// A flask is offered empty, and the links show it full: scripts/ritual-flasks has the empty ones, made from the
+// game files (Art/2DItems/Flasks: the back of the bottle with its front over it, without the liquid). A new unique
+// flask needs one too; the script names those that have none.
 // Items with the same picture share one entry: the page takes the one that has a price.
 //
 // The file, deflated: u32 count, then for each picture: u8 width and height in cells, u8 pixels per cell,
@@ -111,6 +114,7 @@ function fit(/** @type {ReturnType<typeof decodePng>} */ image, w, h, size) {
 }
 
 async function download(/** @type {string} */ url) {
+  if (!url.startsWith('https://')) return fs.readFileSync(url);
   const file = path.join(cache, `${createHash('sha1').update(url).digest('hex')}.png`);
   if (!fs.existsSync(file)) {
     const answer = await fetch(url);
@@ -156,6 +160,14 @@ if (game === 'poe2') {
   // A corpse's picture is the same whether it is a perfect one or not.
   const { lines } = await (await fetch(CORPSES)).json();
   for (const { name, icon } of lines) add(icon, cells(icon), [`CORPSE::${name.replace(/^(Perfect|Imperfect) /, '')}`]);
+}
+for (const [icon, picture] of [...pictures]) {
+  const [, , of] = JSON.parse(Buffer.from(icon.split('/image/')[1].split('/')[0], 'base64url').toString());
+  // `level`: how full it is.
+  if (!of.level || ![...picture.names].some((name) => name.startsWith('UNIQUE::'))) continue;
+  const empty = path.join(root, `scripts/ritual-flasks/${game}/${path.basename(of.f)}.png`);
+  if (fs.existsSync(empty)) pictures.set(empty, picture);
+  else console.warn(`No picture of an empty ${[...picture.names].join(', ')}: ${path.relative(root, empty)}`);
 }
 const waiting = [...pictures.keys()];
 await Promise.all(Array.from({ length: 8 }, async () => {
