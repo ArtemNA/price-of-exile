@@ -21,7 +21,7 @@
     @if (craftHelp()) {
       <!-- Its own height: only the list scrolls. -->
       <div #fitContent class="flex min-h-0 flex-1 flex-col">
-        <app-item-check [item]="parsedItem" [view]="item()!" [crafting]="true">
+        <app-item-check [item]="parsedItem" [view]="item()!" [craftable]="true" [crafting]="true">
           <app-craft-panel [item]="parsedItem" />
         </app-item-check>
       </div>
@@ -31,7 +31,7 @@
           @if (mapCheck()) {
             <app-map-check [item]="parsedItem" [view]="item()!" />
           } @else {
-            <app-item-check [item]="parsedItem" [view]="item()!" />
+            <app-item-check [item]="parsedItem" [view]="item()!" [craftable]="craftable()" />
           }
         </div>
       </div>
