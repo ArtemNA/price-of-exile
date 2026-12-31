@@ -22,5 +22,7 @@ export default defineConfig({
   test: {
     include: ['tests/**/*.test.ts'],
     environment: 'node',
+    // The build machine runs all gates at once: tests of a second or two here took over five there.
+    testTimeout: 60_000,
   },
 });
