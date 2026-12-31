@@ -807,6 +807,8 @@ pub mod tests {
         Deferred,
         /// Greyed by one of `GREYS`.
         Grey(usize),
+        /// Costs more tribute than the player has: a quarter of its light, over blue (measured in Path of Exile 2).
+        TooDear,
     }
 
     impl Scene {
@@ -866,6 +868,9 @@ pub mod tests {
                     let ink = [p[0], p[1], p[2]];
                     let ink = if let Paint::Grey(how) = paint { [GREYS[how](ink) * 0.62; 3] } else { ink };
                     let mut colour: [f32; 3] = std::array::from_fn(|c| show(ink[c] + under[c] * (1.0 - p[3] / 255.0)));
+                    if paint == Paint::TooDear {
+                        colour = std::array::from_fn(|c| show(ink[c] * 0.25 + [21.0, 0.5, 0.5][c]));
+                    }
                     if paint == Paint::Deferred {
                         let edge = a.min(b).min(wide - a).min(high - b) < cell * 0.07;
                         let seal = (wide - a - cell * 0.22).hypot(high - b - cell * 0.22) < cell * 0.2;
@@ -1047,6 +1052,56 @@ pub mod tests {
                 wrong += usize::from(!right && !one.others.contains(&omen.names[0]));
             }
             assert!(sure >= 30 && wrong <= 2, "grey {how}: {sure} right for sure and {wrong} wrong of {}", omens.len());
+        }
+    }
+
+    #[test]
+    fn items_too_dear_to_buy_are_told_through_the_dark() {
+        let icons = icons();
+        let omens: Vec<&Packed> = icons.iter().filter(|i| i.names[0].starts_with("ITEM::Omen of ")).collect();
+        let large: Vec<&Packed> = icons.iter().filter(|i| i.width == 2).step_by(12).collect();
+        for (height, left) in [(720, 140.3), (1080, 210.4), (1440, 848.2)] {
+            let mut scene = Scene::open(height * 16 / 9, height, left);
+            for (i, omen) in omens.iter().enumerate() {
+                scene.put(omen, i % COLUMNS, i / COLUMNS, Paint::TooDear, |v| v);
+            }
+            let found = scene.read(Game::Poe2);
+            for (i, omen) in omens.iter().enumerate() {
+                let one = at(&found, i % COLUMNS, i / COLUMNS);
+                assert!(one.names == omen.names, "{height}: {:?}, not {:?}", one.names, omen.names);
+            }
+            for icon in &large {
+                let mut scene = Scene::open(height * 16 / 9, height, left);
+                scene.put(icon, 3, 2, Paint::TooDear, |v| v);
+                assert_eq!(at(&scene.read(Game::Poe2), 3, 2).names, icon.names, "{height}");
+            }
+        }
+    }
+
+    /// The window offers them without charges; the pictures of the trade site show them full.
+    #[test]
+    fn unique_flasks_are_told_full_and_empty() {
+        for (game, file, some) in [
+            (Game::Poe1, &include_bytes!("poe1.bin")[..], ["UNIQUE::Blood of the Karui", "UNIQUE::Progenesis", "UNIQUE::Bottled Faith", "UNIQUE::Olroth's Resolve"]),
+            (Game::Poe2, include_bytes!("poe2.bin"), ["UNIQUE::Blood of the Warrior", "UNIQUE::Uhtred's Chalice", "UNIQUE::Lavianga's Spirits", "UNIQUE::Olroth's Resolve"]),
+        ] {
+            let icons = unpack(file);
+            for (height, left) in [(720, 140.3), (1080, 210.4), (1440, 848.2)] {
+                for paint in [Paint::Plain, Paint::TooDear] {
+                    let mut scene = Scene::open(height * 16 / 9, height, left);
+                    for (i, name) in some.iter().enumerate() {
+                        let both: Vec<&Packed> = icons.iter().filter(|icon| icon.names.iter().any(|n| n == name)).collect();
+                        assert_eq!(both.len(), 2, "{name}");
+                        both.iter().enumerate().for_each(|(row, icon)| scene.put(icon, i * 2, row * 3, paint, |v| v));
+                    }
+                    let found = scene.read(game);
+                    for (i, name) in some.iter().enumerate() {
+                        for row in [0, 3] {
+                            assert_eq!(at(&found, i * 2, row).names, [*name], "{height}");
+                        }
+                    }
+                }
+            }
         }
     }
 
