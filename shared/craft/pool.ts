@@ -116,12 +116,14 @@ export function findMod(page: CraftPage, affix: Affix): CraftMod | null {
 export interface SourceRule {
   /** It names the mod it gives: the item's level does not choose the tier. */
   certain?: boolean;
-  /** Takes a modifier off first, always or on an item with no place left: then a full side is no obstacle. */
-  removes?: 'always' | 'full';
+  /** Takes a modifier off first: always, always one of its own side, or on an item with no place left. A full side is no obstacle then. */
+  removes?: 'always' | 'side' | 'full';
   /** Rolls the item anew: nothing on it (but a fractured modifier) is in the way, and nothing stays. */
   rerolls?: boolean;
   /** Only a magic item takes it: too late on a rare one. */
   magicOnly?: boolean;
+  /** Only a rare item takes it. */
+  rareOnly?: boolean;
   /** Only on an item with this: an influence, a rune that opens these modifiers. */
   needs?: string;
   /** One such modifier on an item. */
@@ -170,6 +172,8 @@ export type RowState =
   | { kind: 'full' }
   /** Works on a magic item, this one is rare. */
   | { kind: 'rare' }
+  /** Works on a rare item, this one is not yet. */
+  | { kind: 'early' }
   /** The item has not what the source needs. */
   | { kind: 'needs' }
   /** Not for an item that is there already. */
@@ -231,6 +235,7 @@ function stateOf(tiers: CraftMod[], placed: Placed[], item: CraftItem): RowState
   if (rule.needs && !item.has.includes(rule.needs)) return { kind: 'needs' };
   if (!tiers.some((tier) => reachable(tier, item))) return { kind: 'level', needs: Math.min(...tiers.map((tier) => tier.level)) };
   if (rule.magicOnly && item.rare) return { kind: 'rare' };
+  if (rule.rareOnly && !item.rare) return { kind: 'early' };
   if (rule.single) {
     const same = staying.filter((mod) =>
       mod.planned || (first.section !== BENCH && first.section !== DESECRATION) ? mod.mod?.section === first.section : first.section === BENCH ? mod.crafted : mod.desecrated,
@@ -240,8 +245,25 @@ function stateOf(tiers: CraftMod[], placed: Placed[], item: CraftItem): RowState
   }
   const taken = staying.filter(({ side }) => side === first.side).length;
   if (rule.rerolls && staying.length < placed.length && taken < item.limits[first.side]) return { kind: 'reroll' };
-  const makesRoom = rule.removes === 'always' || (rule.removes === 'full' && placed.length >= item.limits[1] + item.limits[2]);
-  return taken >= item.limits[first.side] && !makesRoom ? { kind: 'full' } : { kind: 'free' };
+  if (taken < item.limits[first.side]) return { kind: 'free' };
+  return leaving(placed, first, item).length ? { kind: 'free' } : { kind: 'full' };
+}
+
+/**
+ * The mods of the item one of which goes when `mod` comes: its source takes a modifier off. Only those without which
+ * the new one fits: on a full side one of that side, and not one that gave the side its place.
+ */
+export function leaving(placed: readonly Placed[], mod: CraftMod, { limits, rules }: Pick<CraftItem, 'limits' | 'rules'>): Placed[] {
+  const removes = rules[mod.section]?.removes;
+  if (!removes || (removes === 'full' && placed.length < limits[1] + limits[2])) return [];
+  return placed.filter((goes) => {
+    if (goes.fractured || (removes === 'side' && goes.side !== mod.side)) return false;
+    const gave = extraAffixes(goes.text);
+    return ([1, 2] as const).every((side) => {
+      const after = placed.filter((other) => other !== goes && other.side === side).length + Number(mod.side === side);
+      return after <= limits[side] - gave[side];
+    });
+  });
 }
 
 /** The rows of a page, one for each mod of each source, in its order. */
@@ -272,7 +294,7 @@ export function craftRows(page: CraftPage, placed: Placed[], item: CraftItem): C
 
 /** The state a stat shows: its ordinary way tells more than an essence that rolls the item anew. */
 const RANK: Record<RowState['kind'], number> = {
-  on: 0, free: 1, locked: 2, full: 3, single: 4, rare: 5, level: 6, needs: 7, born: 8, blocked: 9, reroll: 10,
+  on: 0, free: 1, locked: 2, full: 3, single: 4, rare: 5, early: 6, level: 7, needs: 8, born: 9, blocked: 10, reroll: 11,
 };
 
 /** The rows by stat: what gives the same line stands in one. */

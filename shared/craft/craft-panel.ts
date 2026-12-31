@@ -1,4 +1,4 @@
-import { Component, computed, effect, ElementRef, inject, input, linkedSignal, signal, viewChild } from '@angular/core';
+import { Component, computed, DestroyRef, effect, ElementRef, inject, input, linkedSignal, signal, viewChild } from '@angular/core';
 import { ITEM_BY_TRANSLATED } from '@/assets/data';
 import { ItemRarity, type ParsedItem } from '@/parser';
 import { POEDB_SITE } from '@game/constants';
@@ -7,7 +7,7 @@ import { settings } from '@game/core/settings';
 import { host } from '@game/host';
 import { tr, TrPipe } from '../core/i18n';
 import type { CraftMod, Side } from './page';
-import { bestWay, craftRows, extraAffixes, findMod, itemAffixes, reachable, sameMod, standsInWay, statRows, type CraftItem, type CraftRow, type Placed, type StatRow } from './pool';
+import { bestWay, craftRows, extraAffixes, findMod, itemAffixes, leaving, reachable, sameMod, standsInWay, statRows, type CraftItem, type CraftRow, type Placed, type StatRow } from './pool';
 import { loadCraftPage, type LoadedPage } from './source';
 
 const BASE = 'normal';
@@ -68,7 +68,20 @@ interface ListRow {
   /** The source whose numbers it shows. */
   way: CraftRow;
   marks: SourceMark[];
+  /** What the line says, made once: the list is long, and it is drawn again for each line the pointer passes. */
+  text: string;
+  source: string | null;
+  icon: string | null;
+  title: string;
+  blocked: string | null;
+  can: boolean;
+  /** It takes a modifier of the item off. */
+  swaps: boolean;
+  tier: string;
 }
+
+/** Lines are not marked under a list that moves: that made it scroll in steps. */
+const SCROLL_REST_MS = 120;
 
 /** Rows of one side under a heading. */
 interface ListGroup {
@@ -88,6 +101,8 @@ interface ListBlock {
   free: number;
   total: number;
   open: boolean;
+  /** How the source works. */
+  note: string | null;
   columns: ListGroup[][];
 }
 
@@ -133,6 +148,8 @@ export class CraftPanel {
   private readonly subject = computed(() => ({ item: this.item(), lang: this.lang() }));
   protected readonly planned = linkedSignal<object, CraftMod[]>({ source: this.subject, computation: () => [] });
   protected readonly removed = linkedSignal<object, ReadonlySet<string>>({ source: this.subject, computation: () => new Set() });
+  /** To be tried on once it is said which modifier of the item goes for it. */
+  protected readonly waiting = linkedSignal<object, CraftMod | null>({ source: this.subject, computation: () => null });
 
   /** Nothing can be added, or it cannot be told what can. */
   protected readonly locked = computed(() => {
@@ -170,7 +187,7 @@ export class CraftPanel {
       ...this.planned().map((mod, i) => ({ key: `plan-${i}`, side: mod.side, text: mod.text, mod: sameMod(page, mod) ?? mod, planned: true })),
     ];
   });
-  protected readonly changed = computed(() => this.planned().length > 0 || this.removed().size > 0);
+  protected readonly changed = computed(() => this.planned().length > 0 || this.removed().size > 0 || this.asRare());
 
   protected readonly limits = computed<Record<Side, number>>(() => {
     const limit = affixLimit(this.item());
@@ -181,32 +198,50 @@ export class CraftPanel {
       ...this.planned().map(({ text }) => ({ text, sign: 1 })),
     ].map(({ text, sign }) => ({ extra: extraAffixes(text), sign }));
     const most = (side: Side) => {
-      const own = this.placed().filter((mod) => mod.side === side && !mod.planned).length;
+      const known = limit + extraAffixes(rawText)[side];
       // An item that has more than we know of (a new league's rule) can have that many.
-      return Math.max(changes.reduce((sum, { extra, sign }) => sum + sign * extra[side], limit + extraAffixes(rawText)[side]), own);
+      const whole = Math.max(known, this.own().filter((mod) => mod.side === side).length);
+      return changes.reduce((sum, { extra, sign }) => sum + sign * extra[side], whole);
     };
     return { 1: most(1), 2: most(2) };
   });
 
-  /** What was tried on takes a modifier of the item away, and it was not said which. */
-  protected readonly owes = computed(() => {
-    const taking = this.planned().filter(({ section }) => SOURCE_RULES[section]?.removes === 'always').length;
-    const over = ([1, 2] as const).some((side) => this.placed().filter((mod) => mod.side === side).length > this.limits()[side]);
-    return (over && this.placed().some(({ fractured }) => !fractured)) || (taking > this.removed().size && this.placed().some(({ planned, fractured }) => !planned && !fractured));
-  });
+  /** The mods one of which goes for the one that waits. */
+  protected readonly leaving = computed(() => new Set(this.leavingFor(this.waiting()).map(({ key }) => key)));
+  private leavingFor(mod: CraftMod | null): Placed[] {
+    return mod ? leaving(this.placed(), mod, { limits: this.limits(), rules: SOURCE_RULES }) : [];
+  }
 
   protected readonly sides = computed(() =>
     ([1, 2] as const).map((side) => {
       const mods = this.placed().filter((mod) => mod.side === side);
-      return { side, title: side === 1 ? 'Prefixes' : 'Suffixes', mods, taken: mods.length, limit: this.limits()[side] };
+      const limit = this.limits()[side];
+      return {
+        side,
+        title: side === 1 ? 'Prefixes' : 'Suffixes',
+        mods,
+        taken: mods.length,
+        limit,
+        left: Math.max(0, limit - mods.length),
+        empty: Array.from({ length: Math.max(0, limit - mods.length) }, (_, i) => i),
+        /** Only after taking off what gave it more places. */
+        over: mods.length > limit,
+      };
     }),
   );
 
-  /** A magic item takes one of each side until it is rare. */
-  protected readonly magic = computed(() => this.item().rarity === ItemRarity.Magic && !this.rare() && affixLimit(this.item()) > 1);
+  /** The player plans the item as if it were rare already. */
+  protected readonly asRare = linkedSignal<ParsedItem, boolean>({ source: this.item, computation: () => false });
+  /** Not rare on its own: a magic item takes one of each side, and some sources ask for a rare one. */
+  protected readonly toBeRare = computed(() =>
+    this.item().rarity === ItemRarity.Rare || affixLimit(this.item()) === 1 || this.locked() !== null ? null : this.rare() ? 'rare' : 'magic',
+  );
+  /** Everything of its own was rolled away by what was tried on. */
+  protected readonly rerolled = computed(() => this.planned().some(({ section }) => SOURCE_RULES[section]?.rerolls) && this.own().some(({ fractured }) => !fractured));
   private readonly rare = computed(
     () =>
       this.item().rarity === ItemRarity.Rare ||
+      this.asRare() ||
       this.planned().some(({ section }) => SOURCE_RULES[section]?.magicOnly || SOURCE_RULES[section]?.removes || SOURCE_RULES[section]?.rerolls) ||
       this.sides().some(({ taken }) => taken > 1),
   );
@@ -270,17 +305,35 @@ export class CraftPanel {
     });
   });
   /** With a source or a search every heading is open. */
-  private readonly narrowed = computed(() => this.source() !== null || this.words().length > 0);
+  protected readonly narrowed = computed(() => this.source() !== null || this.words().length > 0);
 
   private group(id: string, title: string | null, lines: Array<{ stat: StatRow; way: CraftRow }>): ListGroup {
     const shown = onlyPossible() ? lines.filter(({ stat, way: line }) => (this.source() ? [line] : stat.ways).some((way) => canCome(way) || way.state.kind === 'on')) : lines;
     return {
       id,
       title,
-      rows: shown.map(({ stat, way }) => ({ stat, way, marks: this.marks(stat, way, id) })),
+      rows: shown.map(({ stat, way }) => this.row(stat, way, id)),
       free: lines.filter(({ way }) => canCome(way)).length,
       total: lines.length,
       open: title === null || this.narrowed() || this.isOpen(id),
+    };
+  }
+
+  private row(stat: StatRow, way: CraftRow, group: string): ListRow {
+    const { state } = way;
+    const source = way.tiers[way.best].source ?? null;
+    return {
+      stat,
+      way,
+      marks: this.marks(stat, way, group),
+      text: this.textOf(way),
+      source,
+      icon: source && this.icon(source),
+      title: this.why(way) ?? tr('What it is, what gives it and what it closes'),
+      blocked: state.kind === 'blocked' ? tr('Blocked by: {0}', this.oneLine(state.by)) : null,
+      can: canCome(way),
+      swaps: state.kind === 'free' && this.leavingFor(way.tiers[way.best]).length > 0,
+      tier: state.kind === 'level' ? tr('ilvl {0}', state.needs) : way.tiers.length > 1 ? `T${way.best + 1}/${way.tiers.length}` : '',
     };
   }
 
@@ -292,7 +345,7 @@ export class CraftPanel {
       const lines = this.found().filter(({ way }) => way.section === id);
       const columns = ([1, 2] as const).map((side) => [this.group(id, null, lines.filter(({ stat }) => stat.side === side))]);
       const count = (of: 'free' | 'total') => columns.reduce((sum, [group]) => sum + group[of], 0);
-      return { id, title, free: count('free'), total: count('total'), open: this.narrowed() || this.isOpen(id), columns };
+      return { id, title, free: count('free'), total: count('total'), open: this.narrowed() || this.isOpen(id), note: this.blockNote(id), columns };
     });
   }
 
@@ -311,7 +364,7 @@ export class CraftPanel {
         .sort(([a], [b]) => place(a) - place(b))
         .map(([id, lines]) => this.group(id, id === BASE ? null : GROUPS[id] ? tr(GROUPS[id].title) : this.titles().get(id)!, lines));
     });
-    return { id: 'all', title: null, free: 0, total: 0, open: true, columns };
+    return { id: 'all', title: null, free: 0, total: 0, open: true, note: null, columns };
   }
 
   /** The line whose details are open. */
@@ -325,13 +378,18 @@ export class CraftPanel {
     return { stat, way, ways: all.ways, reason: this.why(way), closes: this.met(stat) };
   });
   /** What the pointed line, or else the picked one, closes. */
-  protected readonly rivals = computed(() => {
-    const stat = this.stats().find(({ key }) => key === (this.pointedKey() ?? this.pickedKey()));
-    return new Set(stat ? this.met(stat).map(({ key }) => key) : []);
-  });
+  protected readonly rivals = computed(
+    () => {
+      const stat = this.stats().find(({ key }) => key === (this.pointedKey() ?? this.pickedKey()));
+      return new Set(stat ? this.met(stat).map(({ key }) => key) : []);
+    },
+    // Most lines close nothing: then the list is not drawn again.
+    { equal: (a, b) => a.size === b.size && [...a].every((key) => b.has(key)) },
+  );
   private readonly field = viewChild<ElementRef<HTMLInputElement>>('search');
 
   constructor() {
+    this.watchPointer();
     effect((onCleanup) => {
       const item = this.item();
       const lang = this.lang();
@@ -354,11 +412,14 @@ export class CraftPanel {
 
   /** Of a source or a group of them. */
   private isOpen(id: string): boolean {
-    const group = groupOf(id);
     const has = itemHas(this.item());
-    const needs = SOURCE_RULES[id]?.needs;
-    // Closed to begin with: what cannot be added, and influences the item has not got.
-    return switched().get(id) ?? (group !== 'other' && (group !== 'influence' || (needs ? has.includes(needs) : has.length > 0)));
+    // Closed to begin with: what comes only with an item, and what needs an influence or a rune this one has not got.
+    // Not what the player's own choice closes: that is to be seen.
+    const usable = (section: string) => {
+      const rule = SOURCE_RULES[section];
+      return rule !== undefined && !rule.born && (!rule.needs || has.includes(rule.needs));
+    };
+    return switched().get(id) ?? (GROUPS[id]?.sections ?? [id]).some(usable);
   }
 
   /** The lines it keeps off the item. */
@@ -413,12 +474,38 @@ export class CraftPanel {
     this.menu.set(false);
   }
 
-  protected point(key: string | null): void {
-    this.pointedKey.set(key);
+  /**
+   * The line under the pointer, by listeners of our own: one in the template draws the whole list again for every line
+   * that passes under the pointer, whatever it does.
+   */
+  private watchPointer(): void {
+    let scrolledAt = 0;
+    let rest: ReturnType<typeof setTimeout> | undefined;
+    const point = (key: string | null): void => {
+      clearTimeout(rest);
+      const wait = scrolledAt + SCROLL_REST_MS - performance.now();
+      if (wait > 0) rest = setTimeout(() => point(key), wait);
+      else this.pointedKey.set(key);
+    };
+    const end = new AbortController();
+    this.element.addEventListener('mouseover', (event) => point((event.target as Element).closest<HTMLElement>('[data-key]')?.dataset['key'] ?? null), { signal: end.signal });
+    this.element.addEventListener('mouseleave', () => point(null), { signal: end.signal });
+    // Of the list inside: scroll does not bubble.
+    this.element.addEventListener('scroll', () => (scrolledAt = performance.now()), { capture: true, passive: true, signal: end.signal });
+    inject(DestroyRef).onDestroy(() => {
+      end.abort();
+      clearTimeout(rest);
+    });
   }
 
   protected pick(key: string | null): void {
     this.pickedKey.update((now) => (now === key ? null : key));
+  }
+
+  /** Of a mod that is not in the list there is nothing to tell. */
+  protected pickPlaced(mod: Placed): void {
+    const key = this.keyOf(mod);
+    if (key) this.pick(key);
   }
 
   /** Picks a line named in the details and brings it into view. */
@@ -434,7 +521,7 @@ export class CraftPanel {
     const holder = find();
     const group = holder?.columns.flat().find(({ rows }) => rows.some(({ stat }) => stat.key === key));
     for (const closed of [holder, group]) if (closed && !closed.open) switched.update((groups) => new Map(groups).set(closed.id, true));
-    setTimeout(() => [...this.element.querySelectorAll<HTMLElement>('[data-key]')].find((row) => row.dataset['key'] === key)?.scrollIntoView({ block: 'center' }));
+    setTimeout(() => [...this.element.querySelectorAll<HTMLElement>('[data-test=craft-row]')].find((row) => row.dataset['key'] === key)?.scrollIntoView({ block: 'center' }));
   }
 
   /** The line of a mod the item has. */
@@ -458,9 +545,12 @@ export class CraftPanel {
 
   protected add(stat: StatRow, way: CraftRow): void {
     const mod = way.tiers[way.best];
+    this.waiting.set(null);
     if (SOURCE_RULES[way.section]?.rerolls) {
       this.removed.set(new Set(this.own().filter(({ fractured }) => !fractured).map(({ key }) => key)));
       this.planned.set([mod]);
+    } else if (this.leavingFor(mod).length) {
+      this.waiting.set(mod);
     } else {
       this.planned.update((mods) => [...mods, mod]);
     }
@@ -468,16 +558,33 @@ export class CraftPanel {
     this.pickedKey.set(stat.ways.includes(way) ? stat.key : way.key);
   }
 
+  /** The modifier that goes for the one that waits was named. */
+  protected swap(goes: Placed): void {
+    const mod = this.waiting();
+    if (!mod) return;
+    this.waiting.set(null);
+    this.pointedKey.set(null);
+    this.drop(goes);
+    this.planned.update((mods) => [...mods, mod]);
+  }
+
+  private drop(mod: Placed): void {
+    if (mod.planned) this.planned.update((mods) => mods.filter((_, i) => `plan-${i}` !== mod.key));
+    else this.removed.update((keys) => new Set(keys).add(mod.key));
+  }
+
   protected take(mod: Placed): void {
+    this.waiting.set(null);
     // The line under the pointer goes away without a mouseleave.
     this.pointedKey.set(null);
     // The item's own mods made room for it, and what was tried on after it was for an item without them.
     if (mod.planned && mod.mod && SOURCE_RULES[mod.mod.section]?.rerolls) this.reset();
-    else if (mod.planned) this.planned.update((mods) => mods.filter((_, i) => `plan-${i}` !== mod.key));
-    else this.removed.update((keys) => new Set(keys).add(mod.key));
+    else this.drop(mod);
   }
 
   protected reset(): void {
+    this.waiting.set(null);
+    this.asRare.set(false);
     this.pointedKey.set(null);
     this.planned.set([]);
     this.removed.set(new Set());
@@ -495,6 +602,8 @@ export class CraftPanel {
         return row.side === 1 ? tr('Every prefix is taken') : tr('Every suffix is taken');
       case 'rare':
         return tr('Only a magic item takes it');
+      case 'early':
+        return tr('Only a rare item takes it');
       case 'needs':
         return this.note(row.section) ?? tr('Needs: {0}', this.titles().get(row.section)!);
       case 'born':
@@ -534,7 +643,7 @@ export class CraftPanel {
   }
 
   /** How the source works, in its heading. */
-  protected blockNote(id: string): string | null {
+  private blockNote(id: string): string | null {
     return this.note(id) ?? (SOURCE_RULES[id]?.born ? tr('Comes with the item, nothing adds it') : null);
   }
 

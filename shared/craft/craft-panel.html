@@ -1,224 +1,259 @@
 @if (loaded(); as data) {
-  @if (locked(); as note) {
-    <p class="mx-2.5 mb-1.5 flex-none border border-warn-line bg-warn-bg px-2 py-0.5 text-warn">{{ note | tr }}</p>
-  }
-  <div class="grid flex-none grid-cols-2 gap-2.5 px-2.5 pt-1.5" data-test="craft-placed">
-    @for (side of sides(); track side.side) {
-      <div class="flex min-w-0 flex-col border border-line bg-well">
-        <div class="flex items-baseline gap-2 border-b border-line px-2 py-0.5">
-          <span class="font-semibold text-bright">{{ side.title | tr }}</span>
-          <span class="tabular-nums" [class]="side.taken >= side.limit ? 'text-warn' : 'text-muted'">{{ unknown() ? '?' : side.taken }} / {{ side.limit }}</span>
-          @if (magic()) {
-            <span class="text-[11px] text-muted">{{ 'as magic: 1' | tr }}</span>
-          }
-        </div>
-        <!-- Room for all of them: the list must not move under the pointer when one is tried on. -->
-        <div [style.min-height]="'calc(' + side.limit + ' * (1lh + 3px))'">
-          @for (mod of side.mods; track mod.key) {
-            <div class="flex items-start gap-1.5 px-2 py-px not-last:border-b not-last:border-row-line" [class.border-dashed]="mod.planned" [title]="shown(mod.text)" (mouseenter)="point(keyOf(mod))" (mouseleave)="point(null)">
-              <!-- One line each: the list below needs the height. -->
-              <button class="min-w-0 flex-1 truncate text-left" [class]="mod.planned ? 'text-good italic' : 'text-mod'" (click)="pick(keyOf(mod))">{{ mod.planned ? '✎ ' : '' }}{{ oneLine(mod.text) }}</button>
-              @if (!mod.mod) {
-                <span class="flex-none text-muted" [title]="'Not in the list: what it blocks is not known' | tr">?</span>
-              }
-              @if (mod.fractured) {
-                <span class="flex-none text-[11px] text-muted">{{ 'fractured' | tr }}</span>
-              } @else {
-                <button class="h-4 w-4 flex-none text-muted hover:text-bad" [title]="'Try without it' | tr" (click)="take(mod)">×</button>
-              }
-            </div>
-          } @empty {
-            <span class="block px-2 py-px text-muted">{{ (unknown() ? 'not known' : 'none') | tr }}</span>
-          }
-        </div>
-      </div>
-    }
-  </div>
-
-  <div class="flex flex-none items-center gap-2.5 border-b border-line px-2.5 py-1.5">
-    <input #search type="text" data-keyboard data-test="craft-search" [value]="query()" [placeholder]="'Search: mana, fire, essence…' | tr"
-      class="h-6 w-40 border border-line-strong bg-well px-2 text-bright outline-none placeholder:text-muted focus:border-gold"
-      (mousedown)="takeKeyboard($event)" (keydown)="searchKey($event)" (input)="query.set(search.value)" />
-    <div class="flex h-6 flex-none" data-test="craft-view">
-      @for (choice of VIEWS; track choice.id) {
-        <button class="border px-2 not-first:-ml-px" [class]="view() === choice.id ? 'z-[1] border-gold bg-selected text-gold-soft' : 'border-line-strong bg-raised hover:text-bright'"
-          [title]="choice.title | tr" (click)="setView(choice.id)">{{ choice.label | tr }}</button>
+  <div class="grid min-h-0 flex-1 grid-cols-[minmax(200px,270px)_minmax(0,1fr)]">
+    <!-- The item: what it has, and what is known of the picked line. -->
+    <div class="flex min-h-0 flex-col border-r border-line bg-well">
+      @if (locked(); as note) {
+        <p class="flex-none border-b border-warn-line bg-warn-bg px-3 py-1.5 text-warn">{{ note | tr }}</p>
       }
-    </div>
-    <div class="relative">
-      <button class="flex h-6 max-w-44 items-center gap-1.5 border px-2" data-test="craft-source"
-        [class]="source() ? 'border-gold bg-selected text-gold-soft' : 'border-line-strong bg-raised hover:border-gold'" (click)="menu.set(!menu())">
-        <span class="truncate">{{ source()?.title ?? ('Every source' | tr) }}</span>
-        <svg width="8" height="8" viewBox="0 0 8 8" aria-hidden="true"><path d="M1 2.5l3 3 3-3" fill="none" stroke="var(--color-muted)" stroke-width="1.3" /></svg>
-      </button>
-      @if (menu()) {
-        <div class="fixed inset-0 z-[9]" (click)="menu.set(false)"></div>
-        <div class="absolute top-full left-0 z-10 flex w-64 flex-col border border-bronze bg-menu shadow-[0_12px_30px_var(--color-menu-shadow)]">
-          <button class="px-2.5 py-1 text-left hover:bg-raised" [class.text-gold-soft]="!source()" (click)="pickSource(null)">{{ 'Every source' | tr }}</button>
-          @for (entry of sourceList(); track entry.id) {
-            <button class="flex gap-2 px-2.5 py-1 text-left hover:bg-raised" [class.text-gold-soft]="entry.id === source()?.id"
-              [title]="'{0} can still be added' | tr: entry.free" (click)="pickSource(entry.id)">
-              <span class="min-w-0 flex-1 truncate">{{ entry.title }}</span><span class="text-muted tabular-nums">{{ entry.free }}</span>
-            </button>
-          }
+      @if (waiting(); as mod) {
+        <div class="flex-none border-b border-gold bg-selected px-3 py-1.5" data-test="craft-waiting">
+          <p class="text-gold-soft">{{ 'This takes a random modifier off. Which one is gone?' | tr }}</p>
+          <p class="mt-0.5 flex items-start gap-2"><span class="min-w-0 flex-1 truncate text-good italic" [title]="shown(mod.text)">{{ oneLine(mod.text) }}</span>
+            <button class="flex-none text-muted underline hover:text-bright" (click)="waiting.set(null)">{{ 'Cancel' | tr }}</button></p>
         </div>
       }
-    </div>
-    <label class="flex cursor-pointer items-center gap-1.5">
-      <input type="checkbox" class="accent-gold" [checked]="onlyPossible()" (change)="onlyPossible.set(!onlyPossible())" />
-      <span [title]="'Only what can still be added' | tr">{{ 'Only possible' | tr }}</span>
-    </label>
-    <span class="flex-1"></span>
-    @if (owes()) {
-      <span class="text-right text-[11px] leading-tight text-warn">{{ 'One modifier goes for it: take it off with ×' | tr }}</span>
-    }
-    @if (changed()) {
-      <button class="h-6 border border-gold bg-raised px-2 whitespace-nowrap text-gold-soft" [title]="'Back to the item' | tr" (click)="reset()">{{ 'Reset' | tr }}</button>
-    }
-  </div>
-
-  <div class="min-h-0 flex-1 overflow-y-auto" data-test="craft-list">
-    @for (block of blocks(); track block.id) {
-      @if (block.title) {
-        <button class="sticky top-0 z-[1] flex w-full items-center gap-1.5 border-y border-line bg-raised px-2.5 text-left hover:text-bright" data-test="craft-block" (click)="toggleGroup(block.id)">
-          <span class="w-2 flex-none text-muted">{{ block.open ? '▾' : '▸' }}</span>
-          <span class="min-w-0 truncate font-semibold text-gold">{{ block.title }}</span>
-          <span class="text-[11px] text-muted tabular-nums" [title]="'{0} can still be added' | tr: block.free">{{ block.free }} / {{ block.total }}</span>
-          @if (blockNote(block.id); as line) {
-            <span class="min-w-0 flex-1 truncate text-right text-[11px] text-muted" [title]="line">{{ line }}</span>
-          }
-        </button>
-      }
-      @if (block.open) {
-        <div class="grid grid-cols-2 gap-2.5 px-2.5 pt-0.5">
-          @for (groups of block.columns; track $index) {
-            <div class="min-w-0">
-              @for (group of groups; track group.id) {
-                @if (group.title && group.rows.length) {
-                  <button class="mt-1 flex w-full items-center gap-1.5 border-b border-line bg-raised px-1.5 text-left hover:text-bright" data-test="craft-group" (click)="toggleGroup(group.id)">
-                    <span class="w-2 flex-none text-muted">{{ group.open ? '▾' : '▸' }}</span>
-                    <span class="min-w-0 flex-1 truncate font-semibold text-gold">{{ group.title }}</span>
-                    <span class="text-[11px] text-muted tabular-nums" [title]="'{0} can still be added' | tr: group.free">{{ group.free }} / {{ group.total }}</span>
-                  </button>
-                }
-                @if (group.open) {
-                  @for (row of group.rows; track row.stat.key) {
-                    @let state = row.way.state;
-                    @let best = row.way.tiers[row.way.best];
-                    @let on = state.kind === 'on';
-                    @let free = state.kind === 'free';
-                    <div class="flex items-start gap-1.5 border-b border-l-2 border-b-row-line py-px pl-1 hover:bg-raised" data-test="craft-row" [attr.data-key]="row.stat.key" [attr.data-state]="state.kind"
-                      [class]="rivals().has(row.stat.key) ? 'border-l-bad bg-bad/10' : picked()?.stat?.key === row.stat.key ? 'border-l-gold bg-selected' : 'border-l-transparent'"
-                      (mouseenter)="point(row.stat.key)" (mouseleave)="point(null)">
-                      @if (canCome(row.way)) {
-                        <button class="mt-px h-4 w-4 flex-none border border-line-strong leading-[13px] hover:border-gold" [class]="free ? 'text-gold' : 'text-muted'" [title]="'Try it on the item' | tr" (click)="add(row.stat, row.way)">+</button>
-                      } @else {
-                        <span class="h-4 w-4 flex-none text-center text-gold">{{ on ? '✓' : '' }}</span>
-                      }
-                      <button class="min-w-0 flex-1 text-left" [title]="why(row.way) ?? ('What it is, what gives it and what it closes' | tr)" (click)="pick(row.stat.key)">
-                        <span class="whitespace-pre-line"
-                          [class]="on ? 'font-semibold text-gold-soft' : free ? 'text-text' : state.kind === 'blocked' ? 'text-muted line-through' : 'text-muted'">{{ textOf(row.way) }}</span>
-                        @if (best.source; as name) {
-                          <span class="flex items-center gap-1 text-[11px]" [class]="free || on ? 'text-gold' : 'text-muted'">
-                            @if (icon(name); as url) {
-                              <img class="h-4 w-4 object-contain" [src]="url" alt="" />
-                            }
-                            {{ name }}
-                          </span>
-                        }
-                        @if (state.kind === 'blocked') {
-                          <span class="block truncate text-[11px] text-bad">{{ 'Blocked by: {0}' | tr: oneLine(state.by) }}</span>
-                        }
-                      </button>
-                      <span class="flex flex-none items-center gap-1 pt-px">
-                        @for (mark of row.marks.slice(0, 3); track mark.key) {
-                          <span [title]="'Also from: {0}' | tr: mark.label" [class.opacity-40]="!mark.open">
-                            @if (mark.icon; as url) {
-                              <img class="h-4 w-4 object-contain" [src]="url" alt="" />
-                            } @else {
-                              <span class="block max-w-20 truncate border border-line px-1 text-[10px] leading-[14px] text-muted">{{ mark.label }}</span>
-                            }
-                          </span>
-                        }
-                        @if (row.marks.length > 3) {
-                          <span class="text-[10px] text-muted">+{{ row.marks.length - 3 }}</span>
-                        }
-                      </span>
-                      @if (state.kind === 'level') {
-                        <span class="flex-none text-[11px] text-muted tabular-nums">{{ 'ilvl {0}' | tr: state.needs }}</span>
-                      } @else if (row.way.tiers.length > 1) {
-                        <span class="w-8 flex-none text-right text-[11px] text-muted tabular-nums">T{{ row.way.best + 1 }}/{{ row.way.tiers.length }}</span>
-                      }
-                    </div>
-                  }
-                }
-              }
-            </div>
-          }
-        </div>
-      }
-    } @empty {
-      <p class="px-2.5 py-2 text-muted">{{ 'Nothing found' | tr }}</p>
-    }
-    <p class="px-2.5 py-1 text-right text-[11px] text-muted">{{ '{0} data of {1}' | tr: site : data.date }}</p>
-  </div>
-
-  @if (picked(); as open) {
-    <div class="flex h-[150px] flex-none flex-col border-t border-gold bg-well" data-test="craft-details">
-      <div class="flex items-start gap-2 border-b border-line px-2.5 py-0.5">
-        <span class="min-w-0 truncate font-semibold text-bright">{{ oneLine(textOf(open.way)) }}</span>
-        <span class="flex-1"></span>
-        @if (open.reason; as reason) {
-          <span class="max-w-[50%] truncate text-warn" [title]="reason">{{ reason }}</span>
+      <div class="max-h-[60%] flex-none overflow-y-auto px-3 pt-2 pb-2.5" data-test="craft-placed">
+        @if (toBeRare(); as state) {
+          <p class="pb-2 leading-snug text-muted" data-test="craft-rarity">
+            @if (state === 'magic') {
+              {{ 'Not rare yet: one modifier on each side.' | tr }} <button class="text-gold-soft underline hover:text-bright" (click)="asRare.set(true)">{{ 'Plan it as rare' | tr }}</button>
+            } @else {
+              {{ 'Planned as a rare item.' | tr }}
+            }
+          </p>
         }
-        <button class="h-4 w-4 flex-none text-muted hover:text-bright" [attr.aria-label]="'Close' | tr" (click)="pick(null)">×</button>
+        @if (rerolled()) {
+          <p class="pb-2 leading-snug text-muted">{{ 'Rolled anew: its own modifiers are gone. Reset brings them back.' | tr }}</p>
+        }
+        @for (side of sides(); track side.side) {
+          <div class="flex items-baseline gap-2 pb-1 not-first:pt-3">
+            <span class="font-semibold text-bright">{{ side.title | tr }}</span>
+            <span class="tabular-nums" [class]="side.over ? 'text-bad' : side.left ? 'text-muted' : 'text-warn'">{{ unknown() ? '?' : side.taken }} / {{ side.limit }}</span>
+            <span class="flex-1"></span>
+            @if (side.side === 1 && changed()) {
+              <button class="text-gold-soft underline hover:text-bright" [title]="'Back to the item' | tr" (click)="reset()">{{ 'Reset' | tr }}</button>
+            }
+          </div>
+          @if (side.over) {
+            <p class="mb-1 border border-bad px-2 py-1 text-bad" data-test="craft-over">{{ 'Impossible: more than an item can have. Take one off.' | tr }}</p>
+          }
+          <div class="flex flex-col gap-1">
+            @for (mod of side.mods; track mod.key) {
+              <div class="flex items-start gap-1.5 border bg-panel px-2 py-1" [class]="leaving().has(mod.key) ? 'border-bad' : mod.planned ? 'border-dashed border-line-strong' : 'border-line'"
+                [title]="shown(mod.text)" [attr.data-key]="keyOf(mod)">
+                <button class="line-clamp-2 min-w-0 flex-1 text-left leading-snug" [class]="mod.planned ? 'text-good italic' : 'text-mod'" (click)="pickPlaced(mod)">{{ oneLine(mod.text) }}</button>
+                @if (!mod.mod) {
+                  <span class="flex-none text-muted" [title]="'Not in the list: what it blocks is not known' | tr">?</span>
+                }
+                @if (leaving().has(mod.key)) {
+                  <button class="flex-none text-bad underline hover:text-bright" data-test="craft-goes" (click)="swap(mod)">{{ 'this one' | tr }}</button>
+                } @else if (mod.fractured) {
+                  <span class="flex-none text-[11px] text-muted">{{ 'fractured' | tr }}</span>
+                } @else {
+                  <button class="h-4 w-4 flex-none leading-none text-muted hover:text-bad" [title]="'Try without it' | tr" (click)="take(mod)">×</button>
+                }
+              </div>
+            }
+            @if (unknown()) {
+              <span class="px-2 text-muted">{{ 'not known' | tr }}</span>
+            } @else if (!locked()) {
+              @for (slot of side.empty; track slot) {
+                <span class="border border-dashed border-line px-2 py-1 leading-snug text-muted">{{ 'free place' | tr }}</span>
+              }
+            }
+          </div>
+        }
       </div>
-      <div class="grid min-h-0 flex-1 grid-cols-[1fr_1fr_190px] text-[11px]">
-        <div class="min-w-0 overflow-y-auto px-2.5 py-1">
-          <p class="text-muted">{{ 'Where it comes from' | tr }}</p>
-          @for (way of open.ways; track way.key) {
-            @let mod = way.tiers[way.best];
-            @let possible = canCome(way) || way.state.kind === 'on';
-            <div class="py-px" [class]="possible ? 'text-text' : 'text-muted'">
-              <span class="flex items-center gap-1">
-                @if (mod.source && icon(mod.source); as url) {
-                  <img class="h-4 w-4 object-contain" [src]="url" alt="" />
+
+      @if (picked(); as open) {
+        <div class="flex min-h-0 flex-1 flex-col border-t border-gold" data-test="craft-details">
+          <div class="flex items-start gap-2 px-3 pt-2 pb-1">
+            <span class="line-clamp-3 min-w-0 flex-1 leading-snug font-semibold text-bright">{{ oneLine(textOf(open.way)) }}</span>
+            <button class="h-4 w-4 flex-none leading-none text-muted hover:text-bright" [attr.aria-label]="'Close' | tr" (click)="pick(null)">×</button>
+          </div>
+          <div class="min-h-0 flex-1 overflow-y-auto px-3 pb-2">
+            @if (open.reason; as reason) {
+              <p class="pb-1 text-warn">{{ reason }}</p>
+            }
+            <div data-test="craft-closes">
+              <p class="pt-1 text-[11px] text-muted">{{ (open.closes.length ? 'Closes' : 'Closes nothing else') | tr }}</p>
+              @for (stat of open.closes; track stat.key) {
+                <button class="block w-full py-px text-left leading-snug text-bad hover:text-bright" [title]="shown(stat.main.tiers[stat.main.best].text)" (click)="goTo(stat.key)">
+                  {{ oneLine(stat.main.tiers[stat.main.best].text) }} <span class="text-muted">· {{ stat.main.tiers[stat.main.best].source ?? sectionTitle(stat.main.section) }}</span>
+                </button>
+              }
+            </div>
+            <p class="pt-2 text-[11px] text-muted">{{ 'Where it comes from' | tr }}</p>
+            @for (way of open.ways; track way.key) {
+              @let mod = way.tiers[way.best];
+              @let possible = canCome(way) || way.state.kind === 'on';
+              <div class="py-0.5" [class]="possible ? 'text-text' : 'text-muted'">
+                <span class="flex items-center gap-1">
+                  @if (mod.source && icon(mod.source); as url) {
+                    <img class="h-4 w-4 object-contain" [src]="url" alt="" />
+                  }
+                  <span class="min-w-0 flex-1 truncate" [class.text-gold]="possible">{{ mod.source ?? sectionTitle(way.section) }}</span>
+                  <span class="flex-none tabular-nums">{{ numbers(mod.text) }}</span>
+                  @if (canCome(way)) {
+                    <button class="h-4 w-4 flex-none border border-line-strong leading-[13px] text-gold hover:border-gold" [title]="'Try it on the item' | tr" (click)="add(open.stat, way)">+</button>
+                  }
+                </span>
+                @if (open.way.state.kind === 'on' && way !== open.way && !canCome(way) ? ('The item has it already' | tr) : (why(way) ?? use(way)); as line) {
+                  <span class="block text-[11px] leading-snug text-muted">{{ line }}</span>
                 }
-                <span class="min-w-0 truncate" [class.text-gold]="possible">{{ mod.source ?? sectionTitle(way.section) }}</span>
-                <span class="flex-none tabular-nums">{{ numbers(mod.text) }}</span>
-                @if (canCome(way)) {
-                  <button class="h-4 w-4 flex-none border border-line-strong leading-[13px] text-gold hover:border-gold" [title]="'Try it on the item' | tr" (click)="add(open.stat, way)">+</button>
-                }
-              </span>
-              @if (open.way.state.kind === 'on' && way !== open.way && !canCome(way) ? ('The item has it already' | tr) : (why(way) ?? use(way)); as line) {
-                <span class="block text-muted">{{ line }}</span>
+              </div>
+            }
+            <p class="pt-2 text-[11px] text-muted">{{ 'Tier, item level' | tr }}</p>
+            @for (tier of open.way.tiers; track $index) {
+              <div class="flex gap-1.5 tabular-nums" [title]="tier.source ?? tier.name ?? ''" [class]="$index === open.way.best ? 'text-gold-soft' : canReach(tier) ? 'text-text' : 'text-muted line-through'">
+                <span class="w-6 flex-none">T{{ $index + 1 }}</span>
+                <span class="w-6 flex-none text-right text-muted">{{ tier.level }}</span>
+                <span class="min-w-0 flex-1 truncate text-right">{{ numbers(tier.text) }}</span>
+              </div>
+            }
+          </div>
+        </div>
+      } @else {
+        <p class="border-t border-line px-3 py-2 leading-snug text-muted">{{ 'Click a modifier to see what gives it, what it closes and its tiers. "+" tries it on.' | tr }}</p>
+      }
+    </div>
+
+    <!-- What it can get. -->
+    <div class="flex min-h-0 min-w-0 flex-col">
+      <div class="flex flex-none flex-wrap items-center gap-x-3 gap-y-1.5 px-3 py-2">
+        <input #search type="text" data-keyboard data-test="craft-search" [value]="query()" [placeholder]="'Search: mana, fire, essence…' | tr"
+          class="h-7 w-32 flex-1 border border-line-strong bg-well px-2 text-bright outline-none placeholder:text-muted focus:border-gold"
+          (mousedown)="takeKeyboard($event)" (keydown)="searchKey($event)" (input)="query.set(search.value)" />
+        <div class="relative">
+          <button class="flex h-7 max-w-44 items-center gap-1.5 border px-2" data-test="craft-source"
+            [class]="source() ? 'border-gold bg-selected text-gold-soft' : 'border-line-strong bg-raised hover:border-gold'" (click)="menu.set(!menu())">
+            <span class="truncate">{{ source()?.title ?? ('Every source' | tr) }}</span>
+            <svg width="8" height="8" viewBox="0 0 8 8" aria-hidden="true"><path d="M1 2.5l3 3 3-3" fill="none" stroke="var(--color-muted)" stroke-width="1.3" /></svg>
+          </button>
+          @if (menu()) {
+            <div class="fixed inset-0 z-[9]" (click)="menu.set(false)"></div>
+            <div class="absolute top-full left-0 z-10 flex w-64 flex-col border border-bronze bg-menu shadow-[0_12px_30px_var(--color-menu-shadow)]">
+              <button class="px-2.5 py-1 text-left hover:bg-raised" [class.text-gold-soft]="!source()" (click)="pickSource(null)">{{ 'Every source' | tr }}</button>
+              @for (entry of sourceList(); track entry.id) {
+                <button class="flex gap-2 px-2.5 py-1 text-left hover:bg-raised" [class.text-gold-soft]="entry.id === source()?.id"
+                  [title]="'{0} can still be added' | tr: entry.free" (click)="pickSource(entry.id)">
+                  <span class="min-w-0 flex-1 truncate">{{ entry.title }}</span><span class="text-muted tabular-nums">{{ entry.free }}</span>
+                </button>
               }
             </div>
           }
         </div>
-        <div class="min-w-0 overflow-y-auto border-l border-line px-2.5 py-1" data-test="craft-closes">
-          <p class="text-muted">{{ (open.closes.length ? 'Closes' : 'Closes nothing else') | tr }}</p>
-          @for (stat of open.closes; track stat.key) {
-            <button class="block w-full truncate text-left text-bad hover:text-bright" [title]="shown(stat.main.tiers[stat.main.best].text)" (click)="goTo(stat.key)">
-              {{ oneLine(stat.main.tiers[stat.main.best].text) }} <span class="text-muted">· {{ stat.main.tiers[stat.main.best].source ?? sectionTitle(stat.main.section) }}</span>
+        <div class="flex h-7 flex-none" data-test="craft-view">
+          @for (choice of VIEWS; track choice.id) {
+            <button class="border px-2 not-first:-ml-px" [class]="view() === choice.id ? 'z-[1] border-gold bg-selected text-gold-soft' : 'border-line-strong bg-raised hover:text-bright'"
+              [title]="choice.title | tr" (click)="setView(choice.id)">{{ choice.label | tr }}</button>
+          }
+        </div>
+        <label class="flex cursor-pointer items-center gap-1.5">
+          <input type="checkbox" class="accent-gold" [checked]="onlyPossible()" (change)="onlyPossible.set(!onlyPossible())" />
+          <span [title]="'Only what can still be added' | tr">{{ 'Only possible' | tr }}</span>
+        </label>
+      </div>
+      <div class="grid flex-none grid-cols-2 gap-4 border-y border-line bg-chrome px-3 py-1">
+        @for (side of sides(); track side.side) {
+          <span class="font-semibold text-bright">{{ side.title | tr }}
+            @if (!locked()) {
+              <span class="font-normal" [class]="side.over ? 'text-bad' : side.left ? 'text-muted' : 'text-warn'">· {{ side.left ? ('free: {0}' | tr: side.left) : ('no place left' | tr) }}</span>
+            }
+          </span>
+        }
+      </div>
+
+      <!-- Its own background: without one the browser draws every step of the scroll anew. -->
+      <div class="min-h-0 flex-1 overflow-y-auto bg-panel" data-test="craft-list">
+        @for (block of blocks(); track block.id) {
+          @if (block.title) {
+            <button class="sticky top-0 z-[1] flex w-full items-center gap-2 bg-raised px-3 py-1 text-left hover:text-bright" data-test="craft-block" (click)="toggleGroup(block.id)">
+              <span class="w-2 flex-none text-muted" [class.invisible]="narrowed()">{{ block.open ? '▾' : '▸' }}</span>
+              <span class="flex-none font-semibold text-gold">{{ block.title }}</span>
+              <span class="flex-none text-[11px] text-muted tabular-nums" [title]="'{0} can still be added' | tr: block.free">{{ block.free }} / {{ block.total }}</span>
+              @if (block.note) {
+                <span class="min-w-0 flex-1 truncate text-right text-[11px] text-muted" [title]="block.note">{{ block.note }}</span>
+              }
             </button>
           }
-        </div>
-        <div class="overflow-y-auto border-l border-line px-2 py-1 tabular-nums">
-          <p class="text-muted">{{ 'Tier, item level' | tr }}</p>
-          @for (tier of open.way.tiers; track $index) {
-            <div class="flex gap-1.5" [title]="tier.source ?? tier.name ?? ''" [class]="$index === open.way.best ? 'text-gold-soft' : canReach(tier) ? 'text-text' : 'text-muted line-through'">
-              <span class="w-6 flex-none">T{{ $index + 1 }}</span>
-              <span class="w-6 flex-none text-right text-muted">{{ tier.level }}</span>
-              <span class="min-w-0 flex-1 truncate text-right">{{ numbers(tier.text) }}</span>
+          @if (block.open) {
+            <div class="grid grid-cols-2 gap-4 px-3 pt-1 pb-3">
+              @for (groups of block.columns; track $index) {
+                <div class="min-w-0">
+                  @for (group of groups; track group.id) {
+                    @if (group.title && group.rows.length) {
+                      <button class="mt-2 flex w-full items-center gap-1.5 bg-raised px-2 py-0.5 text-left hover:text-bright" data-test="craft-group" (click)="toggleGroup(group.id)">
+                        <span class="w-2 flex-none text-muted" [class.invisible]="narrowed()">{{ group.open ? '▾' : '▸' }}</span>
+                        <span class="min-w-0 flex-1 truncate font-semibold text-gold">{{ group.title }}</span>
+                        <span class="text-[11px] text-muted tabular-nums" [title]="'{0} can still be added' | tr: group.free">{{ group.free }} / {{ group.total }}</span>
+                      </button>
+                    }
+                    @if (group.open) {
+                      @for (row of group.rows; track row.stat.key) {
+                        @let kind = row.way.state.kind;
+                        <!-- "contain": a line under the pointer is drawn alone, not with the whole list. -->
+                        <div class="group flex items-start gap-1.5 border-l-2 contain-content py-[3px] pr-1 pl-1 leading-[18px] hover:bg-raised" data-test="craft-row" [attr.data-key]="row.stat.key" [attr.data-state]="kind"
+                          [class]="rivals().has(row.stat.key) ? 'border-l-bad bg-bad/10' : picked()?.stat?.key === row.stat.key ? 'border-l-gold bg-selected' : 'border-l-transparent'">
+                          @if (row.can) {
+                            <button class="mt-px h-4 w-4 flex-none border border-line leading-[13px] text-muted group-hover:border-gold group-hover:text-gold" [title]="(row.swaps ? 'Takes the place of a modifier: you say which' : 'Try it on the item') | tr" (click)="add(row.stat, row.way)">{{ row.swaps ? '⇄' : '+' }}</button>
+                          } @else {
+                            <span class="h-4 w-4 flex-none text-center text-gold">{{ kind === 'on' ? '✓' : '' }}</span>
+                          }
+                          <button class="min-w-0 flex-1 text-left" [title]="row.title" (click)="pick(row.stat.key)">
+                            <span class="whitespace-pre-line"
+                              [class]="kind === 'on' ? 'font-semibold text-gold-soft' : kind === 'free' ? 'text-text' : kind === 'blocked' ? 'text-muted line-through' : 'text-muted'">{{ row.text }}</span>
+                            @if (row.source) {
+                              <span class="flex items-center gap-1 text-[11px]" [class]="kind === 'free' || kind === 'on' ? 'text-gold' : 'text-muted'">
+                                @if (row.icon) {
+                                  <img class="h-4 w-4 object-contain" [src]="row.icon" alt="" />
+                                }
+                                {{ row.source }}
+                              </span>
+                            }
+                            @if (waiting() && row.way.tiers.includes(waiting()!)) {
+                              <span class="block text-[11px] text-gold-soft">{{ '‹ Say on the left which modifier goes' | tr }}</span>
+                            }
+                            @if (row.blocked) {
+                              <span class="block truncate text-[11px] text-bad">{{ row.blocked }}</span>
+                            }
+                          </button>
+                          @if (row.marks.length) {
+                            <span class="flex flex-none items-center gap-1 pt-px">
+                              @for (mark of row.marks.slice(0, 3); track mark.key) {
+                                <span [title]="'Also from: {0}' | tr: mark.label" [class.opacity-40]="!mark.open">
+                                  @if (mark.icon) {
+                                    <img class="h-4 w-4 object-contain" [src]="mark.icon" alt="" />
+                                  } @else {
+                                    <span class="block max-w-20 truncate border border-line px-1 text-[10px] leading-[14px] text-muted">{{ mark.label }}</span>
+                                  }
+                                </span>
+                              }
+                              @if (row.marks.length > 3) {
+                                <span class="text-[10px] text-muted">+{{ row.marks.length - 3 }}</span>
+                              }
+                            </span>
+                          }
+                          @if (row.tier) {
+                            <span class="min-w-8 flex-none text-right text-[11px] text-muted tabular-nums">{{ row.tier }}</span>
+                          }
+                        </div>
+                      }
+                    }
+                  }
+                </div>
+              }
             </div>
           }
-        </div>
+        } @empty {
+          <p class="px-3 py-2 text-muted">{{ 'Nothing found' | tr }}</p>
+        }
+        <p class="px-3 py-1 text-right text-[11px] text-muted">{{ '{0} data of {1}' | tr: site : data.date }}</p>
       </div>
     </div>
-  }
+  </div>
 } @else if (failed()) {
-  <p class="px-2.5 pb-2.5 text-muted">{{ 'No list of modifiers for this item.' | tr }}</p>
+  <p class="px-3 py-2.5 text-muted">{{ 'No list of modifiers for this item.' | tr }}</p>
 } @else {
-  <p class="px-2.5 text-muted">{{ 'Loading the modifiers…' | tr }}</p>
+  <p class="px-3 py-2.5 text-muted">{{ 'Loading the modifiers…' | tr }}</p>
 }
