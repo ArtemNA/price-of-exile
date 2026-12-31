@@ -4,10 +4,12 @@ Each release takes its "What's new" from the section of its tag.
 
 ## Unreleased
 
-- Both games: the item check (Alt+D) of a normal, magic or rare item has a "Crafting" button that opens a craft helper, and the
-  app remembers whether you left it open. It lists the prefixes and suffixes the item's kind can have, by source, as on PoEDB
+- Both games: the item check (Alt+D) of a normal, magic or rare item has a "Crafting" button that opens a craft helper; the next
+  check opens small again. It lists the prefixes and suffixes the item's kind can have, by source, as on PoEDB
   (essences, desecration, liquid emotions and the Genesis Tree in Path of Exile 2; the bench, veiled modifiers, fossils,
-  influences and beasts in Path of Exile 1), or by modifier: one line for each, with everything that gives it. What the item has
+  influences and beasts in Path of Exile 1), or by modifier: one line for each, with everything that gives it. Each line shows the
+  item level of every tier, struck out when it is too high for the item, and on red the weight: the more, the easier it comes.
+  What the item has
   is marked by itself, what it can no longer get is struck out with the modifier that is in the way, or greyed with the reason.
   "+" tries a modifier on: what it closes lights up and is named beside the list. No side takes more than an item can have: a
   source that takes a random modifier off asks which one is gone. A click on a line shows where it comes from, what it closes and

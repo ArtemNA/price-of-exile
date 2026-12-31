@@ -17,7 +17,7 @@ export interface LoadedPage {
 
 export const CRAFT_REFRESH_MS = 24 * 60 * 60 * 1000;
 const CRAFT_TIMEOUT_MS = 30_000;
-const CACHE = 'craft-mods-1';
+const CACHE = 'craft-mods-2';
 
 interface Stored {
   at: number;

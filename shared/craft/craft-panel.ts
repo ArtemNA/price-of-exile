@@ -7,7 +7,7 @@ import { settings } from '@game/core/settings';
 import { host } from '@game/host';
 import { tr, TrPipe } from '../core/i18n';
 import type { CraftMod, Side } from './page';
-import { bestWay, craftRows, extraAffixes, findMod, itemAffixes, leaving, reachable, sameMod, standsInWay, statRows, type CraftItem, type CraftRow, type Placed, type StatRow } from './pool';
+import { bestWay, craftRows, extraAffixes, findMod, itemAffixes, leaving, reachable, sameMod, standsInWay, statRows, weigh, type CraftItem, type CraftRow, type Placed, type StatRow } from './pool';
 import { loadCraftPage, type LoadedPage } from './source';
 
 const BASE = 'normal';
@@ -75,10 +75,39 @@ interface ListRow {
   title: string;
   blocked: string | null;
   can: boolean;
+  /** The line cut at its numbers: they are what one looks for. */
+  parts: ReadonlyArray<{ text: string; number: boolean }>;
+  tags: ReadonlyArray<{ text: string; color: string | null }>;
+  tiers: readonly TierCell[];
+  /** Its tiers are told by the item level; not when their maker says which one it is. */
+  leveled: boolean;
+  /** How often it comes on this item against the others, null when the site does not know. */
+  weight: string | null;
+  weightTitle: string;
   /** It takes a modifier of the item off. */
   swaps: boolean;
-  tier: string;
 }
+
+/** A tier of a line: the item level it needs. */
+interface TierCell {
+  label: string;
+  title: string;
+  /** The item's level is enough. */
+  open: boolean;
+  /** The item has it. */
+  on: boolean;
+  /** The line's numbers are of this one. */
+  shown: boolean;
+}
+
+/** The colours of the game for what the tags name, in both game languages. */
+const TAG_COLORS: Record<string, string> = {
+  Fire: '#e8794f', Огонь: '#e8794f', Cold: '#6fb7e8', Холод: '#6fb7e8', Lightning: '#e6cf5a', Молния: '#e6cf5a', Chaos: '#cf7fc4', Хаос: '#cf7fc4',
+  Life: '#e06666', Здоровье: '#e06666', Mana: '#7f9cf0', Мана: '#7f9cf0', Speed: '#8fd18a', Скорость: '#8fd18a',
+};
+
+/** "+(20–29)% to …": the numbers with their sign, range and percent. */
+const NUMBERS = /([+-]?(?:\d[\d.,]*(?:\([^)]*\))?|\([^)]*\d[^)]*\))%?)/;
 
 /** Lines are not marked under a list that moves: that made it scroll in steps. */
 const SCROLL_REST_MS = 120;
@@ -332,8 +361,51 @@ export class CraftPanel {
       title: this.why(way) ?? tr('What it is, what gives it and what it closes'),
       blocked: state.kind === 'blocked' ? tr('Blocked by: {0}', this.oneLine(state.by)) : null,
       can: canCome(way),
+      parts: this.textOf(way).split(NUMBERS).map((text, i) => ({ text, number: i % 2 === 1 })).filter(({ text }) => text),
+      tags: (way.tiers[way.best].tags ?? []).map((text) => ({ text, color: TAG_COLORS[text] ?? null })),
+      tiers: this.tierCells(way),
+      leveled: !SOURCE_RULES[way.section]?.certain,
+      ...this.weightOf(way),
       swaps: state.kind === 'free' && this.leavingFor(way.tiers[way.best]).length > 0,
-      tier: state.kind === 'level' ? tr('ilvl {0}', state.needs) : way.tiers.length > 1 ? `T${way.best + 1}/${way.tiers.length}` : '',
+    };
+  }
+
+  /** Before the levels: "ilvl". */
+  protected readonly levelWord = computed(() => tr('ilvl {0}', '').trim());
+  /** Every tier, the best first: what the item's level is too low for is struck out. */
+  private tierCells(way: CraftRow): TierCell[] {
+    // Its maker says which one it is: the item's level has no part in it.
+    const certain = Boolean(SOURCE_RULES[way.section]?.certain);
+    return way.tiers.map((mod, i) => ({
+      label: certain ? `T${i + 1}` : String(mod.level),
+      title: [
+        `T${i + 1}${mod.name ? ` "${mod.name}"` : mod.source ? ` · ${mod.source}` : ''}`,
+        ...(certain ? [] : [tr('ilvl {0}', mod.level) + (this.canReach(mod) ? '' : ` · ${tr('the item level is too low')}`)]),
+        this.shown(mod.text),
+        ...(mod.weight ? [tr('Weight {0}', mod.weight)] : []),
+      ].join('\n'),
+      open: this.canReach(mod),
+      on: way.state.kind === 'on' && i === way.best,
+      shown: i === way.best && way.tiers.length > 1,
+    }));
+  }
+
+  /** Of each source and side: the weight of all that can still come, NaN when the site does not know it of one of them. */
+  private readonly weights = computed(() => {
+    const sums = new Map<string, number>();
+    for (const way of this.ways()) if (canCome(way)) sums.set(`${way.section}|${way.side}`, (sums.get(`${way.section}|${way.side}`) ?? 0) + (weigh(way.tiers, this.craftItem()) || NaN));
+    return sums;
+  });
+  private weightOf(way: CraftRow): { weight: string | null; weightTitle: string } {
+    const weight = weigh(way.tiers, this.craftItem());
+    if (!weight) return { weight: null, weightTitle: '' };
+    const all = this.weights().get(`${way.section}|${way.side}`);
+    const share = canCome(way) && all ? (100 * weight) / all : null;
+    return {
+      weight: String(weight),
+      weightTitle:
+        tr('Weight: how often it comes against the others, all tiers this item level allows together.') +
+        (share === null ? '' : `\n${way.side === 1 ? tr('About {0}% of the prefixes this source can still give.', share.toFixed(1)) : tr('About {0}% of the suffixes this source can still give.', share.toFixed(1))}`),
     };
   }
 

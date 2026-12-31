@@ -670,7 +670,7 @@ export const COPIED_SHOWN_MS = 2000;
 export const ITEM_CHECK_WIDTH = 380;
 export const MAP_CHECK_WIDTH = 440;
 /** Item check with the craft helper: the item on the left, what it can get in two columns beside it. */
-export const CRAFT_CHECK_WIDTH = 1000;
+export const CRAFT_CHECK_WIDTH = 1160;
 /** Its height does not follow the open tab; the host keeps it inside a smaller game. */
 export const CRAFT_CHECK_HEIGHT = 860;
 export const STASH_PANEL_WIDTH = 360;
