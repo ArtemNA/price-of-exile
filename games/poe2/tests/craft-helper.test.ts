@@ -112,6 +112,28 @@ describe('the mods of a real item', () => {
     ]);
   });
 
+  it('an altered bone adds an Otherworldly modifier to a rare ring, unless it has a desecrated one', () => {
+    const { page } = pageOf('rare-ring');
+    const bone = page.mods.find(({ section }) => section === 'desecrated')!;
+    const states = (placed: Placed[]) =>
+      new Set(craftRows(page, placed, { limits: { 1: 3, 2: 3 }, itemLevel: 80, rare: true, has: [], locked: false, rules: SOURCE_RULES }).filter(({ section }) => section === 'breach_otherworldly').map(({ state }) => state.kind));
+    expect(states([])).toEqual(new Set(['free']));
+    expect(states([{ key: 'a', side: bone.side, text: bone.text, mod: bone, planned: true }])).not.toContain('free');
+  });
+
+  it('an essence and an alloy share the one crafted modifier of a ring, and a bone still goes with them', () => {
+    const { page } = pageOf('rare-ring');
+    const essence = page.mods.find(({ section }) => section === 'essence')!;
+    const alloy = page.mods.find(({ section, source }) => section === 'perfect_essence' && source?.includes('Alloy'))!;
+    const states = (on: typeof essence, section: string) =>
+      new Set(craftRows(page, [{ key: 'a', side: on.side, text: on.text, mod: on, planned: true }], { limits: { 1: 3, 2: 3 }, itemLevel: 80, rare: true, has: [], locked: false, rules: SOURCE_RULES })
+        .filter((row) => row.section === section && !['on', 'blocked'].includes(row.state.kind)).map(({ state }) => state.kind));
+    expect(states(essence, 'perfect_essence')).toEqual(new Set(['single']));
+    expect(states(alloy, 'perfect_essence')).toEqual(new Set(['single']));
+    expect(states(alloy, 'desecrated')).toEqual(new Set(['free']));
+    expect(['essence', 'perfect_essence', 'liquid'].map((section) => SOURCE_RULES[section].one)).toEqual(['crafted', 'crafted', 'crafted']);
+  });
+
   it('on a full rare jewel a liquid emotion still comes, on a rare ring a plain essence does not', () => {
     const states = (page: Parameters<typeof findMod>[0], limit: number, section: string) => {
       const own = page.mods.find((mod) => mod.side === 1 && mod.section === 'normal')!;

@@ -81,9 +81,18 @@ export function shape(text: string): string {
     .join('\n');
 }
 
+/** "Can have 1 additional Crafted Modifier" on the item: a rune of PoE 2, an enchantment of PoE 1. */
+export function extraCrafted(rawText: string): number {
+  const found = /^Can have (\d+) additional Crafted Modifiers?|^Может иметь дополнительных ремесленных свойств: (\d+)/im.exec(rawText);
+  return Number(found?.[1] ?? found?.[2] ?? 0);
+}
+
 /** The crafting bench of PoE 1. */
 const BENCH = 'master';
-const DESECRATION = 'desecrated';
+/** What the item's text calls crafted, the likeliest first. */
+const CRAFTED = [BENCH, 'essence', 'perfect_essence', 'liquid'];
+/** An altered bone desecrates as well. */
+const DESECRATION = ['desecrated', 'breach_otherworldly'];
 const familyKey = (mod: CraftMod) => [...mod.families].sort().join('+');
 const ranges = (text: string) => (text.replace(/[–—−]/g, '-').match(RANGE) ?? []).map((r) => r.replace(/[\s+]/g, '')).join();
 
@@ -97,20 +106,30 @@ export function findMod(page: CraftPage, affix: Affix): CraftMod | null {
   const own = shape(affix.text);
   const alike = affix.text ? side.filter((mod) => shape(mod.text) === own) : [];
   // The same line may come from the bench or from elsewhere: the item says which.
-  const told = ({ section }: CraftMod) => (section === BENCH ? Boolean(affix.crafted) : section === DESECRATION ? Boolean(affix.desecrated) : !affix.crafted && !affix.desecrated);
-  alike.sort((a, b) => Number(told(b)) - Number(told(a)));
+  const told = ({ section }: CraftMod): number => {
+    if (affix.desecrated) return DESECRATION.includes(section) ? 0 : 1;
+    if (affix.crafted) return CRAFTED.includes(section) ? CRAFTED.indexOf(section) : CRAFTED.length;
+    return section === BENCH || DESECRATION.includes(section) ? 1 : 0;
+  };
+  alike.sort((a, b) => told(a) - told(b));
   const named = affix.name ? side.filter((mod) => mod.name === affix.name) : [];
   const sameRolls = (mods: CraftMod[]) => {
     const rolls = ranges(affix.text);
     const exact = rolls ? mods.filter((mod) => ranges(mod.text) === rolls) : [];
     return exact.length ? exact : mods;
   };
-  for (const found of [alike.filter((mod) => named.includes(mod)), alike, named]) {
+  // An essence has no name on the page, and the item calls its mod by that of an ordinary one: its rolls tell it.
+  // A bone reveals ordinary mods as well, and all of them have names.
+  const its = affix.crafted ? alike.filter((mod) => CRAFTED.includes(mod.section) && ranges(mod.text) === ranges(affix.text)) : [];
+  for (const found of [its, alike.filter((mod) => named.includes(mod)), alike, named]) {
     const best = sameRolls(found);
     if (best.length && new Set(best.map(familyKey)).size === 1) return best[0];
   }
   return null;
 }
+
+/** Kinds of modifiers an item has one of: crafted (essences, alloys, the bench), desecrated, and a Bloodmark. */
+export type OneKind = 'crafted' | 'desecrated' | 'bloodmark';
 
 /** How a source puts its mods on an item; what a game does not say of one, stays out. */
 export interface SourceRule {
@@ -126,8 +145,8 @@ export interface SourceRule {
   rareOnly?: boolean;
   /** Only on an item with this: an influence, a rune that opens these modifiers. */
   needs?: string;
-  /** One such modifier on an item. */
-  single?: boolean;
+  /** An item has one modifier of the sources that name the same kind here, more only by a line of its own. */
+  one?: OneKind;
   /** Comes with the item, nothing puts it on one that is there. */
   born?: boolean;
   /** What it does to the item, to tell the player. */
@@ -143,6 +162,8 @@ export interface CraftItem {
   has: readonly string[];
   /** Nothing can be added: corrupted, or what it has is not known. */
   locked: boolean;
+  /** Crafted modifiers it takes over the one: see `extraCrafted`. */
+  moreCrafted?: number;
   rules: Readonly<Record<string, SourceRule>>;
 }
 
@@ -178,8 +199,8 @@ export type RowState =
   | { kind: 'needs' }
   /** Not for an item that is there already. */
   | { kind: 'born' }
-  /** The item has its one mod of the source. */
-  | { kind: 'single' }
+  /** The item has its one mod of this kind. */
+  | { kind: 'single'; by: string }
   /** Nothing can be added to the item. */
   | { kind: 'locked' }
   /** Can come, but nothing that is on the item stays. */
@@ -192,6 +213,8 @@ export interface CraftRow {
   side: Side;
   /** The best tier first. */
   tiers: CraftMod[];
+  /** All of the page that stand behind the tiers: it lists some twice, with other tags. */
+  mods: CraftMod[];
   /** The tier to show, its place in `tiers`: the best one that can still come, or the one the item has. */
   best: number;
   state: RowState;
@@ -225,6 +248,24 @@ export const standsInWay = (mod: CraftMod, tiers: readonly CraftMod[]) =>
 const MANY_CRAFTED = 'ItemGenerationCanHaveMultipleCraftedMods';
 const MOST_CRAFTED = 3;
 
+/** The mods on the item of the kind it has one of. */
+export function ofKind(placed: readonly Placed[], kind: OneKind | undefined, rules: CraftItem['rules']): Placed[] {
+  if (!kind) return [];
+  return placed.filter((mod) =>
+    // The item's text says which of its own are crafted or desecrated.
+    mod.planned || kind === 'bloodmark' ? mod.mod && rules[mod.mod.section]?.one === kind : kind === 'crafted' ? mod.crafted : mod.desecrated,
+  );
+}
+
+/** How many of the kind the item can have. */
+export function mostOf(kind: OneKind, placed: readonly Placed[], item: Pick<CraftItem, 'moreCrafted'>): number {
+  if (kind !== 'crafted') return 1;
+  return (placed.some(({ mod }) => mod?.families.includes(MANY_CRAFTED)) ? MOST_CRAFTED : 1) + (item.moreCrafted ?? 0);
+}
+
+/** Cannot come as things are, but may be tried on, with a warning. */
+export const isSoft = ({ kind }: RowState) => kind === 'single' || kind === 'full' || kind === 'rare';
+
 function stateOf(tiers: CraftMod[], placed: Placed[], item: CraftItem): RowState {
   const [first] = tiers;
   // A source the site has added since: not known how, so not offered.
@@ -240,13 +281,8 @@ function stateOf(tiers: CraftMod[], placed: Placed[], item: CraftItem): RowState
   if (!tiers.some((tier) => reachable(tier, item))) return { kind: 'level', needs: Math.min(...tiers.map((tier) => tier.level)) };
   if (rule.magicOnly && item.rare) return { kind: 'rare' };
   if (rule.rareOnly && !item.rare) return { kind: 'early' };
-  if (rule.single) {
-    const same = staying.filter((mod) =>
-      mod.planned || (first.section !== BENCH && first.section !== DESECRATION) ? mod.mod?.section === first.section : first.section === BENCH ? mod.crafted : mod.desecrated,
-    );
-    const most = same.some(({ mod }) => mod?.families.includes(MANY_CRAFTED)) ? MOST_CRAFTED : 1;
-    if (same.length >= most) return { kind: 'single' };
-  }
+  const same = ofKind(staying, rule.one, item.rules);
+  if (rule.one && same.length >= mostOf(rule.one, staying, item)) return { kind: 'single', by: same[0].text };
   const taken = staying.filter(({ side }) => side === first.side).length;
   if (rule.rerolls && staying.length < placed.length && taken < item.limits[first.side]) return { kind: 'reroll' };
   if (taken < item.limits[first.side]) return { kind: 'free' };
@@ -257,15 +293,22 @@ function stateOf(tiers: CraftMod[], placed: Placed[], item: CraftItem): RowState
  * The mods of the item one of which goes when `mod` comes: its source takes a modifier off. Only those without which
  * the new one fits: on a full side one of that side, and not one that gave the side its place.
  */
-export function leaving(placed: readonly Placed[], mod: CraftMod, { limits, rules }: Pick<CraftItem, 'limits' | 'rules'>): Placed[] {
+export function leaving(placed: readonly Placed[], mod: CraftMod, item: Pick<CraftItem, 'limits' | 'rules' | 'moreCrafted'>): Placed[] {
+  const { limits, rules } = item;
   const removes = rules[mod.section]?.removes;
   if (!removes || (removes === 'full' && placed.length < limits[1] + limits[2])) return [];
+  // With no place for one more of its kind, those keep it off: they are not what goes for it.
+  const kind = rules[mod.section]?.one;
+  const alike = ofKind(placed, kind, rules);
+  const same = kind && alike.length >= mostOf(kind, placed, item) ? alike : [];
+  const count = (side: Side) => placed.filter((other) => other.side === side).length;
   return placed.filter((goes) => {
-    if (goes.fractured || (removes === 'side' && goes.side !== mod.side)) return false;
+    if (goes.fractured || same.includes(goes) || (removes === 'side' && goes.side !== mod.side)) return false;
     const gave = extraAffixes(goes.text);
     return ([1, 2] as const).every((side) => {
       const after = placed.filter((other) => other !== goes && other.side === side).length + Number(mod.side === side);
-      return after <= limits[side] - gave[side];
+      // A side with too many already does not get more.
+      return after <= limits[side] - gave[side] + Math.max(0, count(side) - limits[side]);
     });
   });
 }
@@ -283,10 +326,14 @@ export function craftRows(page: CraftPage, placed: Placed[], item: CraftItem): C
     // The site lists a few mods twice, sometimes one of them without its weight.
     const once = new Map<string, CraftMod>();
     for (const mod of mods) if (!once.get(modKey(mod))?.weight) once.set(modKey(mod), mod);
-    const tiers = [...once.values()].sort((a, b) => b.level - a.level);
+    // A named source stands on the page from its weakest grade up: the levels given there do not always follow the grade.
+    // So do the others where the levels are the same, but for the ordinary mods.
+    const { section } = mods[0];
+    const listed = section === 'normal' ? [...once.values()] : [...once.values()].reverse();
+    const tiers = item.rules[section]?.certain ? listed : listed.sort((a, b) => b.level - a.level);
     const own = tiers.findIndex((tier) => placed.some(({ mod }) => mod === tier || (mod && mods.includes(mod) && modKey(mod) === modKey(tier))));
     const best = own >= 0 ? own : Math.max(0, tiers.findIndex((tier) => reachable(tier, item)));
-    return { key, section: mods[0].section, side: mods[0].side, tiers, best, state: stateOf(tiers, placed, item) };
+    return { key, section: mods[0].section, side: mods[0].side, tiers, mods, best, state: stateOf(tiers, placed, item) };
   });
   // "+(25-27) to Strength, Dexterity or Intelligence" of one essence is a mod for each of the three: one row, and
   // it can come while any of them can.
@@ -297,6 +344,13 @@ export function craftRows(page: CraftPage, placed: Placed[], item: CraftItem): C
     if (!same || RANK[row.state.kind] < RANK[same.state.kind]) merged.set(face, row);
   }
   return [...merged.values()];
+}
+
+/** The tiers the item's level is too low for, "T1–T4", and the best one that can come, "T5/9". */
+export function tierSpan(tiers: readonly CraftMod[], item: CraftItem): { first: number; lost: string | null; top: string | null } {
+  const first = tiers.findIndex((mod) => reachable(mod, item));
+  const closed = first < 0 ? tiers.length : first;
+  return { first, lost: closed ? (closed > 1 ? `T1–T${closed}` : 'T1') : null, top: first < 0 ? null : `T${first + 1}/${tiers.length}` };
 }
 
 /** The state a stat shows: its ordinary way tells more than an essence that rolls the item anew. */

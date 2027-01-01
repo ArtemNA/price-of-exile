@@ -74,6 +74,18 @@ describe('the mods of a real item', () => {
     expect(kinds['hunter 1']).toEqual(new Set(['needs']));
   });
 
+  it('a second bench mod does not come, with a free place as well', () => {
+    const bench = page.mods.find(({ section, side }) => section === 'master' && side === 1)!;
+    const on: Placed[] = [{ key: 'a', side: 1, text: bench.text, mod: bench, planned: true }];
+    const item = { limits: { 1: 3, 2: 3 }, itemLevel: 84, rare: true, has: [], locked: false, rules: SOURCE_RULES } as const;
+    const kinds = (placed: Placed[], more = 0) => new Set(craftRows(page, placed, { ...item, moreCrafted: more }).filter(({ section, side }) => section === 'master' && side === 2).map(({ state }) => state.kind));
+    expect(kinds([])).toEqual(new Set(['free']));
+    expect(kinds(on)).not.toContain('free');
+    expect(kinds(on)).toContain('single');
+    // An enchantment allows one more.
+    expect(kinds(on, 1)).toContain('free');
+  });
+
   it('an influence opens its mods', () => {
     expect(states(`${RARE_RING}--------\nHunter Item\n`)['hunter 1']).toContain('free');
   });
