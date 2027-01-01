@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { isPlausible, packPages, unpackPage } from '../craft/data';
 import { craftOpenFor, setCraftOpen } from '../craft/open';
 import { plainText, readCraftPage, type CraftMod, type CraftPage } from '../craft/page';
-import { craftRows, extraAffixes, extraCrafted, findMod, itemAffixes, leaving, shape, sameMod, statRows, weigh, type CraftItem, type Placed } from '../craft/pool';
+import { craftRows, extraAffixes, extraCrafted, findMod, itemAffixes, leaving, shape, sameMod, statRows, tierSpan, weigh, type CraftItem, type Placed } from '../craft/pool';
 
 const row = (more: Record<string, unknown>) => ({
   Name: 'of Joy',
@@ -194,6 +194,20 @@ const item = ({ rules, ...more }: Partial<CraftItem> = {}): CraftItem => ({
   ...more,
 });
 
+describe('the tiers of a line', () => {
+  const at = (...levels: number[]) => levels.map((level) => mod({ level }));
+  const of = (tiers: CraftMod[], itemLevel: number) => {
+    const { lost, top } = tierSpan(tiers, { limits: { 1: 3, 2: 3 }, itemLevel, rare: true, has: [], locked: false, rules: {} });
+    return [lost, top];
+  };
+  it('name the best that can come and the ones the item level is too low for', () => {
+    expect(of(at(80, 60, 1), 80)).toEqual([null, 'T1/3']);
+    expect(of(at(80, 60, 1), 79)).toEqual(['T1', 'T2/3']);
+    expect(of(at(80, 60, 1), 59)).toEqual(['T1–T2', 'T3/3']);
+    expect(of(at(80, 60), 59)).toEqual(['T1–T2', null]);
+  });
+});
+
 describe('what can still be added', () => {
   const page: CraftPage = {
     sections: [],
@@ -221,6 +235,12 @@ describe('what can still be added', () => {
     });
   });
 
+  it('of a mod the page lists twice with other tags one tier is shown, and both stay behind it', () => {
+    const twice: CraftPage = { sections: [], mods: [mod({ tags: ['Armour'] }), mod({ tags: ['Evasion'] })] };
+    const [line, ...more] = craftRows(twice, [], item({}));
+    expect([more.length, line.tiers.length, line.mods.map(({ tags }) => tags)]).toEqual([0, 1, [['Armour'], ['Evasion']]]);
+  });
+
   it('a mod blocks its family in every source, also a mod of two families', () => {
     expect(states([page.mods[0]])).toMatchObject({ 'normal Mana': 'on', 'essence Mana': 'blocked', 'normal Mana and Light': 'blocked', 'normal Fire': 'free' });
     expect(states([page.mods[2]])).toMatchObject({ 'normal Mana': 'blocked', 'essence Mana': 'on' });
@@ -243,11 +263,14 @@ describe('what can still be added', () => {
     expect(goes([put(life), put(fire)], 1)).toEqual([fire.text]);
     expect(goes([{ ...put(fire), fractured: true }, put(life)])).toEqual([life.text]);
     expect(goes([{ ...put(fire), fractured: true }], 1)).toEqual([]);
-    // More than fit already: one off does not make room.
-    expect(goes([put(mana), put(fire)], 1)).toEqual([]);
+    // More than fit already, as it may be while trying on: one still goes, of the side that has too many.
+    expect(goes([put(mana), put(fire)], 1)).toEqual([mana.text, fire.text]);
     // One that gave the side its place cannot go for a mod of that side.
     const place = put(mod({ side: 1, families: ['Place'], text: '+1 Suffix Modifier allowed' }));
     expect(leaving([place, put(fire), put(mana)], perfect, { limits: { 1: 1, 2: 2 }, rules: { perfect_essence: { removes: 'always' } } }).map(({ text }) => text)).toEqual([fire.text, mana.text]);
+    // Nor while that side has too many: it would have still more.
+    const bySide = { limits: { 1: 2, 2: 2 }, rules: { perfect_essence: { removes: 'always' as const } } };
+    expect(leaving([place, put(life), put(fire), put(mana), put(page.mods[5])], { ...perfect, side: 1 }, bySide)).toEqual([put(life)]);
     expect(goes([put(life), put(fire)], 3, perfect, { perfect_essence: { removes: 'side' } })).toEqual([fire.text]);
     // An ordinary mod takes nothing off, a bone only on a full item.
     expect(goes([put(fire)], 1, mana)).toEqual([]);
@@ -331,7 +354,9 @@ describe('what can still be added', () => {
       // A rune allows one more crafted, not one more bone.
       expect(kinds('essence', { moreCrafted: 1 })).toEqual(['free', 'free', 'free', 'free']);
       expect(kinds('desecrated', { moreCrafted: 1 })).toEqual(['free', 'free', 'single', 'single']);
-      // The one that is there is not what goes for another.
+      // With that rune the one that is there may be what goes.
+      expect(leaving([put(from('essence', 'Old'))].map((p) => ({ ...p, planned: true })), all.mods[1], { limits: { 1: 3, 2: 3 }, rules, moreCrafted: 1 })).toHaveLength(1);
+      // Without it, it is not what goes for another.
       const placed = [{ ...put(from('essence', 'Old')), key: 'old', planned: true }, put(fire)];
       expect(leaving(placed, all.mods[1], { limits: { 1: 3, 2: 3 }, rules }).map(({ key }) => key)).toEqual([fire.text]);
     });

@@ -7,7 +7,7 @@ import { settings } from '@game/core/settings';
 import { host } from '@game/host';
 import { tr, TrPipe } from '../core/i18n';
 import type { CraftMod, Side } from './page';
-import { bestWay, craftRows, extraAffixes, extraCrafted, findMod, isSoft, itemAffixes, leaving, mostOf, ofKind, reachable, sameMod, standsInWay, statRows, weigh, type CraftItem, type CraftRow, type OneKind, type Placed, type StatRow } from './pool';
+import { bestWay, craftRows, extraAffixes, extraCrafted, findMod, isSoft, itemAffixes, leaving, mostOf, ofKind, reachable, sameMod, standsInWay, statRows, tierSpan, weigh, type CraftItem, type CraftRow, type OneKind, type Placed, type StatRow } from './pool';
 import { loadCraftPage, type LoadedPage } from './source';
 
 const BASE = 'normal';
@@ -58,7 +58,7 @@ const GROUP_ORDER = ['normal', 'master', 'essence', 'veiled', 'bestiary', 'delve
 const groupOf = (section: string) => Object.keys(GROUPS).find((id) => GROUPS[id].sections.includes(section)) ?? section;
 
 const canCome = ({ state }: CraftRow) => state.kind === 'free' || state.kind === 'reroll';
-const tagsOf = ({ tiers }: CraftRow) => new Set(tiers.flatMap(({ tags }) => tags ?? []));
+const tagsOf = (ways: readonly CraftRow[]) => new Set(ways.flatMap(({ mods }) => mods.flatMap(({ tags }) => tags ?? [])));
 /** The site writes a few tags small. */
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 const place = (group: string) => (GROUP_ORDER.includes(group) ? GROUP_ORDER.indexOf(group) : GROUP_ORDER.length);
@@ -250,7 +250,7 @@ export class CraftPanel {
   /** The mods one of which goes for the one that waits. */
   protected readonly leaving = computed(() => new Set(this.leavingFor(this.waiting()).map(({ key }) => key)));
   private leavingFor(mod: CraftMod | null): Placed[] {
-    return mod ? leaving(this.placed(), mod, { limits: this.limits(), rules: SOURCE_RULES }) : [];
+    return mod ? leaving(this.placed(), mod, this.craftItem()) : [];
   }
 
   protected readonly sides = computed(() =>
@@ -357,14 +357,15 @@ export class CraftPanel {
   protected readonly tagsOpen = signal(false);
   /** The tags to choose from, the commonest first, with how many of the lines left have each. */
   protected readonly tagList = computed(() => {
-    const count = (ways: CraftRow[]) => {
+    const count = (lines: ReadonlyArray<readonly CraftRow[]>) => {
       const counts = new Map<string, number>();
-      for (const way of ways) for (const tag of tagsOf(way)) counts.set(tag, (counts.get(tag) ?? 0) + 1);
+      for (const ways of lines) for (const tag of tagsOf(ways)) counts.set(tag, (counts.get(tag) ?? 0) + 1);
       return counts;
     };
     // In one order, whatever is chosen: a tag does not run from under the pointer.
-    const all = count(this.stats().map(({ main }) => main));
-    const left = count(this.found().filter((line) => this.isShown(line)).map(({ way }) => way));
+    const all = count(this.stats().map(({ ways }) => ways));
+    for (const tag of this.tags()) if (!all.has(tag)) all.set(tag, 0);
+    const left = count(this.found().filter((line) => this.isShown(line)).map(({ stat, way }) => (this.source() ? [way] : stat.ways)));
     return [...all]
       .sort(([a, x], [b, y]) => y - x || a.localeCompare(b))
       .map(([tag]) => ({ tag, text: capital(tag), color: TAG_COLORS[tag] ?? null, count: left.get(tag) ?? 0, on: this.tags().includes(tag) }))
@@ -381,7 +382,7 @@ export class CraftPanel {
     const tags = this.tags();
     const hit = ({ ways }: StatRow) => {
       const text = ways
-        .flatMap(({ section, tiers }) => [this.titles().get(section), ...tiers.map((mod) => `${mod.text} ${mod.source ?? ''} ${mod.tags?.join(' ') ?? ''}`)])
+        .flatMap(({ section, mods }) => [this.titles().get(section), ...mods.map((mod) => `${mod.text} ${mod.source ?? ''} ${mod.tags?.join(' ') ?? ''}`)])
         .join('\n')
         .toLowerCase();
       return words.every((word) => text.includes(word));
@@ -389,15 +390,15 @@ export class CraftPanel {
     return this.stats().flatMap((stat) => {
       const way = source ? bestWay(stat.ways.filter(({ section }) => section === source)) : stat.main;
       if (!way || (words.length && !hit(stat))) return [];
-      const own = tags.length ? tagsOf(way) : null;
+      const own = tags.length ? tagsOf(source ? [way] : stat.ways) : null;
       return tags.every((tag) => own!.has(tag)) ? [{ stat, way }] : [];
     });
   });
   private isShown({ stat, way: line }: { stat: StatRow; way: CraftRow }): boolean {
     return !onlyPossible() || (this.source() ? [line] : stat.ways).some((way) => canCome(way) || way.state.kind === 'on');
   }
-  /** With a source or a search every heading is open. */
-  protected readonly narrowed = computed(() => this.source() !== null || this.words().length > 0);
+  /** With a source, a search or a tag every heading is open. */
+  protected readonly narrowed = computed(() => this.source() !== null || this.words().length > 0 || this.tags().length > 0);
 
   private group(id: string, title: string | null, lines: Array<{ stat: StatRow; way: CraftRow }>): ListGroup {
     const shown = lines.filter((line) => this.isShown(line));
@@ -437,12 +438,11 @@ export class CraftPanel {
   private tierOf(way: CraftRow): Pick<ListRow, 'own' | 'lost' | 'top' | 'level'> {
     const { tiers, state, best } = way;
     const certain = Boolean(SOURCE_RULES[way.section]?.certain);
-    const first = tiers.findIndex((mod) => this.canReach(mod));
-    const closed = first < 0 ? tiers.length : first;
+    const { first, lost, top } = tierSpan(tiers, this.craftItem());
     return {
       own: state.kind === 'on' ? `T${best + 1}` : null,
-      lost: closed ? (closed > 1 ? `T1–T${closed}` : 'T1') : null,
-      top: first < 0 ? null : `T${first + 1}/${tiers.length}`,
+      lost,
+      top,
       level: certain ? null : first < 0 ? Math.min(...tiers.map(({ level }) => level)) : tiers[first].level,
     };
   }
@@ -484,7 +484,7 @@ export class CraftPanel {
   private takenBy(section: string): string | null {
     const kind = SOURCE_RULES[section]?.one;
     const mods = ofKind(this.placed(), kind, SOURCE_RULES);
-    return kind && mods.length >= mostOf(kind, this.placed(), this.craftItem()) ? this.oneLine(mods[0].text) : null;
+    return kind && mods.length >= mostOf(kind, this.placed(), this.craftItem()) ? mods.map(({ text }) => this.oneLine(text)).join(' + ') : null;
   }
 
   /** The ordinary mods first and then what only another source gives. */
@@ -515,7 +515,11 @@ export class CraftPanel {
     if (!stat) return null;
     const way = bestWay(stat.ways.filter(({ section }) => section === this.source()?.id)) ?? stat.main;
     const all = this.merged().find(({ ways }) => ways.some(({ key }) => key === way.key)) ?? stat;
-    return { stat, way, ways: all.ways, reason: this.why(way), closes: this.met(stat), share: this.shareOf(way), tags: [...tagsOf(way)].map((tag) => ({ text: capital(tag), color: TAG_COLORS[tag] ?? null })) };
+    const same = new Set(all.ways.map(({ key }) => key));
+    // The same line from elsewhere is named as its source.
+    const closes = this.met(stat).filter(({ ways }) => !ways.every(({ key }) => same.has(key)));
+    const kind = SOURCE_RULES[way.section]?.one;
+    return { stat, way, ways: all.ways, reason: this.why(way), closes, one: kind ? ONE_WARNINGS[kind] : null, share: this.shareOf(way), tags: [...tagsOf([way])].map((tag) => ({ text: capital(tag), color: TAG_COLORS[tag] ?? null })) };
   });
   protected readonly closed = computed(() => {
     const closes = this.picked()?.closes ?? [];
@@ -566,11 +570,10 @@ export class CraftPanel {
     return switched().get(id) ?? (GROUPS[id]?.sections ?? [id]).some(usable);
   }
 
-  /** The lines it keeps off the item, besides the same line from elsewhere: that is named as its source. */
+  /** The lines it keeps off the item. */
   private met(stat: StatRow): StatRow[] {
     const { tiers, best } = stat.main;
-    const same = new Set(this.merged().find(({ ways }) => ways.some(({ key }) => key === stat.main.key))?.ways.map(({ key }) => key));
-    return this.stats().filter((other) => other !== stat && !other.ways.every(({ key }) => same.has(key)) && other.ways.some((way) => standsInWay(tiers[best], way.tiers)));
+    return this.stats().filter((other) => other !== stat && other.ways.some((way) => standsInWay(tiers[best], way.tiers)));
   }
 
   private marks(stat: StatRow, shown: CraftRow, group: string): SourceMark[] {
@@ -650,10 +653,21 @@ export class CraftPanel {
   /** Of a mod that is not in the list there is nothing to tell. */
   protected pickPlaced(mod: Placed): void {
     const key = this.keyOf(mod);
-    if (key) this.pick(key);
+    if (!key) return;
+    if (key === this.pickedKey() && this.isSeen(key)) this.pickedKey.set(null);
+    else this.goTo(key);
+  }
+  /** Not scrolled away. */
+  private isSeen(key: string): boolean {
+    const line = this.lineOf(key)?.getBoundingClientRect();
+    const list = this.element.querySelector('[data-test=craft-list]')?.getBoundingClientRect();
+    return Boolean(line && list && line.bottom > list.top && line.top < list.bottom);
+  }
+  private lineOf(key: string): HTMLElement | undefined {
+    return [...this.element.querySelectorAll<HTMLElement>('[data-test=craft-row]')].find((row) => row.dataset['key'] === key);
   }
 
-  /** Picks a line named in the details and brings it into view. */
+  /** Opens a line named elsewhere and brings it into view. */
   protected goTo(key: string): void {
     this.pickedKey.set(key);
     const find = () => this.blocks().find(({ columns }) => columns.some((groups) => groups.some(({ rows }) => rows.some(({ stat }) => stat.key === key))));
@@ -667,13 +681,13 @@ export class CraftPanel {
     const holder = find();
     const group = holder?.columns.flat().find(({ rows }) => rows.some(({ stat }) => stat.key === key));
     for (const closed of [holder, group]) if (closed && !closed.open) switched.update((groups) => new Map(groups).set(closed.id, true));
-    setTimeout(() => [...this.element.querySelectorAll<HTMLElement>('[data-test=craft-row]')].find((row) => row.dataset['key'] === key)?.scrollIntoView({ block: 'center' }));
+    setTimeout(() => this.lineOf(key)?.scrollIntoView({ block: 'center' }));
   }
 
   /** The line of a mod the item has. */
   protected keyOf(placed: Placed): string | null {
     const { mod } = placed;
-    return (mod && this.stats().find(({ ways }) => ways.some(({ tiers }) => tiers.includes(mod)))?.key) ?? null;
+    return (mod && this.stats().find(({ ways }) => ways.some(({ mods }) => mods.includes(mod)))?.key) ?? null;
   }
 
   /** The popup has no keyboard until it asks for it (see NumInput). */
@@ -700,8 +714,10 @@ export class CraftPanel {
     } else {
       this.planned.update((mods) => [...mods, mod]);
     }
-    // What it closes is marked and named.
-    this.pickedKey.set(stat.ways.includes(way) ? stat.key : way.key);
+    // What it closes is marked and named. Another source of the open line leaves that line open.
+    this.pickedKey.set(stat.key);
+    // Closed by it, and "Only possible" takes it away: then the one tried on.
+    if (!this.found().some((line) => line.stat.key === stat.key && this.isShown(line))) this.goTo(way.key);
   }
 
   /** The modifier that goes for the one that waits was named. */
@@ -755,7 +771,7 @@ export class CraftPanel {
       case 'born':
         return this.note(row.section) ?? tr('Comes with the item, nothing adds it');
       case 'single':
-        return tr('An item takes one of these, and has: {0}', this.oneLine(state.by));
+        return tr('Already taken by: {0}', this.takenBy(row.section) ?? this.oneLine(state.by));
       case 'locked':
         return tr(this.locked()!);
       case 'reroll':
@@ -770,7 +786,7 @@ export class CraftPanel {
 
   /** The line's text: with the item's own roll when the item has it. */
   protected textOf(way: CraftRow): string {
-    const own = way.state.kind === 'on' && this.placed().find(({ mod }) => mod && way.tiers.includes(mod));
+    const own = way.state.kind === 'on' && this.placed().find(({ mod }) => mod && way.mods.includes(mod));
     return this.shown(own ? own.text : way.tiers[way.best].text);
   }
 

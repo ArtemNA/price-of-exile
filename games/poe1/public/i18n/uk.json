@@ -863,7 +863,6 @@
     "A plain essence works on a magic item only, this one is rare by then.": "Звичайна есенція діє лише на магічний предмет, а цей уже рідкісний.",
     "Too many prefixes: {0} of {1}. Take one off.": "Префіксів забагато: {0} із {1}. Забери зайвий.",
     "Too many suffixes: {0} of {1}. Take one off.": "Суфіксів забагато: {0} із {1}. Забери зайвий.",
-    "An item takes one of these, and has: {0}": "Такий мод може бути один, а вже є: {0}",
     "Its tiers, where it comes from and what it does not go with": "Його тіри, звідки він береться і з чим не поєднується",
     "Click a modifier: under it are its tiers, where it comes from and what it does not go with. \"+\" tries it on.": "Клацни мод: під ним відкриються всі тіри, звідки він береться і з чим не поєднується. «+» приміряє його на предмет.",
     "Only modifiers with the tags you choose": "Лише моди з обраними тегами",
@@ -875,7 +874,7 @@
     "weight": "вага",
     "roll": "рол",
     "possible: {0} of {1}": "можливо {0} з {1}",
-    "Its one place is taken: {0}": "Місце вже зайняте: {0}",
+    "Already taken by: {0}": "Місце вже зайняте: {0}",
     "Try it on all the same": "Усе одно приміряти, з попередженням",
     "The item level is too low for these tiers": "Рівень предмета замалий для цих тірів",
     "The weight is not known": "Вага невідома",
@@ -883,6 +882,6 @@
     "Goes with every other modifier": "Поєднується з усіма іншими модами",
     "take off": "прибрати",
     "Tags": "Теги",
-    "One bench modifier on an item. More only with \"Can have up to 3 Crafted Modifiers\".": "Мод верстака може бути лише один. Більше дозволяє тільки мод «Can have up to 3 Crafted Modifiers»."
+    "One bench modifier on an item. More only with \"Can have up to 3 Crafted Modifiers\" or an enchantment for one more.": "Мод верстака може бути лише один. Більше дозволяє тільки мод «Can have up to 3 Crafted Modifiers» або зачарування на ще один."
   }
 }

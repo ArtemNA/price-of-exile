@@ -210,6 +210,8 @@ export interface CraftRow {
   side: Side;
   /** The best tier first. */
   tiers: CraftMod[];
+  /** All of the page that stand behind the tiers: it lists some twice, with other tags. */
+  mods: CraftMod[];
   /** The tier to show, its place in `tiers`: the best one that can still come, or the one the item has. */
   best: number;
   state: RowState;
@@ -288,17 +290,22 @@ function stateOf(tiers: CraftMod[], placed: Placed[], item: CraftItem): RowState
  * The mods of the item one of which goes when `mod` comes: its source takes a modifier off. Only those without which
  * the new one fits: on a full side one of that side, and not one that gave the side its place.
  */
-export function leaving(placed: readonly Placed[], mod: CraftMod, { limits, rules }: Pick<CraftItem, 'limits' | 'rules'>): Placed[] {
+export function leaving(placed: readonly Placed[], mod: CraftMod, item: Pick<CraftItem, 'limits' | 'rules' | 'moreCrafted'>): Placed[] {
+  const { limits, rules } = item;
   const removes = rules[mod.section]?.removes;
   if (!removes || (removes === 'full' && placed.length < limits[1] + limits[2])) return [];
-  // One of its own kind keeps it off: it is not what goes for it.
-  const same = ofKind(placed, rules[mod.section]?.one, rules);
+  // With no place for one more of its kind, those keep it off: they are not what goes for it.
+  const kind = rules[mod.section]?.one;
+  const alike = ofKind(placed, kind, rules);
+  const same = kind && alike.length >= mostOf(kind, placed, item) ? alike : [];
+  const count = (side: Side) => placed.filter((other) => other.side === side).length;
   return placed.filter((goes) => {
     if (goes.fractured || same.includes(goes) || (removes === 'side' && goes.side !== mod.side)) return false;
     const gave = extraAffixes(goes.text);
     return ([1, 2] as const).every((side) => {
       const after = placed.filter((other) => other !== goes && other.side === side).length + Number(mod.side === side);
-      return after <= limits[side] - gave[side];
+      // A side with too many already does not get more.
+      return after <= limits[side] - gave[side] + Math.max(0, count(side) - limits[side]);
     });
   });
 }
@@ -319,7 +326,7 @@ export function craftRows(page: CraftPage, placed: Placed[], item: CraftItem): C
     const tiers = [...once.values()].sort((a, b) => b.level - a.level);
     const own = tiers.findIndex((tier) => placed.some(({ mod }) => mod === tier || (mod && mods.includes(mod) && modKey(mod) === modKey(tier))));
     const best = own >= 0 ? own : Math.max(0, tiers.findIndex((tier) => reachable(tier, item)));
-    return { key, section: mods[0].section, side: mods[0].side, tiers, best, state: stateOf(tiers, placed, item) };
+    return { key, section: mods[0].section, side: mods[0].side, tiers, mods, best, state: stateOf(tiers, placed, item) };
   });
   // "+(25-27) to Strength, Dexterity or Intelligence" of one essence is a mod for each of the three: one row, and
   // it can come while any of them can.
@@ -330,6 +337,13 @@ export function craftRows(page: CraftPage, placed: Placed[], item: CraftItem): C
     if (!same || RANK[row.state.kind] < RANK[same.state.kind]) merged.set(face, row);
   }
   return [...merged.values()];
+}
+
+/** The tiers the item's level is too low for, "T1–T4", and the best one that can come, "T5/9". */
+export function tierSpan(tiers: readonly CraftMod[], item: CraftItem): { first: number; lost: string | null; top: string | null } {
+  const first = tiers.findIndex((mod) => reachable(mod, item));
+  const closed = first < 0 ? tiers.length : first;
+  return { first, lost: closed ? (closed > 1 ? `T1–T${closed}` : 'T1') : null, top: first < 0 ? null : `T${first + 1}/${tiers.length}` };
 }
 
 /** The state a stat shows: its ordinary way tells more than an essence that rolls the item anew. */

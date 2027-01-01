@@ -51,7 +51,7 @@ export const SOURCE_RULES: Readonly<Record<string, SourceRule>> = {
 };
 
 /** Of a second crafted modifier on an item. */
-export const GAME_ONE_CRAFTED = 'One bench modifier on an item. More only with "Can have up to 3 Crafted Modifiers".';
+export const GAME_ONE_CRAFTED = 'One bench modifier on an item. More only with "Can have up to 3 Crafted Modifiers" or an enchantment for one more.';
 
 /** The influences of the item, which some sources need. */
 export function itemHas(item: ParsedItem): readonly string[] {

@@ -158,7 +158,7 @@
               <span class="flex-none font-semibold text-gold">{{ block.title }}</span>
               <span class="flex-none text-[11px] text-muted tabular-nums" [title]="'{0} can still be added' | tr: block.free">{{ 'possible: {0} of {1}' | tr: block.free : block.total }}</span>
               @if (block.taken) {
-                <span class="min-w-0 truncate text-[11px] text-warn" [title]="block.taken">{{ 'Its one place is taken: {0}' | tr: block.taken }}</span>
+                <span class="min-w-0 truncate text-[11px] text-warn" [title]="block.taken">{{ 'Already taken by: {0}' | tr: block.taken }}</span>
               }
               @if (block.note) {
                 <span class="min-w-0 flex-1 truncate text-right text-[11px] text-muted" [title]="block.note">{{ block.note }}</span>
@@ -295,7 +295,12 @@
                                   </div>
                                 }
                                 <div data-test="craft-closes">
-                                  <p class="pt-1 font-semibold text-bright">{{ (open.closes.length ? 'Does not go with' : 'Goes with every other modifier') | tr }}</p>
+                                  @if (open.one) {
+                                    <p class="pt-1 leading-snug text-muted">{{ open.one | tr }}</p>
+                                  }
+                                  @if (open.closes.length || !open.one) {
+                                    <p class="pt-1 font-semibold text-bright">{{ (open.closes.length ? 'Does not go with' : 'Goes with every other modifier') | tr }}</p>
+                                  }
                                   @for (stat of closed(); track stat.key) {
                                     <button class="block w-full py-px text-left leading-snug text-bad hover:text-bright" (click)="goTo(stat.key)">
                                       {{ oneLine(stat.main.tiers[stat.main.best].text) }} <span class="text-muted">· {{ stat.main.tiers[stat.main.best].source ?? sectionTitle(stat.main.section) }}</span>
