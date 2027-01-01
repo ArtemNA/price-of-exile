@@ -90,9 +90,12 @@ The Graphite theme:
 ![Price check in the Graphite look](games/poe2/docs/readme/graphite-rare.png) ![A unique in the Graphite look](games/poe2/docs/readme/graphite-unique.png)
 
 Item check (DPS, wiki, PoE2DB, FilterBlade, Find in Stash) and waystone check with marked mods. On an item that can be crafted, in
-both games, its "Crafting" button opens a craft helper: the prefixes and suffixes its kind can have, what gives each, and what the ones it has keep off.
+both games, its "Crafting" button opens a craft helper: the prefixes and suffixes its kind can have, what gives each, and what the ones it has keep off. A click on one
+opens its tiers, "+" tries it on.
 
 ![Item check of a crossbow](games/poe2/docs/readme/item-check.png) ![Waystone check](games/poe2/docs/readme/map-check.png)
+
+<img src="docs/readme/craft-helper.png" width="900" alt="Craft helper of a rare ring: its modifiers, and the tiers of maximum Mana opened" />
 
 Only in Path of Exile 2: an item editor in the price check (runes, catalysts; runes you always use can be saved for a kind
 of item, and its empty sockets then count them right away), the Expedition rune overlay (Alt + R) and
