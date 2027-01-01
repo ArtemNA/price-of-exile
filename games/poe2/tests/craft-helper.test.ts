@@ -112,6 +112,15 @@ describe('the mods of a real item', () => {
     ]);
   });
 
+  it('an altered bone adds an Otherworldly modifier to a rare ring, unless it has a desecrated one', () => {
+    const { page } = pageOf('rare-ring');
+    const bone = page.mods.find(({ section }) => section === 'desecrated')!;
+    const states = (placed: Placed[]) =>
+      new Set(craftRows(page, placed, { limits: { 1: 3, 2: 3 }, itemLevel: 80, rare: true, has: [], locked: false, rules: SOURCE_RULES }).filter(({ section }) => section === 'breach_otherworldly').map(({ state }) => state.kind));
+    expect(states([])).toEqual(new Set(['free']));
+    expect(states([{ key: 'a', side: bone.side, text: bone.text, mod: bone, planned: true }])).not.toContain('free');
+  });
+
   it('on a full rare jewel a liquid emotion still comes, on a rare ring a plain essence does not', () => {
     const states = (page: Parameters<typeof findMod>[0], limit: number, section: string) => {
       const own = page.mods.find((mod) => mod.side === 1 && mod.section === 'normal')!;

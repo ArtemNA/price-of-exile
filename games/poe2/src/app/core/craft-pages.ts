@@ -64,14 +64,14 @@ const rune = (needs: string): SourceRule => ({ needs, note: 'Needs this rune in 
 /** How the sources of PoE2DB's pages put their mods on an item, by the items' own descriptions. */
 export const SOURCE_RULES: Readonly<Record<string, SourceRule>> = {
   normal: {},
-  essence: { certain: true, magicOnly: true, note: 'For a magic item: makes it rare and adds this' },
-  perfect_essence: { certain: true, rareOnly: true, removes: 'always', note: 'For a rare item: takes a random modifier off and adds this' },
-  liquid: { certain: true, rareOnly: true, removes: 'always', note: 'For a rare item: takes a random modifier off and adds this' },
-  desecrated: { rareOnly: true, removes: 'full', single: true, note: 'By an Abyssal bone, on a rare item, one on it; on a full one a random modifier goes' },
-  bloodmark: { removes: 'side', single: true, note: 'A Bloodmark takes the place of a suffix; reforging the item turns it into this' },
+  essence: { certain: true, magicOnly: true, one: 'crafted', note: 'For a magic item: makes it rare and adds this' },
+  perfect_essence: { certain: true, rareOnly: true, removes: 'always', one: 'crafted', note: 'For a rare item: takes a random modifier off and adds this' },
+  liquid: { certain: true, rareOnly: true, removes: 'always', one: 'crafted', note: 'For a rare item: takes a random modifier off and adds this' },
+  desecrated: { rareOnly: true, removes: 'full', one: 'desecrated', note: 'By an Abyssal bone, on a rare item, one on it; on a full one a random modifier goes' },
+  bloodmark: { removes: 'side', one: 'bloodmark', note: 'A Bloodmark takes the place of a suffix; reforging the item turns it into this' },
   breach_minion: { born: true, note: 'On items born from the Genesis Tree' },
   breach_caster: { born: true, note: 'On items born from the Genesis Tree' },
-  breach_otherworldly: { born: true, note: 'On items born from the Genesis Tree' },
+  breach_otherworldly: { rareOnly: true, removes: 'full', one: 'desecrated', note: 'By an Altered Collarbone, on a rare item; takes the same place as any other bone' },
   soul: rune('soul'),
   chronomancy: rune('chronomancy'),
   destruction: rune('destruction'),
@@ -79,6 +79,9 @@ export const SOURCE_RULES: Readonly<Record<string, SourceRule>> = {
   decay: rune('decay'),
   berserking: rune('berserking'),
 };
+
+/** Of a second crafted modifier on an item. */
+export const GAME_ONE_CRAFTED = "One crafted modifier on an item: essences, alloys and liquid emotions share it. Only the rune Astrid's Creativity allows one more.";
 
 /** What the item has that some sources need: the runes in it. */
 export function itemHas(item: ParsedItem): readonly string[] {

@@ -7,13 +7,15 @@ Each release takes its "What's new" from the section of its tag.
 - Both games: the item check (Alt+D) of a normal, magic or rare item has a "Crafting" button that opens a craft helper; the next
   check opens small again. It lists the prefixes and suffixes the item's kind can have, by source, as on PoEDB
   (essences, desecration, liquid emotions and the Genesis Tree in Path of Exile 2; the bench, veiled modifiers, fossils,
-  influences and beasts in Path of Exile 1), or by modifier: one line for each, with everything that gives it. Each line shows the
-  item level of every tier, struck out when it is too high for the item, and on red the weight: the more, the easier it comes.
-  What the item has
-  is marked by itself, what it can no longer get is struck out with the modifier that is in the way, or greyed with the reason.
-  "+" tries a modifier on: what it closes lights up and is named beside the list. No side takes more than an item can have: a
-  source that takes a random modifier off asks which one is gone. A click on a line shows where it comes from, what it closes and
-  its tiers. Search, a choice of the source and "Only possible" shorten the list. "Back" returns to the links and Find in Stash.
+  influences and beasts in Path of Exile 1), or by modifier: one line for each, with everything that gives it. Each line shows the best
+  tier the item can still get, the ones its level does not reach struck out before it, and on red the weight: the more, the
+  easier it comes. A click opens all tiers right under the modifier, with their item levels, rolls and weights, its tags, where
+  else it comes from and what it does not go with.
+  What the item has is marked by itself, what it can no longer get is struck out with the modifier that is in the way, or greyed
+  with the reason. "+" tries a modifier on, and a source that takes a random modifier off asks which one is gone. Too many are
+  allowed with a warning: over the prefixes or suffixes of the item, a second essence, alloy or liquid emotion, a second
+  modifier of a bone (an Altered Collarbone counts too), a second one of the bench. Search, tags, a choice of the source and
+  "Only possible" shorten the list. "Back" returns to the links and Find in Stash.
 - The modifiers come with the app. When the helper opens, it also asks PoE2DB / PoEDB for newer ones, at most once a day for a
   kind of item; without an answer the ones of the app stay.
 

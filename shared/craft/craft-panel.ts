@@ -2,12 +2,12 @@ import { Component, computed, DestroyRef, effect, ElementRef, inject, input, lin
 import { ITEM_BY_TRANSLATED } from '@/assets/data';
 import { ItemRarity, type ParsedItem } from '@/parser';
 import { POEDB_SITE } from '@game/constants';
-import { affixLimit, craftPageNames, isFinished, itemHas, lacksModDetails, SOURCE_RULES } from '@game/core/craft-pages';
+import { affixLimit, craftPageNames, GAME_ONE_CRAFTED, isFinished, itemHas, lacksModDetails, SOURCE_RULES } from '@game/core/craft-pages';
 import { settings } from '@game/core/settings';
 import { host } from '@game/host';
 import { tr, TrPipe } from '../core/i18n';
 import type { CraftMod, Side } from './page';
-import { bestWay, craftRows, extraAffixes, findMod, itemAffixes, leaving, reachable, sameMod, standsInWay, statRows, weigh, type CraftItem, type CraftRow, type Placed, type StatRow } from './pool';
+import { bestWay, craftRows, extraAffixes, extraCrafted, findMod, isSoft, itemAffixes, leaving, mostOf, ofKind, reachable, sameMod, standsInWay, statRows, weigh, type CraftItem, type CraftRow, type OneKind, type Placed, type StatRow } from './pool';
 import { loadCraftPage, type LoadedPage } from './source';
 
 const BASE = 'normal';
@@ -33,6 +33,14 @@ const SECTION_TITLES: Record<string, string> = {
   master: 'Bench',
   bestiary: 'Beasts',
   sentinel: 'Recombinator',
+  breach_otherworldly: 'Otherworldly modifiers',
+};
+
+/** What to say of more modifiers of a kind than an item takes. */
+const ONE_WARNINGS: Record<OneKind, string> = {
+  crafted: GAME_ONE_CRAFTED,
+  desecrated: 'One desecrated modifier on an item: an altered bone counts as well.',
+  bloodmark: 'One Bloodmark on an item.',
 };
 
 /** Next to a row there is little room. */
@@ -50,6 +58,9 @@ const GROUP_ORDER = ['normal', 'master', 'essence', 'veiled', 'bestiary', 'delve
 const groupOf = (section: string) => Object.keys(GROUPS).find((id) => GROUPS[id].sections.includes(section)) ?? section;
 
 const canCome = ({ state }: CraftRow) => state.kind === 'free' || state.kind === 'reroll';
+const tagsOf = ({ tiers }: CraftRow) => new Set(tiers.flatMap(({ tags }) => tags ?? []));
+/** The site writes a few tags small. */
+const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 const place = (group: string) => (GROUP_ORDER.includes(group) ? GROUP_ORDER.indexOf(group) : GROUP_ORDER.length);
 
 /** A source next to a row: its picture, or its name when it has none. */
@@ -78,26 +89,21 @@ interface ListRow {
   /** The line cut at its numbers: they are what one looks for. */
   parts: ReadonlyArray<{ text: string; number: boolean }>;
   tags: ReadonlyArray<{ text: string; color: string | null }>;
-  tiers: readonly TierCell[];
-  /** Its tiers are told by the item level; not when their maker says which one it is. */
-  leveled: boolean;
+  /** "T3" of the modifier the item has. */
+  own: string | null;
+  /** "T1–T4": the tiers the item's level is too low for, which stand struck out. */
+  lost: string | null;
+  /** "T5/9": the best tier that can come, of all. */
+  top: string | null;
+  /** The item level that one needs, or with none the lowest there is; null when the source names its tier. */
+  level: number | null;
+  /** Cannot come as the item is, but may be tried on. */
+  soft: boolean;
   /** How often it comes on this item against the others, null when the site does not know. */
   weight: string | null;
   weightTitle: string;
   /** It takes a modifier of the item off. */
   swaps: boolean;
-}
-
-/** A tier of a line: the item level it needs. */
-interface TierCell {
-  label: string;
-  title: string;
-  /** The item's level is enough. */
-  open: boolean;
-  /** The item has it. */
-  on: boolean;
-  /** The line's numbers are of this one. */
-  shown: boolean;
 }
 
 /** The colours of the game for what the tags name, in both game languages. */
@@ -108,6 +114,9 @@ const TAG_COLORS: Record<string, string> = {
 
 /** "+(20–29)% to …": the numbers with their sign, range and percent. */
 const NUMBERS = /([+-]?(?:\d[\d.,]*(?:\([^)]*\))?|\([^)]*\d[^)]*\))%?)/;
+
+/** Of a long list of what a modifier closes: as many at first. */
+const CLOSES_SHOWN = 5;
 
 /** Lines are not marked under a list that moves: that made it scroll in steps. */
 const SCROLL_REST_MS = 120;
@@ -132,6 +141,8 @@ interface ListBlock {
   open: boolean;
   /** How the source works. */
   note: string | null;
+  /** The modifier that keeps all of it off: an item has one of its kind. */
+  taken: string | null;
   columns: ListGroup[][];
 }
 
@@ -156,6 +167,7 @@ const switched = signal<ReadonlyMap<string, boolean>>(new Map());
  * The craft helper: the prefixes and suffixes the item's kind can have, by source or by modifier, with what the
  * item has marked and what it can no longer get struck out. "+" tries a mod on, "×" takes one off. All of it is in
  * one list, so that what a mod closes elsewhere is seen: the line under the pointer, or the picked one, marks them.
+ * A click on a line opens its tiers, sources and what it does not go with right under it.
  */
 @Component({
   selector: 'app-craft-panel',
@@ -267,21 +279,44 @@ export class CraftPanel {
   );
   /** Everything of its own was rolled away by what was tried on. */
   protected readonly rerolled = computed(() => this.planned().some(({ section }) => SOURCE_RULES[section]?.rerolls) && this.own().some(({ fractured }) => !fractured));
-  private readonly rare = computed(
-    () =>
+  private readonly rare = computed(() => this.rareWith(this.planned()));
+  /** Whether the item is rare once these were tried on. */
+  private rareWith(planned: readonly CraftMod[]): boolean {
+    const kept = this.own().filter(({ key }) => !this.removed().has(key));
+    return (
       this.item().rarity === ItemRarity.Rare ||
       this.asRare() ||
-      this.planned().some(({ section }) => SOURCE_RULES[section]?.magicOnly || SOURCE_RULES[section]?.removes || SOURCE_RULES[section]?.rerolls) ||
-      this.sides().some(({ taken }) => taken > 1),
-  );
+      planned.some(({ section }) => SOURCE_RULES[section]?.magicOnly || SOURCE_RULES[section]?.removes || SOURCE_RULES[section]?.rerolls) ||
+      ([1, 2] as const).some((side) => [...kept, ...planned].filter((mod) => mod.side === side).length > 1)
+    );
+  }
   private readonly craftItem = computed<CraftItem>(() => ({
     limits: this.limits(),
     itemLevel: this.item().itemLevel ?? 100,
     rare: this.rare(),
     has: itemHas(this.item()),
     locked: this.locked() !== null,
+    moreCrafted: extraCrafted(this.item().rawText),
     rules: SOURCE_RULES,
   }));
+
+  /** What was tried on although the game would not take it. */
+  private readonly odd = computed(() => {
+    const placed = this.placed();
+    const found: Array<{ text: string; mods: readonly Placed[] }> = [];
+    for (const kind of ['crafted', 'desecrated', 'bloodmark'] as const) {
+      const mods = ofKind(placed, kind, SOURCE_RULES);
+      if (mods.some(({ planned }) => planned) && mods.length > mostOf(kind, placed, this.craftItem())) found.push({ text: tr(ONE_WARNINGS[kind]), mods });
+    }
+    const late = this.planned().flatMap(({ section }, i) => (SOURCE_RULES[section]?.magicOnly && this.rareWith(this.planned().slice(0, i)) ? [`plan-${i}`] : []));
+    if (late.length) found.push({ text: tr('A plain essence works on a magic item only, this one is rare by then.'), mods: placed.filter(({ key }) => late.includes(key)) });
+    for (const { side, over, taken, limit } of this.sides()) {
+      if (over) found.push({ text: side === 1 ? tr('Too many prefixes: {0} of {1}. Take one off.', taken, limit) : tr('Too many suffixes: {0} of {1}. Take one off.', taken, limit), mods: [] });
+    }
+    return found;
+  });
+  protected readonly warnings = computed(() => (this.waiting() ? [] : this.odd().map(({ text }) => text)));
+  protected readonly warned = computed(() => new Set(this.odd().flatMap(({ mods }) => mods.map(({ key }) => key))));
 
   protected readonly view = view.asReadonly();
   protected readonly VIEWS: ReadonlyArray<{ id: CraftView; label: string; title: string }> = [
@@ -317,10 +352,33 @@ export class CraftPanel {
   protected readonly query = linkedSignal<ParsedItem, string>({ source: this.item, computation: () => '' });
   private readonly words = computed(() => this.query().toLowerCase().split(/\s+/).filter(Boolean));
 
-  /** The lines the search and the source leave, by side. */
+  /** Only lines with every one of these tags. */
+  protected readonly tags = linkedSignal<object, readonly string[]>({ source: this.subject, computation: () => [] });
+  protected readonly tagsOpen = signal(false);
+  /** The tags to choose from, the commonest first, with how many of the lines left have each. */
+  protected readonly tagList = computed(() => {
+    const count = (ways: CraftRow[]) => {
+      const counts = new Map<string, number>();
+      for (const way of ways) for (const tag of tagsOf(way)) counts.set(tag, (counts.get(tag) ?? 0) + 1);
+      return counts;
+    };
+    // In one order, whatever is chosen: a tag does not run from under the pointer.
+    const all = count(this.stats().map(({ main }) => main));
+    const left = count(this.found().filter((line) => this.isShown(line)).map(({ way }) => way));
+    return [...all]
+      .sort(([a, x], [b, y]) => y - x || a.localeCompare(b))
+      .map(([tag]) => ({ tag, text: capital(tag), color: TAG_COLORS[tag] ?? null, count: left.get(tag) ?? 0, on: this.tags().includes(tag) }))
+      .filter(({ count: lines, on }) => lines || on);
+  });
+  protected toggleTag(tag: string): void {
+    this.tags.update((tags) => (tags.includes(tag) ? tags.filter((other) => other !== tag) : [...tags, tag]));
+  }
+
+  /** The lines the search, the source and the tags leave, by side. */
   private readonly found = computed<Array<{ stat: StatRow; way: CraftRow }>>(() => {
     const words = this.words();
     const source = this.source()?.id;
+    const tags = this.tags();
     const hit = ({ ways }: StatRow) => {
       const text = ways
         .flatMap(({ section, tiers }) => [this.titles().get(section), ...tiers.map((mod) => `${mod.text} ${mod.source ?? ''} ${mod.tags?.join(' ') ?? ''}`)])
@@ -330,14 +388,19 @@ export class CraftPanel {
     };
     return this.stats().flatMap((stat) => {
       const way = source ? bestWay(stat.ways.filter(({ section }) => section === source)) : stat.main;
-      return way && (!words.length || hit(stat)) ? [{ stat, way }] : [];
+      if (!way || (words.length && !hit(stat))) return [];
+      const own = tags.length ? tagsOf(way) : null;
+      return tags.every((tag) => own!.has(tag)) ? [{ stat, way }] : [];
     });
   });
+  private isShown({ stat, way: line }: { stat: StatRow; way: CraftRow }): boolean {
+    return !onlyPossible() || (this.source() ? [line] : stat.ways).some((way) => canCome(way) || way.state.kind === 'on');
+  }
   /** With a source or a search every heading is open. */
   protected readonly narrowed = computed(() => this.source() !== null || this.words().length > 0);
 
   private group(id: string, title: string | null, lines: Array<{ stat: StatRow; way: CraftRow }>): ListGroup {
-    const shown = onlyPossible() ? lines.filter(({ stat, way: line }) => (this.source() ? [line] : stat.ways).some((way) => canCome(way) || way.state.kind === 'on')) : lines;
+    const shown = lines.filter((line) => this.isShown(line));
     return {
       id,
       title,
@@ -358,36 +421,30 @@ export class CraftPanel {
       text: this.textOf(way),
       source,
       icon: source && this.icon(source),
-      title: this.why(way) ?? tr('What it is, what gives it and what it closes'),
+      title: this.why(way) ?? tr('Its tiers, where it comes from and what it does not go with'),
       blocked: state.kind === 'blocked' ? tr('Blocked by: {0}', this.oneLine(state.by)) : null,
       can: canCome(way),
       parts: this.textOf(way).split(NUMBERS).map((text, i) => ({ text, number: i % 2 === 1 })).filter(({ text }) => text),
-      tags: (way.tiers[way.best].tags ?? []).map((text) => ({ text, color: TAG_COLORS[text] ?? null })),
-      tiers: this.tierCells(way),
-      leveled: !SOURCE_RULES[way.section]?.certain,
+      // The others say what the line says already; the open line has all of them.
+      tags: (way.tiers[way.best].tags ?? []).filter((tag) => TAG_COLORS[tag] || this.tags().includes(tag)).map((tag) => ({ text: capital(tag), color: TAG_COLORS[tag] ?? null })),
+      ...this.tierOf(way),
+      soft: isSoft(state),
       ...this.weightOf(way),
       swaps: state.kind === 'free' && this.leavingFor(way.tiers[way.best]).length > 0,
     };
   }
 
-  /** Before the levels: "ilvl". */
-  protected readonly levelWord = computed(() => tr('ilvl {0}', '').trim());
-  /** Every tier, the best first: what the item's level is too low for is struck out. */
-  private tierCells(way: CraftRow): TierCell[] {
-    // Its maker says which one it is: the item's level has no part in it.
+  private tierOf(way: CraftRow): Pick<ListRow, 'own' | 'lost' | 'top' | 'level'> {
+    const { tiers, state, best } = way;
     const certain = Boolean(SOURCE_RULES[way.section]?.certain);
-    return way.tiers.map((mod, i) => ({
-      label: certain ? `T${i + 1}` : String(mod.level),
-      title: [
-        `T${i + 1}${mod.name ? ` "${mod.name}"` : mod.source ? ` · ${mod.source}` : ''}`,
-        ...(certain ? [] : [tr('ilvl {0}', mod.level) + (this.canReach(mod) ? '' : ` · ${tr('the item level is too low')}`)]),
-        this.shown(mod.text),
-        ...(mod.weight ? [tr('Weight {0}', mod.weight)] : []),
-      ].join('\n'),
-      open: this.canReach(mod),
-      on: way.state.kind === 'on' && i === way.best,
-      shown: i === way.best && way.tiers.length > 1,
-    }));
+    const first = tiers.findIndex((mod) => this.canReach(mod));
+    const closed = first < 0 ? tiers.length : first;
+    return {
+      own: state.kind === 'on' ? `T${best + 1}` : null,
+      lost: closed ? (closed > 1 ? `T1–T${closed}` : 'T1') : null,
+      top: first < 0 ? null : `T${first + 1}/${tiers.length}`,
+      level: certain ? null : first < 0 ? Math.min(...tiers.map(({ level }) => level)) : tiers[first].level,
+    };
   }
 
   /** Of each source and side: the weight of all that can still come, NaN when the site does not know it of one of them. */
@@ -397,16 +454,19 @@ export class CraftPanel {
     return sums;
   });
   private weightOf(way: CraftRow): { weight: string | null; weightTitle: string } {
-    const weight = weigh(way.tiers, this.craftItem());
+    // Of a line the item's level closes: what it would weigh.
+    const weight = weigh(way.tiers, this.craftItem()) || way.tiers.reduce((sum, mod) => sum + (mod.weight ?? 0), 0);
     if (!weight) return { weight: null, weightTitle: '' };
+    const share = this.shareOf(way);
+    return { weight: String(weight), weightTitle: tr('Weight: how often it comes against the others, all tiers this item level allows together.') + (share ? `\n${share}` : '') };
+  }
+  /** How likely it is among what the source can still give to that side, when the site knows the weight of each. */
+  private shareOf(way: CraftRow): string | null {
+    const weight = weigh(way.tiers, this.craftItem());
     const all = this.weights().get(`${way.section}|${way.side}`);
-    const share = canCome(way) && all ? (100 * weight) / all : null;
-    return {
-      weight: String(weight),
-      weightTitle:
-        tr('Weight: how often it comes against the others, all tiers this item level allows together.') +
-        (share === null ? '' : `\n${way.side === 1 ? tr('About {0}% of the prefixes this source can still give.', share.toFixed(1)) : tr('About {0}% of the suffixes this source can still give.', share.toFixed(1))}`),
-    };
+    if (!canCome(way) || !weight || !all) return null;
+    const share = ((100 * weight) / all).toFixed(1);
+    return way.side === 1 ? tr('About {0}% of the prefixes this source can still give.', share) : tr('About {0}% of the suffixes this source can still give.', share);
   }
 
   protected readonly blocks = computed<ListBlock[]>(() => (view() === 'source' ? this.bySource() : [this.byModifier()]).filter(({ columns }) => columns.some((groups) => groups.some(({ rows }) => rows.length))));
@@ -417,8 +477,14 @@ export class CraftPanel {
       const lines = this.found().filter(({ way }) => way.section === id);
       const columns = ([1, 2] as const).map((side) => [this.group(id, null, lines.filter(({ stat }) => stat.side === side))]);
       const count = (of: 'free' | 'total') => columns.reduce((sum, [group]) => sum + group[of], 0);
-      return { id, title, free: count('free'), total: count('total'), open: this.narrowed() || this.isOpen(id), note: this.blockNote(id), columns };
+      return { id, title, free: count('free'), total: count('total'), open: this.narrowed() || this.isOpen(id), note: this.blockNote(id), taken: this.takenBy(id), columns };
     });
+  }
+
+  private takenBy(section: string): string | null {
+    const kind = SOURCE_RULES[section]?.one;
+    const mods = ofKind(this.placed(), kind, SOURCE_RULES);
+    return kind && mods.length >= mostOf(kind, this.placed(), this.craftItem()) ? this.oneLine(mods[0].text) : null;
   }
 
   /** The ordinary mods first and then what only another source gives. */
@@ -436,18 +502,24 @@ export class CraftPanel {
         .sort(([a], [b]) => place(a) - place(b))
         .map(([id, lines]) => this.group(id, id === BASE ? null : GROUPS[id] ? tr(GROUPS[id].title) : this.titles().get(id)!, lines));
     });
-    return { id: 'all', title: null, free: 0, total: 0, open: true, note: null, columns };
+    return { id: 'all', title: null, free: 0, total: 0, open: true, note: null, taken: null, columns };
   }
 
   /** The line whose details are open. */
   private readonly pickedKey = linkedSignal<ParsedItem, string | null>({ source: this.item, computation: () => null });
+  /** All that the open line closes, not the first few. */
+  protected readonly allClosed = linkedSignal<string | null, boolean>({ source: this.pickedKey, computation: () => false });
   private readonly pointedKey = linkedSignal<object, string | null>({ source: this.subject, computation: () => null });
   protected readonly picked = computed(() => {
     const stat = this.stats().find(({ key }) => key === this.pickedKey());
     if (!stat) return null;
     const way = bestWay(stat.ways.filter(({ section }) => section === this.source()?.id)) ?? stat.main;
     const all = this.merged().find(({ ways }) => ways.some(({ key }) => key === way.key)) ?? stat;
-    return { stat, way, ways: all.ways, reason: this.why(way), closes: this.met(stat) };
+    return { stat, way, ways: all.ways, reason: this.why(way), closes: this.met(stat), share: this.shareOf(way), tags: [...tagsOf(way)].map((tag) => ({ text: capital(tag), color: TAG_COLORS[tag] ?? null })) };
+  });
+  protected readonly closed = computed(() => {
+    const closes = this.picked()?.closes ?? [];
+    return this.allClosed() ? closes : closes.slice(0, CLOSES_SHOWN);
   });
   /** What the pointed line, or else the picked one, closes. */
   protected readonly rivals = computed(
@@ -494,10 +566,11 @@ export class CraftPanel {
     return switched().get(id) ?? (GROUPS[id]?.sections ?? [id]).some(usable);
   }
 
-  /** The lines it keeps off the item. */
+  /** The lines it keeps off the item, besides the same line from elsewhere: that is named as its source. */
   private met(stat: StatRow): StatRow[] {
     const { tiers, best } = stat.main;
-    return this.stats().filter((other) => other !== stat && other.ways.some((way) => standsInWay(tiers[best], way.tiers)));
+    const same = new Set(this.merged().find(({ ways }) => ways.some(({ key }) => key === stat.main.key))?.ways.map(({ key }) => key));
+    return this.stats().filter((other) => other !== stat && !other.ways.every(({ key }) => same.has(key)) && other.ways.some((way) => standsInWay(tiers[best], way.tiers)));
   }
 
   private marks(stat: StatRow, shown: CraftRow, group: string): SourceMark[] {
@@ -587,6 +660,7 @@ export class CraftPanel {
     if (!find()) {
       this.pickedSource.set(null);
       this.query.set('');
+      this.tags.set([]);
     }
     // Closed just now, most likely.
     if (!find()) onlyPossible.set(false);
@@ -681,7 +755,7 @@ export class CraftPanel {
       case 'born':
         return this.note(row.section) ?? tr('Comes with the item, nothing adds it');
       case 'single':
-        return tr('Has one of this source already: an item takes one');
+        return tr('An item takes one of these, and has: {0}', this.oneLine(state.by));
       case 'locked':
         return tr(this.locked()!);
       case 'reroll':
@@ -692,6 +766,7 @@ export class CraftPanel {
   }
 
   protected readonly canCome = canCome;
+  protected readonly isSoft = isSoft;
 
   /** The line's text: with the item's own roll when the item has it. */
   protected textOf(way: CraftRow): string {

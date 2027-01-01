@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { isPlausible, packPages, unpackPage } from '../craft/data';
 import { craftOpenFor, setCraftOpen } from '../craft/open';
 import { plainText, readCraftPage, type CraftMod, type CraftPage } from '../craft/page';
-import { craftRows, extraAffixes, findMod, itemAffixes, leaving, shape, sameMod, statRows, weigh, type CraftItem, type Placed } from '../craft/pool';
+import { craftRows, extraAffixes, extraCrafted, findMod, itemAffixes, leaving, shape, sameMod, statRows, weigh, type CraftItem, type Placed } from '../craft/pool';
 
 const row = (more: Record<string, unknown>) => ({
   Name: 'of Joy',
@@ -169,6 +169,10 @@ describe('the mods of the item', () => {
     expect(extraAffixes('+1 допустимых свойств-суффиксов')).toEqual({ 1: 0, 2: 1 });
   });
 
+  it('and how many more crafted ones, in both game languages', () => {
+    expect(['Can have 1 additional Crafted Modifiers', 'Может иметь дополнительных ремесленных свойств: 2', 'Can have up to 3 Crafted Modifiers'].map((line) => extraCrafted(`Rare\n${line} (rune)\n`))).toEqual([1, 2, 0]);
+  });
+
   it('have the shape of the page’s text whatever their numbers', () => {
     expect(shape('+143(124-151) to Evasion')).toBe(shape('+(124-151) to Evasion'));
     expect(shape('-20(-25--15)% to X')).toBe(shape('(-25--15)% to X'));
@@ -290,7 +294,7 @@ describe('what can still be added', () => {
     });
 
     it('one modifier of the bench, or three with the one that allows them', () => {
-      const rules = { master: { single: true } };
+      const rules = { master: { one: 'crafted' as const } };
       const bench = only({ section: 'master' });
       const many = mod({ families: ['ItemGenerationCanHaveMultipleCraftedMods'], text: 'Many' });
       const crafted = (m: CraftMod | null, key: string): Placed => ({ key, side: 2, text: key, mod: m, planned: false, crafted: true });
@@ -301,7 +305,7 @@ describe('what can still be added', () => {
     });
 
     it('one desecrated modifier, also one not revealed; on a full item it makes room', () => {
-      const rules = { desecrated: { single: true, removes: 'full' as const } };
+      const rules = { desecrated: { one: 'desecrated' as const, removes: 'full' as const } };
       const bone = only({ section: 'desecrated' });
       const limits = { 1: 1, 2: 1 };
       expect(state(bone, [{ key: 'a', side: 1, text: '', mod: null, planned: false, desecrated: true }], { rules })).toBe('single');
@@ -310,6 +314,26 @@ describe('what can still be added', () => {
       expect(state(bone, [{ ...put(page.mods[4]), mod: mod({ section: 'desecrated', side: 1, families: ['Other'] }), side: 1 }], { rules })).toBe('free');
       expect(state(bone, [put(fire)], { rules, limits })).toBe('full');
       expect(state(bone, [put(fire), put(page.mods[9])], { rules, limits })).toBe('free');
+    });
+
+    it('an essence and an alloy share the one crafted modifier, a bone and an altered bone the one desecrated', () => {
+      const rules = {
+        essence: { one: 'crafted' as const }, perfect_essence: { one: 'crafted' as const, removes: 'always' as const },
+        desecrated: { one: 'desecrated' as const }, breach_otherworldly: { one: 'desecrated' as const },
+      };
+      const from = (section: string, family: string) => mod({ section, families: [family], text: section });
+      const sections = ['essence', 'perfect_essence', 'desecrated', 'breach_otherworldly'];
+      const all: CraftPage = { sections: [], mods: sections.map((section, i) => from(section, `New${i}`)) };
+      const kinds = (section: string, more: Partial<CraftItem> = {}) =>
+        craftRows(all, [{ ...put(from(section, 'Old')), planned: true }], item({ rules, ...more })).map(({ state }) => state.kind);
+      for (const section of sections.slice(0, 2)) expect(kinds(section)).toEqual(['single', 'single', 'free', 'free']);
+      for (const section of sections.slice(2)) expect(kinds(section)).toEqual(['free', 'free', 'single', 'single']);
+      // A rune allows one more crafted, not one more bone.
+      expect(kinds('essence', { moreCrafted: 1 })).toEqual(['free', 'free', 'free', 'free']);
+      expect(kinds('desecrated', { moreCrafted: 1 })).toEqual(['free', 'free', 'single', 'single']);
+      // The one that is there is not what goes for another.
+      const placed = [{ ...put(from('essence', 'Old')), key: 'old', planned: true }, put(fire)];
+      expect(leaving(placed, all.mods[1], { limits: { 1: 3, 2: 3 }, rules }).map(({ key }) => key)).toEqual([fire.text]);
     });
 
     it('what comes with the item cannot be added; to a locked item nothing can', () => {

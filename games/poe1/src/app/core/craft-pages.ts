@@ -35,7 +35,7 @@ export const SOURCE_RULES: Readonly<Record<string, SourceRule>> = {
   bestiary: { note: 'By a beast recipe' },
   essence: { certain: true, rerolls: true, note: 'Rolls the whole item anew with this on it' },
   delve: { rerolls: true, note: 'By a fossil, which rolls the whole item anew: this one can come' },
-  master: { certain: true, single: true, note: 'Added for a price, one on an item' },
+  master: { certain: true, one: 'crafted', note: 'Added for a price, one on an item' },
   shaper: { needs: 'Shaper', note: 'Needs an item with this influence' },
   elder: { needs: 'Elder', note: 'Needs an item with this influence' },
   crusader: { needs: 'Crusader', note: EXALTED },
@@ -49,6 +49,9 @@ export const SOURCE_RULES: Readonly<Record<string, SourceRule>> = {
   rotmother: { born: true },
   warbands: { born: true },
 };
+
+/** Of a second crafted modifier on an item. */
+export const GAME_ONE_CRAFTED = 'One bench modifier on an item. More only with "Can have up to 3 Crafted Modifiers".';
 
 /** The influences of the item, which some sources need. */
 export function itemHas(item: ParsedItem): readonly string[] {
