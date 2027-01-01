@@ -118,7 +118,10 @@ export function findMod(page: CraftPage, affix: Affix): CraftMod | null {
     const exact = rolls ? mods.filter((mod) => ranges(mod.text) === rolls) : [];
     return exact.length ? exact : mods;
   };
-  for (const found of [alike.filter((mod) => named.includes(mod)), alike, named]) {
+  // An essence has no name on the page, and the item calls its mod by that of an ordinary one: its rolls tell it.
+  // A bone reveals ordinary mods as well, and all of them have names.
+  const its = affix.crafted ? alike.filter((mod) => CRAFTED.includes(mod.section) && ranges(mod.text) === ranges(affix.text)) : [];
+  for (const found of [its, alike.filter((mod) => named.includes(mod)), alike, named]) {
     const best = sameRolls(found);
     if (best.length && new Set(best.map(familyKey)).size === 1) return best[0];
   }
@@ -323,7 +326,11 @@ export function craftRows(page: CraftPage, placed: Placed[], item: CraftItem): C
     // The site lists a few mods twice, sometimes one of them without its weight.
     const once = new Map<string, CraftMod>();
     for (const mod of mods) if (!once.get(modKey(mod))?.weight) once.set(modKey(mod), mod);
-    const tiers = [...once.values()].sort((a, b) => b.level - a.level);
+    // A named source stands on the page from its weakest grade up: the levels given there do not always follow the grade.
+    // So do the others where the levels are the same, but for the ordinary mods.
+    const { section } = mods[0];
+    const listed = section === 'normal' ? [...once.values()] : [...once.values()].reverse();
+    const tiers = item.rules[section]?.certain ? listed : listed.sort((a, b) => b.level - a.level);
     const own = tiers.findIndex((tier) => placed.some(({ mod }) => mod === tier || (mod && mods.includes(mod) && modKey(mod) === modKey(tier))));
     const best = own >= 0 ? own : Math.max(0, tiers.findIndex((tier) => reachable(tier, item)));
     return { key, section: mods[0].section, side: mods[0].side, tiers, mods, best, state: stateOf(tiers, placed, item) };

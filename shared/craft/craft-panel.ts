@@ -517,7 +517,12 @@ export class CraftPanel {
     const all = this.merged().find(({ ways }) => ways.some(({ key }) => key === way.key)) ?? stat;
     const same = new Set(all.ways.map(({ key }) => key));
     // The same line from elsewhere is named as its source.
-    const closes = this.met(stat).filter(({ ways }) => !ways.every(({ key }) => same.has(key)));
+    // Some are kept off by what they do not keep off themselves.
+    const { tiers } = stat.main;
+    const met = new Set(this.met(stat));
+    const closes = this.stats().filter(
+      (other) => other !== stat && !other.ways.every(({ key }) => same.has(key)) && (met.has(other) || other.ways.some((from) => standsInWay(from.tiers[from.best], tiers))),
+    );
     const kind = SOURCE_RULES[way.section]?.one;
     return { stat, way, ways: all.ways, reason: this.why(way), closes, one: kind ? ONE_WARNINGS[kind] : null, share: this.shareOf(way), tags: [...tagsOf([way])].map((tag) => ({ text: capital(tag), color: TAG_COLORS[tag] ?? null })) };
   });
@@ -714,10 +719,19 @@ export class CraftPanel {
     } else {
       this.planned.update((mods) => [...mods, mod]);
     }
-    // What it closes is marked and named. Another source of the open line leaves that line open.
-    this.pickedKey.set(stat.key);
-    // Closed by it, and "Only possible" takes it away: then the one tried on.
-    if (!this.found().some((line) => line.stat.key === stat.key && this.isShown(line))) this.goTo(way.key);
+    this.openAfter(stat.key, mod);
+  }
+
+  /**
+   * What the added one closes is marked and named. Another source of the open line leaves that line open, unless it is
+   * closed by that and "Only possible" takes it away: then the line of the one tried on.
+   */
+  private openAfter(key: string | null, added: CraftMod): void {
+    if (this.found().some((line) => line.stat.key === key && this.isShown(line))) this.pickedKey.set(key);
+    else {
+      const line = this.stats().find(({ ways }) => ways.some(({ mods }) => mods.includes(added)));
+      if (line) this.goTo(line.key);
+    }
   }
 
   /** The modifier that goes for the one that waits was named. */
@@ -728,6 +742,7 @@ export class CraftPanel {
     this.pointedKey.set(null);
     this.drop(goes);
     this.planned.update((mods) => [...mods, mod]);
+    this.openAfter(this.pickedKey(), mod);
   }
 
   private drop(mod: Placed): void {

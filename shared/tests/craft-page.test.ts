@@ -169,6 +169,28 @@ describe('the mods of the item', () => {
     expect(extraAffixes('+1 допустимых свойств-суффиксов')).toEqual({ 1: 0, 2: 1 });
   });
 
+  it('a crafted one is the essence’s, also under the name of an ordinary mod', () => {
+    const base = mod({ name: 'of Joy', text: '(20-29)% Mana' });
+    const essence = mod({ section: 'essence', name: undefined, source: 'Essence', text: '(20-29)% Mana' });
+    const affix = { side: 2 as const, name: 'of Joy', text: '25(20-29)% Mana' };
+    const at = { sections: [], mods: [base, essence] };
+    expect([findMod(at, affix), findMod(at, { ...affix, crafted: true })]).toEqual([base, essence]);
+  });
+
+  it('a bone reveals ordinary mods too: the name tells them', () => {
+    const base = mod({ name: 'Fortuitous', text: '(8-12)% Life' });
+    const bone = mod({ section: 'desecrated', name: 'Lightless', text: '(4-8)% Life', families: ['Other'] });
+    const at = { sections: [], mods: [base, bone] };
+    const found = (name: string, text: string) => findMod(at, { side: 2, name, text, desecrated: true });
+    expect([found('Fortuitous', '10(8-12)% Life'), found('Lightless', '5(4-8)% Life')]).toEqual([base, bone]);
+  });
+
+  it('a crafted one with the rolls of no essence is the one its name says', () => {
+    const base = mod({ name: 'of Joy', text: '(20-29)% Mana' });
+    const essence = mod({ section: 'essence', name: undefined, source: 'Essence', text: '(40-49)% Mana' });
+    expect(findMod({ sections: [], mods: [base, essence] }, { side: 2, name: 'of Joy', text: '25(20-29)% Mana', crafted: true })).toBe(base);
+  });
+
   it('and how many more crafted ones, in both game languages', () => {
     expect(['Can have 1 additional Crafted Modifiers', 'Может иметь дополнительных ремесленных свойств: 2', 'Can have up to 3 Crafted Modifiers'].map((line) => extraCrafted(`Rare\n${line} (rune)\n`))).toEqual([1, 2, 0]);
   });
@@ -239,6 +261,15 @@ describe('what can still be added', () => {
     const twice: CraftPage = { sections: [], mods: [mod({ tags: ['Armour'] }), mod({ tags: ['Evasion'] })] };
     const [line, ...more] = craftRows(twice, [], item({}));
     expect([more.length, line.tiers.length, line.mods.map(({ tags }) => tags)]).toEqual([0, 1, [['Armour'], ['Evasion']]]);
+  });
+
+  it('the grades of a named source go as on the page, whatever their levels; the others by level, then as on the page', () => {
+    const from = (section: string, levels: number[]) => levels.map((level, i) => mod({ section, level, text: `(${i}-9) X`, name: `${i}`, source: section === 'essence' ? `E${i}` : undefined }));
+    const order = (section: string, levels: number[]) =>
+      craftRows({ sections: [], mods: from(section, levels) }, [], item({ rules: { essence: { certain: true } } }))[0].tiers.map(({ name }) => name).join('');
+    expect(order('essence', [1, 1, 82, 28])).toBe('3210');
+    expect(order('bestiary', [20, 20, 30])).toBe('210');
+    expect(order('normal', [1, 1, 30])).toBe('201');
   });
 
   it('a mod blocks its family in every source, also a mod of two families', () => {
