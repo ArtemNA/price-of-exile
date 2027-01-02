@@ -2,6 +2,11 @@
 
 Each release takes its "What's new" from the section of its tag.
 
+## Unreleased
+
+- Both games: the windows of the item check (Alt+D), the map check and the craft helper move by their title bar, as the price check and
+  the stash search panel do. Each opens where you left it; a double click on the title bar puts it back.
+
 ## v1.6.0
 
 - Both games: the item check (Alt+D) of a normal, magic or rare item has a "Crafting" button that opens a craft helper. It lists
