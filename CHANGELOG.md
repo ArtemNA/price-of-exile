@@ -2,7 +2,7 @@
 
 Each release takes its "What's new" from the section of its tag.
 
-## Unreleased
+## v1.6.1
 
 - Both games: the windows of the item check (Alt+D), the map check and the craft helper move by their title bar, as the price check and
   the stash search panel do. Each opens where you left it; a double click on the title bar puts it back.
