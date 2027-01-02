@@ -91,7 +91,7 @@ The Graphite theme:
 
 Item check (DPS, wiki, PoE2DB, FilterBlade, Find in Stash) and waystone check with marked mods. On an item that can be crafted, in
 both games, its "Crafting" button opens a craft helper: the prefixes and suffixes its kind can have, what gives each, and what the ones it has keep off. A click on one
-opens its tiers, "+" tries it on.
+opens its tiers, "+" tries it on. Alt+C puts the helper away and brings it back as it was; the pin in its title bar keeps it over the game.
 
 ![Item check of a crossbow](games/poe2/docs/readme/item-check.png) ![Waystone check](games/poe2/docs/readme/map-check.png)
 
