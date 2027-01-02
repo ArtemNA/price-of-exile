@@ -37,6 +37,8 @@ pub enum HotkeyAction {
     StashSearch,
     /// The stash search panel with the presets; copies nothing.
     StashPanel,
+    /// Put the craft helper away or bring it back as it was; copies nothing.
+    CraftPanel,
     /// Show the built-in browser, or hide it and go back to the game; copies nothing.
     Browser,
     /// Open the settings window (APT and EE2 open their overlay with Shift+Space); copies nothing.
@@ -289,7 +291,9 @@ pub fn on_hotkey(app: &AppHandle, shortcut: &Shortcut) {
     let game_in_front = state
         .game_hwnd()
         .is_some_and(|game| platform::current_foreground().hwnd == game);
-    if !game_in_front && !matches!(binding, Binding::Item(HotkeyAction::Browser)) {
+    // The craft helper is put away also while the user types into its search.
+    let in_popup = state.popup_focused() && matches!(binding, Binding::Item(HotkeyAction::CraftPanel));
+    if !game_in_front && !in_popup && !matches!(binding, Binding::Item(HotkeyAction::Browser)) {
         // Said, so a press that did nothing can be told apart from one never received.
         log_to_ui(
             app,
@@ -304,6 +308,7 @@ pub fn on_hotkey(app: &AppHandle, shortcut: &Shortcut) {
     // Clipboard polling and typing sleep, keep them off the event loop.
     std::thread::spawn(move || match binding {
         Binding::Item(HotkeyAction::StashPanel) => open_stash_panel(&app),
+        Binding::Item(HotkeyAction::CraftPanel) => toggle_craft(&app),
         Binding::Item(HotkeyAction::Settings) => tray::show_game_settings(&app),
         Binding::Item(HotkeyAction::Runes) => runes::toggle(&app),
         Binding::Item(HotkeyAction::PriceReader) => reader::toggle(&app),
@@ -610,6 +615,13 @@ pub fn open_stash_panel(app: &AppHandle) {
     popup::show_check(app, game_rect, cursor, CheckTarget::StashSearch, payload);
 }
 
+/// The page knows whether the helper shows and what was in it.
+fn toggle_craft(app: &AppHandle) {
+    if app.state::<AppState>().game_hwnd().is_some_and(|game| page_ready_for(app, game)) {
+        let _ = app.emit_to(POPUP_WINDOW, "craft-toggle", ());
+    }
+}
+
 fn check_item(app: &AppHandle, shortcut: &Shortcut, action: HotkeyAction) {
     let state = app.state::<AppState>();
     let Some(game) = state.game_hwnd() else {
@@ -754,6 +766,15 @@ mod tests {
             assert!(action.is_in(Game::Poe1) && action.is_in(Game::Poe2));
             assert!(action.target().is_none(), "{name} opens no popup");
         }
+    }
+
+    #[test]
+    fn knows_the_craft_helper_hotkey_in_both_games() {
+        let action: HotkeyAction = serde_json::from_value("craft-panel".into()).unwrap();
+        assert!(Game::ALL.into_iter().all(|game| action.is_in(game)));
+        // The page shows the popup, and nothing is copied.
+        assert!(action.target().is_none());
+        assert!(!opens_a_window(&Binding::Item(action)));
     }
 
     #[test]

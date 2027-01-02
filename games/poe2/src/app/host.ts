@@ -137,6 +137,10 @@ export const host = {
   /** Reads the copy keys again (from the game config unless the settings set them). */
   getCopyKeys: () => invoke<CopyKeysStatus>('get_copy_keys'),
   hidePopup: () => invoke<void>('hide_popup'),
+  /** Shows the popup for the craft helper the page has again; false when the game is not in front. */
+  showCraft: (cursor: Point) => invoke<boolean>('show_craft', { cursor }),
+  /** The popup stays: clicks beside it and Esc go to the game. */
+  pinPopup: (pinned: boolean) => invoke<void>('pin_popup', { pinned }),
   /** The popup takes the keyboard (for typing into a field); false if Windows refused. */
   popupFocusInput: async () => (popupHasKeyboard = await invoke<boolean>('popup_focus_input')),
   /** Keyboard back to the game; no-op when the popup does not have it. */

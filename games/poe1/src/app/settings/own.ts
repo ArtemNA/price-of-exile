@@ -15,6 +15,7 @@ export const HOTKEY_ROWS: readonly HotkeyRow[] = [
   { action: 'filterblade', label: 'Open in FilterBlade', hint: 'How your loot filter shows the item' },
   { action: 'stash-search', label: 'Find in stash', hint: 'Types the item name into the stash search' },
   { action: 'stash-panel', label: 'Stash search presets', hint: 'Buttons with your stash searches, between the stash and the inventory' },
+  { action: 'craft-panel', label: 'Craft helper', hint: 'Puts the craft helper away and brings it back as you left it; a check of another item in between does not matter' },
   { action: 'browser', label: 'Built-in browser', hint: 'Shows pathofexile.com; pressed again in the browser, back to the game' },
   { action: 'settings', label: 'Open settings', hint: 'This window, from the game' },
   { action: 'price-reader', label: 'Ritual prices', hint: 'Prices on the items of the Ritual window; again to hide them' },

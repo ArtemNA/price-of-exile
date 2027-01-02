@@ -6,6 +6,11 @@ Each release takes its "What's new" from the section of its tag.
 
 - Both games: the windows of the item check (Alt+D), the map check and the craft helper move by their title bar, as the price check and
   the stash search panel do. Each opens where you left it; a double click on the title bar puts it back.
+- Both games: Alt+C puts the craft helper away and brings it back as you left it: the item, the modifiers tried on, tags, search,
+  the open line and the place in the list. Also after a price check of something else, or after closing it. The key is in
+  Settings → Hotkeys; if you gave Alt+C to something else, it starts without one.
+- Both games: a pin in the craft helper's title bar keeps it over the game. Clicks beside it and Esc go to the game; after a check of another
+  item or a trip to another window it comes back by itself. Its close button or the hotkey puts it away.
 
 ## v1.6.0
 

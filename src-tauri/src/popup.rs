@@ -68,7 +68,7 @@ pub fn init(app: &AppHandle) -> tauri::Result<()> {
 }
 
 /// A click into the game but not on the popup closes the popup and does not reach the game
-/// (no walking to where the user clicked). Clicks on other windows pass as usual.
+/// (no walking to where the user clicked). Clicks on other windows pass as usual, and beside a pinned popup.
 fn clicked_outside_in_game(state: &AppState, point: Point) -> bool {
     let Some(game) = state.game_hwnd() else {
         return false;
@@ -79,6 +79,7 @@ fn clicked_outside_in_game(state: &AppState, point: Point) -> bool {
         })
     };
     state.popup_visible()
+        && !state.popup_pinned()
         && platform::current_foreground().hwnd == game
         && inside(platform::client_rect(game))
         && !inside(platform::window_rect(state.popup_hwnd()))
@@ -533,7 +534,7 @@ fn show(app: &AppHandle, game: Rect, cursor: Point, target: CheckTarget) {
     );
     state.set_popup_visible(true);
     runes::sync(app);
-    platform::set_escape_enabled(true);
+    platform::set_escape_enabled(!state.popup_pinned());
     platform::set_click_watch_enabled(true);
     platform::set_move_watch(state.game_hwnd());
 }
@@ -553,6 +554,34 @@ pub fn show_check(
         show(&inner, game, cursor, target);
         let _ = inner.emit_to(LABEL, "item-text", payload);
     });
+}
+
+/// Shows the popup for the craft helper its page has again. False when the player is not in the game:
+/// it would hang over another window.
+pub fn show_craft(app: &AppHandle, cursor: Point) -> bool {
+    let state = app.state::<AppState>();
+    let Some(game) = state.game_hwnd().filter(|_| state.page_is_ready()) else {
+        return false;
+    };
+    let front = platform::current_foreground().hwnd;
+    if front != game && front != state.popup_hwnd() {
+        return false;
+    }
+    let Some(rect) = platform::client_rect(game) else {
+        return false;
+    };
+    show(app, rect, cursor, CheckTarget::ItemCheck);
+    true
+}
+
+/// The page pinned what it shows, or not: then a click beside the popup and Esc are the game's and the
+/// popup stays.
+pub fn pin(app: &AppHandle, pinned: bool) {
+    let state = app.state::<AppState>();
+    state.set_popup_pinned(pinned);
+    if state.popup_visible() {
+        platform::set_escape_enabled(!pinned);
+    }
 }
 
 /// The page measured its content (the map check grows with the mods): resize the shown popup to it,

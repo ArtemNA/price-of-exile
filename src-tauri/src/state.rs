@@ -56,6 +56,8 @@ pub struct AppState {
     popup_shows: AtomicU64,
     /// The popup temporarily has keyboard focus (the user is typing into it).
     popup_focused: AtomicBool,
+    /// The player pinned what the popup shows (`popup::pin`).
+    popup_pinned: AtomicBool,
     /// Guards against a second price check while the clipboard is still being polled.
     busy: AtomicBool,
     /// Test instance: the item text the next check takes instead of copying it.
@@ -88,6 +90,7 @@ impl Default for AppState {
             popup_visible: AtomicBool::new(false),
             popup_shows: AtomicU64::new(0),
             popup_focused: AtomicBool::new(false),
+            popup_pinned: AtomicBool::new(false),
             busy: AtomicBool::new(false),
             test_item_text: Mutex::new(None),
             popup_centred: AtomicBool::new(true),
@@ -274,6 +277,13 @@ impl AppState {
     }
     pub fn set_popup_focused(&self, focused: bool) {
         self.popup_focused.store(focused, Ordering::SeqCst);
+    }
+
+    pub fn popup_pinned(&self) -> bool {
+        self.popup_pinned.load(Ordering::SeqCst)
+    }
+    pub fn set_popup_pinned(&self, pinned: bool) {
+        self.popup_pinned.store(pinned, Ordering::SeqCst);
     }
 
     pub fn placement(&self) -> Option<Placement> {

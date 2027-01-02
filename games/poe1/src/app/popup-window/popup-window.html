@@ -6,7 +6,14 @@
     <span class="font-semibold text-bright">{{ title() }}</span>
     <span class="flex-1"></span>
 
-    <button [attr.aria-label]="'Close' | tr" class="flex h-6 w-[26px] items-center justify-center text-muted hover:text-bright" (click)="close()">
+    @if (craftHelp()) {
+      <button [attr.aria-label]="'Pin' | tr" [attr.aria-pressed]="craftPinned()" data-test="craft-pin" class="flex h-6 w-[26px] items-center justify-center border"
+        [class]="craftPinned() ? 'border-gold bg-selected text-gold-soft' : 'border-transparent text-muted hover:text-bright'"
+        [title]="(craftPinned() ? 'Pinned: clicks beside the window and Esc go to the game. Click to unpin' : 'Pin: the window stays when you click beside it') | tr" (click)="toggleCraftPin()">
+        <svg width="12" height="12" viewBox="0 0 12 12" [attr.fill]="craftPinned() ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round" aria-hidden="true"><path d="M4 1h4l-.5 3.5L9.5 7h-7l2-2.5z" /><path d="M6 7v4" /></svg>
+      </button>
+    }
+    <button [attr.aria-label]="'Close' | tr" [title]="closeTitle()" class="flex h-6 w-[26px] items-center justify-center text-muted hover:text-bright" (click)="close()">
       <svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M1 1l8 8M9 1L1 9" /></svg>
     </button>
   </header>

@@ -12,7 +12,9 @@ import { CheckTarget, host, ItemActionEvent, ItemTextEvent } from '../host';
 import { craftOfExileUrl, filterBladeUrl, poedbUrl, stashSearchText, wikiUrl } from '../core/item-links';
 import { CRAFT_CHECK_HEIGHT, CRAFT_CHECK_WIDTH, GAME_LANGS, ITEM_CHECK_WIDTH, type Lang, MAP_CHECK_WIDTH, STASH_PANEL_WIDTH } from '../constants';
 import { CraftPanel } from '@shared/craft/craft-panel';
-import { craftOpenFor } from '@shared/craft/open';
+import { CraftWindow } from '@shared/craft/craft-window';
+import { craftOpenFor, craftPinned, setCraftOpen, toggleCraftPin } from '@shared/craft/open';
+import { hotkeyLabel } from '@shared/settings/hotkey';
 import { dragPopup, placePopup, type PopupKind, popupPlace, resetPopupPlace } from '@shared/popup/place';
 import { canCraftHelp } from '../core/craft-pages';
 import { ItemCheckPanel } from '../item-check/item-check-panel';
@@ -33,7 +35,7 @@ import { concealPopup, popupHasCheck, popupHidden, popupRevealed, revealPopup } 
   templateUrl: './popup-window.html',
   // Esc normally reaches the host's keyboard hook; while the popup has the keyboard
   // (typing into a field) it arrives here instead.
-  host: { '(document:keydown.escape)': 'close()' },
+  host: { '(document:keydown.escape)': 'craft.escape()' },
 })
 export class PopupWindow {
   protected readonly target = signal<CheckTarget>('price-check');
@@ -76,6 +78,13 @@ export class PopupWindow {
     return this.target() === 'item-check' && item !== null && !this.mapCheck() && canCraftHelp(item);
   });
   protected readonly craftHelp = computed(() => this.craftable() && craftOpenFor(this.parsed()!));
+  protected readonly craftPinned = craftPinned;
+  protected readonly toggleCraftPin = toggleCraftPin;
+  protected readonly craft = new CraftWindow({ shown: this.craftHelp, show: (item) => this.showCraft(item), fit: () => afterNextRender(() => this.fit(), { injector: this.injector }) });
+  protected readonly closeTitle = computed(() => {
+    const key = settings().hotkeys['craft-panel'];
+    return this.craftHelp() && key ? tr('Close; {0} brings it back as it was', hotkeyLabel(key)) : '';
+  });
   /** Each kind of window opens where the user left it (shared/popup/place.ts). */
   private readonly kind = computed<PopupKind>(() =>
     this.target() === 'stash-search' ? 'stash' : this.mapCheck() ? 'map' : this.craftHelp() ? 'craft' : 'item',
@@ -118,7 +127,10 @@ export class PopupWindow {
 
     const readerListens = installRitualPrices(this.injector, () => dataReady.then(() => undefined));
     // Hidden: nothing of this item may show when the window is shown for the next one.
-    const unlistenHidden = listen('popup-hidden', () => popupHidden());
+    const unlistenHidden = listen('popup-hidden', () => {
+      popupHidden();
+      this.craft.comeBack();
+    });
     const unlisten = listen<ItemTextEvent>('item-text', async ({ payload }) => {
       concealPopup();
       host.popupLostKeyboard(); // a new check: the popup was hidden or never had it
@@ -147,6 +159,7 @@ export class PopupWindow {
           if (variants.length === 1) item = identifyAs(item, variants[0]);
           else this.variants.set(variants);
         }
+        this.craft.checked(item, payload.cursor);
         this.parsed.set(item);
         this.item.set(toItemView(item));
       } else {
@@ -185,7 +198,7 @@ export class PopupWindow {
           return host.stashSearch(stashSearchText(item)).catch(() => undefined);
       }
     });
-    void Promise.all([unlisten, unlistenAction, unlistenHidden, readerListens]).then(() => host.popupReady());
+    void Promise.all([unlisten, unlistenAction, unlistenHidden, readerListens, this.craft.ready]).then(() => host.popupReady());
     // Later changes of the content (marks, the stash error) resize the window too.
     const resizes = new ResizeObserver(() => this.fit());
     effect(() => {
@@ -195,10 +208,22 @@ export class PopupWindow {
     });
     inject(DestroyRef).onDestroy(() => {
       resizes.disconnect();
+      this.craft.destroy();
       void unlisten.then((fn) => fn());
       void unlistenHidden.then((fn) => fn());
       void unlistenAction.then((fn) => fn());
     });
+  }
+
+  private showCraft(item: ParsedItem): void {
+    this.error.set(null);
+    this.languageMismatch.set(null);
+    this.variants.set([]);
+    this.fitting.set(true);
+    this.target.set('item-check');
+    this.parsed.set(item);
+    this.item.set(toItemView(item));
+    setCraftOpen(item, true);
   }
 
   /** Item, map check and the stash panel: the window is as tall as the content; the price check keeps its size. */
@@ -250,6 +275,6 @@ export class PopupWindow {
   }
 
   protected close(): void {
-    host.hidePopup();
+    this.craft.close();
   }
 }

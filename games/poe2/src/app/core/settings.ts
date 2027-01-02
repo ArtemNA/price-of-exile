@@ -1,3 +1,4 @@
+import { withoutTaken } from '@shared/settings/hotkey';
 import type { MapCheckConfig } from '@/web/map-check/common';
 import {
   COPY_KEYS,
@@ -217,7 +218,7 @@ export function upgradeSettings(raw: unknown): Settings {
     configVersion: SETTINGS_VERSION,
     language: GAME_LANGS.some((lang) => lang.id === stored.language) ? stored.language! : defaults.language,
     uiLanguage: UI_LANGS.some((lang) => lang.id === stored.uiLanguage) ? stored.uiLanguage! : defaults.uiLanguage,
-    hotkeys: upgradeHotkeys(stored.hotkeys, defaults.hotkeys),
+    hotkeys: withoutTaken(upgradeHotkeys(stored.hotkeys, defaults.hotkeys), stored.hotkeys, otherHotkeys(stored)),
     copyKey: COPY_KEYS.includes(stored.copyKey as CopyKey) ? (stored.copyKey as CopyKey) : null,
     // A theme id this build does not have stays (another build may have it); themeById falls back.
     theme: typeof stored.theme === 'string' && version >= THEME_RESET_VERSION ? stored.theme : defaults.theme,
@@ -247,6 +248,11 @@ function upgradeHotkeys(stored: unknown, defaults: Record<HotkeyAction, string |
     if (typeof value === 'string' || value === null) hotkeys[action] = value;
   }
   return hotkeys;
+}
+
+function otherHotkeys({ commands, stashSearch }: Partial<Settings>): Array<string | null | undefined> {
+  const groups = Array.isArray(stashSearch) ? stashSearch : [];
+  return [...(Array.isArray(commands) ? commands : []), ...groups.flatMap((group) => group?.entries ?? [])].map((owner) => owner?.hotkey);
 }
 
 /** Rune overlay settings the app can use; anything else falls back to the defaults. */
