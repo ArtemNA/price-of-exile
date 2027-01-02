@@ -1,4 +1,4 @@
-import { Component, computed, DestroyRef, effect, ElementRef, inject, input, linkedSignal, signal, viewChild } from '@angular/core';
+import { afterNextRender, Component, computed, DestroyRef, effect, ElementRef, inject, input, linkedSignal, signal, untracked, viewChild } from '@angular/core';
 import { ITEM_BY_TRANSLATED } from '@/assets/data';
 import { ItemRarity, type ParsedItem } from '@/parser';
 import { POEDB_SITE } from '@game/constants';
@@ -6,11 +6,17 @@ import { affixLimit, craftPageNames, GAME_ONE_CRAFTED, isFinished, itemHas, lack
 import { settings } from '@game/core/settings';
 import { host } from '@game/host';
 import { tr, TrPipe } from '../core/i18n';
+import { keepCraft, keptCraft } from './open';
 import type { CraftMod, Side } from './page';
 import { bestWay, craftRows, extraAffixes, extraCrafted, findMod, isSoft, itemAffixes, leaving, mostOf, ofKind, reachable, sameMod, standsInWay, statRows, tierSpan, weigh, type CraftItem, type CraftRow, type OneKind, type Placed, type StatRow } from './pool';
 import { loadCraftPage, type LoadedPage } from './source';
 
 const BASE = 'normal';
+
+interface Subject {
+  item: ParsedItem;
+  lang: string;
+}
 
 /** Our own names of the sources; the others keep the page's title (an item's name, in the game language). */
 const SECTION_TITLES: Record<string, string> = {
@@ -179,18 +185,18 @@ export class CraftPanel {
   readonly item = input.required<ParsedItem>();
   private readonly element = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
-  protected readonly loaded = signal<LoadedPage | null>(null);
   protected readonly failed = signal(false);
   protected readonly onlyPossible = onlyPossible;
   protected readonly site = new URL(POEDB_SITE).hostname;
 
   private readonly lang = computed(() => settings().language);
-  /** What was tried on is of this item and in this language. */
+  /** What was tried on is of this item and in this language. The helper put away and opened again has it as it was (`keep`). */
   private readonly subject = computed(() => ({ item: this.item(), lang: this.lang() }));
-  protected readonly planned = linkedSignal<object, CraftMod[]>({ source: this.subject, computation: () => [] });
-  protected readonly removed = linkedSignal<object, ReadonlySet<string>>({ source: this.subject, computation: () => new Set() });
+  protected readonly loaded = linkedSignal<Subject, LoadedPage | null>({ source: this.subject, computation: ({ item, lang }) => keptCraft(item, lang)?.loaded ?? null });
+  protected readonly planned = linkedSignal<Subject, CraftMod[]>({ source: this.subject, computation: ({ item, lang }) => keptCraft(item, lang)?.planned ?? [] });
+  protected readonly removed = linkedSignal<Subject, ReadonlySet<string>>({ source: this.subject, computation: ({ item, lang }) => keptCraft(item, lang)?.removed ?? new Set() });
   /** To be tried on once it is said which modifier of the item goes for it. */
-  protected readonly waiting = linkedSignal<object, CraftMod | null>({ source: this.subject, computation: () => null });
+  protected readonly waiting = linkedSignal<Subject, CraftMod | null>({ source: this.subject, computation: ({ item, lang }) => keptCraft(item, lang)?.waiting ?? null });
 
   /** Nothing can be added, or it cannot be told what can. */
   protected readonly locked = computed(() => {
@@ -272,7 +278,7 @@ export class CraftPanel {
   );
 
   /** The player plans the item as if it were rare already. */
-  protected readonly asRare = linkedSignal<ParsedItem, boolean>({ source: this.item, computation: () => false });
+  protected readonly asRare = linkedSignal<ParsedItem, boolean>({ source: this.item, computation: (item) => keptCraft(item)?.asRare ?? false });
   /** Not rare on its own: a magic item takes one of each side, and some sources ask for a rare one. */
   protected readonly toBeRare = computed(() =>
     this.item().rarity === ItemRarity.Rare || affixLimit(this.item()) === 1 || this.locked() !== null ? null : this.rare() ? 'rare' : 'magic',
@@ -345,16 +351,16 @@ export class CraftPanel {
       free: this.merged().filter(({ ways }) => ways.some((way) => way.section === id && canCome(way))).length,
     })),
   );
-  private readonly pickedSource = linkedSignal<ParsedItem, string | null>({ source: this.item, computation: () => null });
+  private readonly pickedSource = linkedSignal<ParsedItem, string | null>({ source: this.item, computation: (item) => keptCraft(item)?.source ?? null });
   protected readonly source = computed(() => this.sourceList().find(({ id }) => id === this.pickedSource()) ?? null);
   protected readonly menu = linkedSignal<ParsedItem, boolean>({ source: this.item, computation: () => false });
 
-  protected readonly query = linkedSignal<ParsedItem, string>({ source: this.item, computation: () => '' });
+  protected readonly query = linkedSignal<ParsedItem, string>({ source: this.item, computation: (item) => keptCraft(item)?.query ?? '' });
   private readonly words = computed(() => this.query().toLowerCase().split(/\s+/).filter(Boolean));
 
   /** Only lines with every one of these tags. */
-  protected readonly tags = linkedSignal<object, readonly string[]>({ source: this.subject, computation: () => [] });
-  protected readonly tagsOpen = signal(false);
+  protected readonly tags = linkedSignal<Subject, readonly string[]>({ source: this.subject, computation: ({ item, lang }) => keptCraft(item, lang)?.tags ?? [] });
+  protected readonly tagsOpen = linkedSignal<ParsedItem, boolean>({ source: this.item, computation: (item) => keptCraft(item)?.tagsOpen ?? false });
   /** The tags to choose from, the commonest first, with how many of the lines left have each. */
   protected readonly tagList = computed(() => {
     const count = (lines: ReadonlyArray<readonly CraftRow[]>) => {
@@ -506,7 +512,7 @@ export class CraftPanel {
   }
 
   /** The line whose details are open. */
-  private readonly pickedKey = linkedSignal<ParsedItem, string | null>({ source: this.item, computation: () => null });
+  private readonly pickedKey = linkedSignal<ParsedItem, string | null>({ source: this.item, computation: (item) => keptCraft(item)?.picked ?? null });
   /** All that the open line closes, not the first few. */
   protected readonly allClosed = linkedSignal<string | null, boolean>({ source: this.pickedKey, computation: () => false });
   private readonly pointedKey = linkedSignal<object, string | null>({ source: this.subject, computation: () => null });
@@ -543,13 +549,14 @@ export class CraftPanel {
 
   constructor() {
     this.watchPointer();
+    this.keep();
     effect((onCleanup) => {
       const item = this.item();
       const lang = this.lang();
       let current = true;
       onCleanup(() => (current = false));
-      this.loaded.set(null);
       this.failed.set(false);
+      if (untracked(this.loaded)) return;
       loadCraftPage(craftPageNames(item), lang, (page) => {
         if (current) this.loaded.set(page);
       })
@@ -560,6 +567,32 @@ export class CraftPanel {
           console.error('Craft helper', e);
           if (current) this.failed.set(true);
         });
+    });
+  }
+
+  /** What the player set up outlives the component: another check takes the helper's place in the popup. */
+  private keep(): void {
+    let scroll = 0;
+    const list = () => this.element.querySelector('[data-test=craft-list]');
+    const end = new AbortController();
+    this.element.addEventListener('scroll', ({ target }) => target === list() && (scroll = list()!.scrollTop), { capture: true, passive: true, signal: end.signal });
+    afterNextRender(() => list()?.scrollTo({ top: keptCraft(this.item())?.scroll ?? 0 }));
+    inject(DestroyRef).onDestroy(() => {
+      end.abort();
+      keepCraft(this.item(), {
+        lang: this.lang(),
+        loaded: this.loaded(),
+        planned: this.planned(),
+        removed: this.removed(),
+        waiting: this.waiting(),
+        asRare: this.asRare(),
+        source: this.pickedSource(),
+        query: this.query(),
+        tags: this.tags(),
+        tagsOpen: this.tagsOpen(),
+        picked: this.pickedKey(),
+        scroll,
+      });
     });
   }
 

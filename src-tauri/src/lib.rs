@@ -25,7 +25,7 @@ use tauri::{AppHandle, Emitter, Manager, WindowEvent};
 
 use constants::{
     BROWSER_WINDOW, DEV_IDENTIFIER_SUFFIX, ENV_TEST_INSTANCE, ENV_TEST_TRIGGER, FOREGROUND_WATCHDOG_PERIOD, LOG_MAX_BYTES,
-    MAIN_WINDOW,
+    MAIN_WINDOW, POPUP_WINDOW,
 };
 use game::Game;
 use poe2::{game_config, reader, runes, test_trigger};
@@ -89,6 +89,8 @@ pub(crate) fn on_foreground(app: &AppHandle, info: ForegroundInfo) {
     if is_game {
         // Clicked back into the game while typing in the popup: popup stops taking focus.
         popup::release_focus(app, false);
+        // A pinned craft helper comes back with the game.
+        let _ = app.emit_to(POPUP_WINDOW, "game-front", ());
     }
 
     let _ = app.emit_to(
@@ -266,6 +268,18 @@ fn get_copy_keys(app: AppHandle) -> CopyKeysStatus {
 #[tauri::command]
 fn hide_popup(app: AppHandle) {
     popup::hide(&app, true);
+}
+
+/// The page has the craft helper again: shows the popup for it; false when the game is not in front.
+#[tauri::command]
+fn show_craft(app: AppHandle, cursor: platform::Point) -> bool {
+    popup::show_craft(&app, cursor)
+}
+
+/// The popup stays when the user clicks beside it or presses Esc.
+#[tauri::command]
+fn pin_popup(app: AppHandle, pinned: bool) {
+    popup::pin(&app, pinned);
 }
 
 /// The user clicked an input in the popup: it takes the keyboard.
@@ -599,6 +613,8 @@ pub fn run() {
             browser_fetch,
             browser_open,
             hide_popup,
+            show_craft,
+            pin_popup,
             popup_focus_input,
             popup_release_focus,
             stash_search,

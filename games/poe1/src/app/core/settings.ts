@@ -1,3 +1,4 @@
+import { withoutTaken } from '@shared/settings/hotkey';
 import type { MapCheckConfig } from '@/web/map-check/common';
 import {
   type CurrencyPriceSource,
@@ -142,7 +143,7 @@ export function upgradeSettings(raw: unknown): Settings {
     ...stored,
     ...(version < THEME_RESET_VERSION ? { theme: defaults.theme } : {}),
     configVersion: SETTINGS_VERSION,
-    hotkeys: { ...defaults.hotkeys, ...knownHotkeys(stored.hotkeys) },
+    hotkeys: withoutTaken({ ...defaults.hotkeys, ...knownHotkeys(stored.hotkeys) }, stored.hotkeys, otherHotkeys(stored)),
     commands: Array.isArray(stored.commands) ? stored.commands : defaults.commands,
     stashSearch: Array.isArray(stored.stashSearch) ? stored.stashSearch : defaults.stashSearch,
     priceCheck: withValidListingCard({ ...defaults.priceCheck, ...stored.priceCheck }, defaults.priceCheck.listingCard),
@@ -155,6 +156,11 @@ export function upgradeSettings(raw: unknown): Settings {
 /** The shared hotkeys hold PoE 2's own actions too (the rune overlay, the price reader's watch mode): not for this page. */
 function knownHotkeys(stored: Partial<Record<HotkeyAction, string | null>> | undefined): Partial<Record<HotkeyAction, string | null>> {
   return Object.fromEntries(Object.entries(stored ?? {}).filter(([action]) => (HOTKEY_ACTIONS as readonly string[]).includes(action)));
+}
+
+function otherHotkeys({ commands, stashSearch }: Partial<Settings>): Array<string | null | undefined> {
+  const groups = Array.isArray(stashSearch) ? stashSearch : [];
+  return [...(Array.isArray(commands) ? commands : []), ...groups.flatMap((group) => group?.entries ?? [])].map((owner) => owner?.hotkey);
 }
 
 /** An unknown `listingCard` value (an older or edited settings file) falls back to the default. */

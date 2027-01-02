@@ -550,7 +550,7 @@ export const DEV_IDENTIFIER_SUFFIX = '.dev';
 export const DEFAULT_GAME_TITLE = 'Path of Exile 2';
 
 /** What a hotkey does: open a check of the hovered item, or act on it without the popup. */
-export const HOTKEY_ACTIONS = ['price-check', 'item-check', 'wiki', 'poedb', 'craft-of-exile', 'filterblade', 'stash-search', 'stash-panel', 'browser', 'settings', 'runes', 'price-reader', 'price-reader-watch'] as const;
+export const HOTKEY_ACTIONS = ['price-check', 'item-check', 'wiki', 'poedb', 'craft-of-exile', 'filterblade', 'stash-search', 'stash-panel', 'craft-panel', 'browser', 'settings', 'runes', 'price-reader', 'price-reader-watch'] as const;
 export type HotkeyAction = (typeof HOTKEY_ACTIONS)[number];
 
 /** Hotkeys in `tauri-plugin-global-shortcut` format (modifiers + `KeyboardEvent.code`); null = none. */
@@ -568,6 +568,8 @@ export const DEFAULT_HOTKEYS: Record<HotkeyAction, string | null> = {
   'stash-search': null,
   /** The stash search presets; APT shows them in its overlay mode (Shift+Space) instead. */
   'stash-panel': 'Alt+KeyF',
+  /** The craft helper: away and back as it was. Not Shift+Tab, which is Steam's overlay. */
+  'craft-panel': 'Alt+KeyC',
   /** The built-in browser ↔ the game; none by default. */
   browser: null,
   /** Opens the settings window from the game: APT and EE2 open their overlay with Shift+Space. */

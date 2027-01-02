@@ -42,3 +42,18 @@ export function hotkeyConflicts(hotkeys: Record<string, string | null>): Set<str
   }
   return new Set([...byKey.values()].filter((actions) => actions.length > 1).flat());
 }
+
+/**
+ * A hotkey an update brings does not take a key the player gave to something else: it starts without one.
+ * `stored`: the hotkeys as they were saved; `others`: those of the chat commands and the stash searches.
+ */
+export function withoutTaken<Action extends string>(
+  hotkeys: Record<Action, string | null>,
+  stored: object | undefined,
+  others: ReadonlyArray<string | null | undefined>,
+): Record<Action, string | null> {
+  const entries = Object.entries(hotkeys) as Array<[Action, string | null]>;
+  const isNew = (action: string) => !stored || !(action in stored);
+  const taken = new Set([...others, ...entries.filter(([action]) => !isNew(action)).map(([, hotkey]) => hotkey)]);
+  return Object.fromEntries(entries.map(([action, hotkey]) => [action, isNew(action) && taken.has(hotkey) ? null : hotkey])) as Record<Action, string | null>;
+}

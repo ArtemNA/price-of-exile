@@ -27,6 +27,16 @@ describe('settings', () => {
     expect(settings.hotkeys).toEqual(DEFAULT_HOTKEYS);
   });
 
+  it('does not take a key already given to something else for the new craft helper hotkey', () => {
+    const of = (more: object) => upgradeSettings({ configVersion: SETTINGS_VERSION, hotkeys: { wiki: null }, ...more }).hotkeys['craft-panel'];
+    expect(of({})).toBe('Alt+KeyC');
+    expect(of({ hotkeys: { wiki: 'Alt+KeyC' } })).toBeNull();
+    expect(of({ commands: [{ text: '/hideout', hotkey: 'Alt+KeyC', send: true }] })).toBeNull();
+    expect(of({ stashSearch: [{ id: 1, title: 'x', enableHotkeys: true, entries: [{ id: 1, name: '', text: 'x', hotkey: 'Alt+KeyC' }] }] })).toBeNull();
+    // Given to both by the player: left alone, the settings mark it.
+    expect(of({ hotkeys: { wiki: 'Alt+KeyC', 'craft-panel': 'Alt+KeyC' } })).toBe('Alt+KeyC');
+  });
+
   it('gives old settings the default chat commands and keeps edited ones', () => {
     expect(upgradeSettings({ language: 'en' }).commands.map((c) => [c.text, c.hotkey])).toEqual([
       ['/hideout', 'F5'],
