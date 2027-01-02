@@ -92,9 +92,14 @@ export const host = {
   stashSearch: (text: string) => invoke<void>('stash_search', { text }),
   /** Resizes the shown popup to its content (logical pixels), centred on the game. */
   /** `target`: the check the size was measured for; the host ignores it when another one shows. */
-  fitPopup: (target: CheckTarget, width: number, height: number) => invoke<void>('fit_popup', { target, width, height }),
-  /** Moves the shown popup by (dx, dy) CSS px, kept inside the game; resolves to how far it moved. */
-  movePopup: (dx: number, dy: number) => invoke<[number, number]>('move_popup', { dx, dy }),
+  /** `place`: how far from there the user left it, CSS px. */
+  fitPopup: (target: CheckTarget, width: number, height: number, place: Point = { x: 0, y: 0 }) =>
+    invoke<void>('fit_popup', { target, width, height, ...place }),
+  /**
+   * Puts the shown popup (x, y) CSS px from where it opens, kept inside the game; resolves to the place it
+   * got, or null when `target` is not what the popup shows.
+   */
+  movePopup: (target: CheckTarget, x: number, y: number) => invoke<Point | null>('move_popup', { target, x, y }),
   /** The start message in the screen corner, for a few seconds. */
   showToast: (message?: ToastMessage) => invoke<void>('show_toast', { message }),
   /** What the toast should show now (the page may load after it was asked). */

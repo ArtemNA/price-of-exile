@@ -585,9 +585,9 @@ pub fn pin(app: &AppHandle, pinned: bool) {
 }
 
 /// The page measured its content (the map check grows with the mods): resize the shown popup to it,
-/// keeping its side and anchor. Ignored once the popup is hidden. Returns the side the popup is on
-/// (see `side`); "center" when there is nothing to fit.
-pub fn fit(app: &AppHandle, asked: CheckTarget, width: f64, height: f64) -> &'static str {
+/// keeping its side and anchor, `offset` from it (as far as it stays inside the game). Ignored once the
+/// popup is hidden. Returns the side the popup is on (see `side`); "center" when there is nothing to fit.
+pub fn fit(app: &AppHandle, asked: CheckTarget, size: (f64, f64), offset: Offset) -> &'static str {
     let Some(window) = app.get_webview_window(LABEL) else {
         return "center";
     };
@@ -613,48 +613,53 @@ pub fn fit(app: &AppHandle, asked: CheckTarget, width: f64, height: f64) -> &'st
         return side(game, cursor, target, centred);
     }
     let scale = game_scale(&state);
-    state.set_fitted_size(target, (width, height));
+    state.set_fitted_size(target, size);
+    let anchor = geometry(
+        game,
+        cursor,
+        scale,
+        target,
+        size,
+        centred,
+        POE_PANEL_WIDTH_RATIO,
+    );
     place(
         &window,
         state.popup_hwnd(),
-        geometry(
-            game,
-            cursor,
-            scale,
-            target,
-            (width, height),
-            centred,
-            POE_PANEL_WIDTH_RATIO,
-        ),
+        nudged(game, anchor, (offset.x * scale, offset.y * scale)),
         scale,
     );
     runes::sync(app);
     side(game, cursor, target, centred)
 }
 
-/// The stash search panel dragged by its title bar (the page sends each step): moves the shown popup by
-/// (dx, dy) logical px, kept inside the game. Returns how far it moved, logical px, for the page to keep
-/// the place. Ignored once the popup is hidden or shows a check: the page may send the panel's place when a
-/// price check has already opened over it.
-pub fn nudge(app: &AppHandle, dx: f64, dy: f64) -> (f64, f64) {
+/// The popup dragged by its title bar (the page sends each step): puts it `offset` from its anchor, as far
+/// as it stays inside the game. Returns the offset it got, for the page to keep; `None` once the popup is
+/// hidden or shows another check than the dragged one. The price check's window does not move: its column
+/// does, inside it.
+pub fn move_to(app: &AppHandle, asked: CheckTarget, offset: Offset) -> Option<Offset> {
+    let window = app.get_webview_window(LABEL)?;
     let state = app.state::<AppState>();
-    let (Some(window), Some(Placement { game, target, .. }), Some(now)) = (
-        app.get_webview_window(LABEL),
-        state.placement(),
-        platform::window_rect(state.popup_hwnd()),
-    ) else {
-        return (0.0, 0.0);
-    };
-    if !state.popup_visible() || target != CheckTarget::StashSearch {
-        return (0.0, 0.0);
+    let placement = state.placement()?;
+    if !state.popup_visible() || asked != placement.target || asked == CheckTarget::PriceCheck {
+        return None;
     }
     let scale = game_scale(&state);
-    let rect = nudged(game, now, (dx * scale, dy * scale));
+    let anchor = geometry(
+        placement.game,
+        placement.cursor,
+        scale,
+        asked,
+        state.fitted_size(asked).unwrap_or_else(|| default_size(asked)),
+        state.popup_centred(),
+        POE_PANEL_WIDTH_RATIO,
+    );
+    let rect = nudged(placement.game, anchor, (offset.x * scale, offset.y * scale));
     place(&window, state.popup_hwnd(), rect, scale);
-    (
-        f64::from(rect.x - now.x) / scale,
-        f64::from(rect.y - now.y) / scale,
-    )
+    Some(Offset {
+        x: f64::from(rect.x - anchor.x) / scale,
+        y: f64::from(rect.y - anchor.y) / scale,
+    })
 }
 
 /// `rect` moved by (dx, dy) physical px, as far as it stays inside the game.
@@ -667,6 +672,13 @@ fn nudged(game: Rect, rect: Rect, (dx, dy): (f64, f64)) -> Rect {
         y: inside(rect.y, dy, rect.height, game.y, game.height),
         ..rect
     }
+}
+
+/// How far the user dragged the popup from its anchor (`geometry`), logical px.
+#[derive(Clone, Copy, serde::Serialize)]
+pub struct Offset {
+    pub x: f64,
+    pub y: f64,
 }
 
 /// Where the popup was last shown, for `fit`.

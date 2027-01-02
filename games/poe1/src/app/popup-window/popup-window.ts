@@ -5,7 +5,7 @@ import { refreshExchangeRates, trackCurrencyRates } from '../core/currency-rates
 import { loadI18n, t, tr, TrPipe } from '../core/i18n';
 import { Leagues } from '../core/leagues';
 import { installRitualPrices } from '../reader/ritual-prices';
-import { settings, updateSettings } from '../core/settings';
+import { settings } from '../core/settings';
 import { loadGameData } from '../game-data';
 import { openUrl } from '@tauri-apps/plugin-opener';
 import { CheckTarget, host, ItemActionEvent, ItemTextEvent } from '../host';
@@ -15,6 +15,7 @@ import { CraftPanel } from '@shared/craft/craft-panel';
 import { CraftWindow } from '@shared/craft/craft-window';
 import { craftOpenFor, craftPinned, setCraftOpen, toggleCraftPin } from '@shared/craft/open';
 import { hotkeyLabel } from '@shared/settings/hotkey';
+import { dragPopup, placePopup, type PopupKind, popupPlace, resetPopupPlace } from '@shared/popup/place';
 import { canCraftHelp } from '../core/craft-pages';
 import { ItemCheckPanel } from '../item-check/item-check-panel';
 import { isMapLike } from '../map-check/map-check';
@@ -84,6 +85,10 @@ export class PopupWindow {
     const key = settings().hotkeys['craft-panel'];
     return this.craftHelp() && key ? tr('Close; {0} brings it back as it was', hotkeyLabel(key)) : '';
   });
+  /** Each kind of window opens where the user left it (shared/popup/place.ts). */
+  private readonly kind = computed<PopupKind>(() =>
+    this.target() === 'stash-search' ? 'stash' : this.mapCheck() ? 'map' : this.craftHelp() ? 'craft' : 'item',
+  );
   protected readonly title = computed(() =>
     tr(
       this.target() === 'price-check'
@@ -225,16 +230,19 @@ export class PopupWindow {
   private fit(): void {
     const content = this.fitContent()?.nativeElement;
     const section = content?.closest('section');
-    if (this.target() === 'price-check') return;
-    if (!content || !section) return revealPopup(); // no item to check: a message at the default size
-    // The stash panel opens where the user left it (the host centres it on each fit).
-    const offset = this.target() === 'stash-search' ? settings().stashOffset : { x: 0, y: 0 };
+    if (this.target() === 'price-check') return this.fitting.set(false);
+    const kind = this.kind();
+    if (!content || !section) {
+      // No item to check: a message, at the size the window has.
+      this.fitting.set(false);
+      void placePopup(kind).then(() => revealPopup());
+      return;
+    }
     const chrome = section.offsetHeight - (content.parentElement?.clientHeight ?? 0);
-    const width = this.target() === 'stash-search' ? STASH_PANEL_WIDTH : this.mapCheck() ? MAP_CHECK_WIDTH : this.craftHelp() ? CRAFT_CHECK_WIDTH : ITEM_CHECK_WIDTH;
-    const height = this.craftHelp() ? CRAFT_CHECK_HEIGHT : Math.ceil(content.offsetHeight + chrome);
+    const width = { stash: STASH_PANEL_WIDTH, map: MAP_CHECK_WIDTH, craft: CRAFT_CHECK_WIDTH, item: ITEM_CHECK_WIDTH }[kind];
+    const height = kind === 'craft' ? CRAFT_CHECK_HEIGHT : Math.ceil(content.offsetHeight + chrome);
     void host
-      .fitPopup(this.target(), width, height)
-      .then(() => (offset.x || offset.y ? host.movePopup(offset.x, offset.y) : undefined))
+      .fitPopup(this.target(), width, height, popupPlace(kind))
       .catch(() => undefined)
       // The window has its new size; let the page take it before scrolling is allowed again.
       .finally(() => {
@@ -243,48 +251,13 @@ export class PopupWindow {
       });
   }
 
-  /**
-   * The stash search panel moves by its title bar: each step of the drag moves the window (kept inside the
-   * game), and the place is kept from the game's centre. The price check's column has its own (shared/price-check/column.ts).
-   */
+  /** The title bar moves the window; the price check has its own bar, which moves its column (shared/price-check/column.ts). */
   protected headerDown(event: PointerEvent): void {
-    if (this.target() !== 'stash-search' || event.button !== 0 || (event.target as Element).closest('button')) return;
-    event.preventDefault();
-    try {
-      (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
-    } catch {
-      // a pointer made up by a test cannot be captured
-    }
-    const old = settings().stashOffset;
-    // screenX: the window moves under the pointer, so the page's own coordinates would follow it.
-    let last = { x: event.screenX, y: event.screenY };
-    let moved = { x: 0, y: 0 };
-    let steps: Promise<unknown> = Promise.resolve();
-    const end = new AbortController();
-    document.addEventListener('pointermove', (e) => {
-      const step = { x: e.screenX - last.x, y: e.screenY - last.y };
-      last = { x: e.screenX, y: e.screenY };
-      steps = steps
-        .then(() => host.movePopup(step.x, step.y))
-        .then(([x, y]) => (moved = { x: moved.x + x, y: moved.y + y }))
-        .catch(() => undefined);
-    }, end);
-    const stop = () => {
-      end.abort();
-      void steps.then(() => {
-        if (moved.x || moved.y) updateSettings({ stashOffset: { x: Math.round(old.x + moved.x), y: Math.round(old.y + moved.y) } });
-      });
-    };
-    document.addEventListener('pointerup', stop, end);
-    document.addEventListener('pointercancel', stop, end);
+    if (this.target() !== 'price-check') dragPopup(event, this.kind());
   }
 
-  /** A double click on the stash panel's title bar puts it back in the centre. */
   protected headerReset(event: MouseEvent): void {
-    const { x, y } = settings().stashOffset;
-    if (this.target() !== 'stash-search' || (event.target as Element).closest('button') || (!x && !y)) return;
-    updateSettings({ stashOffset: { x: 0, y: 0 } });
-    void host.movePopup(-x, -y).catch(() => undefined);
+    if (this.target() !== 'price-check') resetPopupPlace(event, this.kind());
   }
 
   /** A click outside the number fields ends typing: keyboard back to the game (no-op otherwise). */

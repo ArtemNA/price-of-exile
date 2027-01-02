@@ -38,6 +38,7 @@ import {
 
 /** The Expedition rune overlay: where the user dragged it and how opaque its background is. */
 import { type ColumnOffsets, upgradeColumnOffsets } from '../price-check/column-drag';
+import { type CheckOffsets, type PopupOffset, validCheckOffsets } from '@shared/popup/offsets';
 import { createSettingsStore } from '@shared/core/settings-store';
 
 export interface RunesSettings {
@@ -118,7 +119,9 @@ export interface Settings {
   /** Where the user dragged the price check's column, per side of the game it opens on (column-drag.ts). */
   columnOffsets: ColumnOffsets;
   /** Where the user dragged the stash search panel from the game's centre, CSS px. */
-  stashOffset: { x: number; y: number };
+  stashOffset: PopupOffset;
+  /** The same for the windows of the item check (shared/popup/offsets.ts). */
+  checkOffsets: CheckOffsets;
 }
 
 export function defaultSettings(): Settings {
@@ -165,6 +168,7 @@ export function defaultSettings(): Settings {
     runes: { position: null, opacity: RUNES_OPACITY_DEFAULT },
     columnOffsets: {},
     stashOffset: { x: 0, y: 0 },
+    checkOffsets: {},
   };
 }
 
@@ -227,6 +231,7 @@ export function upgradeSettings(raw: unknown): Settings {
     runes: upgradeRunes(stored.runes),
     columnOffsets: upgradeColumnOffsets(stored.columnOffsets),
     stashOffset: upgradeColumnOffsets({ center: stored.stashOffset }).center ?? { x: 0, y: 0 },
+    checkOffsets: validCheckOffsets(stored.checkOffsets),
     mapCheck: poe1 ? upgradeMapCheck(mapCheck) : version < 4 ? withDefaultMarks(mapCheck, DEFAULT_MAP_MARKS.ru) : mapCheck,
   };
 }

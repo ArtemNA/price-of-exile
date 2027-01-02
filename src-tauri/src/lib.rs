@@ -300,16 +300,28 @@ fn popup_release_focus(app: AppHandle) {
 
 /// The popup page asks for a size that fits its content, in logical pixels, for the check it
 /// measured (`target`); returns the popup's side of the game ("left", "right", "center") for a
-/// theme laying things out beside its column.
+/// theme laying things out beside its column. (x, y): how far from its anchor the user left it.
 #[tauri::command]
-fn fit_popup(app: AppHandle, target: hotkeys::CheckTarget, width: f64, height: f64) -> &'static str {
-    popup::fit(&app, target, width, height)
+fn fit_popup(
+    app: AppHandle,
+    target: hotkeys::CheckTarget,
+    width: f64,
+    height: f64,
+    x: f64,
+    y: f64,
+) -> &'static str {
+    popup::fit(&app, target, (width, height), popup::Offset { x, y })
 }
 
-/// The stash search panel dragged by its title bar: moves the shown popup (`popup::nudge`).
+/// The popup dragged by its title bar (`popup::move_to`).
 #[tauri::command]
-fn move_popup(app: AppHandle, dx: f64, dy: f64) -> (f64, f64) {
-    popup::nudge(&app, dx, dy)
+fn move_popup(
+    app: AppHandle,
+    target: hotkeys::CheckTarget,
+    x: f64,
+    y: f64,
+) -> Option<popup::Offset> {
+    popup::move_to(&app, target, popup::Offset { x, y })
 }
 
 /// The rune overlay: on or off, and move mode (`runes.rs`).

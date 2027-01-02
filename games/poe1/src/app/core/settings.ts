@@ -19,6 +19,7 @@ import {
   THEME_RESET_VERSION,
 } from '../constants';
 import { type ColumnOffset, validOffset } from '../price-check/column-drag';
+import { type CheckOffsets, type PopupOffset, validCheckOffsets } from '@shared/popup/offsets';
 import { createSettingsStore } from '@shared/core/settings-store';
 
 /** Price check options the user can change (APT `PriceCheckWidget`, the subset ported so far). */
@@ -81,7 +82,9 @@ export interface Settings {
   /** Where the user dragged the price check's column (column-drag.ts). */
   columnOffset: ColumnOffset;
   /** Where the user dragged the stash search panel from the game's centre, CSS px. */
-  stashOffset: { x: number; y: number };
+  stashOffset: PopupOffset;
+  /** The same for the windows of the item check (shared/popup/offsets.ts). */
+  checkOffsets: CheckOffsets;
 }
 
 export function defaultSettings(): Settings {
@@ -123,6 +126,7 @@ export function defaultSettings(): Settings {
     mapCheck: DEFAULT_MAP_CHECK,
     columnOffset: { x: 0, y: 0 },
     stashOffset: { x: 0, y: 0 },
+    checkOffsets: {},
   };
 }
 
@@ -150,6 +154,7 @@ export function upgradeSettings(raw: unknown): Settings {
     mapCheck: { ...defaults.mapCheck, ...stored.mapCheck },
     columnOffset: validOffset(stored.columnOffset) ?? defaults.columnOffset,
     stashOffset: validOffset(stored.stashOffset) ?? defaults.stashOffset,
+    checkOffsets: validCheckOffsets(stored.checkOffsets),
   };
 }
 
