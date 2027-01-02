@@ -151,12 +151,16 @@ export const host = {
    * Resizes the shown popup to its content (logical pixels), keeping its side and anchor; a price
    * check height of PRICE_CHECK_FULL_HEIGHT or more takes the whole game height. Returns the side.
    * `target` is the check that was measured: the host ignores a size for another check than the one
-   * it shows (a map check reflowing in a window just widened for a price check).
+   * it shows (a map check reflowing in a window just widened for a price check). `place`: how far
+   * from the anchor the user left it, CSS px.
    */
-  fitPopup: (target: CheckTarget, width: number, height: number) =>
-    invoke<PopupSide>('fit_popup', { target, width, height }),
-  /** Moves the shown popup by (dx, dy) CSS px, kept inside the game; resolves to how far it moved. */
-  movePopup: (dx: number, dy: number) => invoke<[number, number]>('move_popup', { dx, dy }),
+  fitPopup: (target: CheckTarget, width: number, height: number, place: Point = { x: 0, y: 0 }) =>
+    invoke<PopupSide>('fit_popup', { target, width, height, ...place }),
+  /**
+   * Puts the shown popup (x, y) CSS px from where it opens, kept inside the game; resolves to the place it
+   * got, or null when `target` is not what the popup shows.
+   */
+  movePopup: (target: CheckTarget, x: number, y: number) => invoke<Point | null>('move_popup', { target, x, y }),
   /** The corner message (the start message unless given another), for a few seconds. */
   showToast: (message?: ToastMessage) => invoke<void>('show_toast', { message: message ?? null }),
   /** What the toast should show now (its page may load after it was asked). */

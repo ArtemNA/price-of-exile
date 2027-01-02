@@ -51,6 +51,7 @@ describe('the kept places', () => {
     for (const bad of [undefined, 'x', { x: 'a', y: 1 }, { x: 10, y: null }]) expect(kept(bad)).toEqual({ x: 0, y: 0 });
     expect(upgradeSettings({ stashOffset: { x: -40, y: 12 } }).stashOffset).toEqual({ x: -40, y: 12 });
     expect(upgradeSettings({ stashOffset: { x: 10, y: null } }).stashOffset).toEqual({ x: 0, y: 0 });
+    expect(upgradeSettings({ checkOffsets: { craft: { x: 3, y: 4 }, map: { x: null, y: 1 } } }).checkOffsets).toEqual({ craft: { x: 3, y: 4 } });
   });
 
   it('load from a file that still has the dropped popup position', () => {
